@@ -162,18 +162,18 @@ const ADDONS = [
   },
   {
     slug: "voicebox", name: "Voicebox", color: "#c9a7ff", tag: "For fun",
-    short: "Hear chat read aloud in a voice that fits each character's race and gender.",
-    title: "Voicebox – chat read aloud in race and gender voices | WoW: Forever",
-    lead: "Hear what people say, in a voice that fits them. A female dwarf gets a female voice, a tauren speaks slowly, a gnome chatters fast, and your own character says what you type.",
-    why: "Text-to-speech addons for Forever read quests and NPCs, or give every player a random voice. Voicebox reads player chat with a voice and a pace that match the speaker's race and gender, using the game's own text-to-speech.",
+    short: "Chat gets real WoW voice lines: hi, ty, lol, gg, oom, help, in the speaker's race and gender.",
+    title: "Voicebox – WoW voice lines for chat, in race and gender voices | WoW: Forever",
+    lead: "Someone types \"hi\" and you hear a dwarf woman's hello. \"lol\" gets a tauren's laugh, \"oom\" a gnome's \"I'm out of mana!\". The game's own voice lines, in the speaker's race and gender.",
+    why: "The game already has voice emotes for every race, but only for /hello, /thank and friends. Voicebox plays them for ordinary chat too, so a party that types \"ty\" and \"gg\" sounds like a party.",
     features: [
-      ["Race and gender voices", "Race and gender come from the game; male and female voices are picked from the ones on your computer, a different one per race when you have several."],
-      ["Race speed", "Gnomes and goblins talk fast; tauren, orcs and worgen take their time. Yells are a little louder."],
-      ["Your own words too", "Hear your character say what you type, or switch it off with /vb me."],
-      ["Never a flood", "Item links read as names, icons skipped, messages spaced out, only the latest few kept. Off in combat by default."],
+      ["Real WoW voices", "The game's own voice emotes, for all twelve races, male and female. No computer voices."],
+      ["About 35 lines", "Hello, bye, thanks, laugh, cheer, congrats, yes, no, sorry, oops, heal me, out of mana, help, incoming, charge, run, wait, follow, for the Horde / Alliance and more."],
+      ["Understands chat", "hi, ty, lol, hahaha, gg, grats, oom, brb, <3, o/... The first one in a message wins; messages with none stay silent."],
+      ["Never a flood", "One line per player every 1.5 seconds, only the latest three kept, off in combat by default. Your own lines always play."],
     ],
-    commands: [["/vb test [race] [male|female]", "Hear a voice"], ["/vb voices · /vb set <race> <gender> <n>", "List voices, pick one for a race and gender"], ["/vb channel <name>", "Say, yell, party, emote are on; raid, guild, whisper, instance off"], ["/vb me · volume · speed · mute <name>", "Your own messages, volume, speed, mute a player"], ["/vb stop · /vb toggle", "Stop talking, everything on/off"]],
-    faq: [["Where do the voices come from?", "From your system's text-to-speech voices. Windows usually has a male and a female English voice; not every voice you add shows up in the game."], ["Does it work in combat?", "It is off in combat by default (/vb combat), and it skips anything Forever hides from addons."]],
+    commands: [["/vb test [race] [male|female] [line]", "Hear a line, e.g. /vb test dwarf female laugh"], ["/vb try <text>", "Which line a message gets"], ["/vb words", "Every trigger word"], ["/vb channel <name>", "Say, yell, party, emote are on; raid, guild, whisper, instance off"], ["/vb me · mute <name> · combat · sound master", "Your own messages, mute a player, combat, volume slider"]],
+    faq: [["Can it read any sentence aloud?", "No: the game's voice lines are fixed phrases, so Voicebox picks the one that fits the message. Most chat (\"hi\", \"ty\", \"lol\", \"gg\") has one."], ["Does it work in combat?", "It is off in combat by default (/vb combat), and it skips anything Forever hides from addons."]],
   },
 ];
 

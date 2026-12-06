@@ -1,22 +1,21 @@
-# Voicebox: chat with a voice
+# Voicebox: WoW voice lines for chat
 
-**Hear what people say, in a voice that fits them.** Voicebox reads chat aloud with the game's built-in text-to-speech. A female dwarf gets a female voice, a tauren speaks slowly, a gnome chatters fast, and every race gets its own voice when your computer has more than one.
+**Someone types "hi" and you hear a dwarf woman's hello.** Voicebox plays the game's own voice emotes for ordinary chat, in the speaker's race and gender: "lol" gets a tauren's laugh, "oom" a gnome's "I'm out of mana!", "ty" a night elf's thank-you.
 
 ## What it does
-- **Race and gender voices:** the speaker's race and gender come from the game; male and female voices are picked from the ones installed on your computer.
-- **Race speed:** gnomes and goblins talk fast, tauren, orcs and worgen take their time. Yells are a little louder.
-- **Your own words too:** hear your character say what you type (`/vb me` to turn it off).
-- **Clean speech:** item links are read as their name, raid icons and colour codes are skipped, "loooool!!!" becomes "lool!".
-- **Never a flood:** messages are spaced out and only the latest few are kept, so it never falls behind.
-- **Choose:** channels (say, yell, party, emote are on), a voice for any race and gender, volume, speed, mute a player.
+- **Real WoW voices:** the game's own voice emotes for all twelve races, male and female. No computer voices.
+- **About 35 lines:** hello, bye, thanks, you're welcome, laugh, cheer, congrats, yes, no, sorry, oops, wow, heal me, out of mana, help, incoming, charge, run, attack, wait, follow, kiss, cry, sigh, for the Horde / Alliance and more.
+- **Understands chat:** hi, ty, lol, hahaha, gg, grats, oom, brb, <3, o/... The first one in a message wins; messages with none stay silent.
+- **Your own words too:** hear your character answer when you type (`/vb me` to turn it off).
+- **Never a flood:** one line per player every 1.5 seconds, only the latest three kept. Your own lines always play.
 
 ## Commands
-`/vb test [race] [male|female]` · `/vb voices` · `/vb set <race> <male|female> <number>` · `/vb reset` · `/vb channel <say|yell|party|raid|guild|whisper|emote|instance>` · `/vb me` · `/vb volume <0-100>` · `/vb speed <-5..5>` · `/vb mute <name>` · `/vb unmute <name>` · `/vb combat` · `/vb stop` · `/vb toggle`
+`/vb test [race] [male|female] [line]` · `/vb try <text>` · `/vb words` · `/vb channel <say|yell|party|raid|guild|whisper|emote|instance>` · `/vb me` · `/vb mute <name>` · `/vb unmute <name>` · `/vb combat` · `/vb sound dialog|master|sfx` · `/vb stop` · `/vb toggle`
 
 ## Notes
-- Uses your system's text-to-speech voices. Windows usually has at least one male and one female English voice. You can add more in your system's speech settings, though not every installed voice shows up in the game.
+- Plays on the Dialog volume slider; `/vb sound master` if you have dialog turned down.
 - Off during combat by default, and it skips anything Forever hides from addons.
-- Heard nothing? Try `/vb test`, then `/vb legacy` (older speech call).
+- If a line will not play on your client, Voicebox falls back to the human voice and tells you once.
 - Free and open source (MIT).
 
 ## More from Forever Workshop

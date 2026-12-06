@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Voicebox – chat read aloud in race and gender voices | WoW: Forever</title>
-  <meta name="description" content="Hear chat read aloud in a voice that fits each character&#39;s race and gender.">
+  <title>Voicebox – WoW voice lines for chat, in race and gender voices | WoW: Forever</title>
+  <meta name="description" content="Chat gets real WoW voice lines: hi, ty, lol, gg, oom, help, in the speaker&#39;s race and gender.">
   <link rel="icon" href="assets/logos/voicebox.svg" type="image/svg+xml">
   <link rel="icon" href="assets/logos/voicebox-32.png" sizes="32x32">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -35,7 +35,7 @@
       <div>
         <div class="kicker">For fun · free addon for WoW: Forever</div>
         <h1>Voicebox</h1>
-        <p class="lead">Hear what people say, in a voice that fits them. A female dwarf gets a female voice, a tauren speaks slowly, a gnome chatters fast, and your own character says what you type.</p>
+        <p class="lead">Someone types &quot;hi&quot; and you hear a dwarf woman&#39;s hello. &quot;lol&quot; gets a tauren&#39;s laugh, &quot;oom&quot; a gnome&#39;s &quot;I&#39;m out of mana!&quot;. The game&#39;s own voice lines, in the speaker&#39;s race and gender.</p>
         <div class="actions">
           <a class="btn btn-primary is-hidden" data-cf="voicebox" rel="noopener" target="_blank">Download on CurseForge</a>
           <span class="mut" id="soon-voicebox">Coming to CurseForge soon.</span>
@@ -49,23 +49,23 @@
 
     <h2>What it does</h2>
     <ul class="feature-list">
-        <li><strong>Race and gender voices</strong>Race and gender come from the game; male and female voices are picked from the ones on your computer, a different one per race when you have several.</li>
-        <li><strong>Race speed</strong>Gnomes and goblins talk fast; tauren, orcs and worgen take their time. Yells are a little louder.</li>
-        <li><strong>Your own words too</strong>Hear your character say what you type, or switch it off with /vb me.</li>
-        <li><strong>Never a flood</strong>Item links read as names, icons skipped, messages spaced out, only the latest few kept. Off in combat by default.</li>
+        <li><strong>Real WoW voices</strong>The game&#39;s own voice emotes, for all twelve races, male and female. No computer voices.</li>
+        <li><strong>About 35 lines</strong>Hello, bye, thanks, laugh, cheer, congrats, yes, no, sorry, oops, heal me, out of mana, help, incoming, charge, run, wait, follow, for the Horde / Alliance and more.</li>
+        <li><strong>Understands chat</strong>hi, ty, lol, hahaha, gg, grats, oom, brb, &lt;3, o/... The first one in a message wins; messages with none stay silent.</li>
+        <li><strong>Never a flood</strong>One line per player every 1.5 seconds, only the latest three kept, off in combat by default. Your own lines always play.</li>
     </ul>
 
     <h2>Why we made it</h2>
-    <div class="need"><p style="margin:0">Text-to-speech addons for Forever read quests and NPCs, or give every player a random voice. Voicebox reads player chat with a voice and a pace that match the speaker&#39;s race and gender, using the game&#39;s own text-to-speech.</p></div>
+    <div class="need"><p style="margin:0">The game already has voice emotes for every race, but only for /hello, /thank and friends. Voicebox plays them for ordinary chat too, so a party that types &quot;ty&quot; and &quot;gg&quot; sounds like a party.</p></div>
 
     <h2>Commands</h2>
     <table>
         <tr><th>Command</th><th>What it does</th></tr>
-        <tr><td><code>/vb test [race] [male|female]</code></td><td>Hear a voice</td></tr>
-        <tr><td><code>/vb voices · /vb set &lt;race&gt; &lt;gender&gt; &lt;n&gt;</code></td><td>List voices, pick one for a race and gender</td></tr>
+        <tr><td><code>/vb test [race] [male|female] [line]</code></td><td>Hear a line, e.g. /vb test dwarf female laugh</td></tr>
+        <tr><td><code>/vb try &lt;text&gt;</code></td><td>Which line a message gets</td></tr>
+        <tr><td><code>/vb words</code></td><td>Every trigger word</td></tr>
         <tr><td><code>/vb channel &lt;name&gt;</code></td><td>Say, yell, party, emote are on; raid, guild, whisper, instance off</td></tr>
-        <tr><td><code>/vb me · volume · speed · mute &lt;name&gt;</code></td><td>Your own messages, volume, speed, mute a player</td></tr>
-        <tr><td><code>/vb stop · /vb toggle</code></td><td>Stop talking, everything on/off</td></tr>
+        <tr><td><code>/vb me · mute &lt;name&gt; · combat · sound master</code></td><td>Your own messages, mute a player, combat, volume slider</td></tr>
     </table>
 
     <h2 id="install">Install</h2>
@@ -76,7 +76,7 @@
     </ol>
 
     <h2>Questions</h2>
-      <h3>Where do the voices come from?</h3><p class="mut">From your system&#39;s text-to-speech voices. Windows usually has a male and a female English voice; not every voice you add shows up in the game.</p>
+      <h3>Can it read any sentence aloud?</h3><p class="mut">No: the game&#39;s voice lines are fixed phrases, so Voicebox picks the one that fits the message. Most chat (&quot;hi&quot;, &quot;ty&quot;, &quot;lol&quot;, &quot;gg&quot;) has one.</p>
       <h3>Does it work in combat?</h3><p class="mut">It is off in combat by default (/vb combat), and it skips anything Forever hides from addons.</p>
   </main>
   <footer class="site-footer">

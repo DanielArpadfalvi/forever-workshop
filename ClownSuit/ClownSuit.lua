@@ -5,7 +5,7 @@
 
 local CS = {}
 _G.ClownSuit = CS
-CS.VERSION = "0.1.1"
+CS.VERSION = "0.1.2"
 local DEFAULTS = { autoCheck = true, lastScore = nil }
 local db
 
@@ -34,8 +34,28 @@ end
 
 local function itemInfo(link)
   local getInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
-  local name, _, quality, _, reqLevel, _, _, _, equipLoc, _, _, classID, subclassID = getInfo(link)
-  return name, quality, reqLevel, equipLoc, classID, subclassID
+  local name, _, quality, itemLevel, reqLevel, _, _, _, equipLoc, _, _, classID, subclassID = getInfo(link)
+  return name, quality, reqLevel, equipLoc, classID, subclassID, itemLevel
+end
+
+-- Actual (scaled) item level of an equipped item, if the client can tell.
+local function actualItemLevel(link, baseLevel)
+  local f = (C_Item and C_Item.GetDetailedItemLevelInfo) or GetDetailedItemLevelInfo
+  local ok, ilvl = false, nil
+  if f then ok, ilvl = pcall(f, link) end
+  if ok and type(ilvl) == "number" and ilvl > 0 then return ilvl end
+  return baseLevel
+end
+
+-- How "old" an item is, as a character level. Items with no level requirement
+-- (common in Forever, and scaling items) are judged by their item level instead,
+-- which in this era sits about 5 above the level the item was made for.
+-- Returns level, isItemLevel; or nil when it cannot tell.
+function CS.ItemAge(link, reqLevel, itemLevel)
+  if reqLevel and reqLevel > 1 then return reqLevel, false end
+  local ilvl = actualItemLevel(link, itemLevel)
+  if ilvl and ilvl > 1 then return math.max(1, ilvl - 5), true end
+  return nil
 end
 
 -- Returns score (0-100), title, list of issues { text, fix }.
@@ -53,7 +73,7 @@ function CS.Evaluate()
         empty = empty + 1
       end
     else
-      local name, _, reqLevel, equipLoc, classID, subclassID = itemInfo(link)
+      local name, _, reqLevel, equipLoc, classID, subclassID, itemLevel = itemInfo(link)
       if name then
         if s.armor and best and classID == 4 and ARMOR_NAMES[subclassID] and subclassID < best and equipLoc ~= "INVTYPE_CLOAK" then
           score = score + 9
@@ -62,9 +82,11 @@ function CS.Evaluate()
         end
         local suffix = name:match(" of the (%a+)$") or name:match(" of (%a+)$")
         if suffix and not suffixes[suffix] then suffixes[suffix] = name; nSuffix = nSuffix + 1 end
-        if reqLevel and reqLevel > 0 and level - reqLevel >= 12 then
+        local age, byItemLevel = CS.ItemAge(link, reqLevel, itemLevel)
+        if age and level - age >= 12 then
           score = score + 6
-          issues[#issues + 1] = { text = ("%s: %s is from level %d. A relic!"):format(s.name, name, reqLevel),
+          local what = byItemLevel and ("is item level %d"):format(age + 5) or ("is from level %d"):format(age)
+          issues[#issues + 1] = { text = ("%s: %s %s. A relic!"):format(s.name, name, what),
             fix = "Anything from this decade would be an upgrade." }
         end
         if GetInventoryItemDurability then

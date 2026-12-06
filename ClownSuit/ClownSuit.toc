@@ -2,7 +2,7 @@
 ## Title: Clown Suit
 ## Notes: How ridiculous is your levelling outfit? Scores your gear for mixed armor types, clashing stats and ancient relics, roasts you, and tells you what to swap.
 ## Author: Forever Workshop
-## Version: 0.1.1
+## Version: 0.1.2
 ## SavedVariables: ClownSuitDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/clownsuit

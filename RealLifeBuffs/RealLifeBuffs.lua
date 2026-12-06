@@ -5,7 +5,7 @@
 
 local RLB = {}
 _G.RealLifeBuffs = RLB
-RLB.VERSION = "0.1.0"
+RLB.VERSION = "0.1.1"
 
 RLB.BUFFS = {
   { key = "water",   name = "Hydrated",        minutes = 45, icon = "Interface\\Icons\\INV_Drink_07",

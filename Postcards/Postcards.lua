@@ -4,7 +4,7 @@
 
 local PC = {}
 _G.Postcards = PC
-PC.VERSION = "0.1.0"
+PC.VERSION = "0.1.1"
 local MAX_ALBUM = 200
 
 local DEFAULTS = { prompt = true, style = "parchment", sound = true, visited = {}, album = {} }

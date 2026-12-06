@@ -4,7 +4,7 @@
 
 local RC = {}
 _G.RollCall = RC
-RC.VERSION = "0.1.0"
+RC.VERSION = "0.1.1"
 local DEFAULTS = { window = 30, commentary = true, me = { n = 0, sum = 0, hundreds = 0, ones = 0 }, log = {} }
 local MAX_LOG = 100
 local db

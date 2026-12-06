@@ -5,7 +5,7 @@
 
 local CS = {}
 _G.ClownSuit = CS
-CS.VERSION = "0.1.0"
+CS.VERSION = "0.1.1"
 local DEFAULTS = { autoCheck = true, lastScore = nil }
 local db
 

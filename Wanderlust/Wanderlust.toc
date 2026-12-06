@@ -2,10 +2,10 @@
 ## Title: Wanderlust
 ## Notes: Three small adventures every day: wave at strangers, catch a fish, read a forgotten book. The same three for everyone, ticked off automatically.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: WanderlustDB
 ## X-License: MIT
-## X-Website: https://foreverworkshop.gg/wanderlust
+## X-Website: https://forever-workshop.pages.dev/wanderlust
 
 Adventures.lua
 Wanderlust.lua

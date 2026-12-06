@@ -4,7 +4,7 @@
 
 local EP = {}
 _G.Epitaph = EP
-EP.VERSION = "0.1.0"
+EP.VERSION = "0.1.1"
 local MAX_GRAVES = 300
 local DEFAULTS = { enabled = true, sound = true, graves = {} }
 

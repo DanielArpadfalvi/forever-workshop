@@ -2,9 +2,9 @@
 ## Title: Voicebox
 ## Notes: Hear chat read aloud in a voice that fits each character's race and gender. /vb
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: VoiceboxDB
 ## X-License: MIT
-## X-Website: https://foreverworkshop.gg/voicebox
+## X-Website: https://forever-workshop.pages.dev/voicebox
 
 Voicebox.lua

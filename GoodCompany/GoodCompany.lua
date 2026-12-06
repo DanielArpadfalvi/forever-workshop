@@ -4,7 +4,7 @@
 
 local GC = {}
 _G.GoodCompany = GC
-GC.VERSION = "0.1.0"
+GC.VERSION = "0.1.1"
 
 local PREFIX = "GoodCompany"
 local MIN_RUN = 8 * 60      -- seconds inside together before we offer the card

@@ -1,5 +1,8 @@
 // Fill in each CurseForge link once the project is live; the download button appears by itself.
 window.FW_CONFIG = {
+  discord: "https://discord.gg/GB6FY7TFdR",
+  support: "https://ko-fi.com/foreverworkshop",
+  source: "https://github.com/DanielArpadfalvi/forever-workshop",
   curseforge: {
     escortcheck: "https://www.curseforge.com/wow/addons/escortcheck",
     goodcompany: "https://www.curseforge.com/wow/addons/good-company",

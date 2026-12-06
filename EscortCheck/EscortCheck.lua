@@ -5,7 +5,7 @@
 
 local EC = {}
 _G.EscortCheck = EC
-EC.VERSION = "0.1.0"
+EC.VERSION = "0.1.1"
 
 local PREFIX = "EscortCheck"
 local DEFAULTS = { enabled = true, sound = true, known = {}, ignored = {} }

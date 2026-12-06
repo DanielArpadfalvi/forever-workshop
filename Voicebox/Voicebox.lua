@@ -5,7 +5,7 @@
 
 local VB = {}
 _G.Voicebox = VB
-VB.VERSION = "0.1.0"
+VB.VERSION = "0.1.1"
 
 local DEFAULTS = {
   enabled = true, self = true, combat = false, volume = 100, rate = 0, maxLen = 200,

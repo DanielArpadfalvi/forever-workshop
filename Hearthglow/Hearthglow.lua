@@ -6,7 +6,7 @@
 
 local HG = {}
 _G.Hearthglow = HG
-HG.VERSION = "0.1.0"
+HG.VERSION = "0.1.1"
 
 local DEFAULTS = {
   enabled = true, afkReminder = true, fadeWarning = true, welcome = true, widget = true, sound = true,

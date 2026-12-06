@@ -5,7 +5,7 @@
 
 local AC = {}
 _G.Accents = AC
-AC.VERSION = "0.1.0"
+AC.VERSION = "0.1.1"
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff7ee0d4Accents:|r " .. msg) end
 

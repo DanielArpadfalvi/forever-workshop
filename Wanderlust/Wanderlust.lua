@@ -3,7 +3,7 @@
 -- no combat data, no quests, nothing to min-max.
 
 local WL = _G.Wanderlust
-WL.VERSION = "0.1.0"
+WL.VERSION = "0.1.1"
 
 local DEFAULTS = { tracker = true, sound = true, day = nil, progress = {}, seen = {}, subzones = {},
   streak = 0, lastFullDay = nil, totalDone = 0 }

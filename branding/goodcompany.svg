@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#2f6b4f"/><stop offset="1" stop-color="#0f2419"/></radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- two speech bubbles -->
+  <path d="M70 110 Q70 80 100 80 L240 80 Q270 80 270 110 L270 190 Q270 220 240 220 L140 220 L98 258 L106 220 L100 220 Q70 220 70 190 Z" fill="#e8f5ec"/>
+  <path d="M150 200 Q150 172 178 172 L300 172 Q330 172 330 200 L330 276 Q330 304 300 304 L292 304 L300 342 L258 304 L178 304 Q150 304 150 276 Z" fill="#7fd0a0" stroke="#0f2419" stroke-width="8"/>
+  <!-- heart -->
+  <path d="M240 290 C 200 262 192 238 206 222 C 218 209 236 214 240 228 C 244 214 262 209 274 222 C 288 238 280 262 240 290 Z" fill="#0f2419"/>
+  <!-- stars in first bubble -->
+  <g fill="#2f6b4f"><circle cx="120" cy="150" r="12"/><circle cx="170" cy="150" r="12"/><circle cx="220" cy="150" r="12"/></g>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs><radialGradient id="bg" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#5a1f4f"/><stop offset="1" stop-color="#1e0a1c"/></radialGradient>
+  <radialGradient id="nose" cx="38%" cy="35%" r="65%"><stop offset="0" stop-color="#ff8a8a"/><stop offset=".5" stop-color="#e3263a"/><stop offset="1" stop-color="#8c0f1f"/></radialGradient></defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <g opacity=".22"><circle cx="60" cy="70" r="16" fill="#ffd34d"/><circle cx="340" cy="60" r="12" fill="#7ad7ff"/><circle cx="350" cy="330" r="18" fill="#ff7ad9"/><circle cx="50" cy="320" r="14" fill="#9be36b"/></g>
+  <!-- bow tie -->
+  <path d="M200 268 L96 214 L96 322 Z" fill="#ffd34d"/><path d="M200 268 L304 214 L304 322 Z" fill="#7ad7ff"/>
+  <g fill="#ff7ad9"><circle cx="128" cy="244" r="10"/><circle cx="130" cy="294" r="10"/><circle cx="270" cy="244" r="10"/><circle cx="268" cy="294" r="10"/></g>
+  <rect x="180" y="248" width="40" height="40" rx="10" fill="#ff7ad9"/>
+  <!-- nose -->
+  <circle cx="200" cy="140" r="78" fill="url(#nose)"/>
+  <ellipse cx="174" cy="112" rx="20" ry="13" fill="#fff" opacity=".55"/>
+</svg>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voicebox – chat read aloud in race and gender voices | WoW: Forever</title>
+  <meta name="description" content="Hear chat read aloud in a voice that fits each character&#39;s race and gender.">
+  <link rel="icon" href="assets/logos/voicebox.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/logos/voicebox-32.png" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body style="--accent:#c9a7ff">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Forever Workshop</a>
+      <nav class="nav">
+        <a href="escortcheck.html">EscortCheck</a>
+        <a href="goodcompany.html">Good Company</a>
+        <a href="hearthglow.html">Hearthglow</a>
+        <a href="postcards.html">Postcards</a>
+        <a href="wanderlust.html">Wanderlust</a>
+        <a href="epitaph.html">Epitaph</a>
+        <a href="clownsuit.html">Clown Suit</a>
+        <a href="rollcall.html">RollCall</a>
+        <a href="accents.html">Accents</a>
+        <a href="reallifebuffs.html">Real-Life Buffs</a>
+        <a href="voicebox.html" aria-current="page">Voicebox</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="kicker">For fun · free addon for WoW: Forever</div>
+        <h1>Voicebox</h1>
+        <p class="lead">Hear what people say, in a voice that fits them. A female dwarf gets a female voice, a tauren speaks slowly, a gnome chatters fast, and your own character says what you type.</p>
+        <div class="actions">
+          <a class="btn btn-primary is-hidden" data-cf="voicebox" rel="noopener" target="_blank">Download on CurseForge</a>
+          <span class="mut" id="soon-voicebox">Coming to CurseForge soon.</span>
+          <a class="btn" href="#install">How to install</a>
+        </div>
+      </div>
+      <img class="hero-logo" src="assets/logos/voicebox.svg" alt="Voicebox logo" width="320" height="320">
+    </section>
+
+    
+
+    <h2>What it does</h2>
+    <ul class="feature-list">
+        <li><strong>Race and gender voices</strong>Race and gender come from the game; male and female voices are picked from the ones on your computer, a different one per race when you have several.</li>
+        <li><strong>Race speed</strong>Gnomes and goblins talk fast; tauren, orcs and worgen take their time. Yells are a little louder.</li>
+        <li><strong>Your own words too</strong>Hear your character say what you type, or switch it off with /vb me.</li>
+        <li><strong>Never a flood</strong>Item links read as names, icons skipped, messages spaced out, only the latest few kept. Off in combat by default.</li>
+    </ul>
+
+    <h2>Why we made it</h2>
+    <div class="need"><p style="margin:0">Text-to-speech addons for Forever read quests and NPCs, or give every player a random voice. Voicebox reads player chat with a voice and a pace that match the speaker&#39;s race and gender, using the game&#39;s own text-to-speech.</p></div>
+
+    <h2>Commands</h2>
+    <table>
+        <tr><th>Command</th><th>What it does</th></tr>
+        <tr><td><code>/vb test [race] [male|female]</code></td><td>Hear a voice</td></tr>
+        <tr><td><code>/vb voices · /vb set &lt;race&gt; &lt;gender&gt; &lt;n&gt;</code></td><td>List voices, pick one for a race and gender</td></tr>
+        <tr><td><code>/vb channel &lt;name&gt;</code></td><td>Say, yell, party, emote are on; raid, guild, whisper, instance off</td></tr>
+        <tr><td><code>/vb me · volume · speed · mute &lt;name&gt;</code></td><td>Your own messages, volume, speed, mute a player</td></tr>
+        <tr><td><code>/vb stop · /vb toggle</code></td><td>Stop talking, everything on/off</td></tr>
+    </table>
+
+    <h2 id="install">Install</h2>
+    <ol>
+      <li>Install it with the CurseForge app, <em>or</em> download the zip.</li>
+      <li>From the zip, copy the <code>Voicebox</code> folder into <code>World of Warcraft\_forever_\Interface\AddOns</code>.</li>
+      <li>Restart the game and tick Voicebox on the AddOns screen.</li>
+    </ol>
+
+    <h2>Questions</h2>
+      <h3>Where do the voices come from?</h3><p class="mut">From your system&#39;s text-to-speech voices. Windows usually has a male and a female English voice; not every voice you add shows up in the game.</p>
+      <h3>Does it work in combat?</h3><p class="mut">It is off in combat by default (/vb combat), and it skips anything Forever hides from addons.</p>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Forever Workshop is a fan project, not affiliated with or endorsed by Blizzard Entertainment. All addons are free and open source.</span>
+      <span><a href="index.html">All addons</a></span>
+    </div>
+  </footer>
+  <script src="assets/config.js"></script>
+  <script>{const c=window.FW_CONFIG||{};for(const a of document.querySelectorAll("[data-cf]")){const u=c.curseforge&&c.curseforge[a.dataset.cf];if(u){a.href=u;a.classList.remove("is-hidden");const s=document.getElementById("soon-"+a.dataset.cf);if(s)s.classList.add("is-hidden");}}}</script>
+</body>
+</html>

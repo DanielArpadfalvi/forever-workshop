@@ -1,0 +1,183 @@
+-- RollCall: a /roll referee.
+-- Reads the game's own "X rolls N (1-100)" system messages, keeps the first roll of
+-- each player, flags rerolls and wrong ranges, and announces the winner on a click.
+
+local RC = {}
+_G.RollCall = RC
+RC.VERSION = "0.1.0"
+local DEFAULTS = { window = 30, commentary = true, me = { n = 0, sum = 0, hundreds = 0, ones = 0 }, log = {} }
+local MAX_LOG = 100
+local db
+local session -- { item, started, rolls = { [name] = { first, extra = {}, range } }, order = {} }
+
+local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff9be36bRollCall:|r " .. msg) end
+
+-- Build a pattern from the client's own string, so it works in every language.
+function RC.MakePattern(fmt)
+  fmt = fmt or "%s rolls %d (%d-%d)"
+  local p = fmt:gsub("([%(%)%.%[%]%*%+%-%?%^%$])", "%%%1")
+  p = p:gsub("%%s", "(.+)"):gsub("%%d", "(%%d+)")
+  return "^" .. p .. "$"
+end
+RC.PATTERN = RC.MakePattern(RANDOM_ROLL_RESULT)
+
+function RC.Parse(msg)
+  local name, roll, low, high = msg:match(RC.PATTERN)
+  if not name then return nil end
+  return name, tonumber(roll), tonumber(low), tonumber(high)
+end
+
+-- Session ------------------------------------------------------------------------------
+function RC.Start(item)
+  session = { item = (item and item ~= "") and item or "the loot", started = GetTime(), rolls = {}, order = {} }
+  RC.Refresh()
+  if RC.frame then RC.frame:Show() end
+end
+
+function RC.Record(name, roll, low, high)
+  local me = UnitName("player")
+  if name == me and low == 1 and high == 100 then
+    db.me.n = db.me.n + 1; db.me.sum = db.me.sum + roll
+    if roll == 100 then db.me.hundreds = db.me.hundreds + 1 end
+    if roll == 1 then db.me.ones = db.me.ones + 1 end
+  end
+  table.insert(db.log, 1, { name = name, roll = roll, low = low, high = high, ts = time() })
+  while #db.log > MAX_LOG do table.remove(db.log) end
+
+  if db.commentary then
+    if roll == 1 and high >= 100 then say(name .. " rolled a 1. Pour one out.")
+    elseif roll == high and high >= 100 then say(name .. " rolled a perfect " .. roll .. "! Suspiciously lucky.") end
+  end
+
+  if not session then return end
+  if GetTime() - session.started > db.window then return end
+  local r = session.rolls[name]
+  if r then
+    r.extra[#r.extra + 1] = roll
+  else
+    r = { first = roll, extra = {}, low = low, high = high }
+    session.rolls[name] = r
+    session.order[#session.order + 1] = name
+  end
+  RC.Refresh()
+end
+
+-- Results: valid first rolls in 1-100, highest first; ties and problems flagged.
+function RC.Results()
+  local list = {}
+  if not session then return list end
+  for _, name in ipairs(session.order) do
+    local r = session.rolls[name]
+    local notes = {}
+    local valid = (r.low == 1 and r.high == 100)
+    if not valid then notes[#notes + 1] = ("wrong range %d-%d"):format(r.low, r.high) end
+    if #r.extra > 0 then notes[#notes + 1] = "rerolled (" .. table.concat(r.extra, ", ") .. "), first roll counts" end
+    list[#list + 1] = { name = name, roll = r.first, valid = valid, notes = notes }
+  end
+  table.sort(list, function(a, b)
+    if a.valid ~= b.valid then return a.valid end
+    return a.roll > b.roll
+  end)
+  if list[2] and list[1].valid and list[2].valid and list[1].roll == list[2].roll then
+    list.tie = true
+  end
+  return list
+end
+
+function RC.AnnounceText()
+  local res = RC.Results()
+  if not res[1] or not res[1].valid then return nil end
+  if res.tie then
+    return ("[RollCall] Tie for %s at %d between %s and %s: roll again!"):format(session.item, res[1].roll, res[1].name, res[2].name)
+  end
+  local text = ("[RollCall] %s wins %s with %d"):format(res[1].name, session.item, res[1].roll)
+  local flagged = {}
+  for _, r in ipairs(res) do if #r.notes > 0 then flagged[#flagged + 1] = r.name end end
+  if #flagged > 0 then text = text .. " (flagged: " .. table.concat(flagged, ", ") .. ")" end
+  return text .. "."
+end
+
+function RC.Announce()
+  local text = RC.AnnounceText()
+  if not text then say("no valid rolls yet."); return end
+  local channel = (IsInRaid and IsInRaid()) and "RAID" or ((IsInGroup and IsInGroup()) and "PARTY" or "SAY")
+  SendChatMessage(text, channel)
+end
+
+-- Window ---------------------------------------------------------------------------------
+function RC.Refresh()
+  local f = RC.frame
+  if not f or not session then return end
+  local left = math.max(0, db.window - (GetTime() - session.started))
+  f.title:SetText(("Rolling for %s%s"):format(session.item, left > 0 and (" · " .. math.ceil(left) .. "s") or " · closed"))
+  local lines = {}
+  for i, r in ipairs(RC.Results()) do
+    local color = (i == 1 and r.valid) and "|cff9be36b" or (r.valid and "|cffffffff" or "|cff888888")
+    lines[#lines + 1] = ("%s%3d  %s|r%s"):format(color, r.roll, r.name, #r.notes > 0 and ("  |cffff6060" .. table.concat(r.notes, "; ") .. "|r") or "")
+  end
+  if #lines == 0 then lines[1] = "Waiting for /roll…" end
+  f.body:SetText(table.concat(lines, "\n"))
+end
+
+local function buildFrame()
+  local f = CreateFrame("Frame", "RollCallFrame", UIParent, "BasicFrameTemplateWithInset")
+  f:SetSize(340, 260)
+  f:SetPoint("CENTER", UIParent, "CENTER", 260, 60)
+  f:SetMovable(true); f:EnableMouse(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", f.StartMoving)
+  f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  tinsert(UISpecialFrames, "RollCallFrame")
+  f.title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  f.title:SetPoint("TOP", 0, -5)
+  f.body = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  f.body:SetPoint("TOPLEFT", 18, -34); f.body:SetWidth(304); f.body:SetJustifyH("LEFT"); f.body:SetSpacing(3)
+  local a = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  a:SetSize(130, 24); a:SetPoint("BOTTOMLEFT", 16, 12); a:SetText("Announce winner"); a:SetScript("OnClick", RC.Announce)
+  local r = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  r:SetSize(130, 24); r:SetPoint("BOTTOMRIGHT", -16, 12); r:SetText("New roll")
+  r:SetScript("OnClick", function() RC.Start(session and session.item) end)
+  f:SetScript("OnUpdate", function(self, e)
+    self.t = (self.t or 0) + e
+    if self.t > 0.5 then self.t = 0; RC.Refresh() end
+  end)
+  f:Hide()
+  RC.frame = f
+end
+
+-- Events -------------------------------------------------------------------------------------
+local ev = CreateFrame("Frame")
+ev:RegisterEvent("ADDON_LOADED")
+ev:RegisterEvent("CHAT_MSG_SYSTEM")
+ev:SetScript("OnEvent", function(_, event, arg1)
+  if event == "ADDON_LOADED" then
+    if arg1 ~= "RollCall" then return end
+    RollCallDB = RollCallDB or {}
+    db = RollCallDB
+    for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = v end end
+    RC.PATTERN = RC.MakePattern(RANDOM_ROLL_RESULT)
+    buildFrame()
+  elseif event == "CHAT_MSG_SYSTEM" and db then
+    local name, roll, low, high = RC.Parse(arg1 or "")
+    if name then RC.Record(name, roll, low, high) end
+  end
+end)
+
+SLASH_ROLLCALL1 = "/rollcall"
+SLASH_ROLLCALL2 = "/rc"
+SlashCmdList.ROLLCALL = function(input)
+  local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
+  cmd = (cmd or ""):lower()
+  if cmd == "start" then RC.Start(rest)
+  elseif cmd == "announce" then RC.Announce()
+  elseif cmd == "window" and tonumber(rest) then db.window = tonumber(rest); say("rolls count for " .. db.window .. " seconds")
+  elseif cmd == "luck" then
+    local m = db.me
+    say(m.n > 0 and ("%d rolls, average %.1f, %d hundreds, %d ones. The average should be 50.5."):format(m.n, m.sum / m.n, m.hundreds, m.ones) or "no rolls yet.")
+  elseif cmd == "log" then
+    for i = 1, math.min(10, #db.log) do local l = db.log[i]; say(("%s %s %d (%d-%d)"):format(date("%H:%M", l.ts), l.name, l.roll, l.low, l.high)) end
+  elseif cmd == "quiet" then db.commentary = not db.commentary; say("commentary " .. (db.commentary and "on" or "off"))
+  else
+    say("v" .. RC.VERSION .. ": /rc start <item> | announce | luck | log | window <sec> | quiet")
+  end
+end

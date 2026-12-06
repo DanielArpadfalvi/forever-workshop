@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#1f5a52"/><stop offset="1" stop-color="#0b1f1d"/></radialGradient>
+    <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9f3ea"/><stop offset="1" stop-color="#b9d3c2"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- winding road -->
+  <path d="M60 360 C 140 300, 90 250, 180 225 S 300 170, 340 60" fill="none" stroke="#e0a040" stroke-width="10" stroke-dasharray="18 16" stroke-linecap="round" opacity=".55"/>
+  <!-- shield -->
+  <path d="M200 62 L304 102 L304 196 C304 268 254 316 200 340 C146 316 96 268 96 196 L96 102 Z" fill="url(#sh)" stroke="#0b1f1d" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M200 86 L282 117 L282 196 C282 254 243 293 200 314 C157 293 118 254 118 196 L118 117 Z" fill="#1f5a52"/>
+  <!-- check -->
+  <path d="M148 200 L188 240 L258 160" fill="none" stroke="#f0b040" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

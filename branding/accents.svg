@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs><radialGradient id="bg" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#174a48"/><stop offset="1" stop-color="#081a1a"/></radialGradient></defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- speech bubble -->
+  <path d="M70 150 C70 108 104 84 146 84 H268 C312 84 338 110 338 150 V222 C338 262 312 288 268 288 H176 L114 338 L124 288 C92 284 70 258 70 222 Z" fill="#7ee0d4"/>
+  <!-- pirate hat on bubble -->
+  <path d="M120 96 C130 40 270 40 284 96 C246 84 160 84 120 96 Z" fill="#1d1d24"/>
+  <path d="M104 100 C160 78 246 78 300 100 C252 112 152 112 104 100 Z" fill="#26262e"/>
+  <g fill="#f4f1e4"><circle cx="202" cy="66" r="11"/><rect x="186" y="78" width="32" height="6" rx="3" transform="rotate(30 202 81)"/><rect x="186" y="78" width="32" height="6" rx="3" transform="rotate(-30 202 81)"/></g>
+  <text x="204" y="214" font-family="Georgia, serif" font-size="74" font-weight="700" font-style="italic" text-anchor="middle" fill="#0d2f2c">Arr!</text>
+</svg>

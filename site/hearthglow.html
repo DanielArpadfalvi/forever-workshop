@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hearthglow – campfire and rested XP companion for WoW: Forever</title>
+  <meta name="description" content="A cozy rest companion: campfire reminders and the rested XP you earned while away.">
+  <link rel="icon" href="assets/logos/hearthglow.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/logos/hearthglow-32.png" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body style="--accent:#ff9a3c">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Forever Workshop</a>
+      <nav class="nav">
+        <a href="escortcheck.html">EscortCheck</a>
+        <a href="goodcompany.html">Good Company</a>
+        <a href="hearthglow.html" aria-current="page">Hearthglow</a>
+        <a href="postcards.html">Postcards</a>
+        <a href="wanderlust.html">Wanderlust</a>
+        <a href="epitaph.html">Epitaph</a>
+        <a href="clownsuit.html">Clown Suit</a>
+        <a href="rollcall.html">RollCall</a>
+        <a href="accents.html">Accents</a>
+        <a href="reallifebuffs.html">Real-Life Buffs</a>
+        <a href="voicebox.html">Voicebox</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="kicker">For levelling · free addon for WoW: Forever</div>
+        <h1>Hearthglow</h1>
+        <p class="lead">Campfires are worth it, if you remember them. Hearthglow reminds you to rest before you step away, warns before your fire fades, and welcomes you back with the rested XP you gathered.</p>
+        <div class="actions">
+          <a class="btn btn-primary is-hidden" data-cf="hearthglow" rel="noopener" target="_blank">Download on CurseForge</a>
+          <span class="mut" id="soon-hearthglow">Coming to CurseForge soon.</span>
+          <a class="btn" href="#install">How to install</a>
+        </div>
+      </div>
+      <img class="hero-logo" src="assets/logos/hearthglow.svg" alt="Hearthglow logo" width="320" height="320">
+    </section>
+
+    
+
+    <h2>What it does</h2>
+    <ul class="feature-list">
+        <li><strong>Before you step away</strong>Going AFK out in the wild without a fire? A gentle reminder to light one or rest in an inn.</li>
+        <li><strong>Fading fire warning</strong>A heads-up two minutes before a campfire, tent or other cozy buff runs out.</li>
+        <li><strong>Welcome back</strong>When you return or log in: how much rested XP you gathered, in bubbles and as a share of a level.</li>
+        <li><strong>Small widget</strong>Rested bubbles, resting status and campfire time in one movable box.</li>
+    </ul>
+
+    <h2>Why we made it</h2>
+    <div class="need">
+      <strong>Players asked for it.</strong>
+      <blockquote>“Just drop a fire right before you need to go afk and it&#39;s not even using up active game time.”</blockquote>
+      <p class="mut" style="margin:6px 0 0;font-size:14px">WoW: Forever forums, “Anyone completely ignore campfires?”, December 2026</p>
+    </div>
+
+    <h2>Commands</h2>
+    <table>
+        <tr><th>Command</th><th>What it does</th></tr>
+        <tr><td><code>/hg stats</code></td><td>Rested XP gathered and campfires enjoyed</td></tr>
+        <tr><td><code>/hg afk · fade · welcome · widget</code></td><td>Switch each feature on/off</td></tr>
+        <tr><td><code>/hg keyword &lt;word&gt;</code></td><td>Also watch buffs containing this word</td></tr>
+        <tr><td><code>/hg sound · /hg toggle</code></td><td>Sound, everything on/off</td></tr>
+    </table>
+
+    <h2 id="install">Install</h2>
+    <ol>
+      <li>Install it with the CurseForge app, <em>or</em> download the zip.</li>
+      <li>From the zip, copy the <code>Hearthglow</code> folder into <code>World of Warcraft\_forever_\Interface\AddOns</code>.</li>
+      <li>Restart the game and tick Hearthglow on the AddOns screen.</li>
+    </ol>
+
+    <h2>Questions</h2>
+      <h3>Does it work in combat?</h3><p class="mut">Buffs are read only out of combat, as Forever&#39;s addon rules require. Nothing it does needs combat.</p>
+      <h3>What about max level?</h3><p class="mut">At max level the XP features step aside; the fire warnings still work.</p>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Forever Workshop is a fan project, not affiliated with or endorsed by Blizzard Entertainment. All addons are free and open source.</span>
+      <span><a href="index.html">All addons</a></span>
+    </div>
+  </footer>
+  <script src="assets/config.js"></script>
+  <script>{const c=window.FW_CONFIG||{};for(const a of document.querySelectorAll("[data-cf]")){const u=c.curseforge&&c.curseforge[a.dataset.cf];if(u){a.href=u;a.classList.remove("is-hidden");const s=document.getElementById("soon-"+a.dataset.cf);if(s)s.classList.add("is-hidden");}}}</script>
+</body>
+</html>

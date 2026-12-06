@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs><radialGradient id="bg" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#3d2466"/><stop offset="1" stop-color="#120a22"/></radialGradient>
+  <linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2d0ff"/><stop offset="1" stop-color="#a682e8"/></linearGradient></defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- speech bubble -->
+  <path d="M58 140 C58 102 88 78 126 78 H226 C264 78 290 102 290 140 V206 C290 244 264 268 226 268 H150 L96 318 L106 266 C78 260 58 238 58 206 Z" fill="url(#b)"/>
+  <!-- a smiling face -->
+  <g fill="#2a1847"><circle cx="128" cy="172" r="12"/><circle cx="220" cy="172" r="12"/></g>
+  <path d="M138 214 Q174 244 210 214" fill="none" stroke="#2a1847" stroke-width="12" stroke-linecap="round"/>
+  <!-- sound waves -->
+  <g fill="none" stroke="#ffd36b" stroke-width="14" stroke-linecap="round">
+    <path d="M314 134 Q334 172 314 210"/>
+    <path d="M338 106 Q372 172 338 238" opacity=".75"/>
+  </g>
+</svg>

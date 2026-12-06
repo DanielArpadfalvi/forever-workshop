@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: Good Company
+## Notes: Thank your group after a dungeon with one click, and keep the kudos you receive.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: GoodCompanyDB
+## X-License: MIT
+## X-Website: https://foreverworkshop.gg/goodcompany
+
+GoodCompany.lua

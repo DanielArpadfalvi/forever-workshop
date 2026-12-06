@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6b26b"/><stop offset="1" stop-color="#fbe3b5"/></linearGradient>
+    <pattern id="perf" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="7" fill="#8e2a2a"/></pattern>
+  </defs>
+  <rect width="400" height="400" fill="#8e2a2a"/>
+  <!-- stamp with perforations -->
+  <rect x="44" y="44" width="312" height="312" fill="#f6ecd6"/>
+  <g fill="#8e2a2a">
+    <g id="row"><circle cx="56" cy="44" r="9"/><circle cx="92" cy="44" r="9"/><circle cx="128" cy="44" r="9"/><circle cx="164" cy="44" r="9"/><circle cx="200" cy="44" r="9"/><circle cx="236" cy="44" r="9"/><circle cx="272" cy="44" r="9"/><circle cx="308" cy="44" r="9"/><circle cx="344" cy="44" r="9"/></g>
+    <use href="#row" y="312"/>
+    <use href="#row" transform="rotate(90 200 200)"/>
+    <use href="#row" transform="rotate(90 200 200)" x="0" y="312"/>
+  </g>
+  <rect x="76" y="76" width="248" height="248" fill="url(#sky)"/>
+  <circle cx="250" cy="150" r="34" fill="#fff4d6"/>
+  <path d="M76 300 L150 196 L196 252 L236 214 L324 300 Z" fill="#5a6d8a"/>
+  <path d="M76 324 L76 290 C 140 270 220 300 324 278 L324 324 Z" fill="#3b4a63"/>
+  <path d="M150 196 L168 220 L156 218 L150 230 L142 214 Z" fill="#f6ecd6"/>
+  <!-- postmark -->
+  <g fill="none" stroke="#2b2b2b" stroke-width="5" opacity=".55">
+    <circle cx="300" cy="318" r="46"/>
+    <path d="M232 300 q 12 -8 24 0 t 24 0 t 24 0"/>
+  </g>
+</svg>

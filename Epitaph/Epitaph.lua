@@ -1,0 +1,237 @@
+-- Epitaph: every death gets a tombstone and a fitting epitaph.
+-- Reads only what is on screen when you die (zone, level, your target, falling or
+-- swimming), so it works with Forever's combat restrictions.
+
+local EP = {}
+_G.Epitaph = EP
+EP.VERSION = "0.1.0"
+local MAX_GRAVES = 300
+local DEFAULTS = { enabled = true, sound = true, graves = {} }
+
+-- {name} {killer} {zone} {level} {class} {n}
+EP.LINES = {
+  killer = {
+    "{killer} sends their regards.",
+    "Thought {killer} looked friendly. {killer} disagreed.",
+    "Bravely ran towards {killer}. Less bravely stopped running.",
+    "Here lies {name}, who said \"I can take {killer}.\"",
+    "{killer}: 1, {name}: 0.",
+    "Survived by {killer}, who is doing fine.",
+    "Asked {killer} for directions.",
+    "Pulled {killer}. {killer} pulled harder.",
+    "Last words: \"It's only {killer}.\"",
+    "Will be remembered by {killer} as lunch.",
+  },
+  fall = {
+    "Discovered that {zone} has gravity.",
+    "Took the scenic route down.",
+    "Thought it was a short drop.",
+    "Here lies {name}. Most of {name}.",
+    "Forgot the parachute. Forgot to own a parachute.",
+    "The ground in {zone} was faster.",
+  },
+  water = {
+    "Held their breath. Not long enough.",
+    "Went for a swim in {zone}. Still swimming, technically.",
+    "Was looking for the Murloc village. Found it.",
+  },
+  generic = {
+    "Level {level} {class}. Gone, but not forgotten until the spirit healer.",
+    "Died doing what they loved: standing in {zone}.",
+    "Here lies {name}, death number {n}. Practice makes perfect.",
+    "Should have rested at that campfire.",
+    "Was certain the healer had mana.",
+    "\"Brb\", they said.",
+    "Pressed the wrong button. Repeatedly.",
+    "Their repair bill will be legendary.",
+    "Loved by all. Pulled by too many.",
+    "Took the long way back to the corpse. Twice.",
+  },
+}
+
+local db
+local stone, lastGrave
+
+local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffb0b0c0Epitaph:|r " .. msg) end
+
+function EP.Fill(line, ctx)
+  return (line:gsub("{(%a+)}", function(k) return tostring(ctx[k] or "?") end))
+end
+
+function EP.Pick(kind, ctx, avoid)
+  local list = EP.LINES[kind] or EP.LINES.generic
+  local line
+  for _ = 1, 5 do
+    line = EP.Fill(list[math.random(#list)], ctx)
+    if line ~= avoid then break end
+  end
+  return line
+end
+
+function EP.Context()
+  local ctx = {
+    name = UnitName("player") or "Adventurer",
+    level = UnitLevel("player"),
+    class = (UnitClass("player")),
+    zone = (GetSubZoneText and GetSubZoneText() ~= "" and GetSubZoneText()) or (GetRealZoneText and GetRealZoneText()) or "Azeroth",
+    n = #db.graves + 1,
+    ts = time(),
+  }
+  local kind = "generic"
+  if IsFalling and IsFalling() then kind = "fall"
+  elseif IsSwimming and IsSwimming() then kind = "water"
+  elseif UnitExists("target") and UnitCanAttack("player", "target") then
+    ctx.killer = UnitName("target")
+    kind = "killer"
+  end
+  ctx.kind = kind
+  return ctx
+end
+
+-- Tombstone ----------------------------------------------------------------------------
+local function solid(parent, layer, r, g, b, a)
+  local t = parent:CreateTexture(nil, layer)
+  t:SetColorTexture(r, g, b, a or 1)
+  return t
+end
+
+local function button(parent, text, x, w, fn)
+  local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+  b:SetSize(w, 24)
+  b:SetPoint("BOTTOM", parent, "BOTTOM", x, 18)
+  b:SetText(text)
+  b:SetScript("OnClick", fn)
+  return b
+end
+
+local function buildStone()
+  stone = CreateFrame("Frame", "EpitaphStone", UIParent)
+  stone:SetSize(300, 330)
+  stone:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
+  stone:SetFrameStrata("DIALOG")
+  stone:SetMovable(true); stone:EnableMouse(true)
+  stone:RegisterForDrag("LeftButton")
+  stone:SetScript("OnDragStart", stone.StartMoving)
+  stone:SetScript("OnDragStop", stone.StopMovingOrSizing)
+  -- the stone: a slab with a rounded-looking top made of stacked bars
+  local body = solid(stone, "BACKGROUND", 0.42, 0.43, 0.47)
+  body:SetPoint("TOPLEFT", 0, -60); body:SetPoint("BOTTOMRIGHT", 0, 0)
+  for i, inset in ipairs({ 64, 34, 16, 6 }) do
+    local cap = solid(stone, "BACKGROUND", 0.42, 0.43, 0.47)
+    cap:SetPoint("TOPLEFT", inset, -(i - 1) * 15); cap:SetPoint("TOPRIGHT", -inset, -(i - 1) * 15); cap:SetHeight(16)
+  end
+  local shade = solid(stone, "BORDER", 0, 0, 0, 0.18)
+  shade:SetPoint("TOPRIGHT", 0, -60); shade:SetPoint("BOTTOMRIGHT"); shade:SetWidth(22)
+  local grass = solid(stone, "ARTWORK", 0.24, 0.42, 0.2)
+  grass:SetPoint("BOTTOMLEFT", -12, -6); grass:SetPoint("BOTTOMRIGHT", 12, -6); grass:SetHeight(14)
+
+  stone.rip = stone:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
+  stone.rip:SetPoint("TOP", 0, -22); stone.rip:SetText("R.I.P."); stone.rip:SetTextColor(0.15, 0.15, 0.18)
+  stone.name = stone:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  stone.name:SetPoint("TOP", 0, -70); stone.name:SetTextColor(0.1, 0.1, 0.12)
+  stone.dates = stone:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  stone.dates:SetPoint("TOP", 0, -96); stone.dates:SetTextColor(0.18, 0.18, 0.2)
+  stone.text = stone:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  stone.text:SetPoint("TOP", 0, -126); stone.text:SetWidth(250); stone.text:SetTextColor(0.08, 0.08, 0.1)
+  stone.where = stone:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  stone.where:SetPoint("BOTTOM", 0, 56); stone.where:SetWidth(260); stone.where:SetTextColor(0.2, 0.2, 0.22)
+
+  button(stone, "Share", -96, 84, function() EP.Share() end)
+  button(stone, "Another", 0, 84, function() EP.Reroll() end)
+  button(stone, "Close", 96, 84, function() stone:Hide() end)
+  stone:Hide()
+end
+
+function EP.ShowStone(g)
+  if not stone then buildStone() end
+  lastGrave = g
+  stone.name:SetText("Here lies " .. g.name)
+  stone.dates:SetText(("Level %d %s · %s"):format(g.level or 0, g.class or "", date("%d %b %Y", g.ts)))
+  stone.text:SetText("\"" .. g.line .. "\"")
+  stone.where:SetText(("%s · death #%d"):format(g.zone or "", g.n or 0))
+  stone:Show()
+end
+
+function EP.Reroll()
+  if not lastGrave then return end
+  lastGrave.line = EP.Pick(lastGrave.kind, lastGrave, lastGrave.line)
+  EP.ShowStone(lastGrave)
+end
+
+function EP.ShareText(g)
+  return ("[Epitaph] Here lies %s, level %d: \"%s\""):format(g.name, g.level or 0, g.line)
+end
+
+function EP.Share()
+  if not lastGrave then return end
+  local channel = (IsInGroup and IsInGroup()) and "PARTY" or "SAY"
+  SendChatMessage(EP.ShareText(lastGrave), channel)
+end
+
+function EP.OnDeath()
+  local ctx = EP.Context()
+  ctx.line = EP.Pick(ctx.kind, ctx)
+  table.insert(db.graves, ctx)
+  while #db.graves > MAX_GRAVES do table.remove(db.graves, 1) end
+  EP.ShowStone(ctx)
+  if db.sound and PlaySound and SOUNDKIT then PlaySound(SOUNDKIT.IG_QUEST_FAILED or 847, "Master") end
+end
+
+-- Graveyard statistics ------------------------------------------------------------------
+function EP.Stats()
+  local zones, killers = {}, {}
+  for _, g in ipairs(db.graves) do
+    if g.zone then zones[g.zone] = (zones[g.zone] or 0) + 1 end
+    if g.killer then killers[g.killer] = (killers[g.killer] or 0) + 1 end
+  end
+  local function top(t)
+    local best, n = nil, 0
+    for k, v in pairs(t) do if v > n then best, n = k, v end end
+    return best, n
+  end
+  local z, zn = top(zones)
+  local k, kn = top(killers)
+  return { deaths = #db.graves, zone = z, zoneN = zn, killer = k, killerN = kn }
+end
+
+-- Events ----------------------------------------------------------------------------------
+local ev = CreateFrame("Frame")
+ev:RegisterEvent("ADDON_LOADED")
+ev:RegisterEvent("PLAYER_DEAD")
+ev:SetScript("OnEvent", function(_, event, arg1)
+  if event == "ADDON_LOADED" then
+    if arg1 ~= "Epitaph" then return end
+    EpitaphDB = EpitaphDB or {}
+    db = EpitaphDB
+    for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = (type(v) == "table") and {} or v end end
+  elseif event == "PLAYER_DEAD" and db and db.enabled then
+    EP.OnDeath()
+  end
+end)
+
+SLASH_EPITAPH1 = "/epitaph"
+SLASH_EPITAPH2 = "/rip"
+SlashCmdList.EPITAPH = function(input)
+  local cmd = (input or ""):lower():match("^%s*(%S*)")
+  if cmd == "last" then
+    if db.graves[#db.graves] then EP.ShowStone(db.graves[#db.graves]) else say("no graves yet. Keep it that way!") end
+  elseif cmd == "list" or cmd == "graveyard" then
+    local s = EP.Stats()
+    say(("%d deaths. Favourite place to die: %s (%d). Nemesis: %s (%d)."):format(s.deaths, s.zone or "-", s.zoneN or 0, s.killer or "-", s.killerN or 0))
+    for i = #db.graves, math.max(1, #db.graves - 9), -1 do
+      local g = db.graves[i]
+      say(("  %s, lvl %d, %s: \"%s\""):format(date("%Y-%m-%d", g.ts), g.level or 0, g.zone or "", g.line))
+    end
+  elseif cmd == "test" then
+    local ctx = EP.Context()
+    ctx.kind = "killer"; ctx.killer = ctx.killer or "a Kobold Miner"
+    ctx.line = EP.Pick("killer", ctx)
+    EP.ShowStone(ctx)
+  elseif cmd == "toggle" then
+    db.enabled = not db.enabled; say("tombstones " .. (db.enabled and "on" or "off"))
+  elseif cmd == "sound" then
+    db.sound = not db.sound; say("sound " .. (db.sound and "on" or "off"))
+  else
+    say("v" .. EP.VERSION .. ": /rip last | list | test | toggle | sound")
+  end
+end

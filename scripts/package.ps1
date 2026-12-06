@@ -1,0 +1,26 @@
+# Builds dist\<Addon>-<version>.zip for every addon (or the ones named).
+# Usage:  .\scripts\package.ps1            (all)
+#         .\scripts\package.ps1 Postcards  (one)
+param([string[]]$Addons = @("EscortCheck", "GoodCompany", "Hearthglow", "Postcards", "Wanderlust", "Epitaph", "ClownSuit", "RollCall", "Accents", "RealLifeBuffs", "Voicebox"))
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent $PSScriptRoot
+$dist = Join-Path $root "dist"
+New-Item -ItemType Directory -Force $dist | Out-Null
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+
+foreach ($name in $Addons) {
+  $dir = Join-Path $root $name
+  $toc = Get-Content (Join-Path $dir "$name.toc")
+  $version = ($toc | Where-Object { $_ -match '^## Version:\s*(.+)$' } | ForEach-Object { $Matches[1].Trim() })
+  if (-not $version) { throw "$name.toc has no ## Version line" }
+  $zipPath = Join-Path $dist "$name-$version.zip"
+  if (Test-Path $zipPath) { Remove-Item $zipPath }
+  $zip = [System.IO.Compression.ZipFile]::Open($zipPath, "Create")
+  try {
+    Get-ChildItem $dir -File -Recurse | ForEach-Object {
+      $rel = $_.FullName.Substring($dir.Length + 1) -replace '\\', '/'
+      [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $_.FullName, "$name/$rel") | Out-Null
+    }
+  } finally { $zip.Dispose() }
+  Write-Host "built $zipPath"
+}

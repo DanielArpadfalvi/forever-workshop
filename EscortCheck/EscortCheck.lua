@@ -1,0 +1,327 @@
+-- EscortCheck: a ready check for escort quests.
+-- Before you accept an escort, see which party members already have the quest,
+-- ask them to pick it up, and get a loud alert when someone else starts one.
+-- Uses only out-of-combat quest and group APIs.
+
+local EC = {}
+_G.EscortCheck = EC
+EC.VERSION = "0.1.0"
+
+local PREFIX = "EscortCheck"
+local DEFAULTS = { enabled = true, sound = true, known = {}, ignored = {} }
+
+-- Phrases that usually mean "keep this NPC alive while walking somewhere".
+EC.PATTERNS = {
+  "escort", "protect me", "protect h[ie][mr]", "accompany", "bodyguard",
+  "safely to", "safely out", "safely back", "keep h[ie][mr] alive", "keep me alive",
+  "see me safely", "guide me", "lead me", "follow me",
+}
+
+local db
+local lastQuest -- { id = number, title = string }
+local replies = {} -- [playerName] = "READY" | "WAIT" | "HAVE" | "NEED"
+
+local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffe0a040EscortCheck:|r " .. msg) end
+
+-- Detection ---------------------------------------------------------------------
+function EC.LooksLikeEscort(questID, ...)
+  if questID and db then
+    if db.ignored[questID] then return false end
+    if db.known[questID] then return true end
+  end
+  for i = 1, select("#", ...) do
+    local text = select(i, ...)
+    if type(text) == "string" and text ~= "" then
+      local lower = text:lower()
+      for _, p in ipairs(EC.PATTERNS) do
+        if lower:find(p) then return true end
+      end
+    end
+  end
+  return false
+end
+
+-- Party status -----------------------------------------------------------------------
+local function unitHasQuest(unit, questID)
+  if C_QuestLog and C_QuestLog.IsUnitOnQuest then
+    local ok, has = pcall(C_QuestLog.IsUnitOnQuest, unit, questID)
+    if ok then return has and true or false end
+  end
+  return nil -- unknown
+end
+
+function EC.PartyStatus(questID)
+  local list = {}
+  for i = 1, 4 do
+    local unit = "party" .. i
+    if UnitExists(unit) then
+      local name = UnitName(unit)
+      local nearby = true
+      if UnitInRange then
+        local inRange, checked = UnitInRange(unit)
+        if checked then nearby = inRange and true or false end
+      end
+      list[#list + 1] = {
+        name = name,
+        has = unitHasQuest(unit, questID),
+        online = not UnitIsConnected or UnitIsConnected(unit),
+        nearby = nearby,
+        reply = replies[name],
+      }
+    end
+  end
+  return list
+end
+
+function EC.Missing(list)
+  local out = {}
+  for _, m in ipairs(list) do
+    if m.has == false and m.reply ~= "HAVE" then out[#out + 1] = m.name end
+  end
+  return out
+end
+
+-- UI -------------------------------------------------------------------------------
+local frame, rows, askBtn
+
+local function statusText(m)
+  if not m.online then return "|cff888888offline|r" end
+  local s
+  if m.has == true or m.reply == "HAVE" or m.reply == "READY" then s = "|cff60d060has it|r"
+  elseif m.has == false or m.reply == "NEED" then s = "|cffff5050needs it|r"
+  else s = "|cffc0c0c0unknown|r" end
+  if m.reply == "READY" then s = s .. "  |cff60d060ready|r"
+  elseif m.reply == "WAIT" then s = s .. "  |cffffb040wait!|r" end
+  if not m.nearby then s = s .. "  |cffffb040far away|r" end
+  return s
+end
+
+function EC.Refresh()
+  if not frame or not lastQuest then return end
+  frame.title:SetText("Escort: " .. (lastQuest.title or "?"))
+  local list = EC.PartyStatus(lastQuest.id)
+  for i = 1, 4 do
+    local m = list[i]
+    if m then rows[i]:SetText(m.name .. "  " .. statusText(m)) else rows[i]:SetText("") end
+  end
+  local missing = EC.Missing(list)
+  if #list == 0 then
+    frame.summary:SetText("You are not in a party.")
+  elseif #missing == 0 then
+    frame.summary:SetText("|cff60d060Everyone can join. Go ahead!|r")
+  else
+    frame.summary:SetText("|cffff5050Missing: " .. table.concat(missing, ", ") .. "|r")
+  end
+end
+
+local function button(parent, text, x, onClick)
+  local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+  b:SetSize(108, 24)
+  b:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", x, 12)
+  b:SetText(text)
+  b:SetScript("OnClick", onClick)
+  return b
+end
+
+local function buildFrame()
+  if frame then return end
+  frame = CreateFrame("Frame", "EscortCheckFrame", UIParent, "BasicFrameTemplateWithInset")
+  frame:SetSize(360, 214)
+  frame:SetPoint("CENTER", UIParent, "CENTER", 0, 160)
+  frame:SetMovable(true)
+  frame:EnableMouse(true)
+  frame:RegisterForDrag("LeftButton")
+  frame:SetScript("OnDragStart", frame.StartMoving)
+  frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+  frame:SetFrameStrata("DIALOG")
+  tinsert(UISpecialFrames, "EscortCheckFrame")
+
+  frame.title = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  frame.title:SetPoint("TOP", frame, "TOP", 0, -5)
+
+  local hint = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  hint:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -32)
+  hint:SetText("This looks like an escort quest. Your party:")
+
+  rows = {}
+  for i = 1, 4 do
+    local fs = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    fs:SetPoint("TOPLEFT", frame, "TOPLEFT", 22, -32 - i * 20)
+    fs:SetJustifyH("LEFT")
+    rows[i] = fs
+  end
+  frame.summary = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  frame.summary:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -142)
+  frame.summary:SetWidth(330)
+  frame.summary:SetJustifyH("LEFT")
+
+  askBtn = button(frame, "Ask party", 14, function() EC.AskParty() end)
+  button(frame, "Not an escort", 126, function()
+    if lastQuest and lastQuest.id then db.ignored[lastQuest.id] = true; db.known[lastQuest.id] = nil end
+    frame:Hide()
+    say("ok, I won't flag this quest again.")
+  end)
+  button(frame, "Close", 238, function() frame:Hide() end)
+
+  frame:SetScript("OnUpdate", function(self, elapsed)
+    self.t = (self.t or 0) + elapsed
+    if self.t > 1 then self.t = 0; EC.Refresh() end
+  end)
+  frame:Hide()
+end
+
+function EC.Show(questID, title)
+  buildFrame()
+  if not lastQuest or lastQuest.id ~= questID then replies = {} end
+  lastQuest = { id = questID, title = title }
+  EC.Refresh()
+  frame:Show()
+end
+
+-- Asking the party (button click only) ---------------------------------------------------
+function EC.AskParty()
+  if not lastQuest then return end
+  local missing = EC.Missing(EC.PartyStatus(lastQuest.id))
+  local msg
+  if #missing == 0 then
+    msg = ("[EscortCheck] Starting the escort \"%s\" in a few seconds, stay close!"):format(lastQuest.title)
+  else
+    msg = ("[EscortCheck] I'm about to start the escort \"%s\". %s, please pick it up first. Say when you're ready!")
+      :format(lastQuest.title, table.concat(missing, ", "))
+  end
+  SendChatMessage(msg, "PARTY")
+  if C_ChatInfo and C_ChatInfo.SendAddonMessage then
+    C_ChatInfo.SendAddonMessage(PREFIX, "ASK\t" .. tostring(lastQuest.id) .. "\t" .. lastQuest.title, "PARTY")
+  end
+end
+
+-- Someone else asked: show a small prompt with Ready / Wait.
+local prompt
+local function showPrompt(sender, questID, title)
+  if not prompt then
+    prompt = CreateFrame("Frame", "EscortCheckPrompt", UIParent, "BasicFrameTemplateWithInset")
+    prompt:SetSize(320, 120)
+    prompt:SetPoint("CENTER", UIParent, "CENTER", 0, 220)
+    prompt:SetFrameStrata("DIALOG")
+    prompt.text = prompt:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    prompt.text:SetPoint("TOPLEFT", prompt, "TOPLEFT", 16, -32)
+    prompt.text:SetWidth(290)
+    prompt.text:SetJustifyH("LEFT")
+    local function reply(word)
+      return function()
+        if C_ChatInfo and C_ChatInfo.SendAddonMessage then
+          C_ChatInfo.SendAddonMessage(PREFIX, word, "PARTY")
+        end
+        prompt:Hide()
+      end
+    end
+    local r = button(prompt, "Ready", 40, reply("READY"))
+    local w = button(prompt, "Wait for me", 170, reply("WAIT"))
+    r:SetSize(110, 24); w:SetSize(110, 24)
+  end
+  local has = C_QuestLog and C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(questID)
+  local line = has and "|cff60d060You have it.|r" or "|cffff5050You don't have it yet: grab it from the NPC!|r"
+  prompt.text:SetText(("%s wants to start the escort \"%s\".\n%s"):format(sender, title, line))
+  prompt:Show()
+  if C_ChatInfo and C_ChatInfo.SendAddonMessage then
+    C_ChatInfo.SendAddonMessage(PREFIX, has and "HAVE" or "NEED", "PARTY")
+  end
+end
+
+-- Big alert when someone starts an escort ----------------------------------------------
+local alert
+function EC.Alert(text)
+  if not alert then
+    alert = CreateFrame("Frame", nil, UIParent)
+    alert:SetSize(700, 60)
+    alert:SetPoint("TOP", UIParent, "TOP", 0, -160)
+    alert.text = alert:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
+    alert.text:SetPoint("CENTER")
+    alert:SetScript("OnUpdate", function(self, elapsed)
+      self.left = (self.left or 0) - elapsed
+      if self.left <= 0 then self:Hide() end
+    end)
+  end
+  alert.text:SetText(text)
+  alert.left = 6
+  alert:Show()
+  if db.sound and PlaySound and SOUNDKIT then PlaySound(SOUNDKIT.RAID_WARNING or 8959, "Master") end
+end
+
+-- Events ------------------------------------------------------------------------------------
+local ev = CreateFrame("Frame")
+ev:RegisterEvent("ADDON_LOADED")
+ev:RegisterEvent("QUEST_DETAIL")
+ev:RegisterEvent("QUEST_ACCEPT_CONFIRM")
+ev:RegisterEvent("CHAT_MSG_ADDON")
+ev:RegisterEvent("GROUP_ROSTER_UPDATE")
+
+ev:SetScript("OnEvent", function(_, event, ...)
+  if event == "ADDON_LOADED" then
+    if ... ~= "EscortCheck" then return end
+    EscortCheckDB = EscortCheckDB or {}
+    db = EscortCheckDB
+    for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = (type(v) == "table") and {} or v end end
+    if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(PREFIX) end
+  elseif not db or not db.enabled then
+    return
+  elseif event == "QUEST_DETAIL" then
+    local id = GetQuestID and GetQuestID() or nil
+    local title = GetTitleText and GetTitleText() or "?"
+    if id and id > 0 then lastQuest = { id = id, title = title } end
+    local grouped = (IsInGroup and IsInGroup()) or (GetNumGroupMembers and GetNumGroupMembers() > 0)
+    if grouped and EC.LooksLikeEscort(id, GetQuestText and GetQuestText(), GetObjectiveText and GetObjectiveText(), title) then
+      EC.Show(id, title)
+    end
+  elseif event == "QUEST_ACCEPT_CONFIRM" then
+    local who, title = ...
+    EC.Alert(("%s started the escort: %s"):format(who or "?", title or "?"))
+    say(("%s started \"%s\". Accept the popup now to join!"):format(who or "?", title or "?"))
+  elseif event == "CHAT_MSG_ADDON" then
+    local prefix, msg, _, sender = ...
+    if prefix ~= PREFIX then return end
+    local short = sender and sender:match("^[^-]+") or sender
+    if short == UnitName("player") then return end
+    local kind, qid, title = strsplit("\t", msg)
+    if kind == "ASK" then
+      showPrompt(short, tonumber(qid), title or "?")
+    elseif kind == "READY" or kind == "WAIT" or kind == "HAVE" or kind == "NEED" then
+      -- READY/WAIT are answers and win over the automatic HAVE/NEED.
+      if not ((kind == "HAVE" or kind == "NEED") and (replies[short] == "READY" or replies[short] == "WAIT")) then
+        replies[short] = kind
+      end
+      if kind == "WAIT" then say(short .. " asks you to wait.") end
+      EC.Refresh()
+    end
+  elseif event == "GROUP_ROSTER_UPDATE" then
+    EC.Refresh()
+  end
+end)
+
+-- Slash commands -------------------------------------------------------------------------------
+SLASH_ESCORTCHECK1 = "/escortcheck"
+SLASH_ESCORTCHECK2 = "/ec"
+SlashCmdList.ESCORTCHECK = function(input)
+  local cmd = (input or ""):lower():match("^%s*(%S*)")
+  if cmd == "toggle" then
+    db.enabled = not db.enabled; say("checks " .. (db.enabled and "on" or "off"))
+  elseif cmd == "sound" then
+    db.sound = not db.sound; say("sound " .. (db.sound and "on" or "off"))
+  elseif cmd == "mark" then
+    if lastQuest then db.known[lastQuest.id] = true; db.ignored[lastQuest.id] = nil; say("\"" .. lastQuest.title .. "\" marked as escort.")
+    else say("open a quest first.") end
+  elseif cmd == "unmark" then
+    if lastQuest then db.ignored[lastQuest.id] = true; db.known[lastQuest.id] = nil; say("\"" .. lastQuest.title .. "\" will not be flagged.")
+    else say("open a quest first.") end
+  elseif cmd == "show" then
+    if lastQuest then EC.Show(lastQuest.id, lastQuest.title) else say("no quest seen yet.") end
+  elseif cmd == "test" then
+    EC.Show(0, "Test Escort")
+    EC.Alert("Test: Someone started the escort: Test Escort")
+  else
+    say("v" .. EC.VERSION .. " commands:")
+    say("/ec show: party status for the last quest you opened")
+    say("/ec mark | unmark: flag the last quest as escort / never flag it")
+    say("/ec toggle | sound | test")
+  end
+end

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Real-Life Buffs – water, posture and stretch reminders | WoW: Forever</title>
+  <meta name="description" content="Buffs for the player: reminders to drink water, sit up, rest your eyes and stretch.">
+  <link rel="icon" href="assets/logos/reallifebuffs.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/logos/reallifebuffs-32.png" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body style="--accent:#8ad1ff">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Forever Workshop</a>
+      <nav class="nav">
+        <a href="escortcheck.html">EscortCheck</a>
+        <a href="goodcompany.html">Good Company</a>
+        <a href="hearthglow.html">Hearthglow</a>
+        <a href="postcards.html">Postcards</a>
+        <a href="wanderlust.html">Wanderlust</a>
+        <a href="epitaph.html">Epitaph</a>
+        <a href="clownsuit.html">Clown Suit</a>
+        <a href="rollcall.html">RollCall</a>
+        <a href="accents.html">Accents</a>
+        <a href="reallifebuffs.html" aria-current="page">Real-Life Buffs</a>
+        <a href="voicebox.html">Voicebox</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="kicker">For you · free addon for WoW: Forever</div>
+        <h1>Real-Life Buffs</h1>
+        <p class="lead">Your character is fully buffed. Are you? Four small buff icons count down, and when one fades a gentle reminder asks you to drink some water, sit up straight, rest your eyes or stretch.</p>
+        <div class="actions">
+          <a class="btn btn-primary is-hidden" data-cf="reallifebuffs" rel="noopener" target="_blank">Download on CurseForge</a>
+          <span class="mut" id="soon-reallifebuffs">Coming to CurseForge soon.</span>
+          <a class="btn" href="#install">How to install</a>
+        </div>
+      </div>
+      <img class="hero-logo" src="assets/logos/reallifebuffs.svg" alt="Real-Life Buffs logo" width="320" height="320">
+    </section>
+
+    
+
+    <h2>What it does</h2>
+    <ul class="feature-list">
+        <li><strong>Four buffs</strong>Hydrated (45 min), Proper Posture (30 min), Eagle Eye (20 min, the 20-20-20 rule) and Limber (60 min).</li>
+        <li><strong>Never in combat</strong>Reminders wait until the fight is over.</li>
+        <li><strong>Done or Snooze</strong>Click Done to refresh the buff, or snooze it for 10 minutes.</li>
+        <li><strong>Daily stats</strong>Glasses of water, posture checks and stretches done today.</li>
+    </ul>
+
+    <h2>Why we made it</h2>
+    <div class="need"><p style="margin:0">Forever sessions run long: levelling, dungeon queues, “one more quest”. Real-Life Buffs dresses up healthy breaks as something every player already understands, a buff running out.</p></div>
+
+    <h2>Commands</h2>
+    <table>
+        <tr><th>Command</th><th>What it does</th></tr>
+        <tr><td><code>/rlb stats</code></td><td>Today&#39;s buffs</td></tr>
+        <tr><td><code>/rlb every &lt;buff&gt; &lt;min&gt;</code></td><td>Change an interval</td></tr>
+        <tr><td><code>/rlb off &lt;buff&gt; · /rlb on &lt;buff&gt;</code></td><td>Turn one buff off or on</td></tr>
+        <tr><td><code>/rlb toggle · test · sound</code></td><td>All on/off, a preview, sound</td></tr>
+    </table>
+
+    <h2 id="install">Install</h2>
+    <ol>
+      <li>Install it with the CurseForge app, <em>or</em> download the zip.</li>
+      <li>From the zip, copy the <code>Real-LifeBuffs</code> folder into <code>World of Warcraft\_forever_\Interface\AddOns</code>.</li>
+      <li>Restart the game and tick Real-Life Buffs on the AddOns screen.</li>
+    </ol>
+
+    <h2>Questions</h2>
+      <h3>Which buffs are there?</h3><p class="mut">water, posture, eyes and stretch.</p>
+      <h3>Is it medical advice?</h3><p class="mut">No, just a friendly reminder.</p>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Forever Workshop is a fan project, not affiliated with or endorsed by Blizzard Entertainment. All addons are free and open source.</span>
+      <span><a href="index.html">All addons</a></span>
+    </div>
+  </footer>
+  <script src="assets/config.js"></script>
+  <script>{const c=window.FW_CONFIG||{};for(const a of document.querySelectorAll("[data-cf]")){const u=c.curseforge&&c.curseforge[a.dataset.cf];if(u){a.href=u;a.classList.remove("is-hidden");const s=document.getElementById("soon-"+a.dataset.cf);if(s)s.classList.add("is-hidden");}}}</script>
+</body>
+</html>

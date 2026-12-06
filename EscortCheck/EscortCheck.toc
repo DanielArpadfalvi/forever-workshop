@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: EscortCheck
+## Notes: Ready check for escort quests: see who in your party has the quest before anyone starts it.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: EscortCheckDB
+## X-License: MIT
+## X-Website: https://foreverworkshop.gg/escortcheck
+
+EscortCheck.lua

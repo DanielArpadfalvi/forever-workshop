@@ -1,0 +1,22 @@
+# EscortCheck: a ready check for escort quests
+
+**Never lose an escort to a trigger-happy party member again.**
+
+You walk into Ragefire Chasm, and someone accepts the escort before half the group has the quest. Again. EscortCheck fixes that.
+
+## What it does
+- **Before you accept:** opening an escort quest in a party shows who already **has** the quest, who **needs** it and who is **too far away**.
+- **Ask party:** one click posts a short note in party chat naming who still needs the quest. Party members who also run EscortCheck get a **Ready / Wait for me** prompt, and their answers show up live.
+- **Loud alert:** when someone else starts an escort, you get a big on-screen warning and a sound, so you don't miss the accept popup.
+- **Learns:** mark quests as escort (`/ec mark`) or never flag them again (`Not an escort` button).
+
+## Commands
+`/ec show`: party status for the last quest you opened · `/ec mark` / `/ec unmark` · `/ec toggle` · `/ec sound` · `/ec test`
+
+## Notes
+- Works only outside combat, using the standard quest and group API.
+- Party members without the addon still see the party chat note.
+- Free and open source (MIT). No account, no data collection.
+
+## More from Forever Workshop
+Small, free addons for the fun side of Forever: EscortCheck · Good Company · Hearthglow · Postcards · Wanderlust · Epitaph · Clown Suit · RollCall · Accents · Real-Life Buffs · Voicebox

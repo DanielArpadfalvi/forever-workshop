@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs><radialGradient id="bg" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#1f4a2a"/><stop offset="1" stop-color="#0b1a0f"/></radialGradient>
+  <linearGradient id="d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c6f59c"/><stop offset="1" stop-color="#6fb440"/></linearGradient></defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- d20 style die -->
+  <polygon points="200,48 334,126 334,274 200,352 66,274 66,126" fill="url(#d)" stroke="#16331d" stroke-width="8" stroke-linejoin="round"/>
+  <polygon points="200,118 282,262 118,262" fill="#a9e37c" stroke="#16331d" stroke-width="6" stroke-linejoin="round"/>
+  <g stroke="#16331d" stroke-width="6" stroke-linecap="round"><line x1="200" y1="48" x2="200" y2="118"/><line x1="66" y1="126" x2="118" y2="262"/><line x1="334" y1="126" x2="282" y2="262"/><line x1="66" y1="274" x2="118" y2="262"/><line x1="334" y1="274" x2="282" y2="262"/><line x1="200" y1="352" x2="118" y2="262"/><line x1="200" y1="352" x2="282" y2="262"/><line x1="66" y1="126" x2="200" y2="118"/><line x1="334" y1="126" x2="200" y2="118"/></g>
+  <text x="200" y="240" font-family="Arial Black, Arial, sans-serif" font-size="62" font-weight="900" text-anchor="middle" fill="#16331d">100</text>
+  <!-- referee whistle sparkle -->
+  <g fill="#ffe28a"><path d="M342 40 l8 18 18 8 -18 8 -8 18 -8 -18 -18 -8 18 -8z"/></g>
+</svg>

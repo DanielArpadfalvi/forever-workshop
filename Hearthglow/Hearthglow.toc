@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: Hearthglow
+## Notes: A cozy rest companion: reminds you to rest before you go AFK, watches your campfire buffs and tells you how much rested XP you earned while away.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: HearthglowDB
+## SavedVariablesPerCharacter: HearthglowCharDB
+## X-License: MIT
+## X-Website: https://foreverworkshop.gg/hearthglow
+
+Hearthglow.lua

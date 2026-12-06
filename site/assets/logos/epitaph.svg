@@ -1,0 +1,18 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14122a"/><stop offset="1" stop-color="#2c2a4a"/></linearGradient>
+    <linearGradient id="st" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9a9cab"/><stop offset=".7" stop-color="#7d7f90"/><stop offset="1" stop-color="#5d5f70"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#sky)"/>
+  <circle cx="312" cy="86" r="38" fill="#f3efd6"/><circle cx="296" cy="76" r="38" fill="#16142d"/>
+  <g fill="#f3efd6" opacity=".6"><circle cx="70" cy="60" r="2.5"/><circle cx="140" cy="110" r="2"/><circle cx="220" cy="48" r="2.5"/><circle cx="360" cy="170" r="2"/></g>
+  <path d="M110 330 V170 C110 108 152 76 200 76 C248 76 290 108 290 170 V330 Z" fill="url(#st)"/>
+  <path d="M110 330 V170 C110 108 152 76 200 76 C248 76 290 108 290 170 V330 Z" fill="none" stroke="#3b3d4c" stroke-width="6"/>
+  <text x="200" y="176" font-family="Georgia, serif" font-size="58" font-weight="700" text-anchor="middle" fill="#2a2b36">R.I.P.</text>
+  <rect x="150" y="204" width="100" height="8" rx="4" fill="#4a4c5c"/>
+  <rect x="164" y="228" width="72" height="8" rx="4" fill="#4a4c5c"/>
+  <rect x="140" y="252" width="120" height="8" rx="4" fill="#4a4c5c"/>
+  <path d="M0 322 C80 304 140 318 200 314 C270 310 330 300 400 318 V400 H0 Z" fill="#2f5a2a"/>
+  <path d="M0 346 C90 332 170 344 240 338 C310 332 360 336 400 344 V400 H0 Z" fill="#244a21"/>
+  <g fill="#ffe28a"><circle cx="82" cy="300" r="7"/><circle cx="330" cy="296" r="6"/></g>
+</svg>

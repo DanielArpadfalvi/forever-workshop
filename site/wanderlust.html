@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wanderlust – three small adventures a day in WoW: Forever</title>
+  <meta name="description" content="Three small adventures a day, the same for everyone, ticked off automatically.">
+  <link rel="icon" href="assets/logos/wanderlust.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/logos/wanderlust-32.png" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body style="--accent:#8fc8ff">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Forever Workshop</a>
+      <nav class="nav">
+        <a href="escortcheck.html">EscortCheck</a>
+        <a href="goodcompany.html">Good Company</a>
+        <a href="hearthglow.html">Hearthglow</a>
+        <a href="postcards.html">Postcards</a>
+        <a href="wanderlust.html" aria-current="page">Wanderlust</a>
+        <a href="epitaph.html">Epitaph</a>
+        <a href="clownsuit.html">Clown Suit</a>
+        <a href="rollcall.html">RollCall</a>
+        <a href="accents.html">Accents</a>
+        <a href="reallifebuffs.html">Real-Life Buffs</a>
+        <a href="voicebox.html">Voicebox</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="kicker">For fun · free addon for WoW: Forever</div>
+        <h1>Wanderlust</h1>
+        <p class="lead">Not another min-max tool. Wave at strangers, catch a fish, read a forgotten book, bow to someone from the other faction. Three tiny adventures a day, the same for everyone, ticked off by themselves.</p>
+        <div class="actions">
+          <a class="btn btn-primary is-hidden" data-cf="wanderlust" rel="noopener" target="_blank">Download on CurseForge</a>
+          <span class="mut" id="soon-wanderlust">Coming to CurseForge soon.</span>
+          <a class="btn" href="#install">How to install</a>
+        </div>
+      </div>
+      <img class="hero-logo" src="assets/logos/wanderlust.svg" alt="Wanderlust logo" width="320" height="320">
+    </section>
+
+    <section class="today" id="today"><h2 style="margin-top:0">Today's small adventures</h2><p class="mut" id="today-date"></p><ol id="today-list"></ol><p class="mut">Tomorrow: <span id="tomorrow"></span></p></section>
+<script src="assets/wanderlust.js"></script>
+<script>{const d=new Date();const t=Wanderlust.pick(Wanderlust.dateKey(d));document.getElementById("today-date").textContent=d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});document.getElementById("today-list").innerHTML="";for(const a of t){const li=document.createElement("li");li.textContent=a.text;document.getElementById("today-list").appendChild(li);}const n=new Date(d.getTime()+864e5);document.getElementById("tomorrow").textContent=Wanderlust.pick(Wanderlust.dateKey(n)).map(a=>a.text).join(" · ");}</script>
+
+    <h2>What it does</h2>
+    <ul class="feature-list">
+        <li><strong>The same three for everyone</strong>Compare with friends and guildmates, or see today&#39;s set right here on the site.</li>
+        <li><strong>Automatic</strong>Emotes, fishing, reading, zones, flights and resting are detected for you.</li>
+        <li><strong>Tiny tracker</strong>Your three adventures on screen, with a toast when you finish one.</li>
+        <li><strong>Day streak</strong>Finish all three on consecutive days. /wl tomorrow gives a sneak peek.</li>
+    </ul>
+
+    <h2>Why we made it</h2>
+    <div class="need">
+      <strong>Players asked for it.</strong>
+      <blockquote>“Is anyone really actually enjoying this”</blockquote>
+      <p class="mut" style="margin:6px 0 0;font-size:14px">WoW: Forever forums, thread title, November 2026 (219 replies); see also “Forever is kinda mid”</p>
+    </div>
+
+    <h2>Commands</h2>
+    <table>
+        <tr><th>Command</th><th>What it does</th></tr>
+        <tr><td><code>/wl</code></td><td>Today&#39;s adventures</td></tr>
+        <tr><td><code>/wl tracker</code></td><td>Tracker on/off</td></tr>
+        <tr><td><code>/wl stats</code></td><td>Adventures done and day streak</td></tr>
+        <tr><td><code>/wl tomorrow</code></td><td>Sneak peek of tomorrow</td></tr>
+        <tr><td><code>/wl sound</code></td><td>Sound on/off</td></tr>
+    </table>
+
+    <h2 id="install">Install</h2>
+    <ol>
+      <li>Install it with the CurseForge app, <em>or</em> download the zip.</li>
+      <li>From the zip, copy the <code>Wanderlust</code> folder into <code>World of Warcraft\_forever_\Interface\AddOns</code>.</li>
+      <li>Restart the game and tick Wanderlust on the AddOns screen.</li>
+    </ol>
+
+    <h2>Questions</h2>
+      <h3>Who counts as a stranger?</h3><p class="mut">Any player outside your party. Each one counts once a day.</p>
+      <h3>Is the daily set random?</h3><p class="mut">It is picked from the date, so everyone in the world gets the same three.</p>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Forever Workshop is a fan project, not affiliated with or endorsed by Blizzard Entertainment. All addons are free and open source.</span>
+      <span><a href="index.html">All addons</a></span>
+    </div>
+  </footer>
+  <script src="assets/config.js"></script>
+  <script>{const c=window.FW_CONFIG||{};for(const a of document.querySelectorAll("[data-cf]")){const u=c.curseforge&&c.curseforge[a.dataset.cf];if(u){a.href=u;a.classList.remove("is-hidden");const s=document.getElementById("soon-"+a.dataset.cf);if(s)s.classList.add("is-hidden");}}}</script>
+</body>
+</html>

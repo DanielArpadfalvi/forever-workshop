@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="62%" r="70%"><stop offset="0" stop-color="#7a3512"/><stop offset=".5" stop-color="#2e140a"/><stop offset="1" stop-color="#140905"/></radialGradient>
+    <linearGradient id="fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff7a1a"/><stop offset=".6" stop-color="#ffb347"/><stop offset="1" stop-color="#ffe7a3"/></linearGradient>
+    <linearGradient id="fi" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#fff6d8"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- stars -->
+  <g fill="#ffe7a3" opacity=".7"><circle cx="70" cy="70" r="3"/><circle cx="320" cy="90" r="4"/><circle cx="260" cy="50" r="2.5"/><circle cx="120" cy="120" r="2"/><circle cx="345" cy="160" r="2"/></g>
+  <!-- logs -->
+  <rect x="96" y="286" width="210" height="34" rx="17" fill="#6b3a1e" transform="rotate(-14 200 303)"/>
+  <rect x="96" y="286" width="210" height="34" rx="17" fill="#8a4c26" transform="rotate(14 200 303)"/>
+  <!-- flames -->
+  <path d="M200 70 C 248 140 292 176 276 236 C 266 276 236 296 200 296 C 164 296 134 276 124 236 C 112 186 150 168 160 128 C 178 160 186 170 194 176 C 190 136 192 104 200 70 Z" fill="url(#fl)"/>
+  <path d="M202 158 C 228 196 246 214 238 248 C 232 272 218 284 200 284 C 182 284 168 272 162 248 C 156 222 176 206 184 186 C 192 204 198 208 202 212 C 200 192 198 176 202 158 Z" fill="url(#fi)"/>
+</svg>

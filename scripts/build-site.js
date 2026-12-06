@@ -1,0 +1,338 @@
+// Builds the Forever Workshop site (site/*.html) from the addon data below,
+// and copies the logos into site/assets/logos.
+// Usage: node scripts/build-site.js
+const fs = require("fs");
+const path = require("path");
+const ROOT = path.join(__dirname, "..");
+const SITE = path.join(ROOT, "site");
+
+const ADDONS = [
+  {
+    slug: "escortcheck", name: "EscortCheck", color: "#f0b040", tag: "For groups",
+    short: "A ready check for escort quests: see who has the quest before anyone starts it.",
+    title: "EscortCheck – ready check for escort quests in WoW: Forever",
+    lead: "Someone accepts the escort before half the group has the quest. Again. EscortCheck shows who has it, who needs it and who is too far away, before anyone clicks accept.",
+    need: { text: "Nothing more annoying than getting to the same point in RFD to have some chud with an addon auto accept an escort quest. I've now run this dungeon 4 times just to have it happen EVERY time.", src: "WoW: Forever forums, “Something needs to be done for escort quests”, December 2026" },
+    features: [
+      ["Party status before you accept", "Open an escort quest in a group and see each member: has it, needs it, or too far away."],
+      ["One-click “Ask party”", "Posts a short party note naming who still needs the quest. EscortCheck users get a Ready / Wait prompt and their answers show live."],
+      ["Loud alert when it starts", "Someone else started the escort? A big warning and a sound, so you don't miss the accept popup."],
+      ["Learns your quests", "Mark quests as escort, or tell it “Not an escort” once and it never asks again."],
+    ],
+    commands: [["/ec show", "Party status for the last quest you opened"], ["/ec mark · /ec unmark", "Flag the last quest as escort / never flag it"], ["/ec toggle", "Checks on/off"], ["/ec sound", "Alert sound on/off"], ["/ec test", "Show the window and the alert"]],
+    faq: [["Do my party members need the addon?", "No. Everyone sees the party chat note. Members with EscortCheck also get the Ready / Wait prompt."], ["How does it know a quest is an escort?", "From the quest text (escort, protect, accompany, keep him alive…). You can correct it with one click."]],
+  },
+  {
+    slug: "goodcompany", name: "Good Company", color: "#7fd0a0", tag: "For everyone",
+    short: "Thank your group after a dungeon in one click, and keep the kudos you receive.",
+    title: "Good Company – thank your dungeon group in one click | WoW: Forever",
+    lead: "Healers and tanks carry dungeons, and too few people say thanks. Good Company puts a small card on screen after each run: one click sends a kind word, and the kudos you receive are kept.",
+    need: { text: "No one wants to heal anymore.", src: "WoW: Forever forums, December 2026; see also “Is Anyone Really Surprised There's a Healer Shortage?” (191 replies)" },
+    features: [
+      ["A card after every run", "Spent 8 minutes or more in a dungeon together? A card lists your group when you leave."],
+      ["Four kinds of thanks", "Heals, Tanking, Fun or Helpful. Each click whispers a short, friendly line."],
+      ["Your kudos collection", "If they use Good Company too, the kudos land in their collection with a little toast."],
+      ["Honest by design", "One kudos of a kind per person every 10 minutes. Nothing is automatic: every thanks is a click."],
+    ],
+    commands: [["/gc", "Your kudos received and given"], ["/gc card", "Open the card for your current group"], ["/gc whisper", "Thank-you whispers on/off"], ["/gc signature", "The “(Good Company)” tag on/off"], ["/gc sound · /gc toggle · /gc test", "Sound, the automatic card, a preview"]],
+    faq: [["Does it spam anyone?", "No. It only whispers the people you click, once per click."], ["Does it work in raids?", "The card covers your party of up to four. Use /gc card any time you're grouped."]],
+  },
+  {
+    slug: "hearthglow", name: "Hearthglow", color: "#ff9a3c", tag: "For levelling",
+    short: "A cozy rest companion: campfire reminders and the rested XP you earned while away.",
+    title: "Hearthglow – campfire and rested XP companion for WoW: Forever",
+    lead: "Campfires are worth it, if you remember them. Hearthglow reminds you to rest before you step away, warns before your fire fades, and welcomes you back with the rested XP you gathered.",
+    need: { text: "Just drop a fire right before you need to go afk and it's not even using up active game time.", src: "WoW: Forever forums, “Anyone completely ignore campfires?”, December 2026" },
+    features: [
+      ["Before you step away", "Going AFK out in the wild without a fire? A gentle reminder to light one or rest in an inn."],
+      ["Fading fire warning", "A heads-up two minutes before a campfire, tent or other cozy buff runs out."],
+      ["Welcome back", "When you return or log in: how much rested XP you gathered, in bubbles and as a share of a level."],
+      ["Small widget", "Rested bubbles, resting status and campfire time in one movable box."],
+    ],
+    commands: [["/hg stats", "Rested XP gathered and campfires enjoyed"], ["/hg afk · fade · welcome · widget", "Switch each feature on/off"], ["/hg keyword <word>", "Also watch buffs containing this word"], ["/hg sound · /hg toggle", "Sound, everything on/off"]],
+    faq: [["Does it work in combat?", "Buffs are read only out of combat, as Forever's addon rules require. Nothing it does needs combat."], ["What about max level?", "At max level the XP features step aside; the fire warnings still work."]],
+  },
+  {
+    slug: "postcards", name: "Postcards", color: "#e06a5a", tag: "For the moments",
+    short: "Turn any moment into a framed, captioned postcard screenshot, with an album.",
+    title: "Postcards – framed, captioned screenshots of your journey | WoW: Forever",
+    lead: "Some places deserve more than a plain screenshot. Postcards hides your UI for a split second, frames the view like a real postcard with the place, date, caption and stamp, and gives your UI back.",
+    need: { text: "I much more enjoy questing in zones that have active Storms (Sand/snow/rain etc...) It feels more immersive.", src: "WoW: Forever forums, “Request for a Weather Tracker in game”, November 2026" },
+    features: [
+      ["One command", "/postcard A quiet sunset: framed, captioned, saved to your Screenshots folder."],
+      ["New place, new postcard", "The first time you reach a zone, a small card asks if you'd like one. Type a caption or just click."],
+      ["Three styles", "Parchment, dusk and snow."],
+      ["Album", "Every postcard with date, place and caption, so you can find it later."],
+    ],
+    commands: [["/postcard [caption]", "Take a postcard"], ["/postcard album", "Your postcards and places visited"], ["/postcard style <parchment|dusk|snow>", "Frame style"], ["/postcard prompt", "New-zone suggestion on/off"], ["/postcard sound · help", "Sound, help"]],
+    faq: [["Where are the pictures?", "The game saves them in World of Warcraft\\_forever_\\Screenshots, named by date and time."], ["What if I get attacked?", "Combat cancels the postcard and brings your UI back at once."]],
+  },
+  {
+    slug: "wanderlust", name: "Wanderlust", color: "#8fc8ff", tag: "For fun",
+    short: "Three small adventures a day, the same for everyone, ticked off automatically.",
+    title: "Wanderlust – three small adventures a day in WoW: Forever",
+    lead: "Not another min-max tool. Wave at strangers, catch a fish, read a forgotten book, bow to someone from the other faction. Three tiny adventures a day, the same for everyone, ticked off by themselves.",
+    need: { text: "Is anyone really actually enjoying this", src: "WoW: Forever forums, thread title, November 2026 (219 replies); see also “Forever is kinda mid”" },
+    features: [
+      ["The same three for everyone", "Compare with friends and guildmates, or see today's set right here on the site."],
+      ["Automatic", "Emotes, fishing, reading, zones, flights and resting are detected for you."],
+      ["Tiny tracker", "Your three adventures on screen, with a toast when you finish one."],
+      ["Day streak", "Finish all three on consecutive days. /wl tomorrow gives a sneak peek."],
+    ],
+    commands: [["/wl", "Today's adventures"], ["/wl tracker", "Tracker on/off"], ["/wl stats", "Adventures done and day streak"], ["/wl tomorrow", "Sneak peek of tomorrow"], ["/wl sound", "Sound on/off"]],
+    faq: [["Who counts as a stranger?", "Any player outside your party. Each one counts once a day."], ["Is the daily set random?", "It is picked from the date, so everyone in the world gets the same three."]],
+    extra: `<section class="today" id="today"><h2 style="margin-top:0">Today's small adventures</h2><p class="mut" id="today-date"></p><ol id="today-list"></ol><p class="mut">Tomorrow: <span id="tomorrow"></span></p></section>
+<script src="assets/wanderlust.js"></script>
+<script>{const d=new Date();const t=Wanderlust.pick(Wanderlust.dateKey(d));document.getElementById("today-date").textContent=d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});document.getElementById("today-list").innerHTML="";for(const a of t){const li=document.createElement("li");li.textContent=a.text;document.getElementById("today-list").appendChild(li);}const n=new Date(d.getTime()+864e5);document.getElementById("tomorrow").textContent=Wanderlust.pick(Wanderlust.dateKey(n)).map(a=>a.text).join(" · ");}</script>`,
+  },
+  {
+    slug: "epitaph", name: "Epitaph", color: "#b0b0c0", tag: "For fun",
+    short: "Every death gets a tombstone and a fitting epitaph you can share.",
+    title: "Epitaph – a tombstone and epitaph for every death | WoW: Forever",
+    lead: "Dying is part of the journey, so it might as well be memorable. When you die, a little tombstone appears with your name, level, the place and an epitaph written for what got you.",
+    why: "Deaths in Forever are frequent, and the stories people tell about them (the pull that went wrong, the cliff that looked shorter) are half the fun. Epitaph turns each one into a small, shareable moment instead of a grey screen.",
+    features: [
+      ["A tombstone for every death", "Name, level, class, date, place and your death number."],
+      ["Epitaphs that fit", "Killed by a mob, fell, drowned or just unlucky: each has its own lines. “Hogger sends their regards.”"],
+      ["Another / Share", "Reroll the line until it's perfect, then share it with your party in one click."],
+      ["Your graveyard", "Your last graves, your favourite place to die and your nemesis."],
+    ],
+    commands: [["/rip last", "Show your last tombstone"], ["/rip list", "Graveyard stats and your last ten graves"], ["/rip test", "A preview tombstone"], ["/rip toggle · /rip sound", "Tombstones and sound on/off"]],
+    faq: [["Does it work with Forever's combat rules?", "Yes. It only reads what is on screen when you die: zone, level, your target, falling or swimming."], ["Does it post my deaths?", "Only when you click Share."]],
+  },
+  {
+    slug: "clownsuit", name: "Clown Suit", color: "#ff7ad9", tag: "For levelling",
+    short: "Rates your levelling outfit from runway ready to full clown, and tells you what to swap.",
+    title: "Clown Suit – how ridiculous is your levelling outfit? | WoW: Forever",
+    lead: "Level 34 warrior in a cloth hat, a belt “of the Monkey” and boots from level 12? Clown Suit scores your outfit from 0 to 100, roasts you a little and tells you exactly what to change.",
+    why: "Gear tools for Forever are built for min-maxing. Most levellers just want to know if they are wearing something silly, like the wrong armor type or a pile of clashing suffixes, and Clown Suit answers that with a laugh.",
+    features: [
+      ["The clown score", "Armor below your class's best type, clashing “of the …” suffixes, ancient items, empty slots and gear about to break."],
+      ["A rank and a roast", "From Runway Ready through Hobo Chic to Full Clown."],
+      ["What to fix", "Every issue comes with a one-line tip."],
+      ["Nudge after a bad swap", "If an equipment change makes your score jump, a quiet chat line lets you know."],
+    ],
+    commands: [["/clown", "Your score and what to fix"], ["/clown share", "Tell your party your score"], ["/clown auto", "Nudge after bad swaps on/off"], ["/clown help", "Help"]],
+    faq: [["Is it a gear optimiser?", "No. It spots obvious mistakes and makes fun of them. For stat weights, use a dedicated upgrade addon."], ["Does it work in combat?", "No, and it says so. Fashion can wait."]],
+  },
+  {
+    slug: "rollcall", name: "RollCall", color: "#9be36b", tag: "For groups",
+    short: "A /roll referee: first roll counts, rerolls flagged, winner announced in one click.",
+    title: "RollCall – a fair /roll referee for WoW: Forever groups",
+    lead: "“Wait, who won? Did he roll twice?” RollCall lists every roll highest first, counts only the first one, flags rerolls and wrong ranges, spots ties and announces the winner in one click.",
+    why: "Group loot in Forever is often settled with /roll, and the system lines scroll away in a busy chat. RollCall keeps the rolls in one window so nobody has to scroll back and argue.",
+    features: [
+      ["Roll window", "/rc start [item] opens a 30-second window that lists rolls, highest first."],
+      ["Fair by default", "Only the first 1-100 roll of each player counts. Rerolls and /roll 1000 are shown and flagged."],
+      ["Ties and winner", "Ties are spotted. One click posts the winner to raid, party or say."],
+      ["Luck stats", "Your number of rolls, your average, your 100s and your 1s."],
+    ],
+    commands: [["/rc start [item]", "Start a roll"], ["/rc announce", "Post the winner"], ["/rc luck", "Your luck statistics"], ["/rc log", "The last ten rolls seen"], ["/rc window <sec> · /rc quiet", "Roll window length, commentary on/off"]],
+    faq: [["Does it work in other languages?", "Yes. It reads the game's own roll message, whatever the client language."], ["Does it spam chat?", "Only the Announce button sends anything."]],
+  },
+  {
+    slug: "accents", name: "Accents", color: "#7ee0d4", tag: "For fun",
+    short: "Talk like a pirate, a dwarf, a goblin, a murloc, a bard or a gnome.",
+    title: "Accents – talk like a pirate, dwarf, goblin or murloc | WoW: Forever",
+    lead: "/pirate Hello friend, is this your gold? becomes “Ahoy matey, be this yer doubloons? Arr!”. Six silly voices for roleplay, guild chat and making your group laugh.",
+    why: "Social play is a big part of why people return to Forever. Accents is a tiny toy for it: quick to use, always under your control, and good for a laugh in guild chat.",
+    features: [
+      ["Six voices", "/pirate, /dwarf, /goblin, /murloc, /bard and /gnome."],
+      ["Any channel", "Goes to the channel your chat box is on, or name one: /pirate p Hi all."],
+      ["Preview first", "/accents pirate Hello! shows the result only to you."],
+      ["Predictable", "The same sentence always comes out the same way."],
+    ],
+    commands: [["/pirate /dwarf /goblin /murloc /bard /gnome <text>", "Say it in that voice"], ["/pirate p <text>", "Choose the channel: s, y, p, g, r, i, e"], ["/accents <voice> <text>", "Preview without sending"]],
+    faq: [["Does it ever speak for me?", "Never. A message is sent only when you type the command."], ["Other languages?", "English only for now."]],
+  },
+  {
+    slug: "reallifebuffs", name: "Real-Life Buffs", color: "#8ad1ff", tag: "For you",
+    short: "Buffs for the player: reminders to drink water, sit up, rest your eyes and stretch.",
+    title: "Real-Life Buffs – water, posture and stretch reminders | WoW: Forever",
+    lead: "Your character is fully buffed. Are you? Four small buff icons count down, and when one fades a gentle reminder asks you to drink some water, sit up straight, rest your eyes or stretch.",
+    why: "Forever sessions run long: levelling, dungeon queues, “one more quest”. Real-Life Buffs dresses up healthy breaks as something every player already understands, a buff running out.",
+    features: [
+      ["Four buffs", "Hydrated (45 min), Proper Posture (30 min), Eagle Eye (20 min, the 20-20-20 rule) and Limber (60 min)."],
+      ["Never in combat", "Reminders wait until the fight is over."],
+      ["Done or Snooze", "Click Done to refresh the buff, or snooze it for 10 minutes."],
+      ["Daily stats", "Glasses of water, posture checks and stretches done today."],
+    ],
+    commands: [["/rlb stats", "Today's buffs"], ["/rlb every <buff> <min>", "Change an interval"], ["/rlb off <buff> · /rlb on <buff>", "Turn one buff off or on"], ["/rlb toggle · test · sound", "All on/off, a preview, sound"]],
+    faq: [["Which buffs are there?", "water, posture, eyes and stretch."], ["Is it medical advice?", "No, just a friendly reminder."]],
+  },
+  {
+    slug: "voicebox", name: "Voicebox", color: "#c9a7ff", tag: "For fun",
+    short: "Hear chat read aloud in a voice that fits each character's race and gender.",
+    title: "Voicebox – chat read aloud in race and gender voices | WoW: Forever",
+    lead: "Hear what people say, in a voice that fits them. A female dwarf gets a female voice, a tauren speaks slowly, a gnome chatters fast, and your own character says what you type.",
+    why: "Text-to-speech addons for Forever read quests and NPCs, or give every player a random voice. Voicebox reads player chat with a voice and a pace that match the speaker's race and gender, using the game's own text-to-speech.",
+    features: [
+      ["Race and gender voices", "Race and gender come from the game; male and female voices are picked from the ones on your computer, a different one per race when you have several."],
+      ["Race speed", "Gnomes and goblins talk fast; tauren, orcs and worgen take their time. Yells are a little louder."],
+      ["Your own words too", "Hear your character say what you type, or switch it off with /vb me."],
+      ["Never a flood", "Item links read as names, icons skipped, messages spaced out, only the latest few kept. Off in combat by default."],
+    ],
+    commands: [["/vb test [race] [male|female]", "Hear a voice"], ["/vb voices · /vb set <race> <gender> <n>", "List voices, pick one for a race and gender"], ["/vb channel <name>", "Say, yell, party, emote are on; raid, guild, whisper, instance off"], ["/vb me · volume · speed · mute <name>", "Your own messages, volume, speed, mute a player"], ["/vb stop · /vb toggle", "Stop talking, everything on/off"]],
+    faq: [["Where do the voices come from?", "From your system's text-to-speech voices. Windows usually has a male and a female English voice; not every voice you add shows up in the game."], ["Does it work in combat?", "It is off in combat by default (/vb combat), and it skips anything Forever hides from addons."]],
+  },
+];
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function head(title, desc, icon) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${esc(title)}</title>
+  <meta name="description" content="${esc(desc)}">
+  <link rel="icon" href="assets/logos/${icon}.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/logos/${icon}-32.png" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+</head>`;
+}
+
+function header(current) {
+  const links = ADDONS.map((a) => `<a href="${a.slug}.html"${a.slug === current ? ' aria-current="page"' : ""}>${esc(a.name)}</a>`).join("\n        ");
+  return `<header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Forever Workshop</a>
+      <nav class="nav">
+        ${links}
+      </nav>
+    </div>
+  </header>`;
+}
+
+const footer = `<footer class="site-footer">
+    <div class="wrap">
+      <span>Forever Workshop is a fan project, not affiliated with or endorsed by Blizzard Entertainment. All addons are free and open source.</span>
+      <span><a href="index.html">All addons</a></span>
+    </div>
+  </footer>
+  <script src="assets/config.js"></script>
+  <script>{const c=window.FW_CONFIG||{};for(const a of document.querySelectorAll("[data-cf]")){const u=c.curseforge&&c.curseforge[a.dataset.cf];if(u){a.href=u;a.classList.remove("is-hidden");const s=document.getElementById("soon-"+a.dataset.cf);if(s)s.classList.add("is-hidden");}}}</script>`;
+
+function addonPage(a) {
+  const features = a.features.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join("\n        ");
+  const cmds = a.commands.map(([c, d]) => `<tr><td><code>${esc(c)}</code></td><td>${esc(d)}</td></tr>`).join("\n        ");
+  const faq = a.faq.map(([q, r]) => `<h3>${esc(q)}</h3><p class="mut">${esc(r)}</p>`).join("\n      ");
+  return `${head(a.title, a.short, a.slug)}
+<body style="--accent:${a.color}">
+  ${header(a.slug)}
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="kicker">${esc(a.tag)} · free addon for WoW: Forever</div>
+        <h1>${esc(a.name)}</h1>
+        <p class="lead">${esc(a.lead)}</p>
+        <div class="actions">
+          <a class="btn btn-primary is-hidden" data-cf="${a.slug}" rel="noopener" target="_blank">Download on CurseForge</a>
+          <span class="mut" id="soon-${a.slug}">Coming to CurseForge soon.</span>
+          <a class="btn" href="#install">How to install</a>
+        </div>
+      </div>
+      <img class="hero-logo" src="assets/logos/${a.slug}.svg" alt="${esc(a.name)} logo" width="320" height="320">
+    </section>
+
+    ${a.extra || ""}
+
+    <h2>What it does</h2>
+    <ul class="feature-list">
+        ${features}
+    </ul>
+
+    <h2>Why we made it</h2>
+    ${a.need ? `<div class="need">
+      <strong>Players asked for it.</strong>
+      <blockquote>“${esc(a.need.text)}”</blockquote>
+      <p class="mut" style="margin:6px 0 0;font-size:14px">${esc(a.need.src)}</p>
+    </div>` : `<div class="need"><p style="margin:0">${esc(a.why)}</p></div>`}
+
+    <h2>Commands</h2>
+    <table>
+        <tr><th>Command</th><th>What it does</th></tr>
+        ${cmds}
+    </table>
+
+    <h2 id="install">Install</h2>
+    <ol>
+      <li>Install it with the CurseForge app, <em>or</em> download the zip.</li>
+      <li>From the zip, copy the <code>${a.name.replace(/\s/g, "")}</code> folder into <code>World of Warcraft\\_forever_\\Interface\\AddOns</code>.</li>
+      <li>Restart the game and tick ${esc(a.name)} on the AddOns screen.</li>
+    </ol>
+
+    <h2>Questions</h2>
+      ${faq}
+  </main>
+  ${footer}
+</body>
+</html>
+`;
+}
+
+function indexPage() {
+  const cards = ADDONS.map((a) => `<a class="card addon-card" style="--c:${a.color}" href="${a.slug}.html">
+        <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
+        <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
+      </a>`).join("\n      ");
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Eleven free WoW: Forever addons: escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs and chat read aloud.", "wanderlust")}
+<body>
+  ${header("")}
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="kicker">Free addons for WoW: Forever</div>
+        <h1>Small addons for a bigger adventure</h1>
+        <p class="lead">Not another damage meter. Small addons for the fun and the friendly side of Forever: fewer ruined escorts, more thank-yous, warmer campfires, better memories, a little wonder every day, and a few that are simply here to make you laugh.</p>
+        <div class="actions"><a class="btn btn-primary" href="#addons">See the addons</a><a class="btn" href="wanderlust.html#today">Today's adventures</a></div>
+      </div>
+      <img class="hero-logo" src="assets/logos/wanderlust.svg" alt="" width="320" height="320">
+    </section>
+    <h2 id="addons">The addons</h2>
+    <div class="grid">
+      ${cards}
+    </div>
+    <h2>Our promise</h2>
+    <div class="grid">
+      <div class="card"><h3>Free, always</h3><p class="mut">Every feature is free. Nothing is ever locked behind a payment.</p></div>
+      <div class="card"><h3>Open source</h3><p class="mut">Readable code under the MIT licence, as Blizzard's addon policy requires.</p></div>
+      <div class="card"><h3>No data collection</h3><p class="mut">The addons keep their notes on your own computer. Nothing is sent anywhere.</p></div>
+    </div>
+  </main>
+  ${footer}
+</body>
+</html>
+`;
+}
+
+fs.mkdirSync(path.join(SITE, "assets", "logos"), { recursive: true });
+for (const a of ADDONS) {
+  fs.copyFileSync(path.join(ROOT, "branding", a.slug + ".svg"), path.join(SITE, "assets", "logos", a.slug + ".svg"));
+  fs.copyFileSync(path.join(ROOT, "branding", a.slug + "-32.png"), path.join(SITE, "assets", "logos", a.slug + "-32.png"));
+  fs.writeFileSync(path.join(SITE, a.slug + ".html"), addonPage(a));
+}
+fs.writeFileSync(path.join(SITE, "index.html"), indexPage());
+const cfg = path.join(SITE, "assets", "config.js");
+if (!fs.existsSync(cfg)) {
+  fs.writeFileSync(cfg, `// Fill in each CurseForge link once the project is live; the download button appears by itself.
+window.FW_CONFIG = {
+  curseforge: {
+    escortcheck: "",
+    goodcompany: "",
+    hearthglow: "",
+    postcards: "",
+    wanderlust: "",
+    epitaph: "",
+    clownsuit: "",
+    rollcall: "",
+    accents: "",
+    reallifebuffs: "",
+  },
+};
+`);
+}
+console.log("built", ADDONS.length + 1, "pages");

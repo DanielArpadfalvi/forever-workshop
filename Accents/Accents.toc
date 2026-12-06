@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: Accents
+## Notes: Talk like a pirate, a dwarf, a goblin, a murloc, a bard or a gnome: /pirate Hello friend!
+## Author: Forever Workshop
+## Version: 0.1.0
+## X-License: MIT
+## X-Website: https://foreverworkshop.gg/accents
+
+Accents.lua

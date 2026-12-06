@@ -1,0 +1,42 @@
+# Forever Workshop
+
+Small, free addons for the fun side of **WoW: Forever**.
+
+Website: https://forever-workshop.pages.dev
+
+| Addon | What it does | Command |
+|---|---|---|
+| **EscortCheck** | Before an escort quest, shows who has it, who is missing it and who is too far away; warns loudly when someone starts it. | `/ec` |
+| **Good Company** | After a dungeon, a card with your group: one-click thank-you whispers, and a tally of the praise you got. | `/gc` |
+| **Hearthglow** | Warns when you go AFK in the wild without a campfire, before the fire buff fades, and shows the rested XP you gained. | `/hg` |
+| **Postcards** | Framed, captioned screenshots (place, date, stamp) and an album. | `/postcard` |
+| **Wanderlust** | Three small adventures a day, the same for everyone, with auto-tick and a daily streak. | `/wl` |
+| **Epitaph** | A tombstone with a funny epitaph when you die, and a graveyard of your past deaths. | `/rip` |
+| **Clown Suit** | A 0–100 clown score for your gear, with a rank and a tip. | `/clown` |
+| **RollCall** | A /roll referee: first roll counts, re-rolls and wrong ranges are flagged, one click announces the winner. | `/rc` |
+| **Accents** | Talk like a pirate, a dwarf, a goblin, a murloc, a bard or a gnome. | `/pirate` … |
+| **Real-Life Buffs** | Four buffs for the player: water, posture, eyes, stretch. Never in combat. | `/rlb` |
+| **Voicebox** | Reads chat aloud with the game's text-to-speech, in a voice that fits each speaker's race and gender. | `/vb` |
+
+Each addon is on CurseForge, Wago and WoWInterface under the same name.
+
+## Repository layout
+
+| Path | What it is |
+|---|---|
+| `<Addon>/` | The addon itself (`.toc` + `.lua`). Copy this folder into `Interface/AddOns`. |
+| `descriptions/<Addon>.md` | Project page text. |
+| `branding/` | Logos (SVG, and PNG at 400/128/64/32 px). |
+| `site/` | The website, one page per addon. Download links in `site/assets/config.js`. |
+| `scripts/build-site.js` | Regenerates the website: `node scripts/build-site.js`. |
+| `scripts/package.ps1` | Builds the release zips into `dist/`. |
+| `scripts/serve.js` | Local preview: `node scripts/serve.js`, then http://localhost:8766 |
+| `scripts/daily-post.js` | Prints today's Wanderlust adventures as a ready-to-post message. |
+
+## Bugs and ideas
+
+Open an issue and name the addon. If you see a Lua error, paste the full error text.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

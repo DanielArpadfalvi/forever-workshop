@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clown Suit – how ridiculous is your levelling outfit? | WoW: Forever</title>
+  <meta name="description" content="Rates your levelling outfit from runway ready to full clown, and tells you what to swap.">
+  <link rel="icon" href="assets/logos/clownsuit.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/logos/clownsuit-32.png" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body style="--accent:#ff7ad9">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Forever Workshop</a>
+      <nav class="nav">
+        <a href="escortcheck.html">EscortCheck</a>
+        <a href="goodcompany.html">Good Company</a>
+        <a href="hearthglow.html">Hearthglow</a>
+        <a href="postcards.html">Postcards</a>
+        <a href="wanderlust.html">Wanderlust</a>
+        <a href="epitaph.html">Epitaph</a>
+        <a href="clownsuit.html" aria-current="page">Clown Suit</a>
+        <a href="rollcall.html">RollCall</a>
+        <a href="accents.html">Accents</a>
+        <a href="reallifebuffs.html">Real-Life Buffs</a>
+        <a href="voicebox.html">Voicebox</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="kicker">For levelling · free addon for WoW: Forever</div>
+        <h1>Clown Suit</h1>
+        <p class="lead">Level 34 warrior in a cloth hat, a belt “of the Monkey” and boots from level 12? Clown Suit scores your outfit from 0 to 100, roasts you a little and tells you exactly what to change.</p>
+        <div class="actions">
+          <a class="btn btn-primary is-hidden" data-cf="clownsuit" rel="noopener" target="_blank">Download on CurseForge</a>
+          <span class="mut" id="soon-clownsuit">Coming to CurseForge soon.</span>
+          <a class="btn" href="#install">How to install</a>
+        </div>
+      </div>
+      <img class="hero-logo" src="assets/logos/clownsuit.svg" alt="Clown Suit logo" width="320" height="320">
+    </section>
+
+    
+
+    <h2>What it does</h2>
+    <ul class="feature-list">
+        <li><strong>The clown score</strong>Armor below your class&#39;s best type, clashing “of the …” suffixes, ancient items, empty slots and gear about to break.</li>
+        <li><strong>A rank and a roast</strong>From Runway Ready through Hobo Chic to Full Clown.</li>
+        <li><strong>What to fix</strong>Every issue comes with a one-line tip.</li>
+        <li><strong>Nudge after a bad swap</strong>If an equipment change makes your score jump, a quiet chat line lets you know.</li>
+    </ul>
+
+    <h2>Why we made it</h2>
+    <div class="need"><p style="margin:0">Gear tools for Forever are built for min-maxing. Most levellers just want to know if they are wearing something silly, like the wrong armor type or a pile of clashing suffixes, and Clown Suit answers that with a laugh.</p></div>
+
+    <h2>Commands</h2>
+    <table>
+        <tr><th>Command</th><th>What it does</th></tr>
+        <tr><td><code>/clown</code></td><td>Your score and what to fix</td></tr>
+        <tr><td><code>/clown share</code></td><td>Tell your party your score</td></tr>
+        <tr><td><code>/clown auto</code></td><td>Nudge after bad swaps on/off</td></tr>
+        <tr><td><code>/clown help</code></td><td>Help</td></tr>
+    </table>
+
+    <h2 id="install">Install</h2>
+    <ol>
+      <li>Install it with the CurseForge app, <em>or</em> download the zip.</li>
+      <li>From the zip, copy the <code>ClownSuit</code> folder into <code>World of Warcraft\_forever_\Interface\AddOns</code>.</li>
+      <li>Restart the game and tick Clown Suit on the AddOns screen.</li>
+    </ol>
+
+    <h2>Questions</h2>
+      <h3>Is it a gear optimiser?</h3><p class="mut">No. It spots obvious mistakes and makes fun of them. For stat weights, use a dedicated upgrade addon.</p>
+      <h3>Does it work in combat?</h3><p class="mut">No, and it says so. Fashion can wait.</p>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Forever Workshop is a fan project, not affiliated with or endorsed by Blizzard Entertainment. All addons are free and open source.</span>
+      <span><a href="index.html">All addons</a></span>
+    </div>
+  </footer>
+  <script src="assets/config.js"></script>
+  <script>{const c=window.FW_CONFIG||{};for(const a of document.querySelectorAll("[data-cf]")){const u=c.curseforge&&c.curseforge[a.dataset.cf];if(u){a.href=u;a.classList.remove("is-hidden");const s=document.getElementById("soon-"+a.dataset.cf);if(s)s.classList.add("is-hidden");}}}</script>
+</body>
+</html>

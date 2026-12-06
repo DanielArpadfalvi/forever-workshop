@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: RollCall
+## Notes: A /roll referee: catches rerolls and wrong ranges, lists every roll in order and announces the winner.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: RollCallDB
+## X-License: MIT
+## X-Website: https://foreverworkshop.gg/rollcall
+
+RollCall.lua

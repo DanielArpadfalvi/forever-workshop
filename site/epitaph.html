@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Epitaph – a tombstone and epitaph for every death | WoW: Forever</title>
+  <meta name="description" content="Every death gets a tombstone and a fitting epitaph you can share.">
+  <link rel="icon" href="assets/logos/epitaph.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/logos/epitaph-32.png" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body style="--accent:#b0b0c0">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Forever Workshop</a>
+      <nav class="nav">
+        <a href="escortcheck.html">EscortCheck</a>
+        <a href="goodcompany.html">Good Company</a>
+        <a href="hearthglow.html">Hearthglow</a>
+        <a href="postcards.html">Postcards</a>
+        <a href="wanderlust.html">Wanderlust</a>
+        <a href="epitaph.html" aria-current="page">Epitaph</a>
+        <a href="clownsuit.html">Clown Suit</a>
+        <a href="rollcall.html">RollCall</a>
+        <a href="accents.html">Accents</a>
+        <a href="reallifebuffs.html">Real-Life Buffs</a>
+        <a href="voicebox.html">Voicebox</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="kicker">For fun · free addon for WoW: Forever</div>
+        <h1>Epitaph</h1>
+        <p class="lead">Dying is part of the journey, so it might as well be memorable. When you die, a little tombstone appears with your name, level, the place and an epitaph written for what got you.</p>
+        <div class="actions">
+          <a class="btn btn-primary is-hidden" data-cf="epitaph" rel="noopener" target="_blank">Download on CurseForge</a>
+          <span class="mut" id="soon-epitaph">Coming to CurseForge soon.</span>
+          <a class="btn" href="#install">How to install</a>
+        </div>
+      </div>
+      <img class="hero-logo" src="assets/logos/epitaph.svg" alt="Epitaph logo" width="320" height="320">
+    </section>
+
+    
+
+    <h2>What it does</h2>
+    <ul class="feature-list">
+        <li><strong>A tombstone for every death</strong>Name, level, class, date, place and your death number.</li>
+        <li><strong>Epitaphs that fit</strong>Killed by a mob, fell, drowned or just unlucky: each has its own lines. “Hogger sends their regards.”</li>
+        <li><strong>Another / Share</strong>Reroll the line until it&#39;s perfect, then share it with your party in one click.</li>
+        <li><strong>Your graveyard</strong>Your last graves, your favourite place to die and your nemesis.</li>
+    </ul>
+
+    <h2>Why we made it</h2>
+    <div class="need"><p style="margin:0">Deaths in Forever are frequent, and the stories people tell about them (the pull that went wrong, the cliff that looked shorter) are half the fun. Epitaph turns each one into a small, shareable moment instead of a grey screen.</p></div>
+
+    <h2>Commands</h2>
+    <table>
+        <tr><th>Command</th><th>What it does</th></tr>
+        <tr><td><code>/rip last</code></td><td>Show your last tombstone</td></tr>
+        <tr><td><code>/rip list</code></td><td>Graveyard stats and your last ten graves</td></tr>
+        <tr><td><code>/rip test</code></td><td>A preview tombstone</td></tr>
+        <tr><td><code>/rip toggle · /rip sound</code></td><td>Tombstones and sound on/off</td></tr>
+    </table>
+
+    <h2 id="install">Install</h2>
+    <ol>
+      <li>Install it with the CurseForge app, <em>or</em> download the zip.</li>
+      <li>From the zip, copy the <code>Epitaph</code> folder into <code>World of Warcraft\_forever_\Interface\AddOns</code>.</li>
+      <li>Restart the game and tick Epitaph on the AddOns screen.</li>
+    </ol>
+
+    <h2>Questions</h2>
+      <h3>Does it work with Forever&#39;s combat rules?</h3><p class="mut">Yes. It only reads what is on screen when you die: zone, level, your target, falling or swimming.</p>
+      <h3>Does it post my deaths?</h3><p class="mut">Only when you click Share.</p>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Forever Workshop is a fan project, not affiliated with or endorsed by Blizzard Entertainment. All addons are free and open source.</span>
+      <span><a href="index.html">All addons</a></span>
+    </div>
+  </footer>
+  <script src="assets/config.js"></script>
+  <script>{const c=window.FW_CONFIG||{};for(const a of document.querySelectorAll("[data-cf]")){const u=c.curseforge&&c.curseforge[a.dataset.cf];if(u){a.href=u;a.classList.remove("is-hidden");const s=document.getElementById("soon-"+a.dataset.cf);if(s)s.classList.add("is-hidden");}}}</script>
+</body>
+</html>

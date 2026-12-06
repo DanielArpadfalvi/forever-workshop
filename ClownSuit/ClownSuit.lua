@@ -1,0 +1,205 @@
+-- Clown Suit: how ridiculous is your levelling outfit?
+-- Scores your equipped gear (0 = runway, 100 = full clown) for armor below your
+-- class's best type, clashing "of the ..." suffixes, ancient items, empty slots
+-- and broken gear, then tells you what to swap. Out of combat only.
+
+local CS = {}
+_G.ClownSuit = CS
+CS.VERSION = "0.1.0"
+local DEFAULTS = { autoCheck = true, lastScore = nil }
+local db
+
+local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffff7ad9Clown Suit:|r " .. msg) end
+
+CS.SLOTS = {
+  { id = 1, name = "Head", armor = true }, { id = 2, name = "Neck" }, { id = 3, name = "Shoulder", armor = true },
+  { id = 5, name = "Chest", armor = true }, { id = 6, name = "Waist", armor = true }, { id = 7, name = "Legs", armor = true },
+  { id = 8, name = "Feet", armor = true }, { id = 9, name = "Wrist", armor = true }, { id = 10, name = "Hands", armor = true },
+  { id = 11, name = "Finger" }, { id = 12, name = "Finger" }, { id = 13, name = "Trinket" }, { id = 14, name = "Trinket" },
+  { id = 15, name = "Back" }, { id = 16, name = "Main hand" },
+}
+local ARMOR_NAMES = { [1] = "cloth", [2] = "leather", [3] = "mail", [4] = "plate" }
+
+-- Best armor type per class (and the level it unlocks).
+CS.BEST = {
+  WARRIOR = { 3, 40, 4 }, PALADIN = { 3, 40, 4 }, HUNTER = { 2, 40, 3 }, SHAMAN = { 2, 40, 3 },
+  ROGUE = { 2 }, DRUID = { 2 }, MAGE = { 1 }, PRIEST = { 1 }, WARLOCK = { 1 },
+}
+function CS.BestArmor(class, level)
+  local b = CS.BEST[class]
+  if not b then return nil end
+  if b[2] and level >= b[2] then return b[3] end
+  return b[1]
+end
+
+local function itemInfo(link)
+  local getInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+  local name, _, quality, _, reqLevel, _, _, _, equipLoc, _, _, classID, subclassID = getInfo(link)
+  return name, quality, reqLevel, equipLoc, classID, subclassID
+end
+
+-- Returns score (0-100), title, list of issues { text, fix }.
+function CS.Evaluate()
+  local _, class = UnitClass("player")
+  local level = UnitLevel("player")
+  local best = CS.BestArmor(class, level)
+  local issues, score = {}, 0
+  local suffixes, nSuffix, empty = {}, 0, 0
+
+  for _, s in ipairs(CS.SLOTS) do
+    local link = GetInventoryItemLink("player", s.id)
+    if not link then
+      if level >= 10 and s.id ~= 2 and s.id < 11 then
+        empty = empty + 1
+      end
+    else
+      local name, _, reqLevel, equipLoc, classID, subclassID = itemInfo(link)
+      if name then
+        if s.armor and best and classID == 4 and ARMOR_NAMES[subclassID] and subclassID < best and equipLoc ~= "INVTYPE_CLOAK" then
+          score = score + 9
+          issues[#issues + 1] = { text = ("%s: %s is %s. You can wear %s."):format(s.name, name, ARMOR_NAMES[subclassID], ARMOR_NAMES[best]),
+            fix = "Swap it for " .. ARMOR_NAMES[best] .. " at the next quest reward or the auction house." }
+        end
+        local suffix = name:match(" of the (%a+)$") or name:match(" of (%a+)$")
+        if suffix and not suffixes[suffix] then suffixes[suffix] = name; nSuffix = nSuffix + 1 end
+        if reqLevel and reqLevel > 0 and level - reqLevel >= 12 then
+          score = score + 6
+          issues[#issues + 1] = { text = ("%s: %s is from level %d. A relic!"):format(s.name, name, reqLevel),
+            fix = "Anything from this decade would be an upgrade." }
+        end
+        if GetInventoryItemDurability then
+          local cur, max = GetInventoryItemDurability(s.id)
+          if cur and max and max > 0 and cur / max < 0.2 then
+            score = score + 4
+            issues[#issues + 1] = { text = ("%s: %s is falling apart (%d%%)."):format(s.name, name, math.floor(cur / max * 100)),
+              fix = "Visit a repair vendor before it breaks." }
+          end
+        end
+      end
+    end
+  end
+  if empty > 0 then
+    score = score + empty * 8
+    issues[#issues + 1] = { text = ("%d armor slot%s completely empty."):format(empty, empty > 1 and "s are" or " is"),
+      fix = "Even a grey item beats bare skin." }
+  end
+  if nSuffix >= 3 then
+    score = score + (nSuffix - 2) * 7
+    local list = {}
+    for sfx in pairs(suffixes) do list[#list + 1] = sfx end
+    table.sort(list)
+    issues[#issues + 1] = { text = ("You are dressed as %d different animals: %s."):format(nSuffix, table.concat(list, ", ")),
+      fix = "Pick the stats your class needs and stick to one or two suffixes." }
+  end
+  score = math.min(100, score)
+  return score, CS.Title(score), issues
+end
+
+function CS.Title(score)
+  if score == 0 then return "Runway Ready" end
+  if score < 15 then return "Mostly Matching" end
+  if score < 35 then return "Questing Chic" end
+  if score < 60 then return "Hobo Chic" end
+  if score < 85 then return "Circus Apprentice" end
+  return "Full Clown"
+end
+
+CS.ROASTS = {
+  { 85, "The circus called. They want their outfit back." },
+  { 60, "Murlocs are pointing at you." },
+  { 35, "Fashion is subjective. This is objective." },
+  { 15, "A few loose threads, but nobody's laughing. Yet." },
+  { 1,  "Almost there. One more swap and you're a model." },
+  { 0,  "Not a single clashing stitch. Suspicious." },
+}
+function CS.Roast(score)
+  for _, r in ipairs(CS.ROASTS) do
+    if score >= r[1] then return r[2] end
+  end
+  return CS.ROASTS[#CS.ROASTS][2]
+end
+
+-- Window -------------------------------------------------------------------------------------
+local frame
+function CS.Show()
+  if InCombatLockdown and InCombatLockdown() then say("not in combat. Fashion can wait."); return end
+  local score, title, issues = CS.Evaluate()
+  db.lastScore = score
+  if not frame then
+    frame = CreateFrame("Frame", "ClownSuitFrame", UIParent, "BasicFrameTemplateWithInset")
+    frame:SetSize(420, 360)
+    frame:SetPoint("CENTER")
+    frame:SetMovable(true); frame:EnableMouse(true)
+    frame:RegisterForDrag("LeftButton")
+    frame:SetScript("OnDragStart", frame.StartMoving)
+    frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+    tinsert(UISpecialFrames, "ClownSuitFrame")
+    frame.title = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    frame.title:SetPoint("TOP", 0, -5)
+    frame.title:SetText("Clown Suit")
+    frame.score = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
+    frame.score:SetPoint("TOPLEFT", 18, -34)
+    frame.rank = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    frame.rank:SetPoint("LEFT", frame.score, "RIGHT", 14, 0)
+    frame.roast = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    frame.roast:SetPoint("TOPLEFT", 18, -74); frame.roast:SetWidth(384); frame.roast:SetJustifyH("LEFT")
+    frame.body = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    frame.body:SetPoint("TOPLEFT", 18, -100); frame.body:SetWidth(384); frame.body:SetJustifyH("LEFT"); frame.body:SetSpacing(3)
+    local share = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    share:SetSize(150, 24); share:SetPoint("BOTTOM", 0, 14); share:SetText("Share my score")
+    share:SetScript("OnClick", function() CS.Share() end)
+  end
+  frame.score:SetText(("|cffff7ad9%d|r/100"):format(score))
+  frame.rank:SetText(title)
+  frame.roast:SetText(CS.Roast(score))
+  local lines = {}
+  for i = 1, math.min(8, #issues) do
+    lines[#lines + 1] = "|cffffd100" .. issues[i].text .. "|r\n   " .. issues[i].fix
+  end
+  if #lines == 0 then lines[1] = "Nothing to fix. Go and be beautiful." end
+  frame.body:SetText(table.concat(lines, "\n"))
+  frame:Show()
+end
+
+function CS.Share()
+  local score, title = CS.Evaluate()
+  local channel = (IsInGroup and IsInGroup()) and "PARTY" or "SAY"
+  SendChatMessage(("[Clown Suit] My outfit scores %d/100 on the clown scale: %s."):format(score, title), channel)
+end
+
+-- Gentle nudge when an equipment change makes things much worse.
+local pending = false
+local function recheck()
+  pending = false
+  if not db.autoCheck or (InCombatLockdown and InCombatLockdown()) then return end
+  local score, title = CS.Evaluate()
+  if db.lastScore and score >= db.lastScore + 15 then
+    say(("that last swap took you to %d/100 (%s). Type /clown to see why."):format(score, title))
+  end
+  db.lastScore = score
+end
+
+local ev = CreateFrame("Frame")
+ev:RegisterEvent("ADDON_LOADED")
+ev:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+ev:SetScript("OnEvent", function(_, event, arg1)
+  if event == "ADDON_LOADED" then
+    if arg1 ~= "ClownSuit" then return end
+    ClownSuitDB = ClownSuitDB or {}
+    db = ClownSuitDB
+    for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = v end end
+  elseif event == "PLAYER_EQUIPMENT_CHANGED" and db and not pending then
+    pending = true
+    C_Timer.After(1, recheck)
+  end
+end)
+
+SLASH_CLOWNSUIT1 = "/clown"
+SLASH_CLOWNSUIT2 = "/clownsuit"
+SlashCmdList.CLOWNSUIT = function(input)
+  local cmd = (input or ""):lower():match("^%s*(%S*)")
+  if cmd == "share" then CS.Share()
+  elseif cmd == "auto" then db.autoCheck = not db.autoCheck; say("automatic check " .. (db.autoCheck and "on" or "off"))
+  elseif cmd == "help" then say("v" .. CS.VERSION .. ": /clown (your score) | share | auto")
+  else CS.Show() end
+end

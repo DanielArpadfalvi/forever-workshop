@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs><radialGradient id="bg" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#1f3d1f"/><stop offset="1" stop-color="#091409"/></radialGradient>
+  <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b27a"/><stop offset="1" stop-color="#9a6e36"/></linearGradient></defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <path d="M150 128 C110 170 82 232 92 286 C102 338 150 352 200 352 C250 352 298 338 308 286 C318 232 290 170 250 128 Z" fill="url(#s)" stroke="#6b4a20" stroke-width="6"/>
+  <path d="M146 128 Q200 108 254 128" fill="none" stroke="#6b4a20" stroke-width="14" stroke-linecap="round"/>
+  <path d="M168 120 C150 70 120 60 96 70 C112 96 138 112 168 120 Z" fill="#8fd18f" stroke="#3e7a3e" stroke-width="4"/>
+  <path d="M196 116 C196 66 220 44 244 40 C246 74 228 102 196 116 Z" fill="#6fc06f" stroke="#3e7a3e" stroke-width="4"/>
+  <path d="M232 124 L262 84 L298 96 L300 130 L262 142 Z" fill="#b87333" stroke="#7a4a1e" stroke-width="4"/>
+  <text x="200" y="282" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="92" fill="#ffd36b" stroke="#6b4a20" stroke-width="3">g</text>
+</svg>

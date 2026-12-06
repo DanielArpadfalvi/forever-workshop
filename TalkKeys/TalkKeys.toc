@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: Talk Keys
+## Notes: Talk to NPCs with the keyboard: Space accepts and continues, 1-9 pick, a number card shows what each key does, and rewards need a second press.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: TalkKeysDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/talkkeys
+
+TalkKeys.lua

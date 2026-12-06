@@ -15,5 +15,10 @@ window.FW_CONFIG = {
     accents: "https://www.curseforge.com/wow/addons/accents",
     reallifebuffs: "https://www.curseforge.com/wow/addons/real-life-buffs",
     voicebox: "https://www.curseforge.com/wow/addons/voicebox",
+    podium: "",
+    recipepocket: "",
+    mailroom: "",
+    haul: "",
+    talkkeys: "",
   },
 };

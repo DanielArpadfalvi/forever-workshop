@@ -175,6 +175,81 @@ const ADDONS = [
     commands: [["/vb test [race] [male|female] [line]", "Hear a line, e.g. /vb test dwarf female laugh"], ["/vb try <text>", "Which line a message gets"], ["/vb words", "Every trigger word"], ["/vb channel <name>", "Say, yell, party, emote are on; raid, guild, whisper, instance off"], ["/vb me · mute <name> · combat · sound master", "Your own messages, mute a player, combat, volume slider"]],
     faq: [["Can it read any sentence aloud?", "No: the game's voice lines are fixed phrases, so Voicebox picks the one that fits the message. Most chat (\"hi\", \"ty\", \"lol\", \"gg\") has one."], ["Does it work in combat?", "It is off in combat by default (/vb combat), and it skips anything Forever hides from addons."]],
   },
+  {
+    slug: "podium", name: "Podium", color: "#ffc94d", tag: "For PvP",
+    short: "An MVP screen after every battleground: awards for both teams from the final scoreboard, and your trophy shelf.",
+    title: "Podium – battleground MVP and awards for both teams | WoW: Forever",
+    lead: "The match ends and a podium appears: MVP, second and third, plus awards like Executioner, Field Medic, Objective Hunter and Graveyard Regular, for players on both teams.",
+    why: "Battleground recaps on Forever show you your own numbers. Podium looks at everyone: a healer or a flag runner can be MVP too, because each stat counts as a share of the match, not raw damage.",
+    features: [
+      ["Fair MVP", "Killing blows, damage, healing, objectives and honorable kills each count as a share of the match total, so every role can win."],
+      ["Seven awards", "Executioner, Field Medic, Wrecking Ball, Objective Hunter, Everywhere at Once, Iron Skin and the Graveyard Regular."],
+      ["Trophy shelf", "Your battlegrounds, wins, MVPs and every award you collected, with /podium shelf."],
+      ["Forever-safe", "Reads only the final scoreboard after the match, never the combat log. Hidden values count as zero instead of causing errors."],
+    ],
+    commands: [["/podium", "Show the last match again"], ["/podium now", "Read the scoreboard that is open right now"], ["/podium shelf", "Your trophy shelf"], ["/podium share · auto", "Post the podium to chat, open it after every match on/off"]],
+    faq: [["Does it work in world PvP?", "No, it needs a battleground scoreboard."], ["Why is a healer MVP?", "Because healing counts as much as damage. That is the point."]],
+  },
+  {
+    slug: "recipepocket", name: "Recipe Pocket", color: "#7ad1ff", tag: "For crafters",
+    short: "Recipe tooltips say which of your characters knows it, can learn it now, or needs more skill. Leaves the profession window alone.",
+    title: "Recipe Pocket – which of your alts can learn this recipe? | WoW: Forever",
+    lead: "Hover a recipe on the auction house or in a vendor's list: \"Known by: Bob. Can learn now: Ann. Can learn later: Me (140/150).\" Hover a crafted item: \"You can craft this: Bob (Blacksmithing).\"",
+    why: "Players on the Forever forum asked for a simple recipe list, because most recipe addons \"try to change everything about your profession window\". Recipe Pocket changes nothing: it only adds a line or two to tooltips.",
+    features: [
+      ["Every character", "Open each character's profession window once; from then on every tooltip knows all of them."],
+      ["Learn now or later", "Shows who can learn a recipe right now, and how many skill points the others still need."],
+      ["Crafted items", "Items your characters can make get a \"You can craft this\" line."],
+      ["Search", "/rp iron lists every known recipe with \"iron\" in it, across all your characters."],
+    ],
+    commands: [["/rp <text>", "Search known recipes on all your characters"], ["/rp chars", "Characters, professions and recipe counts"], ["/rp forget <name>", "Remove a deleted character"]],
+    faq: [["Does it change the profession window?", "No. It reads the window when you open it and never touches it."], ["Does it share data with others?", "No, everything stays on your computer."]],
+  },
+  {
+    slug: "mailroom", name: "Mailroom", color: "#c9a66b", tag: "For everyone",
+    short: "Empty the mailbox in one click, ride out \"Internal mail error\", and get a receipt of what came in.",
+    title: "Mailroom – open all mail with a receipt | WoW: Forever",
+    lead: "One click on Collect all takes every gold and item from your mailbox, one at a time. Then a receipt: 12 auctions sold for 84g, 3 expired, 20g from Bob.",
+    why: "The game's own Open All button stops at \"Internal mail error\", and Postal has no Forever version. Mailroom waits between steps, tries the same mail again after an error, and tells you what you actually got.",
+    features: [
+      ["One click", "Takes gold first, then items, oldest mail last, so nothing shifts under it."],
+      ["Shrugs off errors", "\"Internal mail error\" means wait and retry, not stop. A mail that keeps failing is skipped."],
+      ["A real receipt", "Auction sales with item names, expired and cancelled auctions, refunds, and gold per player."],
+      ["Leaves the risky ones", "Never pays cash on delivery, never touches Blizzard mail, never deletes a letter."],
+    ],
+    commands: [["Collect all", "The button on your inbox (replaces the game's Open All)"], ["/mr", "The last receipt"], ["/mr go", "Start from the chat line"]],
+    faq: [["What if my bags are full?", "It stops and tells you; click again after making room."], ["Is gold counted twice after an error?", "No, gold is only counted once the server hands it over."]],
+  },
+  {
+    slug: "haul", name: "Haul", color: "#8fd18f", tag: "For gatherers",
+    short: "What your gathering run is worth, live: nodes per hour and gold per hour, priced by Auctionator if you have it.",
+    title: "Haul – gathering gold per hour and nodes per hour | WoW: Forever",
+    lead: "Start picking herbs or mining and a small readout appears: 34 nodes, 41g, 96 nodes per hour, 115g per hour. When you stop, Haul saves the run and remembers your best zone.",
+    why: "The minimap node finders stopped working on Forever when addons lost access to the minimap. Haul does not need it: it counts what actually lands in your bags.",
+    features: [
+      ["Live readout", "Nodes, gold, nodes per hour and gold per hour, updated as you loot."],
+      ["Real prices", "Auctionator prices when it is installed, vendor prices otherwise."],
+      ["Best zones", "Every run is saved; /haul best shows your best gold per hour in each zone."],
+      ["Nothing to set up", "A run starts with the first herb, ore, skin or cloth and ends after ten quiet minutes."],
+    ],
+    commands: [["/haul", "This run, item by item"], ["/haul end", "End the run now"], ["/haul best", "Best gold per hour per zone"], ["/haul show · hide", "The readout"]],
+    faq: [["Does it show where nodes are?", "No. Use GatherMate2 for that; Haul tells you whether the route was worth it."], ["Which items count?", "Trade goods: herbs, ore and stone, leather, cloth, meat and fish, elemental and enchanting materials."]],
+  },
+  {
+    slug: "talkkeys", name: "Talk Keys", color: "#d0a0ff", tag: "For questing",
+    short: "Talk to NPCs with the keyboard: Space accepts and continues, 1-9 pick, and rewards need a second press.",
+    title: "Talk Keys – quest and gossip keys with a safe reward pick | WoW: Forever",
+    lead: "Space accepts, continues and completes. 1 to 9 pick a line or a quest, and a small card next to the dialog shows which number does what. On the reward screen, the first press only picks: Space or the same number takes it.",
+    why: "Keyboard quest addons on Forever take a reward the moment you press a number, with no way back. Talk Keys always asks twice, and the number card means you never have to guess.",
+    features: [
+      ["Space does the obvious", "Accept, Continue, Complete quest, or the only option an NPC has."],
+      ["A number card", "Every quest and gossip line gets a number, shown right next to the window."],
+      ["Safe rewards", "First press picks, second press takes. No more wrong rewards."],
+      ["Stays out of the way", "Off in combat and while you type; Space still jumps when there is nothing to do."],
+    ],
+    commands: [["Space · 1-9", "In any NPC dialog"], ["/tk toggle", "Turn the keys on or off"], ["/tk card", "Hide the number card (keys keep working)"]],
+    faq: [["Does it replace the quest window?", "No, the normal window stays; the card sits beside it."], ["Will Space stop jumping?", "Only while a dialog with something to accept is open."]],
+  },
 ];
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -279,7 +354,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Eleven free WoW: Forever addons: escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs and chat read aloud.", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Sixteen free WoW: Forever addons: escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour and quest keys.", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

@@ -1,0 +1,217 @@
+-- Mailroom: empty the mailbox in one click and get a receipt.
+-- Takes gold and items one at a time, waits for the server between steps, retries
+-- after "Internal mail error" instead of stopping, never touches COD or GM mail,
+-- and tells you what came in: auction sales, expired auctions, gold from players.
+
+local MR = {}
+_G.Mailroom = MR
+MR.VERSION = "0.1.0"
+local DEFAULTS = { receipts = {} }
+local STEP = 0.35       -- seconds between mailbox actions
+local MAX_RETRY = 3
+local db
+
+local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffc9a66bMailroom:|r " .. msg) end
+
+function MR.Money(c)
+  c = math.floor(c or 0)
+  local g, s, k = math.floor(c / 10000), math.floor(c / 100) % 100, c % 100
+  if g > 0 then return ("%dg %ds %dc"):format(g, s, k) end
+  if s > 0 then return ("%ds %dc"):format(s, k) end
+  return k .. "c"
+end
+
+-- Subject -> kind, using the client's own strings so it works in every language.
+local function prefix(fmt) return fmt and fmt:match("^(.-)%%s") end
+function MR.Kind(subject)
+  subject = subject or ""
+  local list = {
+    { "sold", AUCTION_SOLD_MAIL_SUBJECT or "Auction successful: %s" },
+    { "expired", AUCTION_EXPIRED_MAIL_SUBJECT or "Auction expired: %s" },
+    { "won", AUCTION_WON_MAIL_SUBJECT or "Auction won: %s" },
+    { "outbid", AUCTION_OUTBID_MAIL_SUBJECT or "Outbid on %s" },
+    { "cancelled", AUCTION_REMOVED_MAIL_SUBJECT or "Auction cancelled: %s" },
+  }
+  for _, k in ipairs(list) do
+    local p = prefix(k[2])
+    if p and p ~= "" and subject:sub(1, #p) == p then return k[1], subject:sub(#p + 1) end
+  end
+  return "player"
+end
+
+-- Run state ----------------------------------------------------------------------------------
+local run          -- { index, retries, receipt, waiting }
+local receipt
+
+local function newReceipt()
+  return { at = time(), gold = 0, items = 0, sold = 0, soldGold = 0, expired = 0, won = 0, outbid = 0,
+    cancelled = 0, fromPlayers = {}, skipped = 0, soldNames = {} }
+end
+
+function MR.Finish(reason)
+  if not run then return end
+  if run.pending then MR.CheckPaid() end
+  local r = run.receipt
+  run = nil
+  if MR.button then MR.button:SetText("Collect all") end
+  db.receipts[#db.receipts + 1] = r
+  while #db.receipts > 20 do table.remove(db.receipts, 1) end
+  for _, line in ipairs(MR.ReceiptLines(r)) do say(line) end
+  if reason then say(reason) end
+end
+
+function MR.ReceiptLines(r)
+  local out = { ("Collected %s and %d item%s."):format(MR.Money(r.gold), r.items, r.items == 1 and "" or "s") }
+  if r.sold > 0 then out[#out + 1] = ("Auctions sold: %d for %s%s"):format(r.sold, MR.Money(r.soldGold),
+    #r.soldNames > 0 and (" (" .. table.concat(r.soldNames, ", ", 1, math.min(5, #r.soldNames)) .. (#r.soldNames > 5 and ", ..." or "") .. ")") or "") end
+  if r.expired > 0 then out[#out + 1] = ("Auctions expired: %d (items back in your bags)"):format(r.expired) end
+  if r.won > 0 then out[#out + 1] = ("Auctions won: %d"):format(r.won) end
+  if r.outbid > 0 then out[#out + 1] = ("Outbid refunds: %d"):format(r.outbid) end
+  if r.cancelled > 0 then out[#out + 1] = ("Cancelled auctions: %d"):format(r.cancelled) end
+  local senders = {}
+  for name, c in pairs(r.fromPlayers) do senders[#senders + 1] = name .. " " .. MR.Money(c) end
+  table.sort(senders)
+  if #senders > 0 then out[#out + 1] = "Gold from players: " .. table.concat(senders, ", ") end
+  if r.skipped > 0 then out[#out + 1] = ("Left alone: %d (cash on delivery or from Blizzard)"):format(r.skipped) end
+  return out
+end
+
+local function freeSlots()
+  if not (C_Container and C_Container.GetContainerNumFreeSlots) and not GetContainerNumFreeSlots then return 99 end
+  local f = C_Container and C_Container.GetContainerNumFreeSlots or GetContainerNumFreeSlots
+  local n = 0
+  for bag = 0, 4 do n = n + (f(bag) or 0) end
+  return n
+end
+MR.FreeSlots = freeSlots
+
+-- One action per step: highest index first, so taking mail never shifts what is left.
+function MR.Step()
+  if not run then return end
+  if run.index < 1 then MR.Finish(); return end
+  if run.pending then MR.CheckPaid() end
+  local i = run.index
+  local _, _, sender, subject, money, cod, _, hasItem, _, _, _, _, isGM = GetInboxHeaderInfo(i)
+  if not subject and not sender then run.index = i - 1; return MR.Next() end
+  if (cod and cod > 0) or isGM then
+    local skipKey = tostring(sender) .. "|" .. tostring(subject)
+    if not run.counted[skipKey] then run.receipt.skipped = run.receipt.skipped + 1; run.counted[skipKey] = true end
+    run.index = i - 1; return MR.Next()
+  end
+  local kind, what = MR.Kind(subject)
+  local key = tostring(sender) .. "|" .. tostring(subject)
+  if money and money > 0 then
+    run.pending = { i = i, money = money, kind = kind, sender = sender, subject = subject, what = what }
+    TakeInboxMoney(i)
+    return MR.Next()
+  end
+  if hasItem then
+    if freeSlots() < 1 then MR.Finish("your bags are full, so I stopped. Make room and click again."); return end
+    for a = 1, (ATTACHMENTS_MAX_RECEIVE or 16) do
+      local name = GetInboxItem(i, a)
+      if name then
+        local r = run.receipt
+        r.items = r.items + 1
+        if not run.counted[key] then
+          run.counted[key] = true
+          if kind == "expired" then r.expired = r.expired + 1
+          elseif kind == "won" then r.won = r.won + 1
+          elseif kind == "cancelled" then r.cancelled = r.cancelled + 1 end
+        end
+        TakeInboxItem(i, a)
+        return MR.Next()
+      end
+    end
+  end
+  run.index = i - 1
+  return MR.Next()
+end
+
+-- Count gold only once the server has actually handed it over.
+function MR.CheckPaid()
+  local p = run.pending
+  run.pending = nil
+  local _, _, sender, subject, money = GetInboxHeaderInfo(p.i)
+  if subject == p.subject and sender == p.sender and money and money > 0 then return end -- not taken yet
+  local r = run.receipt
+  r.gold = r.gold + p.money
+  if p.kind == "sold" then r.sold = r.sold + 1; r.soldGold = r.soldGold + p.money; r.soldNames[#r.soldNames + 1] = p.what
+  elseif p.kind == "outbid" then r.outbid = r.outbid + 1
+  elseif p.kind == "player" and p.sender then r.fromPlayers[p.sender] = (r.fromPlayers[p.sender] or 0) + p.money end
+end
+
+function MR.Next() C_Timer.After(STEP, MR.Step) end
+
+function MR.Start()
+  if run then MR.Finish("stopped."); return end
+  local n = GetInboxNumItems()
+  if n == 0 then say("the mailbox is empty."); return end
+  run = { index = n, retries = 0, receipt = newReceipt(), counted = {} }
+  if MR.button then MR.button:SetText("Stop") end
+  MR.Step()
+end
+
+-- "Internal mail error" and friends: wait a little and try the same mail again.
+function MR.OnError(msg)
+  if not run then return end
+  if msg == ERR_INV_FULL or (msg and msg:lower():find("inventory is full")) then
+    MR.Finish("your bags are full, so I stopped. Make room and click again."); return
+  end
+  if msg == ERR_MAIL_DATABASE_ERROR or (msg and msg:lower():find("mail")) then
+    if run.errIndex ~= run.index then run.errIndex, run.retries = run.index, 0 end
+    run.retries = run.retries + 1
+    if run.retries > MAX_RETRY then
+      run.retries = 0
+      run.index = run.index - 1
+      say("the server keeps refusing one mail, skipping it.")
+    end
+  end
+end
+
+function MR.Last()
+  local r = db.receipts[#db.receipts]
+  if not r then say("no receipt yet."); return end
+  say("last receipt (" .. date("%Y-%m-%d %H:%M", r.at) .. "):")
+  for _, line in ipairs(MR.ReceiptLines(r)) do say(line) end
+end
+
+local function makeButton()
+  if MR.button or not InboxFrame then return end
+  local b = CreateFrame("Button", "MailroomButton", InboxFrame, "UIPanelButtonTemplate")
+  b:SetSize(110, 22)
+  b:SetPoint("TOPRIGHT", InboxFrame, "TOPRIGHT", -50, -30)
+  b:SetText("Collect all")
+  b:SetScript("OnClick", MR.Start)
+  MR.button = b
+  -- Blizzard's own Open All button can raise "Internal mail error"; ours replaces it.
+  if OpenAllMail and OpenAllMail.Hide then OpenAllMail:Hide() end
+end
+
+local ev = CreateFrame("Frame")
+ev:RegisterEvent("ADDON_LOADED")
+ev:RegisterEvent("MAIL_SHOW")
+ev:RegisterEvent("MAIL_CLOSED")
+ev:RegisterEvent("UI_ERROR_MESSAGE")
+ev:SetScript("OnEvent", function(_, event, a1, a2)
+  if event == "ADDON_LOADED" then
+    if a1 ~= "Mailroom" then return end
+    MailroomDB = MailroomDB or {}
+    db = MailroomDB
+    for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = type(v) == "table" and {} or v end end
+  elseif event == "MAIL_SHOW" then
+    makeButton()
+  elseif event == "MAIL_CLOSED" then
+    if run then MR.Finish("mailbox closed, stopped.") end
+  elseif event == "UI_ERROR_MESSAGE" then
+    MR.OnError(type(a2) == "string" and a2 or a1)
+  end
+end)
+
+SLASH_MAILROOM1 = "/mailroom"
+SLASH_MAILROOM2 = "/mr"
+SlashCmdList.MAILROOM = function(input)
+  local cmd = (input or ""):lower():match("^%s*(%S*)")
+  if cmd == "go" then MR.Start()
+  elseif cmd == "help" then say("v" .. MR.VERSION .. ": click Collect all at a mailbox. /mr (last receipt) | go")
+  else MR.Last() end
+end

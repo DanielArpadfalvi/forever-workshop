@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Podium, Recipe Pocket, Mailroom, Haul, Talk Keys 0.1.0 (2026-12-06)
+- **Podium:** an MVP screen after every battleground, with awards for both teams and your trophy shelf.
+- **Recipe Pocket:** recipe tooltips say which of your characters knows it, can learn it now, or needs more skill.
+- **Mailroom:** empty the mailbox in one click, ride out "Internal mail error", and get a receipt.
+- **Haul:** gathering gold per hour and nodes per hour, live, priced by Auctionator if you have it.
+- **Talk Keys:** Space and 1-9 for NPC dialogs, with a number card and a two-press reward pick.
+
 ## Voicebox 0.2.0 (2026-12-06)
 - Voicebox now plays the game's own voice lines instead of computer speech. "hi", "ty", "lol", "gg", "grats", "oom", "help", "brb" and about 30 more get the matching WoW voice emote, in the speaker's race and gender. Messages without one stay silent.
 - New: `/vb try <text>` shows which line a message gets, `/vb words` lists the trigger words, `/vb test` takes a line (`/vb test dwarf female laugh`), `/vb sound` picks the volume slider.

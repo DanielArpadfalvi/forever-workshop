@@ -16,7 +16,12 @@ Website: https://forever-workshop.pages.dev
 | **RollCall** | A /roll referee: first roll counts, re-rolls and wrong ranges are flagged, one click announces the winner. | `/rc` |
 | **Accents** | Talk like a pirate, a dwarf, a goblin, a murloc, a bard or a gnome. | `/pirate` … |
 | **Real-Life Buffs** | Four buffs for the player: water, posture, eyes, stretch. Never in combat. | `/rlb` |
-| **Voicebox** | Reads chat aloud with the game's text-to-speech, in a voice that fits each speaker's race and gender. | `/vb` |
+| **Voicebox** | Plays the game's own voice lines for chat (hi, ty, lol, gg, oom...), in each speaker's race and gender. | `/vb` |
+| **Podium** | An MVP screen after every battleground: awards for both teams and your trophy shelf. | `/podium` |
+| **Recipe Pocket** | Recipe tooltips say which of your characters knows it, can learn it now, or needs more skill. | `/rp` |
+| **Mailroom** | Empties the mailbox in one click, rides out "Internal mail error", and gives you a receipt. | `/mr` |
+| **Haul** | Live nodes per hour and gold per hour while gathering, priced by Auctionator if you have it. | `/haul` |
+| **Talk Keys** | Space and 1-9 for NPC dialogs, with a number card and a two-press reward pick. | `/tk` |
 
 Each addon is on CurseForge, Wago and WoWInterface under the same name.
 

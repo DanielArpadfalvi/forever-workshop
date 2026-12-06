@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mailroom – open all mail with a receipt | WoW: Forever</title>
+  <meta name="description" content="Empty the mailbox in one click, ride out &quot;Internal mail error&quot;, and get a receipt of what came in.">
+  <link rel="icon" href="assets/logos/mailroom.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/logos/mailroom-32.png" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body style="--accent:#c9a66b">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Forever Workshop</a>
+      <nav class="nav">
+        <a href="escortcheck.html">EscortCheck</a>
+        <a href="goodcompany.html">Good Company</a>
+        <a href="hearthglow.html">Hearthglow</a>
+        <a href="postcards.html">Postcards</a>
+        <a href="wanderlust.html">Wanderlust</a>
+        <a href="epitaph.html">Epitaph</a>
+        <a href="clownsuit.html">Clown Suit</a>
+        <a href="rollcall.html">RollCall</a>
+        <a href="accents.html">Accents</a>
+        <a href="reallifebuffs.html">Real-Life Buffs</a>
+        <a href="voicebox.html">Voicebox</a>
+        <a href="podium.html">Podium</a>
+        <a href="recipepocket.html">Recipe Pocket</a>
+        <a href="mailroom.html" aria-current="page">Mailroom</a>
+        <a href="haul.html">Haul</a>
+        <a href="talkkeys.html">Talk Keys</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="kicker">For everyone · free addon for WoW: Forever</div>
+        <h1>Mailroom</h1>
+        <p class="lead">One click on Collect all takes every gold and item from your mailbox, one at a time. Then a receipt: 12 auctions sold for 84g, 3 expired, 20g from Bob.</p>
+        <div class="actions">
+          <a class="btn btn-primary is-hidden" data-cf="mailroom" rel="noopener" target="_blank">Download on CurseForge</a>
+          <span class="mut" id="soon-mailroom">Coming to CurseForge soon.</span>
+          <a class="btn" href="#install">How to install</a>
+        </div>
+      </div>
+      <img class="hero-logo" src="assets/logos/mailroom.svg" alt="Mailroom logo" width="320" height="320">
+    </section>
+
+    
+
+    <h2>What it does</h2>
+    <ul class="feature-list">
+        <li><strong>One click</strong>Takes gold first, then items, oldest mail last, so nothing shifts under it.</li>
+        <li><strong>Shrugs off errors</strong>&quot;Internal mail error&quot; means wait and retry, not stop. A mail that keeps failing is skipped.</li>
+        <li><strong>A real receipt</strong>Auction sales with item names, expired and cancelled auctions, refunds, and gold per player.</li>
+        <li><strong>Leaves the risky ones</strong>Never pays cash on delivery, never touches Blizzard mail, never deletes a letter.</li>
+    </ul>
+
+    <h2>Why we made it</h2>
+    <div class="need"><p style="margin:0">The game&#39;s own Open All button stops at &quot;Internal mail error&quot;, and Postal has no Forever version. Mailroom waits between steps, tries the same mail again after an error, and tells you what you actually got.</p></div>
+
+    <h2>Commands</h2>
+    <table>
+        <tr><th>Command</th><th>What it does</th></tr>
+        <tr><td><code>Collect all</code></td><td>The button on your inbox (replaces the game&#39;s Open All)</td></tr>
+        <tr><td><code>/mr</code></td><td>The last receipt</td></tr>
+        <tr><td><code>/mr go</code></td><td>Start from the chat line</td></tr>
+    </table>
+
+    <h2 id="install">Install</h2>
+    <ol>
+      <li>Install it with the CurseForge app, <em>or</em> download the zip.</li>
+      <li>From the zip, copy the <code>Mailroom</code> folder into <code>World of Warcraft\_forever_\Interface\AddOns</code>.</li>
+      <li>Restart the game and tick Mailroom on the AddOns screen.</li>
+    </ol>
+
+    <h2>Questions</h2>
+      <h3>What if my bags are full?</h3><p class="mut">It stops and tells you; click again after making room.</p>
+      <h3>Is gold counted twice after an error?</h3><p class="mut">No, gold is only counted once the server hands it over.</p>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Forever Workshop is a fan project, not affiliated with or endorsed by Blizzard Entertainment. All addons are free and open source.</span>
+      <span><a href="index.html">All addons</a> · <a class="is-hidden" data-link="discord">Discord</a> · <a class="is-hidden" data-link="support">Support us (Ko-fi)</a> · <a class="is-hidden" data-link="source">Source code</a></span>
+    </div>
+  </footer>
+  <script src="assets/config.js"></script>
+  <script>{const c=window.FW_CONFIG||{};for(const a of document.querySelectorAll("[data-link]")){const u=c[a.dataset.link];if(u){a.href=u;a.classList.remove("is-hidden");}}for(const a of document.querySelectorAll("[data-cf]")){const u=c.curseforge&&c.curseforge[a.dataset.cf];if(u){a.href=u;a.classList.remove("is-hidden");const s=document.getElementById("soon-"+a.dataset.cf);if(s)s.classList.add("is-hidden");}}}</script>
+</body>
+</html>

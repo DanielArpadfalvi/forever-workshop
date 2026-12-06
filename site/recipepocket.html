@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recipe Pocket – which of your alts can learn this recipe? | WoW: Forever</title>
+  <meta name="description" content="Recipe tooltips say which of your characters knows it, can learn it now, or needs more skill. Leaves the profession window alone.">
+  <link rel="icon" href="assets/logos/recipepocket.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/logos/recipepocket-32.png" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body style="--accent:#7ad1ff">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Forever Workshop</a>
+      <nav class="nav">
+        <a href="escortcheck.html">EscortCheck</a>
+        <a href="goodcompany.html">Good Company</a>
+        <a href="hearthglow.html">Hearthglow</a>
+        <a href="postcards.html">Postcards</a>
+        <a href="wanderlust.html">Wanderlust</a>
+        <a href="epitaph.html">Epitaph</a>
+        <a href="clownsuit.html">Clown Suit</a>
+        <a href="rollcall.html">RollCall</a>
+        <a href="accents.html">Accents</a>
+        <a href="reallifebuffs.html">Real-Life Buffs</a>
+        <a href="voicebox.html">Voicebox</a>
+        <a href="podium.html">Podium</a>
+        <a href="recipepocket.html" aria-current="page">Recipe Pocket</a>
+        <a href="mailroom.html">Mailroom</a>
+        <a href="haul.html">Haul</a>
+        <a href="talkkeys.html">Talk Keys</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="kicker">For crafters · free addon for WoW: Forever</div>
+        <h1>Recipe Pocket</h1>
+        <p class="lead">Hover a recipe on the auction house or in a vendor&#39;s list: &quot;Known by: Bob. Can learn now: Ann. Can learn later: Me (140/150).&quot; Hover a crafted item: &quot;You can craft this: Bob (Blacksmithing).&quot;</p>
+        <div class="actions">
+          <a class="btn btn-primary is-hidden" data-cf="recipepocket" rel="noopener" target="_blank">Download on CurseForge</a>
+          <span class="mut" id="soon-recipepocket">Coming to CurseForge soon.</span>
+          <a class="btn" href="#install">How to install</a>
+        </div>
+      </div>
+      <img class="hero-logo" src="assets/logos/recipepocket.svg" alt="Recipe Pocket logo" width="320" height="320">
+    </section>
+
+    
+
+    <h2>What it does</h2>
+    <ul class="feature-list">
+        <li><strong>Every character</strong>Open each character&#39;s profession window once; from then on every tooltip knows all of them.</li>
+        <li><strong>Learn now or later</strong>Shows who can learn a recipe right now, and how many skill points the others still need.</li>
+        <li><strong>Crafted items</strong>Items your characters can make get a &quot;You can craft this&quot; line.</li>
+        <li><strong>Search</strong>/rp iron lists every known recipe with &quot;iron&quot; in it, across all your characters.</li>
+    </ul>
+
+    <h2>Why we made it</h2>
+    <div class="need"><p style="margin:0">Players on the Forever forum asked for a simple recipe list, because most recipe addons &quot;try to change everything about your profession window&quot;. Recipe Pocket changes nothing: it only adds a line or two to tooltips.</p></div>
+
+    <h2>Commands</h2>
+    <table>
+        <tr><th>Command</th><th>What it does</th></tr>
+        <tr><td><code>/rp &lt;text&gt;</code></td><td>Search known recipes on all your characters</td></tr>
+        <tr><td><code>/rp chars</code></td><td>Characters, professions and recipe counts</td></tr>
+        <tr><td><code>/rp forget &lt;name&gt;</code></td><td>Remove a deleted character</td></tr>
+    </table>
+
+    <h2 id="install">Install</h2>
+    <ol>
+      <li>Install it with the CurseForge app, <em>or</em> download the zip.</li>
+      <li>From the zip, copy the <code>RecipePocket</code> folder into <code>World of Warcraft\_forever_\Interface\AddOns</code>.</li>
+      <li>Restart the game and tick Recipe Pocket on the AddOns screen.</li>
+    </ol>
+
+    <h2>Questions</h2>
+      <h3>Does it change the profession window?</h3><p class="mut">No. It reads the window when you open it and never touches it.</p>
+      <h3>Does it share data with others?</h3><p class="mut">No, everything stays on your computer.</p>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Forever Workshop is a fan project, not affiliated with or endorsed by Blizzard Entertainment. All addons are free and open source.</span>
+      <span><a href="index.html">All addons</a> · <a class="is-hidden" data-link="discord">Discord</a> · <a class="is-hidden" data-link="support">Support us (Ko-fi)</a> · <a class="is-hidden" data-link="source">Source code</a></span>
+    </div>
+  </footer>
+  <script src="assets/config.js"></script>
+  <script>{const c=window.FW_CONFIG||{};for(const a of document.querySelectorAll("[data-link]")){const u=c[a.dataset.link];if(u){a.href=u;a.classList.remove("is-hidden");}}for(const a of document.querySelectorAll("[data-cf]")){const u=c.curseforge&&c.curseforge[a.dataset.cf];if(u){a.href=u;a.classList.remove("is-hidden");const s=document.getElementById("soon-"+a.dataset.cf);if(s)s.classList.add("is-hidden");}}}</script>
+</body>
+</html>

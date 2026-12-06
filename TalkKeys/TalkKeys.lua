@@ -1,0 +1,167 @@
+-- Talk Keys: talk to NPCs with the keyboard, safely.
+-- Space accepts, continues and completes; 1-9 pick a line or quest. A small numbered
+-- card next to the dialog shows what each key does, and a quest reward is never taken
+-- on one press: the first press picks it, Space (or the same number) confirms.
+-- Out of combat only, and never while you are typing.
+
+local TK = {}
+_G.TalkKeys = TK
+TK.VERSION = "0.1.0"
+local DEFAULTS = { enabled = true, card = true }
+local db
+local mode            -- "gossip" | "greeting" | "detail" | "progress" | "reward"
+local entries = {}    -- { label, fn }
+local pickedReward
+
+local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffd0a0ffTalk Keys:|r " .. msg) end
+
+local function typing()
+  local eb = (ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()) or (GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus())
+  return eb ~= nil
+end
+
+-- Build the numbered list for the current dialog -----------------------------------------------
+function TK.Build()
+  for k in pairs(entries) do entries[k] = nil end
+  pickedReward = nil
+  if mode == "gossip" and C_GossipInfo then
+    for _, q in ipairs(C_GossipInfo.GetAvailableQuests and C_GossipInfo.GetAvailableQuests() or {}) do
+      entries[#entries + 1] = { label = "|cffffd100New:|r " .. (q.title or "?"), fn = function() C_GossipInfo.SelectAvailableQuest(q.questID) end }
+    end
+    for _, q in ipairs(C_GossipInfo.GetActiveQuests and C_GossipInfo.GetActiveQuests() or {}) do
+      local tag = q.isComplete and "|cff66ff66Done:|r " or "|cff999999Active:|r "
+      entries[#entries + 1] = { label = tag .. (q.title or "?"), fn = function() C_GossipInfo.SelectActiveQuest(q.questID) end }
+    end
+    local opts = C_GossipInfo.GetOptions and C_GossipInfo.GetOptions() or {}
+    table.sort(opts, function(a, b) return (a.orderIndex or 0) < (b.orderIndex or 0) end)
+    for _, o in ipairs(opts) do
+      entries[#entries + 1] = { label = o.name or "?", fn = function() C_GossipInfo.SelectOption(o.gossipOptionID) end }
+    end
+  elseif mode == "greeting" then
+    for i = 1, (GetNumAvailableQuests and GetNumAvailableQuests() or 0) do
+      entries[#entries + 1] = { label = "|cffffd100New:|r " .. (GetAvailableTitle(i) or "?"), fn = function() SelectAvailableQuest(i) end }
+    end
+    for i = 1, (GetNumActiveQuests and GetNumActiveQuests() or 0) do
+      local title, done = GetActiveTitle(i)
+      entries[#entries + 1] = { label = (done and "|cff66ff66Done:|r " or "|cff999999Active:|r ") .. (title or "?"), fn = function() SelectActiveQuest(i) end }
+    end
+  elseif mode == "reward" then
+    for i = 1, (GetNumQuestChoices and GetNumQuestChoices() or 0) do
+      local name = GetQuestItemInfo("choice", i)
+      entries[#entries + 1] = { label = name or ("Reward " .. i), reward = i }
+    end
+  end
+  TK.Refresh()
+end
+
+-- What Space does right now.
+function TK.SpaceAction()
+  if mode == "detail" then return "Accept", AcceptQuest end
+  if mode == "progress" then
+    if IsQuestCompletable and not IsQuestCompletable() then return nil end
+    return "Continue", CompleteQuest
+  end
+  if mode == "reward" then
+    local n = GetNumQuestChoices and GetNumQuestChoices() or 0
+    if n <= 1 then return "Complete quest", function() GetQuestReward(n) end end
+    if pickedReward then return "Take " .. (entries[pickedReward].label or "reward"), function() GetQuestReward(pickedReward) end end
+    return nil
+  end
+  if (mode == "gossip" or mode == "greeting") and #entries == 1 then return entries[1].label, entries[1].fn end
+  return nil
+end
+
+-- Returns true when the key was used (so it does not reach the game).
+function TK.Press(key)
+  if not db or not db.enabled or not mode then return false end
+  if (InCombatLockdown and InCombatLockdown()) or typing() then return false end
+  if key == "SPACE" then
+    local _, fn = TK.SpaceAction()
+    if fn then fn(); return true end
+    return false
+  end
+  local n = tonumber(key)
+  if not n or n < 1 or n > 9 or not entries[n] then return false end
+  if mode == "reward" then
+    if pickedReward == n then GetQuestReward(n); return true end
+    pickedReward = n
+    TK.Refresh()
+    return true
+  end
+  entries[n].fn()
+  return true
+end
+
+-- Card --------------------------------------------------------------------------------------------
+local card
+function TK.Refresh()
+  if not card then
+    card = CreateFrame("Frame", "TalkKeysCard", UIParent, "BackdropTemplate")
+    card:SetSize(230, 40)
+    card:SetFrameStrata("DIALOG")
+    if card.SetBackdrop then card:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } }); card:SetBackdropColor(0, 0, 0, 0.75) end
+    card.text = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    card.text:SetPoint("TOPLEFT", 8, -8); card.text:SetWidth(214); card.text:SetJustifyH("LEFT"); card.text:SetSpacing(3)
+    card:EnableKeyboard(true)
+    card:SetScript("OnKeyDown", function(self, key)
+      local used = TK.Press(key)
+      if self.SetPropagateKeyboardInput and not (InCombatLockdown and InCombatLockdown()) then
+        pcall(self.SetPropagateKeyboardInput, self, not used)
+      end
+    end)
+  end
+  if not mode or not db.enabled or (InCombatLockdown and InCombatLockdown()) then card:Hide(); return end
+  local lines = {}
+  for i = 1, math.min(9, #entries) do
+    local e = entries[i]
+    local mark = (mode == "reward" and pickedReward == i) and "|cff66ff66> |r" or ""
+    lines[#lines + 1] = ("%s|cffd0a0ff%d|r  %s"):format(mark, i, e.label)
+  end
+  local label = TK.SpaceAction()
+  if label then lines[#lines + 1] = "|cffd0a0ffSpace|r  " .. label
+  elseif mode == "reward" then lines[#lines + 1] = "|cff999999Pick a reward, then Space to take it|r" end
+  if #lines == 0 then card:Hide(); return end
+  if db.card then
+    card.text:SetText(table.concat(lines, "\n"))
+    card:SetHeight(16 + #lines * 15)
+    local anchor = (mode == "gossip" and GossipFrame) or QuestFrame
+    card:ClearAllPoints()
+    if anchor and anchor.IsShown and anchor:IsShown() then card:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 4, -30)
+    else card:SetPoint("LEFT", UIParent, "LEFT", 380, 80) end
+    card:SetAlpha(1)
+  else
+    card:SetAlpha(0) -- keys still work, the card is just invisible
+  end
+  card:Show()
+end
+
+local ev = CreateFrame("Frame")
+for _, e in ipairs({ "ADDON_LOADED", "GOSSIP_SHOW", "GOSSIP_CLOSED", "QUEST_GREETING", "QUEST_DETAIL",
+  "QUEST_PROGRESS", "QUEST_COMPLETE", "QUEST_FINISHED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do ev:RegisterEvent(e) end
+ev:SetScript("OnEvent", function(_, event, arg1)
+  if event == "ADDON_LOADED" then
+    if arg1 ~= "TalkKeys" then return end
+    TalkKeysDB = TalkKeysDB or {}
+    db = TalkKeysDB
+    for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = v end end
+    return
+  end
+  if not db then return end
+  if event == "GOSSIP_SHOW" then mode = "gossip"
+  elseif event == "QUEST_GREETING" then mode = "greeting"
+  elseif event == "QUEST_DETAIL" then mode = "detail"
+  elseif event == "QUEST_PROGRESS" then mode = "progress"
+  elseif event == "QUEST_COMPLETE" then mode = "reward"
+  elseif event == "GOSSIP_CLOSED" or event == "QUEST_FINISHED" then mode = nil
+  end
+  if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then TK.Refresh() else TK.Build() end
+end)
+
+SLASH_TALKKEYS1 = "/talkkeys"
+SLASH_TALKKEYS2 = "/tk"
+SlashCmdList.TALKKEYS = function(input)
+  local cmd = (input or ""):lower():match("^%s*(%S*)")
+  if cmd == "toggle" then db.enabled = not db.enabled; say(db.enabled and "on" or "off"); TK.Refresh()
+  elseif cmd == "card" then db.card = not db.card; say("number card " .. (db.card and "shown" or "hidden (keys still work)")); TK.Refresh()
+  else say("v" .. TK.VERSION .. ": Space accepts, continues and completes, 1-9 pick. Rewards need two presses. /tk toggle | card") end
+end

@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: Recipe Pocket
+## Notes: Recipe tooltips say which of your characters knows it, can learn it now, or needs more skill. Leaves the profession window alone.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: RecipePocketDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/recipepocket
+
+RecipePocket.lua

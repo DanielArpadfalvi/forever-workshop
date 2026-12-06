@@ -1,0 +1,266 @@
+-- Recipe Pocket: which of your characters knows, or can learn, a recipe.
+-- Leaves the profession window alone. It remembers what each character knows when
+-- you open their profession window, then adds one or two lines to item tooltips.
+
+local RP = {}
+_G.RecipePocket = RP
+RP.VERSION = "0.1.0"
+local db, me
+
+local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff7ad1ffRecipe Pocket:|r " .. msg) end
+
+local function charKey()
+  local name, realm = UnitName("player")
+  return name .. "-" .. (realm and realm ~= "" and realm or (GetRealmName and GetRealmName() or "?"))
+end
+
+local function char()
+  local c = db.chars[me]
+  if not c then
+    local _, class = UnitClass("player")
+    c = { class = class, profs = {}, recipes = {} }
+    db.chars[me] = c
+  end
+  return c
+end
+
+local function short(key) return (key:match("^([^%-]+)")) end
+RP.Short = short
+
+-- Profession skill levels ------------------------------------------------------------------
+function RP.ScanSkills()
+  local c = char()
+  if GetProfessions and GetProfessionInfo then
+    local list = { GetProfessions() }
+    for i = 1, 6 do
+      local idx = list[i]
+      if idx then
+        local name, _, rank, max = GetProfessionInfo(idx)
+        if name then c.profs[name] = { rank = rank, max = max } end
+      end
+    end
+  elseif GetNumSkillLines and GetSkillLineInfo then
+    for i = 1, GetNumSkillLines() do
+      local name, header, _, rank, _, _, max = GetSkillLineInfo(i)
+      if name and not header and max and max > 1 and RP.IsProfession(name) then c.profs[name] = { rank = rank, max = max } end
+    end
+  end
+end
+
+RP.PROFESSIONS = { "Alchemy", "Blacksmithing", "Enchanting", "Engineering", "Leatherworking", "Tailoring",
+  "Cooking", "First Aid", "Fishing", "Jewelcrafting", "Mining", "Herbalism", "Skinning", "Poisons" }
+function RP.IsProfession(name)
+  for _, p in ipairs(RP.PROFESSIONS) do if p == name then return true end end
+  return false
+end
+
+-- Known recipes, read when the profession window opens -------------------------------------
+local function remember(profName, recipeName, itemID)
+  if not recipeName then return end
+  local c = char()
+  c.recipes[recipeName:lower()] = profName or "?"
+  if itemID then
+    db.crafts[itemID] = db.crafts[itemID] or {}
+    db.crafts[itemID][me] = profName or "?"
+  end
+end
+
+local function itemIDFromLink(link)
+  return link and tonumber(link:match("item:(%d+)")) or nil
+end
+
+function RP.ScanRecipes()
+  local count = 0
+  if C_TradeSkillUI and C_TradeSkillUI.GetAllRecipeIDs then
+    local profName
+    if C_TradeSkillUI.GetBaseProfessionInfo then
+      local info = C_TradeSkillUI.GetBaseProfessionInfo()
+      profName = info and info.professionName
+    end
+    for _, id in ipairs(C_TradeSkillUI.GetAllRecipeIDs() or {}) do
+      local info = C_TradeSkillUI.GetRecipeInfo(id)
+      if info and info.learned then
+        local itemID
+        if C_TradeSkillUI.GetRecipeOutputItemData then
+          local ok, out = pcall(C_TradeSkillUI.GetRecipeOutputItemData, id)
+          itemID = ok and out and out.itemID or nil
+        end
+        if not itemID and C_TradeSkillUI.GetRecipeItemLink then
+          itemID = itemIDFromLink(C_TradeSkillUI.GetRecipeItemLink(id))
+        end
+        remember(profName, info.name, itemID); count = count + 1
+      end
+    end
+  elseif GetNumTradeSkills and GetTradeSkillInfo then
+    local profName = GetTradeSkillLine and GetTradeSkillLine()
+    for i = 1, GetNumTradeSkills() do
+      local name, kind = GetTradeSkillInfo(i)
+      if name and kind ~= "header" and kind ~= "subheader" then
+        remember(profName, name, itemIDFromLink(GetTradeSkillItemLink and GetTradeSkillItemLink(i)))
+        count = count + 1
+      end
+    end
+  end
+  if GetNumCrafts and GetCraftInfo and count == 0 then -- old-style Enchanting window
+    local profName = GetCraftDisplaySkillLine and GetCraftDisplaySkillLine()
+    for i = 1, GetNumCrafts() do
+      local name, _, kind = GetCraftInfo(i)
+      if name and kind ~= "header" then remember(profName, name); count = count + 1 end
+    end
+  end
+  RP.ScanSkills()
+  return count
+end
+
+-- Tooltip logic ------------------------------------------------------------------------------
+-- "Plans: Iron Buckle" -> "iron buckle"
+function RP.RecipeName(itemName)
+  if not itemName then return nil end
+  local rest = itemName:match("^[^:]+:%s*(.+)$")
+  return (rest or itemName):lower()
+end
+
+-- Turn the client's "Requires %s (%d)" into a pattern.
+function RP.RequirePattern()
+  local fmt = ITEM_MIN_SKILL or "Requires %s (%d)"
+  local p = fmt:gsub("([%(%)%.%-%+%[%]%^%$%*%?])", "%%%1"):gsub("%%s", "(.+)"):gsub("%%d", "(%%d+)")
+  return "^" .. p .. "$"
+end
+
+-- lines: tooltip text lines. Returns list of strings to add.
+function RP.RecipeLines(itemName, lines)
+  local recipe = RP.RecipeName(itemName)
+  local pat = RP.RequirePattern()
+  local prof, need
+  for _, l in ipairs(lines) do
+    local p, n = l:match(pat)
+    if p and RP.IsProfession(p) then prof, need = p, tonumber(n) end
+  end
+  if not prof then return {} end
+  local known, can, later = {}, {}, {}
+  local keys = {}
+  for k in pairs(db.chars) do keys[#keys + 1] = k end
+  table.sort(keys)
+  for _, k in ipairs(keys) do
+    local c = db.chars[k]
+    if c.recipes[recipe] then known[#known + 1] = short(k)
+    elseif c.profs[prof] then
+      local rank = c.profs[prof].rank or 0
+      if rank >= need then can[#can + 1] = short(k)
+      else later[#later + 1] = ("%s (%d/%d)"):format(short(k), rank, need) end
+    end
+  end
+  local out = {}
+  if #known > 0 then out[#out + 1] = "|cff7ad1ffKnown by:|r " .. table.concat(known, ", ") end
+  if #can > 0 then out[#out + 1] = "|cff66ff66Can learn now:|r " .. table.concat(can, ", ") end
+  if #later > 0 then out[#out + 1] = "|cffffd100Can learn later:|r " .. table.concat(later, ", ") end
+  if #out == 0 then out[1] = "|cff999999None of your characters has " .. prof .. ".|r" end
+  return out
+end
+
+function RP.CraftLine(itemID)
+  local who = itemID and db.crafts[itemID]
+  if not who then return nil end
+  local list = {}
+  for k, prof in pairs(who) do list[#list + 1] = short(k) .. " (" .. prof .. ")" end
+  table.sort(list)
+  return "|cff7ad1ffYou can craft this:|r " .. table.concat(list, ", ")
+end
+
+local function onTooltip(tip)
+  if not db or not tip.GetItem then return end
+  local name, link = tip:GetItem()
+  if not link then return end
+  local itemID = itemIDFromLink(link)
+  local getInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+  local classID = select(12, getInfo(link))
+  if classID == 9 then -- recipe
+    local lines = {}
+    local tipName = tip:GetName()
+    for i = 2, tip:NumLines() do
+      local fs = _G[tipName .. "TextLeft" .. i]
+      local t = fs and fs:GetText()
+      if t then lines[#lines + 1] = t end
+    end
+    for _, l in ipairs(RP.RecipeLines(name, lines)) do tip:AddLine(l) end
+  else
+    local line = RP.CraftLine(itemID)
+    if line then tip:AddLine(line) end
+  end
+end
+RP.OnTooltip = onTooltip
+
+-- Search ---------------------------------------------------------------------------------------
+function RP.Search(text)
+  text = (text or ""):lower()
+  local hits = {}
+  for k, c in pairs(db.chars) do
+    for r, prof in pairs(c.recipes) do
+      if r:find(text, 1, true) then hits[#hits + 1] = ("%s: %s (%s)"):format(short(k), r, prof) end
+    end
+  end
+  table.sort(hits)
+  return hits
+end
+
+local ev = CreateFrame("Frame")
+ev:RegisterEvent("ADDON_LOADED")
+ev:RegisterEvent("PLAYER_LOGIN")
+ev:RegisterEvent("TRADE_SKILL_SHOW")
+ev:RegisterEvent("TRADE_SKILL_LIST_UPDATE")
+ev:RegisterEvent("CRAFT_SHOW")
+ev:RegisterEvent("SKILL_LINES_CHANGED")
+local pending = false
+ev:SetScript("OnEvent", function(_, event, arg1)
+  if event == "ADDON_LOADED" then
+    if arg1 ~= "RecipePocket" then return end
+    RecipePocketDB = RecipePocketDB or {}
+    db = RecipePocketDB
+    db.chars = db.chars or {}
+    db.crafts = db.crafts or {}
+    me = charKey()
+    if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
+      TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tip) if tip == GameTooltip or tip == ItemRefTooltip then onTooltip(tip) end end)
+    elseif GameTooltip and GameTooltip.HookScript then
+      GameTooltip:HookScript("OnTooltipSetItem", onTooltip)
+      if ItemRefTooltip then ItemRefTooltip:HookScript("OnTooltipSetItem", onTooltip) end
+    end
+  elseif not db then return
+  elseif event == "PLAYER_LOGIN" or event == "SKILL_LINES_CHANGED" then
+    RP.ScanSkills()
+  elseif not pending then
+    pending = true
+    C_Timer.After(0.5, function() pending = false; RP.ScanRecipes() end)
+  end
+end)
+
+SLASH_RECIPEPOCKET1 = "/rp"
+SLASH_RECIPEPOCKET2 = "/recipepocket"
+SlashCmdList.RECIPEPOCKET = function(input)
+  local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
+  cmd = cmd:lower()
+  if cmd == "" or cmd == "help" then
+    say("v" .. RP.VERSION .. ": open each character's profession window once, then hover any recipe. /rp <name> searches, /rp chars lists characters, /rp forget <name> removes one.")
+  elseif cmd == "chars" then
+    for k, c in pairs(db.chars) do
+      local p = {}
+      for name, s in pairs(c.profs) do p[#p + 1] = ("%s %d"):format(name, s.rank or 0) end
+      local n = 0
+      for _ in pairs(c.recipes) do n = n + 1 end
+      say(("%s: %s, %d recipes"):format(short(k), #p > 0 and table.concat(p, ", ") or "no professions", n))
+    end
+  elseif cmd == "forget" and rest ~= "" then
+    local hit
+    for k in pairs(db.chars) do if short(k):lower() == rest:lower() or k:lower() == rest:lower() then hit = k end end
+    if hit then
+      db.chars[hit] = nil
+      for _, who in pairs(db.crafts) do who[hit] = nil end
+      say("forgot " .. hit .. ".")
+    else say("no character called " .. rest .. ".") end
+  else
+    local hits = RP.Search(input:match("^%s*(.-)%s*$"))
+    if #hits == 0 then say("no known recipe matches that.") end
+    for i = 1, math.min(15, #hits) do say(hits[i]) end
+    if #hits > 15 then say(("...and %d more."):format(#hits - 15)) end
+  end
+end

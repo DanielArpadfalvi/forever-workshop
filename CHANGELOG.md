@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Watchers Ledger 0.1.0 (2026-12-08)
+Tracks the sealed door in The Barrow Deeps: the Brooch of the Wardens and reputation with The Watchers.
+- Watchers standing with gains over 7 days and per Barrow Deeps run, and an ETA to the next standing and the door target.
+- The five Corrupted Shards in bags and bank, matched by ID and by name, with the boss each comes from.
+- Group board over addon messages: shards held, who is behind on reputation, and lockout conflicts with the leader.
+- Owl Statuette turn-in value learned from your own turn-ins; alt list; tooltip lines on shards and Watcher's Rings.
+
 ## New: Muster 0.1.0 (2026-12-07)
 A pick-up raid builder for the December 9 raids (The Barrow Deeps 10, Hyjal Summit 20, Onyxia's Lair 40).
 - Whisper-to-invite by role, with live counts in every reply; asks for the role when it is missing.

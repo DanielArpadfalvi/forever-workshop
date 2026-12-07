@@ -267,6 +267,23 @@ const ADDONS = [
     commands: [["/muster", "Open the window"], ["/muster start hyjal", "Start recruiting (barrow, hyjal, onyxia, custom)"], ["/muster comp 2 4 14", "Your own comp for the custom raid"], ["/muster ad SR 1", "Extra text at the end of the LFM line"], ["/muster channel World", "Where Post LFM goes"], ["/muster auto off", "Hold spots and invite by hand"], ["/muster block Name", "Ignore someone's whispers"]],
     faq: [["Does it post in channels by itself?", "No. The game only lets addons post in public channels on a click, so Post LFM is a button. Whisper replies and invites are automatic, and you can turn either off."], ["Do raiders need Muster?", "No. Only the leader needs it. Raiders with Muster answer the amulet check silently; everyone else gets one short whisper."], ["What if I am not the leader?", "An assistant can invite and arrange too. Without either, Muster holds spots and you invite with one click."]],
   },
+  {
+    slug: "watchers-ledger", name: "Watchers Ledger", color: "#7fb2e6", tag: "For Barrow Deeps groups",
+    short: "The Barrow Deeps door: Watchers reputation with an honest ETA, the five Brooch shards, lockouts and a group board.",
+    title: "Watchers Ledger – Barrow Deeps brooch shards and Watchers reputation | WoW: Forever",
+    lead: "The last three bosses of The Barrow Deeps sit behind a sealed door. You need all five shards of the Brooch of the Wardens and enough reputation with The Watchers to reforge it. Watchers Ledger tracks both, for you, your alts and your whole group.",
+    why: "Blizzard has not said which standing the brooch needs, how fast the reputation comes, or whether every raider needs it. So the addon does not guess: it measures your own gains, gives you an ETA you can trust, and shows the group exactly what is still missing.",
+    features: [
+      ["Reputation with an honest ETA", "Watchers standing, gains over the last 7 days and per Barrow Deeps run, and how many runs or weeks until the next standing and the door target."],
+      ["Brooch shards", "Chillhowl, Dreadspinner, Tangleclaw, Sorrowful and Amethrax, in bags or bank, with the boss each one comes from. Matched by name too, so it keeps working if an ID changes."],
+      ["Group board", "Which shards the group holds and who holds them, who is behind on reputation and by how much, and who is saved to a different lockout than the leader."],
+      ["Owl Statuettes", "Counts your Unsullied Owl Statuettes, learns how much one turn-in gives, and tells you what your stack is worth."],
+      ["Alts", "Standing, shards and Barrow Deeps lockout for every character in one list."],
+      ["Tooltips", "Shards show \"you have 3/5, group 5/5\"; Watcher's Rings show how much reputation you still need."],
+    ],
+    commands: [["/ledger", "Open the window"], ["/ledger group", "The group board"], ["/ledger alts", "All your characters"], ["/ledger target revered", "Door target standing"], ["/ledger role tank", "Which Watcher's Ring to show"], ["/ledger report", "Post the group summary to party or raid"], ["/ledger sync", "Ask the group for fresh data"]],
+    faq: [["Which standing opens the door?", "Nobody knows yet. The target starts at Honored and changes with one click; when a reforged brooch first shows up in your bags, the addon notes the standing you had."], ["Does everyone need the addon?", "No, but the group board only knows about players who have it. The others are listed so you can ask them."], ["Does it post in chat?", "Only when you use /ledger report or the Report button. Group data travels as hidden addon messages and waits until combat ends."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -474,7 +491,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Twenty-two free WoW: Forever addons: a pick-up raid builder, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Twenty-three free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

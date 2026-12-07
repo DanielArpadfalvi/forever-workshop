@@ -23,6 +23,7 @@ Website: https://forever-workshop.pages.dev
 | **Haul** | Live nodes per hour and gold per hour while gathering, priced by Auctionator if you have it. | `/haul` |
 | **Talk Keys** | Space and 1-9 for NPC dialogs, with a number card and a two-press reward pick. | `/tk` |
 | **Muster** | Pick-up raid builder: whisper-to-invite by role, a per-role waitlist that fills freed spots, a live LFM line, an Onyxia amulet check and group arranging. | `/muster` |
+| **Watchers Ledger** | The Barrow Deeps door: Watchers reputation with an honest ETA, the five Brooch of the Wardens shards, alts, lockouts and a group board. | `/ledger` |
 
 ### For Hungarian players (magyar játékosoknak)
 

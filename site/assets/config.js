@@ -35,5 +35,6 @@ window.FW_CONFIG = {
     pugszotar: "https://www.curseforge.com/wow/addons/pug-szotar",
     gyorsmondat: "https://www.curseforge.com/wow/addons/gyorsmondat",
     magyarora: "https://www.curseforge.com/wow/addons/magyar-ora",
+    muster: "https://www.curseforge.com/wow/addons/muster-raid-builder",
   },
 };

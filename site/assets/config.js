@@ -36,5 +36,6 @@ window.FW_CONFIG = {
     gyorsmondat: "https://www.curseforge.com/wow/addons/gyorsmondat",
     magyarora: "https://www.curseforge.com/wow/addons/magyar-ora",
     muster: "https://www.curseforge.com/wow/addons/muster-raid-builder",
+    "watchers-ledger": "https://www.curseforge.com/wow/addons/watchers-ledger",
   },
 };

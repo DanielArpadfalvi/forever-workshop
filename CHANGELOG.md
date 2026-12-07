@@ -2,6 +2,14 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Muster 0.1.0 (2026-12-07)
+A pick-up raid builder for the December 9 raids (The Barrow Deeps 10, Hyjal Summit 20, Onyxia's Lair 40).
+- Whisper-to-invite by role, with live counts in every reply; asks for the role when it is missing.
+- Per-role waitlist: declines, leavers and expired invites hand the spot to the next in line.
+- A live LFM line, posted with one click to the channel you pick.
+- Onyxia amulet check through addon messages, with one whisper to players without Muster.
+- Arrange groups, announce the comp, block list, and "raided together before" notes.
+
 ## New: Ékezetfix, Magyar LFG, Pug-szótár, Gyorsmondat, Magyar Óra 0.1.0 (2026-12-07)
 Five addons for Hungarian players.
 - **Ékezetfix:** proper ő and ű in chat, tooltips and nameplates, with free OFL fonts.

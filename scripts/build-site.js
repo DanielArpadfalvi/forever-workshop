@@ -250,6 +250,23 @@ const ADDONS = [
     commands: [["Space · 1-9", "In any NPC dialog"], ["/tk toggle", "Turn the keys on or off"], ["/tk card", "Hide the number card (keys keep working)"]],
     faq: [["Does it replace the quest window?", "No, the normal window stays; the card sits beside it."], ["Will Space stop jumping?", "Only while a dialog with something to accept is open."]],
   },
+  {
+    slug: "muster", name: "Muster", color: "#f2c14e", tag: "For raid leaders",
+    short: "Pick-up raid builder: whisper-to-invite by role, a waitlist that fills freed spots, a live LFM line and an Onyxia amulet check.",
+    title: "Muster – pick-up raid builder for Barrow Deeps, Hyjal and Onyxia | WoW: Forever",
+    lead: "Players whisper you \"inv heal\" and Muster invites them into the right slot, answers with the live count, and puts everyone past the cap on a waitlist per role. When someone declines or leaves, the next in line gets the spot. Your LFM line always shows exactly what you still need.",
+    why: "Forever's raids open with three sizes at once: 10, 20 and 40 players. Building a pick-up raid by hand means counting healers in chat, answering the same whisper fifty times and losing track of who already asked. Loot and readiness addons start once the raid exists; Muster is for the part before that.",
+    features: [
+      ["Whisper-to-invite by role", "\"inv heal\", \"+ resto\", \"prot warr lf raid\": it reads the role, invites when there is room and replies with the count. No role? It asks."],
+      ["A waitlist that works", "Full roles go to a per-role waitlist with a place number. Declines, leavers and expired invites free the spot for the next in line automatically."],
+      ["Live LFM line", "\"LFM Hyjal Summit 14/20, need 1 tank, 2 heal, 3 dps.\" Updated as people join; one click posts it to the channel you pick."],
+      ["Forever templates", "The Barrow Deeps 10 (2/3/5), Hyjal Summit 20 (3/5/12), Onyxia's Lair 40 (4/10/26), plus your own custom comp."],
+      ["Onyxia amulet check", "Asks every Muster user's bags for the Drakefire Amulet, whispers the rest once, and lists who has not confirmed."],
+      ["Raid tools", "Arrange groups (one tank per group, healers spread), announce the comp, a block list, and a note when you have raided with someone before."],
+    ],
+    commands: [["/muster", "Open the window"], ["/muster start hyjal", "Start recruiting (barrow, hyjal, onyxia, custom)"], ["/muster comp 2 4 14", "Your own comp for the custom raid"], ["/muster ad SR 1", "Extra text at the end of the LFM line"], ["/muster channel World", "Where Post LFM goes"], ["/muster auto off", "Hold spots and invite by hand"], ["/muster block Name", "Ignore someone's whispers"]],
+    faq: [["Does it post in channels by itself?", "No. The game only lets addons post in public channels on a click, so Post LFM is a button. Whisper replies and invites are automatic, and you can turn either off."], ["Do raiders need Muster?", "No. Only the leader needs it. Raiders with Muster answer the amulet check silently; everyone else gets one short whisper."], ["What if I am not the leader?", "An assistant can invite and arrange too. Without either, Muster holds spots and you invite with one click."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -457,7 +474,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Twenty-one free WoW: Forever addons: escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Twenty-two free WoW: Forever addons: a pick-up raid builder, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

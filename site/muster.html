@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Muster – pick-up raid builder for Barrow Deeps, Hyjal and Onyxia | WoW: Forever</title>
+  <meta name="description" content="Pick-up raid builder: whisper-to-invite by role, a waitlist that fills freed spots, a live LFM line and an Onyxia amulet check.">
+  <link rel="icon" href="assets/logos/muster.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/logos/muster-32.png" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body style="--accent:#f2c14e">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Forever Workshop</a>
+      <nav class="nav">
+        <a href="escortcheck.html">EscortCheck</a>
+        <a href="goodcompany.html">Good Company</a>
+        <a href="hearthglow.html">Hearthglow</a>
+        <a href="postcards.html">Postcards</a>
+        <a href="wanderlust.html">Wanderlust</a>
+        <a href="epitaph.html">Epitaph</a>
+        <a href="clownsuit.html">Clown Suit</a>
+        <a href="rollcall.html">RollCall</a>
+        <a href="accents.html">Accents</a>
+        <a href="reallifebuffs.html">Real-Life Buffs</a>
+        <a href="voicebox.html">Voicebox</a>
+        <a href="podium.html">Podium</a>
+        <a href="recipepocket.html">Recipe Pocket</a>
+        <a href="mailroom.html">Mailroom</a>
+        <a href="haul.html">Haul</a>
+        <a href="talkkeys.html">Talk Keys</a>
+        <a href="muster.html" aria-current="page">Muster</a>
+        <a href="ekezetfix.html">Ékezetfix</a>
+        <a href="magyarlfg.html">Magyar LFG</a>
+        <a href="pugszotar.html">Pug-szótár</a>
+        <a href="gyorsmondat.html">Gyorsmondat</a>
+        <a href="magyarora.html">Magyar Óra</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="kicker">For raid leaders · free addon for WoW: Forever</div>
+        <h1>Muster</h1>
+        <p class="lead">Players whisper you &quot;inv heal&quot; and Muster invites them into the right slot, answers with the live count, and puts everyone past the cap on a waitlist per role. When someone declines or leaves, the next in line gets the spot. Your LFM line always shows exactly what you still need.</p>
+        <div class="actions">
+          <a class="btn btn-primary is-hidden" data-cf="muster" rel="noopener" target="_blank">Download on CurseForge</a>
+          <span class="mut" id="soon-muster">Coming to CurseForge soon.</span>
+          <a class="btn" href="#install">How to install</a>
+        </div>
+      </div>
+      <img class="hero-logo" src="assets/logos/muster.svg" alt="Muster logo" width="320" height="320">
+    </section>
+
+    
+
+    <h2>What it does</h2>
+    <ul class="feature-list">
+        <li><strong>Whisper-to-invite by role</strong>&quot;inv heal&quot;, &quot;+ resto&quot;, &quot;prot warr lf raid&quot;: it reads the role, invites when there is room and replies with the count. No role? It asks.</li>
+        <li><strong>A waitlist that works</strong>Full roles go to a per-role waitlist with a place number. Declines, leavers and expired invites free the spot for the next in line automatically.</li>
+        <li><strong>Live LFM line</strong>&quot;LFM Hyjal Summit 14/20, need 1 tank, 2 heal, 3 dps.&quot; Updated as people join; one click posts it to the channel you pick.</li>
+        <li><strong>Forever templates</strong>The Barrow Deeps 10 (2/3/5), Hyjal Summit 20 (3/5/12), Onyxia&#39;s Lair 40 (4/10/26), plus your own custom comp.</li>
+        <li><strong>Onyxia amulet check</strong>Asks every Muster user&#39;s bags for the Drakefire Amulet, whispers the rest once, and lists who has not confirmed.</li>
+        <li><strong>Raid tools</strong>Arrange groups (one tank per group, healers spread), announce the comp, a block list, and a note when you have raided with someone before.</li>
+    </ul>
+
+    <h2>Why we made it</h2>
+    <div class="need"><p style="margin:0">Forever&#39;s raids open with three sizes at once: 10, 20 and 40 players. Building a pick-up raid by hand means counting healers in chat, answering the same whisper fifty times and losing track of who already asked. Loot and readiness addons start once the raid exists; Muster is for the part before that.</p></div>
+
+    <h2>Commands</h2>
+    <table>
+        <tr><th>Command</th><th>What it does</th></tr>
+        <tr><td><code>/muster</code></td><td>Open the window</td></tr>
+        <tr><td><code>/muster start hyjal</code></td><td>Start recruiting (barrow, hyjal, onyxia, custom)</td></tr>
+        <tr><td><code>/muster comp 2 4 14</code></td><td>Your own comp for the custom raid</td></tr>
+        <tr><td><code>/muster ad SR 1</code></td><td>Extra text at the end of the LFM line</td></tr>
+        <tr><td><code>/muster channel World</code></td><td>Where Post LFM goes</td></tr>
+        <tr><td><code>/muster auto off</code></td><td>Hold spots and invite by hand</td></tr>
+        <tr><td><code>/muster block Name</code></td><td>Ignore someone&#39;s whispers</td></tr>
+    </table>
+
+    <h2 id="install">Install</h2>
+    <ol>
+      <li>Install it with the CurseForge app, <em>or</em> download the zip.</li>
+      <li>From the zip, copy the <code>Muster</code> folder into <code>World of Warcraft\_forever_\Interface\AddOns</code>.</li>
+      <li>Restart the game and tick Muster on the AddOns screen.</li>
+    </ol>
+
+    <h2>Questions</h2>
+      <h3>Does it post in channels by itself?</h3><p class="mut">No. The game only lets addons post in public channels on a click, so Post LFM is a button. Whisper replies and invites are automatic, and you can turn either off.</p>
+      <h3>Do raiders need Muster?</h3><p class="mut">No. Only the leader needs it. Raiders with Muster answer the amulet check silently; everyone else gets one short whisper.</p>
+      <h3>What if I am not the leader?</h3><p class="mut">An assistant can invite and arrange too. Without either, Muster holds spots and you invite with one click.</p>
+  </main>
+  <section class="wrap rxp is-hidden" id="rxp">
+    <div class="rxp-text">
+      <div class="kicker">Levelling in Forever?</div>
+      <h2>Skip the route planning</h2>
+      <p class="mut">RestedXP's step-by-step levelling guides keep you in the right zone at the right level, with an in-game arrow. We use them ourselves.</p>
+      <a class="btn btn-primary" data-rxp-link rel="sponsored noopener" target="_blank">See RestedXP guides</a>
+      <p class="mut disclosure">Affiliate link: we earn a commission if you buy, at no extra cost to you. It keeps these addons free.</p>
+    </div>
+    <div class="rxp-banner" data-rxp-banner></div>
+  </section>
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Forever Workshop is a fan project, not affiliated with or endorsed by Blizzard Entertainment. All addons are free and open source.</span>
+      <span><a href="index.html">All addons</a> · <a class="is-hidden" data-link="discord">Discord</a> · <a class="is-hidden" data-link="support">Support us (Ko-fi)</a> · <a class="is-hidden" data-link="source">Source code</a></span>
+    </div>
+  </footer>
+  <script src="assets/config.js"></script>
+  <script>{const c=window.FW_CONFIG||{};for(const a of document.querySelectorAll("[data-link]")){const u=c[a.dataset.link];if(u){a.href=u;a.classList.remove("is-hidden");}}for(const a of document.querySelectorAll("[data-cf]")){const u=c.curseforge&&c.curseforge[a.dataset.cf];if(u){a.href=u;a.classList.remove("is-hidden");const s=document.getElementById("soon-"+a.dataset.cf);if(s)s.classList.add("is-hidden");}}
+const r=c.restedxp,bs=c.restedxpBanners||[],box=document.getElementById("rxp");if(r&&box){box.classList.remove("is-hidden");for(const a of box.querySelectorAll("[data-rxp-link]"))a.href=r;const b=bs[Math.floor(Math.random()*bs.length)];if(b){const a=document.createElement("a");a.href=r+"?creative="+b.id;a.rel="sponsored noopener";a.target="_blank";a.dataset.track="restedxp-banner-"+b.id;const i=document.createElement("img");i.src=b.img;i.alt="RestedXP levelling guides";i.width=320;i.height=365;i.loading="lazy";a.appendChild(i);box.querySelector("[data-rxp-banner]").appendChild(a);}}
+document.addEventListener("click",(e)=>{const a=e.target.closest&&e.target.closest("a[href]");if(!a||!c.supabaseUrl)return;let t=a.dataset.track;if(!t&&a.dataset.cf)t="curseforge:"+a.dataset.cf;if(!t&&a.href.includes("restedxp.com/ref/"))t="restedxp-button";if(!t)return;try{fetch(c.supabaseUrl+"/rest/v1/rpc/track_click",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json",apikey:c.supabaseKey,Authorization:"Bearer "+c.supabaseKey},body:JSON.stringify({p_site:"forever-workshop",p_page:location.pathname.slice(0,120),p_target:t.slice(0,40)})}).catch(()=>{});}catch(_){}},true);}</script>
+</body>
+</html>

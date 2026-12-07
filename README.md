@@ -22,6 +22,7 @@ Website: https://forever-workshop.pages.dev
 | **Mailroom** | Empties the mailbox in one click, rides out "Internal mail error", and gives you a receipt. | `/mr` |
 | **Haul** | Live nodes per hour and gold per hour while gathering, priced by Auctionator if you have it. | `/haul` |
 | **Talk Keys** | Space and 1-9 for NPC dialogs, with a number card and a two-press reward pick. | `/tk` |
+| **Muster** | Pick-up raid builder: whisper-to-invite by role, a per-role waitlist that fills freed spots, a live LFM line, an Onyxia amulet check and group arranging. | `/muster` |
 
 ### For Hungarian players (magyar játékosoknak)
 

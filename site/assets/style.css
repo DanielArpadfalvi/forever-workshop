@@ -75,3 +75,12 @@ code { background: var(--surface-2); border: 1px solid var(--line); border-radiu
   .hero { grid-template-columns: 1fr; }
   .hero-logo { width: 180px; justify-self: start; order: -1; }
 }
+
+.rxp { display: flex; gap: 28px; align-items: center; margin-top: 48px; margin-bottom: 8px; padding: 24px; border: 1px solid rgba(255,255,255,.08); border-radius: 14px; background: rgba(255,255,255,.03); }
+.rxp.is-hidden { display: none; }
+.rxp-text { flex: 1; min-width: 0; }
+.rxp-text h2 { margin: 4px 0 8px; }
+.rxp .disclosure { font-size: 13px; margin-top: 10px; }
+.rxp-banner a { display: block; line-height: 0; }
+.rxp-banner img { width: 200px; height: auto; border-radius: 10px; }
+@media (max-width: 640px) { .rxp { flex-direction: column; } .rxp-banner img { width: 240px; } }

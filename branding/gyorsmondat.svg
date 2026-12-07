@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs><radialGradient id="bg" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#18403a"/><stop offset="1" stop-color="#061412"/></radialGradient></defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <path d="M70 90 H330 Q350 90 350 110 V250 Q350 270 330 270 H170 L110 330 L120 270 H70 Q50 270 50 250 V110 Q50 90 70 90 Z" fill="#f4f1e8" stroke="#6b4a20" stroke-width="6"/>
+  <text x="200" y="166" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="46" fill="#477050">Köszi!</text>
+  <text x="200" y="230" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="46" fill="#1d3550">Thanks!</text>
+  <path d="M300 30 L262 120 H292 L270 196 L340 96 H308 L332 30 Z" fill="#ffd36b" stroke="#6b4a20" stroke-width="5"/>
+</svg>

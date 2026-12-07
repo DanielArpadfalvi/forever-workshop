@@ -23,7 +23,17 @@ Website: https://forever-workshop.pages.dev
 | **Haul** | Live nodes per hour and gold per hour while gathering, priced by Auctionator if you have it. | `/haul` |
 | **Talk Keys** | Space and 1-9 for NPC dialogs, with a number card and a two-press reward pick. | `/tk` |
 
-Each addon is on CurseForge, Wago and WoWInterface under the same name.
+### For Hungarian players (magyar játékosoknak)
+
+| Addon | What it does | Command |
+|---|---|---|
+| **Ékezetfix** | Proper ő and ű in chat, tooltips and nameplates, with free OFL fonts (Carlito, Fira Sans). | `/ekezet` |
+| **Magyar LFG** | A sorted group finder list from a shared Hungarian chat channel, with one-click apply. | `/mlfg` |
+| **Pug-szótár** | English pug abbreviations and slang explained in Hungarian, right in the chat line. | `/szotar` |
+| **Gyorsmondat** | Pick a phrase by its Hungarian label; it goes out in English to your group. | `/gy` |
+| **Magyar Óra** | Resets and lockouts in Hungarian time, and time conversion for players abroad. | `/ora` |
+
+Each addon is on CurseForge and Wago. The first eleven are also on WoWInterface.
 
 ## Repository layout
 

@@ -1,0 +1,238 @@
+-- Gyorsmondat: magyarul választod ki, angolul megy ki.
+-- Egy panel gombokkal ("Bocs, mennem kell", "Várjatok, iszom"), kattintásra a helyes angol
+-- mondat megy a csoportnak (kazamatában az instance chatbe, raidben a raidnek, egyébként say).
+-- Jobb klikk: beírja a chatbe szerkesztésre, nem küldi el. Saját mondatok: /gy add.
+
+local G = {}
+_G.Gyorsmondat = G
+G.VERSION = "0.1.0"
+local DEFAULTS = { custom = {}, ekezet = false, sent = 0 }
+local db
+
+local function S(s)
+  if (Ekezetfix and Ekezetfix.active) or (db and db.ekezet) then return s end
+  return (s:gsub("ő", "ö"):gsub("ű", "ü"):gsub("Ő", "Ö"):gsub("Ű", "Ü"))
+end
+local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(S("|cffffb347Gyorsmondat:|r " .. msg)) end
+
+-- { magyar felirat, angol mondat }. {t} = a célpontod neve (ha nincs, kimarad).
+G.CATEGORIES = {
+  { "Köszönés", {
+    { "Sziasztok!", "Hi everyone!" },
+    { "Köszi a csoportot!", "Thanks for the group!" },
+    { "Köszi!", "Thanks, {t}!" },
+    { "Szívesen", "You're welcome!" },
+    { "Jó játékot!", "Have fun, everyone!" },
+    { "Bocsi, nem beszélek jól angolul", "Sorry, my English is not very good. I'll do my best!" },
+    { "Magyar vagyok", "I'm from Hungary." },
+    { "Jó éjt, mentem!", "Good night, I'm off. Thanks for the run!" },
+  } },
+  { "Csoport", {
+    { "Jöhetek?", "Can I join? Please invite me." },
+    { "Hívj meg!", "Inv please." },
+    { "Van még hely?", "Do you still have a free spot?" },
+    { "Kell még ember?", "Do you need anyone else?" },
+    { "Ki a tank?", "Who is tanking?" },
+    { "Ki gyógyít?", "Who is healing?" },
+    { "Én tankolok", "I can tank." },
+    { "Én gyógyítok", "I can heal." },
+    { "Ezt a questet csinálod?", "Are you on this quest too? Want to group up?" },
+    { "Megosztod a questet?", "Can you share the quest, please?" },
+    { "Hol találkozunk?", "Where should we meet?" },
+    { "Megyek, úton vagyok", "On my way!" },
+  } },
+  { "Harc", {
+    { "Várjatok, iszom", "Wait please, I need to drink (low mana)." },
+    { "Elfogyott a manám", "I'm out of mana!" },
+    { "Kész vagyok", "Ready!" },
+    { "Mehet", "Let's go!" },
+    { "Lassabban, kérlek", "Please slow down a bit, I can't keep up." },
+    { "Ne húzz többet!", "Please don't pull more, we can't handle it." },
+    { "Engem üt, segítsetek!", "It's on me, help!" },
+    { "Ezt CC-zem", "I'll crowd-control this one." },
+    { "Először ezt öljük", "Kill this one first." },
+    { "Hol a tank?", "Where is the tank?" },
+    { "Feltámasztanál?", "Can someone resurrect me, please?" },
+    { "Bocs, az én hibám", "Sorry, my fault." },
+  } },
+  { "Zsákmány", {
+    { "Need-elhetek rá?", "Can I need on this? It's an upgrade for me." },
+    { "Nekem nem kell", "I don't need it, go ahead." },
+    { "Kinek kell?", "Does anyone need this?" },
+    { "Ez fejlesztés nekem", "This is an upgrade for me." },
+    { "Csak greed", "Greed only for me." },
+    { "Elcserélnéd?", "Would you trade it to me? I can pay." },
+  } },
+  { "Távozás", {
+    { "Mindjárt jövök", "Brb, one minute please." },
+    { "Itt vagyok", "Back, sorry!" },
+    { "Mennem kell, bocs", "Sorry, I have to go. Thanks for the group!" },
+    { "Még egy bosst vállalok", "I can stay for one more boss." },
+    { "Kiesett a net", "Sorry, I got disconnected." },
+    { "Laggol a gépem", "Sorry, I'm lagging." },
+  } },
+  { "Kereskedés", {
+    { "Mennyiért adod?", "How much for it?" },
+    { "Olcsóbban adnád?", "Would you take a lower price?" },
+    { "Megveszem", "Deal, I'll buy it." },
+    { "Drága", "Sorry, that's too expensive for me." },
+    { "Elkészítenéd?", "Can you craft this for me? I have the mats." },
+    { "Van nálam alapanyag", "I have all the materials." },
+  } },
+}
+
+-- Mondat előkészítése: {t} cseréje a célpont nevére, vagy kihagyása.
+function G.Fill(text, targetName)
+  if targetName and targetName ~= "" then return (text:gsub("{t}", targetName)) end
+  text = text:gsub(",? ?{t}", "")
+  return (text:gsub("%s+([!%.%?,])", "%1"):gsub("%s%s+", " "))
+end
+
+local function targetName()
+  if UnitExists and UnitExists("target") and UnitIsPlayer and UnitIsPlayer("target") then
+    local n = UnitName("target")
+    if n and not (issecretvalue and issecretvalue(n)) then return n end
+  end
+end
+
+-- Hová menjen: kazamatában instance chat, raidben raid, csoportban party, egyébként say.
+function G.Channel()
+  if IsInGroup and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end
+  if IsInRaid and IsInRaid() then return "RAID" end
+  if IsInGroup and IsInGroup() then return "PARTY" end
+  return "SAY"
+end
+
+function G.Send(entry)
+  local text = G.Fill(entry[2], targetName())
+  if text:find("{t}") or text == "" then return end
+  SendChatMessage(text, G.Channel())
+  db.sent = (db.sent or 0) + 1
+  return text
+end
+
+function G.Insert(entry)
+  local text = G.Fill(entry[2], targetName())
+  if ChatFrame_OpenChat then ChatFrame_OpenChat(text) end
+  return text
+end
+
+function G.All()
+  local out = {}
+  for _, c in ipairs(G.CATEGORIES) do for _, e in ipairs(c[2]) do out[#out + 1] = e end end
+  for _, e in ipairs(db.custom) do out[#out + 1] = e end
+  return out
+end
+
+-- Gépelt kereséshez: ékezet és kis-nagybetű nélkül.
+local ACC = { ["á"] = "a", ["é"] = "e", ["í"] = "i", ["ó"] = "o", ["ö"] = "o", ["ő"] = "o", ["ú"] = "u", ["ü"] = "u", ["ű"] = "u",
+  ["Á"] = "a", ["É"] = "e", ["Í"] = "i", ["Ó"] = "o", ["Ö"] = "o", ["Ő"] = "o", ["Ú"] = "u", ["Ü"] = "u", ["Ű"] = "u" }
+local function norm(s) return (s:gsub("[\195\197][\128-\191]", function(c) return ACC[c] or c end):lower()) end
+G.norm = norm
+
+function G.Find(q)
+  q = norm(q)
+  local all = G.All()
+  for _, e in ipairs(all) do if norm(e[1]) == q then return e end end
+  for _, e in ipairs(all) do if norm(e[1]):find(q, 1, true) then return e end end
+end
+
+-- Panel -------------------------------------------------------------------------------------------
+local win
+local PER = 12
+
+local function showCategory(i)
+  win.cat = i
+  local list = i <= #G.CATEGORIES and G.CATEGORIES[i][2] or db.custom
+  for n = 1, PER do
+    local b, e = win.buttons[n], list[n]
+    b.entry = e
+    if e then b:SetText(S(e[1])); b:Show() else b:Hide() end
+  end
+  for n, t in ipairs(win.tabs) do if t.LockHighlight then if n == i then t:LockHighlight() else t:UnlockHighlight() end end end
+  win.empty:SetShown(#list == 0)
+end
+G.ShowCategory = function(i) if win then showCategory(i) end end
+
+function G.Window()
+  if win then win:SetShown(not win:IsShown()); return win end
+  win = CreateFrame("Frame", "GyorsmondatFrame", UIParent, "BasicFrameTemplateWithInset")
+  win:SetSize(474, 300); win:SetPoint("CENTER", 300, 0); win:SetFrameStrata("HIGH")
+  win:SetMovable(true); win:EnableMouse(true); win:RegisterForDrag("LeftButton")
+  win:SetScript("OnDragStart", win.StartMoving); win:SetScript("OnDragStop", win.StopMovingOrSizing)
+  if UISpecialFrames then tinsert(UISpecialFrames, "GyorsmondatFrame") end
+  win.title = win:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  win.title:SetPoint("TOP", 0, -5); win.title:SetText(S("Gyorsmondat - kattints, és angolul megy ki"))
+  win.tabs = {}
+  local names = {}
+  for _, c in ipairs(G.CATEGORIES) do names[#names + 1] = c[1] end
+  names[#names + 1] = "Saját"
+  for i, name in ipairs(names) do
+    local t = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
+    t:SetSize(64, 20); t:SetPoint("TOPLEFT", 10 + (i - 1) * 66, -28); t:SetText(S(name))
+    t:SetScript("OnClick", function() showCategory(i) end)
+    win.tabs[i] = t
+  end
+  win.buttons = {}
+  for n = 1, PER do
+    local b = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
+    local col, row = (n - 1) % 2, math.floor((n - 1) / 2)
+    b:SetSize(222, 24); b:SetPoint("TOPLEFT", 12 + col * 226, -56 - row * 28)
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    b:SetScript("OnClick", function(self, mouse)
+      if not self.entry then return end
+      if mouse == "RightButton" then G.Insert(self.entry) else G.Send(self.entry) end
+    end)
+    b:SetScript("OnEnter", function(self)
+      if not self.entry or not GameTooltip then return end
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:AddLine(G.Fill(self.entry[2], targetName()), 1, 1, 1, true)
+      GameTooltip:AddLine(S("Bal klikk: küldés (" .. G.Channel():lower() .. "). Jobb klikk: szerkesztés."), 0.6, 0.6, 0.6, true)
+      GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    win.buttons[n] = b
+  end
+  win.empty = win:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+  win.empty:SetPoint("CENTER", 0, -10)
+  win.empty:SetText(S("Még nincs saját mondatod.\n/gy add Felirat = English sentence"))
+  showCategory(1)
+  win:Show()
+  return win
+end
+
+local ev = CreateFrame("Frame")
+ev:RegisterEvent("ADDON_LOADED")
+ev:SetScript("OnEvent", function(_, _, name)
+  if name ~= "Gyorsmondat" then return end
+  GyorsmondatDB = GyorsmondatDB or {}
+  db = GyorsmondatDB
+  for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = type(v) == "table" and {} or v end end
+  G.db = db
+end)
+
+SLASH_GYORSMONDAT1 = "/gy"
+SLASH_GYORSMONDAT2 = "/gyorsmondat"
+SlashCmdList.GYORSMONDAT = function(input)
+  local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
+  local c = cmd:lower()
+  if c == "add" then
+    local label, text = rest:match("^(.-)%s*=%s*(.+)$")
+    if not label or label == "" then say("így add meg: /gy add Felirat = English sentence"); return end
+    for _, e in ipairs(db.custom) do if e[1] == label then e[2] = text; say("frissítve: " .. label); return end end
+    db.custom[#db.custom + 1] = { label, text }
+    say(("hozzáadva a Saját fülhöz: %s = %s"):format(label, text))
+    if win and win.cat == #G.CATEGORIES + 1 then showCategory(win.cat) end
+  elseif c == "del" or c == "torol" then
+    for i, e in ipairs(db.custom) do if norm(e[1]) == norm(rest) then table.remove(db.custom, i); say("törölve: " .. e[1]); return end end
+    say("nincs ilyen saját mondat: " .. rest)
+  elseif c == "ekezet" then db.ekezet = not db.ekezet; say(db.ekezet and "ő és ű betűk bekapcsolva" or "ő/ű helyett ö/ü (vagy telepítsd az Ékezetfixet)")
+  elseif c == "help" then
+    say("v" .. G.VERSION .. ": /gy (panel) | /gy <felirat része> (küldés, pl. /gy iszom) | add Felirat = English | del Felirat")
+  elseif c == "" then G.Window()
+  else
+    local q = rest ~= "" and (cmd .. " " .. rest) or cmd
+    local e = G.Find(q)
+    if e then G.Send(e) else say("nincs ilyen mondat: " .. q .. ". A panel: /gy") end
+  end
+end

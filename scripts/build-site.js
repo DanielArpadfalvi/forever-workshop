@@ -250,13 +250,100 @@ const ADDONS = [
     commands: [["Space · 1-9", "In any NPC dialog"], ["/tk toggle", "Turn the keys on or off"], ["/tk card", "Hide the number card (keys keep working)"]],
     faq: [["Does it replace the quest window?", "No, the normal window stays; the card sits beside it."], ["Will Space stop jumping?", "Only while a dialog with something to accept is open."]],
   },
+  // Hungarian addons: pages in Hungarian (lang "hu").
+  {
+    slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
+    short: "Rendes ő és ű a chatben, a tooltipeken és a névtáblákon, szabad licencű betűtípussal.",
+    title: "Ékezetfix – rendes ő és ű a WoW: Forever chatben",
+    lead: "A játék betűtípusából hiányzik az ő és az ű, ezért kockák vagy rossz betűk jelennek meg helyettük. Az Ékezetfix olyan betűtípusra cseréli a chatet, a tooltipeket és a neveket, amelyben minden magyar betű megvan.",
+    why: "Magyarul chatelni ő és ű nélkül fárasztó, és a rossz betűk miatt sokan inkább ékezet nélkül írnak. Ez egy kis, egyszer beállítható javítás, ami mindenhol működik.",
+    features: [
+      ["Chat, tooltip, nevek", "Csoportonként kapcsolható: a chat, a tooltipek és a névtáblák külön is."],
+      ["A méreted marad", "A chatablakok betűmérete nem változik; a betűtípus mérete 80 és 140% között állítható."],
+      ["Próbakártya", "A /ekezet megmutatja egymás mellett a régi és az új betűtípust, így rögtön látod a különbséget."],
+      ["Szabad betűtípusok", "Carlito és Fira Sans, SIL Open Font License alatt, a licenc a csomagban van."],
+    ],
+    commands: [["/ekezet", "Próbakártya és állapot"], ["/ekezet chat · tooltip · nevek", "Az adott rész ki/be"], ["/ekezet minden", "Az egész felület betűtípusa (kísérleti)"], ["/ekezet meret 110", "Betűméret 80-140%"]],
+    faq: [["Más is látja az ő-t?", "Te helyesen látod, akár neked írják, akár te írod. Akinek nincs fent, annál a saját betűtípusa dönt."], ["Működik a többi magyar addonnal?", "Igen: ha fent van, a Magyar LFG, a Pug-szótár, a Gyorsmondat és a Magyar Óra is ő-vel és ű-vel ír."]],
+  },
+  {
+    slug: "magyarlfg", name: "Magyar LFG", folder: "MagyarLFG", lang: "hu", color: "#ce2939", tag: "Magyar játékosoknak",
+    short: "Csoportkereső a magyar játékosoknak: rendezett lista egy közös csatornából, egy kattintásos jelentkezés.",
+    title: "Magyar LFG – csoportkereső magyar játékosoknak | WoW: Forever",
+    lead: "A magyar csoportkeresés eddig szétszórt chatüzenetekből állt. A Magyar LFG egy közös csatornából rendezett listát készít: ki melyik dungeonba keres, milyen szerepet, hány szinten, és egy kattintással írhatsz neki.",
+    why: "Magyar játékosból kevés van egy-egy szerveren, és a hirdetések elvesznek az angol chatben. Egy közös csatorna és egy olvasható lista sokkal hamarabb összehoz egy csoportot.",
+    features: [
+      ["Rendezett lista", "Csoportok és egyedül keresők, cél, szerep, szint és létszám szerint; 30 perc után eltűnnek."],
+      ["Szólunk, ha téged keresnek", "Add meg a szerepedet (/mlfg szerepem heal), és hanggal jelez, ha ilyet keresnek."],
+      ["Egy kattintás", "A Jelentkezem gomb kitölti a suttogást; te küldöd el, az addon magától nem ír senkinek."],
+      ["Addon nélkül is olvasható", "A hirdetés sima chatüzenet, így aki nem használja, az is látja a csatornában."],
+    ],
+    commands: [["/mlfg", "A lista ablaka"], ["/mlfg csoport Deadmines tank heal - megj", "Csoport hirdetése"], ["/mlfg keresek Deadmines heal", "Egyedül keresel csoportot"], ["/mlfg betelt", "A hirdetésed lezárása"], ["/mlfg szerepem heal dps", "A szereped, értesítéshez"], ["/mlfg csend · nyers · join", "Értesítés, nyers chatsorok, belépés a csatornába"]],
+    faq: [["Kell hozzá a többieknek is az addon?", "Nem, de akinek fent van, az rendezett listában látja a hirdetéseket."], ["Milyen gyakran hirdethetek?", "30 másodpercenként egyszer, hogy a csatorna ne teljen meg ismétlésekkel."]],
+  },
+  {
+    slug: "pugszotar", name: "Pug-szótár", folder: "PugSzotar", lang: "hu", color: "#8fd18f", tag: "Magyar játékosoknak",
+    short: "A chat angol rövidítései és szlengje (LF1M, OOM, BRB, CC, kite...) magyar magyarázattal, ott helyben.",
+    title: "Pug-szótár – WoW rövidítések magyarul a chatben | WoW: Forever",
+    lead: "LF1M heal SFK, OOM, need on BoE, pls no AoE? A Pug-szótár a chatsor végére írja a rövidítések magyar jelentését, szürkén, hogy ne kelljen menet közben keresgélni.",
+    why: "Az angol pug-nyelv tele van rövidítéssel, és az új játékosok sokszor csak bólogatnak. Egy beépített szótár segít, és amit már tudsz, azt egy paranccsal kikapcsolod.",
+    features: [
+      ["181 kifejezés", "Csoportkeresés, harc, zsákmány, kereskedés és chatszleng magyarul."],
+      ["Nem zavar", "Soronként legfeljebb két magyarázat, ugyanazt a szót 10 percig nem magyarázza újra."],
+      ["Amit tudsz, kikapcsolod", "/szotar ismerem oom, és többet nem írja ki."],
+      ["Kereső", "/szotar kite megmutatja a jelentést, /szotar lista az összeset."],
+    ],
+    commands: [["/szotar <szó>", "Keresés a szótárban"], ["/szotar ismerem <szó> · felejt <szó>", "Magyarázat ki/vissza egy szóra"], ["/szotar mindig", "Minden előfordulásnál magyarázzon"], ["/szotar lista · ki · be", "Lista, kikapcsolás, bekapcsolás"]],
+    faq: [["Mások látják a magyarázatot?", "Nem, csak a te chatablakodban jelenik meg, a csatornába nem megy ki semmi."], ["A saját soraimat is magyarázza?", "Nem, csak mások üzeneteit."]],
+  },
+  {
+    slug: "gyorsmondat", name: "Gyorsmondat", folder: "Gyorsmondat", lang: "hu", color: "#5fc7b5", tag: "Magyar játékosoknak",
+    short: "Magyarul választod ki, angolul megy ki: kész mondatok pugokhoz, köszönéstől a zsákmányig.",
+    title: "Gyorsmondat – kész angol mondatok pugokhoz | WoW: Forever",
+    lead: "Egy panel magyar feliratokkal: Sziasztok!, Várjatok, iszom, Köszi a csoportot! Kattintasz, és a mondat angolul megy ki a csoportnak. Jobb gombbal előbb a chatsorba teszi, hogy átírhasd.",
+    why: "Nem mindenki ír szívesen angolul egy idegen csoportban, főleg harc közben. A Gyorsmondat a leggyakoribb helyzetekre ad rendes, udvarias angol mondatot.",
+    features: [
+      ["Hat téma, 50 mondat", "Köszönés, csoport, harc, zsákmány, távozás és kereskedés, plusz egy Saját fül."],
+      ["A célpont neve", "Ahol kell, a célpontod neve kerül a mondatba."],
+      ["Jó csatornába megy", "Instance, raid, party vagy say, ahol épp vagy."],
+      ["Saját mondatok", "/gy add Felirat = English sentence, és ott van a Saját fülön."],
+    ],
+    commands: [["/gy", "A panel"], ["/gy iszom", "Felirat alapján küld, panel nélkül"], ["/gy add Felirat = English", "Saját mondat"], ["/gy del Felirat", "Saját mondat törlése"]],
+    faq: [["Küld magától üzenetet?", "Nem, csak kattintásra vagy parancsra."], ["Mi lesz, ha nem vagyok csoportban?", "Akkor a mondat say-be megy."]],
+  },
+  {
+    slug: "magyarora", name: "Magyar Óra", folder: "MagyarOra", lang: "hu", color: "#7fa8e0", tag: "Magyar játékosoknak",
+    short: "Resetek és lockoutok magyar időben, átváltás a külföldről játszóknak (/ora 20:30).",
+    title: "Magyar Óra – resetek és időpontok magyar időben | WoW: Forever",
+    lead: "Mikor van a raid reset magyar időben? És ha Londonból játszol, hánykor van nálad a 20:30-as raid? A Magyar Óra megmondja, és a chatben elhangzó időpontok mellé is odaírja a helyi időt.",
+    why: "A szerveridő ritkán egyezik a magyar idővel, a külföldön élő magyar játékosoknak pedig egy harmadik időzóna is van. Egy parancs, és minden időpont érthető.",
+    features: [
+      ["Resetek és lockoutok", "A napi és heti reset, meg a saját instance-lockoutjaid, magyar időben."],
+      ["Átváltás", "/ora 20:30: magyar idő, helyi idő és szerveridő egy sorban, nyári időszámítással."],
+      ["Jelölés a chatben", "Ha más időzónában vagy, a chatben látott időpontok mellé odaírja: (nálad 19:00)."],
+      ["Riasztás", "15 perccel a reset előtt szól, hogy ne maradj le a heti dolgokról."],
+    ],
+    commands: [["/ora", "Resetek és lockoutok"], ["/ora 20:30", "Magyar idő átváltása"], ["/ora helyi 19:30 · szerver 20:00", "Helyi vagy szerveridő átváltása"], ["/ora jelol · riaszt", "Jelölés a chatben, riasztás ki/be"]],
+    faq: [["Honnan tudja a helyi időmet?", "A számítógéped órájából. A magyar időt maga számolja, a nyári időszámítással együtt."], ["Mi a szerveridő?", "Amit a játék mutat. A Magyar Óra a játék órájából számolja ki, félórára kerekítve."]],
+  },
 ];
+
+const HU = {
+  free: "ingyenes addon a WoW: Foreverhez", cf: "Letöltés a CurseForge-ról", soon: "Hamarosan a CurseForge-on.", how: "Telepítés",
+  what: "Mit tud", why: "Miért készült", cmds: "Parancsok", cmd: "Parancs", does: "Mit csinál", install: "Telepítés", questions: "Kérdések",
+  inst: (a) => [`Telepítsd a CurseForge alkalmazással, <em>vagy</em> töltsd le a zipet.`, `A zipből másold a <code>${a.folder}</code> mappát ide: <code>World of Warcraft\\_forever_\\Interface\\AddOns</code>.`, `Indítsd újra a játékot, és pipáld be a(z) ${esc(a.name)} addont az AddOns képernyőn.`],
+};
+const EN = {
+  free: "free addon for WoW: Forever", cf: "Download on CurseForge", soon: "Coming to CurseForge soon.", how: "How to install",
+  what: "What it does", why: "Why we made it", cmds: "Commands", cmd: "Command", does: "What it does", install: "Install", questions: "Questions",
+  inst: (a) => [`Install it with the CurseForge app, <em>or</em> download the zip.`, `From the zip, copy the <code>${a.folder || a.name.replace(/\s/g, "")}</code> folder into <code>World of Warcraft\\_forever_\\Interface\\AddOns</code>.`, `Restart the game and tick ${esc(a.name)} on the AddOns screen.`],
+};
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-function head(title, desc, icon) {
+function head(title, desc, icon, lang = "en") {
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${lang}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -282,32 +369,50 @@ function header(current) {
   </header>`;
 }
 
-const footer = `<footer class="site-footer">
+const rxp = `<section class="wrap rxp is-hidden" id="rxp">
+    <div class="rxp-text">
+      <div class="kicker">Levelling in Forever?</div>
+      <h2>Skip the route planning</h2>
+      <p class="mut">RestedXP's step-by-step levelling guides keep you in the right zone at the right level, with an in-game arrow. We use them ourselves.</p>
+      <a class="btn btn-primary" data-rxp-link rel="sponsored noopener" target="_blank">See RestedXP guides</a>
+      <p class="mut disclosure">Affiliate link: we earn a commission if you buy, at no extra cost to you. It keeps these addons free.</p>
+    </div>
+    <div class="rxp-banner" data-rxp-banner></div>
+  </section>`;
+
+// Fills config links, the RestedXP block, and counts outbound clicks (site, page and link only; no personal data).
+const siteScript = `<script>{const c=window.FW_CONFIG||{};for(const a of document.querySelectorAll("[data-link]")){const u=c[a.dataset.link];if(u){a.href=u;a.classList.remove("is-hidden");}}for(const a of document.querySelectorAll("[data-cf]")){const u=c.curseforge&&c.curseforge[a.dataset.cf];if(u){a.href=u;a.classList.remove("is-hidden");const s=document.getElementById("soon-"+a.dataset.cf);if(s)s.classList.add("is-hidden");}}
+const r=c.restedxp,bs=c.restedxpBanners||[],box=document.getElementById("rxp");if(r&&box){box.classList.remove("is-hidden");for(const a of box.querySelectorAll("[data-rxp-link]"))a.href=r;const b=bs[Math.floor(Math.random()*bs.length)];if(b){const a=document.createElement("a");a.href=r+"?creative="+b.id;a.rel="sponsored noopener";a.target="_blank";a.dataset.track="restedxp-banner-"+b.id;const i=document.createElement("img");i.src=b.img;i.alt="RestedXP levelling guides";i.width=320;i.height=365;i.loading="lazy";a.appendChild(i);box.querySelector("[data-rxp-banner]").appendChild(a);}}
+document.addEventListener("click",(e)=>{const a=e.target.closest&&e.target.closest("a[href]");if(!a||!c.supabaseUrl)return;let t=a.dataset.track;if(!t&&a.dataset.cf)t="curseforge:"+a.dataset.cf;if(!t&&a.href.includes("restedxp.com/ref/"))t="restedxp-button";if(!t)return;try{fetch(c.supabaseUrl+"/rest/v1/rpc/track_click",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json",apikey:c.supabaseKey,Authorization:"Bearer "+c.supabaseKey},body:JSON.stringify({p_site:"forever-workshop",p_page:location.pathname.slice(0,120),p_target:t.slice(0,40)})}).catch(()=>{});}catch(_){}},true);}</script>`;
+
+const footer = `${rxp}
+  <footer class="site-footer">
     <div class="wrap">
       <span>Forever Workshop is a fan project, not affiliated with or endorsed by Blizzard Entertainment. All addons are free and open source.</span>
       <span><a href="index.html">All addons</a> · <a class="is-hidden" data-link="discord">Discord</a> · <a class="is-hidden" data-link="support">Support us (Ko-fi)</a> · <a class="is-hidden" data-link="source">Source code</a></span>
     </div>
   </footer>
   <script src="assets/config.js"></script>
-  <script>{const c=window.FW_CONFIG||{};for(const a of document.querySelectorAll("[data-link]")){const u=c[a.dataset.link];if(u){a.href=u;a.classList.remove("is-hidden");}}for(const a of document.querySelectorAll("[data-cf]")){const u=c.curseforge&&c.curseforge[a.dataset.cf];if(u){a.href=u;a.classList.remove("is-hidden");const s=document.getElementById("soon-"+a.dataset.cf);if(s)s.classList.add("is-hidden");}}}</script>`;
+  ${siteScript}`;
 
 function addonPage(a) {
   const features = a.features.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join("\n        ");
   const cmds = a.commands.map(([c, d]) => `<tr><td><code>${esc(c)}</code></td><td>${esc(d)}</td></tr>`).join("\n        ");
   const faq = a.faq.map(([q, r]) => `<h3>${esc(q)}</h3><p class="mut">${esc(r)}</p>`).join("\n      ");
-  return `${head(a.title, a.short, a.slug)}
+  const T = a.lang === "hu" ? HU : EN;
+  return `${head(a.title, a.short, a.slug, a.lang || "en")}
 <body style="--accent:${a.color}">
   ${header(a.slug)}
   <main class="wrap">
     <section class="hero">
       <div>
-        <div class="kicker">${esc(a.tag)} · free addon for WoW: Forever</div>
+        <div class="kicker">${esc(a.tag)} · ${T.free}</div>
         <h1>${esc(a.name)}</h1>
         <p class="lead">${esc(a.lead)}</p>
         <div class="actions">
-          <a class="btn btn-primary is-hidden" data-cf="${a.slug}" rel="noopener" target="_blank">Download on CurseForge</a>
-          <span class="mut" id="soon-${a.slug}">Coming to CurseForge soon.</span>
-          <a class="btn" href="#install">How to install</a>
+          <a class="btn btn-primary is-hidden" data-cf="${a.slug}" rel="noopener" target="_blank">${T.cf}</a>
+          <span class="mut" id="soon-${a.slug}">${T.soon}</span>
+          <a class="btn" href="#install">${T.how}</a>
         </div>
       </div>
       <img class="hero-logo" src="assets/logos/${a.slug}.svg" alt="${esc(a.name)} logo" width="320" height="320">
@@ -315,32 +420,30 @@ function addonPage(a) {
 
     ${a.extra || ""}
 
-    <h2>What it does</h2>
+    <h2>${T.what}</h2>
     <ul class="feature-list">
         ${features}
     </ul>
 
-    <h2>Why we made it</h2>
+    <h2>${T.why}</h2>
     ${a.need ? `<div class="need">
       <strong>Players asked for it.</strong>
       <blockquote>“${esc(a.need.text)}”</blockquote>
       <p class="mut" style="margin:6px 0 0;font-size:14px">${esc(a.need.src)}</p>
     </div>` : `<div class="need"><p style="margin:0">${esc(a.why)}</p></div>`}
 
-    <h2>Commands</h2>
+    <h2>${T.cmds}</h2>
     <table>
-        <tr><th>Command</th><th>What it does</th></tr>
+        <tr><th>${T.cmd}</th><th>${T.does}</th></tr>
         ${cmds}
     </table>
 
-    <h2 id="install">Install</h2>
+    <h2 id="install">${T.install}</h2>
     <ol>
-      <li>Install it with the CurseForge app, <em>or</em> download the zip.</li>
-      <li>From the zip, copy the <code>${a.name.replace(/\s/g, "")}</code> folder into <code>World of Warcraft\\_forever_\\Interface\\AddOns</code>.</li>
-      <li>Restart the game and tick ${esc(a.name)} on the AddOns screen.</li>
+      ${T.inst(a).map((x) => `<li>${x}</li>`).join("\n      ")}
     </ol>
 
-    <h2>Questions</h2>
+    <h2>${T.questions}</h2>
       ${faq}
   </main>
   ${footer}
@@ -354,7 +457,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Sixteen free WoW: Forever addons: escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour and quest keys.", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Twenty-one free WoW: Forever addons: escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

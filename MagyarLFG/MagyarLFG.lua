@@ -1,0 +1,369 @@
+-- Magyar LFG: csoportkereső a magyar játékosoknak.
+-- Egy közös csatornán (MagyarLFG) a hirdetések szabott formában mennek ki, így az addon
+-- rendezett listába teszi őket: mit, milyen szerepre, milyen szinten, hány fővel, mióta.
+-- Addon nélkül is olvasható, mert sima chatüzenet. Csak kattintásra vagy parancsra küld.
+
+local L = {}
+_G.MagyarLFG = L
+L.VERSION = "0.1.0"
+L.CHANNEL = "MagyarLFG"
+L.TAG = "[MLFG]"
+local DEFAULTS = { autojoin = true, hide = true, notify = true, sound = true, roles = {}, ttl = 1800, ekezet = false }
+local db
+L.list = {}      -- [szerző] = hirdetés
+local lastPost = -1000
+
+local function S(s)
+  if (Ekezetfix and Ekezetfix.active) or (db and db.ekezet) then return s end
+  return (s:gsub("ő", "ö"):gsub("ű", "ü"):gsub("Ő", "Ö"):gsub("Ű", "Ü"))
+end
+local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(S("|cff47a447Magyar LFG:|r " .. msg)) end
+local function short(name) return (name or ""):match("^([^%-]+)") or name end
+
+-- Ékezetek nélküli kisbetűs alak a mezőnevek felismeréséhez.
+local ACC = { ["á"] = "a", ["é"] = "e", ["í"] = "i", ["ó"] = "o", ["ö"] = "o", ["ő"] = "o", ["ú"] = "u", ["ü"] = "u", ["ű"] = "u",
+  ["Á"] = "a", ["É"] = "e", ["Í"] = "i", ["Ó"] = "o", ["Ö"] = "o", ["Ő"] = "o", ["Ú"] = "u", ["Ü"] = "u", ["Ű"] = "u" }
+local function norm(s)
+  s = s:gsub("[\195\197][\128-\191]", function(c) return ACC[c] or c end)
+  return s:lower()
+end
+L.norm = norm
+
+-- Szerepek: a hirdetésben magyarul, a gépnek egységesen.
+L.ROLES = { tank = "tank", heal = "heal", healer = "heal", gyogyito = "heal", dps = "dps", dd = "dps", sebzo = "dps" }
+L.ROLE_LABEL = { tank = "tank", heal = "heal", dps = "dps" }
+local function parseRoles(s)
+  local out, seen = {}, {}
+  for w in norm(s or ""):gmatch("[%a]+") do
+    local r = L.ROLES[w]
+    if r and not seen[r] then seen[r] = true; out[#out + 1] = r end
+  end
+  return out
+end
+L.parseRoles = parseRoles
+
+-- Formátum:
+--   [MLFG] Csoport: Deadmines | Keresünk: tank, heal | Szint: 18-22 | Létszám: 3/5 | megjegyzés
+--   [MLFG] Játékos: Deadmines | Szerep: heal | Szint: 20 | megjegyzés
+--   [MLFG] Betelt
+function L.Parse(msg)
+  if type(msg) ~= "string" then return nil end
+  local body = msg:match("^%s*%[MLFG%]%s*(.-)%s*$")
+  if not body then return nil end
+  if norm(body):match("^betelt") then return { kind = "closed" } end
+  local e = { need = {}, note = "" }
+  local notes = {}
+  for part in (body .. "|"):gmatch("%s*(.-)%s*|") do
+    local key, val = part:match("^([^:]+):%s*(.*)$")
+    local k = key and norm(key)
+    if k == "csoport" then e.kind = "group"; e.goal = val
+    elseif k == "jatekos" then e.kind = "player"; e.goal = val
+    elseif k == "keresunk" or k == "szerep" then e.need = parseRoles(val)
+    elseif k == "szint" then e.level = val
+    elseif k == "letszam" then e.size = val
+    elseif part ~= "" then notes[#notes + 1] = part end
+  end
+  if not e.kind or not e.goal or e.goal == "" then return nil end
+  e.note = table.concat(notes, " | ")
+  return e
+end
+
+function L.Format(kind, goal, roles, level, size, note)
+  local labels = {}
+  for _, r in ipairs(roles or {}) do labels[#labels + 1] = L.ROLE_LABEL[r] or r end
+  local parts
+  if kind == "group" then
+    parts = { "Csoport: " .. goal }
+    if #labels > 0 then parts[#parts + 1] = "Keresünk: " .. table.concat(labels, ", ") end
+    if level and level ~= "" then parts[#parts + 1] = "Szint: " .. level end
+    if size and size ~= "" then parts[#parts + 1] = "Létszám: " .. size end
+  else
+    parts = { "Játékos: " .. goal }
+    if #labels > 0 then parts[#parts + 1] = "Szerep: " .. table.concat(labels, ", ") end
+    if level and level ~= "" then parts[#parts + 1] = "Szint: " .. level end
+  end
+  if note and note ~= "" then parts[#parts + 1] = (note:gsub("|", "/")) end
+  return L.TAG .. " " .. table.concat(parts, " | ")
+end
+
+local function matchesMyRole(e)
+  if e.kind ~= "group" then return false end
+  for _, r in ipairs(e.need) do if db.roles[r] then return true end end
+  return false
+end
+
+function L.Receive(msg, author)
+  local e = L.Parse(msg)
+  if not e or not author or author == "" then return nil end
+  if e.kind == "closed" then L.list[author] = nil; L.Refresh(); return e end
+  e.author = author
+  e.t = time()
+  local isNew = not L.list[author] or L.list[author].goal ~= e.goal
+  L.list[author] = e
+  local me = UnitName and UnitName("player")
+  if db.notify and isNew and short(author) ~= me then
+    local fit = matchesMyRole(e)
+    if e.kind == "group" then
+      say(("%s|Hplayer:%s|h[%s]|h csoportot visz: |cffffffff%s|r%s. /mlfg"):format(fit and "|cff7cff7c(Neked szól!)|r " or "",
+        author, short(author), e.goal, #e.need > 0 and (" - keres: " .. table.concat(e.need, ", ")) or ""))
+    else
+      say(("|Hplayer:%s|h[%s]|h csoportot keres: |cffffffff%s|r%s. /mlfg"):format(author, short(author), e.goal,
+        #e.need > 0 and (" (" .. table.concat(e.need, ", ") .. ")") or ""))
+    end
+    if fit and db.sound and PlaySound then pcall(PlaySound, (SOUNDKIT and SOUNDKIT.READY_CHECK) or 8960) end
+  end
+  L.Refresh()
+  return e
+end
+
+function L.Prune()
+  local now = time()
+  for k, e in pairs(L.list) do if now - e.t > db.ttl then L.list[k] = nil end end
+end
+
+function L.Sorted()
+  L.Prune()
+  local out = {}
+  for _, e in pairs(L.list) do out[#out + 1] = e end
+  table.sort(out, function(a, b)
+    local fa, fb = matchesMyRole(a), matchesMyRole(b)
+    if fa ~= fb then return fa end
+    return a.t > b.t
+  end)
+  return out
+end
+
+local function isOurChannel(...)
+  local base = select(9, ...)
+  local full = select(4, ...)
+  if type(base) == "string" and base:lower() == L.CHANNEL:lower() then return true end
+  return type(full) == "string" and full:lower():find(L.CHANNEL:lower(), 1, true) ~= nil
+end
+L.isOurChannel = isOurChannel
+
+-- Küldés ------------------------------------------------------------------------------------------
+function L.ChannelIndex()
+  local id = GetChannelName and GetChannelName(L.CHANNEL)
+  if type(id) == "number" and id > 0 then return id end
+end
+
+function L.Send(text)
+  local id = L.ChannelIndex()
+  if not id then
+    say("még nem vagy bent a csatornában. Belépek, utána próbáld újra.")
+    L.Join(); return false
+  end
+  local now = GetTime()
+  if now - lastPost < 30 then say(("várj még %d mp-et a következő hirdetésig."):format(math.ceil(30 - (now - lastPost)))); return false end
+  lastPost = now
+  SendChatMessage(text, "CHANNEL", nil, id)
+  return true
+end
+
+local function groupSize()
+  local n = GetNumGroupMembers and GetNumGroupMembers() or 0
+  return n > 0 and n or 1
+end
+
+function L.PostGroup(goal, roles, note)
+  if not goal or goal == "" then say("mit viszel? /mlfg csoport Deadmines tank heal"); return end
+  local lvl = UnitLevel and UnitLevel("player") or 0
+  local level = lvl > 0 and ("%d-%d"):format(math.max(1, lvl - 3), lvl + 3) or ""
+  local max = (IsInRaid and IsInRaid()) and 40 or 5
+  return L.Send(L.Format("group", goal, roles, level, ("%d/%d"):format(groupSize(), max), note))
+end
+
+function L.PostPlayer(goal, roles, note)
+  if not goal or goal == "" then say("mire keresel csoportot? /mlfg keresek Deadmines heal"); return end
+  if #roles == 0 then for r in pairs(db.roles) do roles[#roles + 1] = r end table.sort(roles) end
+  local lvl = UnitLevel and UnitLevel("player") or 0
+  return L.Send(L.Format("player", goal, roles, lvl > 0 and tostring(lvl) or "", nil, note))
+end
+
+function L.Close() return L.Send(L.TAG .. " Betelt") end
+
+function L.Join()
+  if JoinChannelByName then pcall(JoinChannelByName, L.CHANNEL) end
+end
+
+-- Jelentkezés: a suttogást csak előkészíti, az Enter a tiéd.
+function L.Apply(e)
+  if not e then return end
+  local roles = {}
+  for r in pairs(db.roles) do roles[#roles + 1] = r end
+  table.sort(roles)
+  local text
+  if e.kind == "group" then
+    text = ("Szia! Láttam a hirdetésed (%s), jönnék%s."):format(e.goal, #roles > 0 and (" " .. table.concat(roles, "/") .. "-ként") or "")
+  else
+    text = ("Szia! Láttam, hogy csoportot keresel (%s). Nálunk van hely, jössz?"):format(e.goal)
+  end
+  if ChatFrame_OpenChat then ChatFrame_OpenChat(("/w %s %s"):format(e.author, text)) end
+  return text
+end
+
+-- Ablak -------------------------------------------------------------------------------------------
+local win
+local ROWS = 9
+
+local function age(t)
+  local m = math.floor((time() - t) / 60)
+  if m < 1 then return "most" end
+  return m .. " perce"
+end
+
+function L.Refresh()
+  if not win or not win:IsShown() then return end
+  local list = L.Sorted()
+  for i = 1, ROWS do
+    local row, e = win.rows[i], list[i]
+    row.entry = e
+    if e then
+      local fit = matchesMyRole(e)
+      local who = short(e.author)
+      local what = e.kind == "group" and "|cff7cc7ffCSOPORT|r" or "|cffffd27cJÁTÉKOS|r"
+      local need = #e.need > 0 and table.concat(e.need, ", ") or "-"
+      row.text:SetText(S(("%s%s |cffffffff%s|r  %s: %s  %s%s  |cff999999%s, %s|r"):format(
+        fit and "|cff7cff7c>|r " or "", what, e.goal, e.kind == "group" and "keres" or "szerep", need,
+        e.level and ("szint " .. e.level .. "  ") or "", e.size and (e.size .. "  ") or "", who, age(e.t))))
+      row:Show()
+    else
+      row:Hide()
+    end
+  end
+  win.empty:SetShown(#list == 0)
+  local id = L.ChannelIndex()
+  win.status:SetText(S(id and ("Csatorna: /%d %s"):format(id, L.CHANNEL) or "Nem vagy bent a csatornában - kattints a Belépés gombra."))
+end
+
+local function button(parent, label, w, x, y, fn)
+  local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+  b:SetSize(w, 22); b:SetPoint("BOTTOMLEFT", x, y); b:SetText(S(label)); b:SetScript("OnClick", fn)
+  return b
+end
+
+local function editbox(parent, w, x, y, label)
+  local e = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+  e:SetSize(w, 20); e:SetPoint("BOTTOMLEFT", x, y); e:SetAutoFocus(false)
+  local l = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  l:SetPoint("BOTTOMLEFT", e, "TOPLEFT", -2, 2); l:SetText(S(label))
+  return e
+end
+
+function L.Window()
+  if win then win:SetShown(not win:IsShown()); L.Refresh(); return win end
+  win = CreateFrame("Frame", "MagyarLFGFrame", UIParent, "BasicFrameTemplateWithInset")
+  win:SetSize(520, 380); win:SetPoint("CENTER"); win:SetFrameStrata("HIGH")
+  win:SetMovable(true); win:EnableMouse(true); win:RegisterForDrag("LeftButton")
+  win:SetScript("OnDragStart", win.StartMoving); win:SetScript("OnDragStop", win.StopMovingOrSizing)
+  if UISpecialFrames then tinsert(UISpecialFrames, "MagyarLFGFrame") end
+  win.title = win:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  win.title:SetPoint("TOP", 0, -5); win.title:SetText(S("Magyar LFG - magyar csoportok"))
+  win.rows = {}
+  for i = 1, ROWS do
+    local row = CreateFrame("Button", nil, win)
+    row:SetSize(490, 20); row:SetPoint("TOPLEFT", 14, -30 - (i - 1) * 22)
+    row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.text:SetPoint("LEFT", 2, 0); row.text:SetWidth(400); row.text:SetJustifyH("LEFT")
+    row.btn = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+    row.btn:SetSize(80, 18); row.btn:SetPoint("RIGHT", 0, 0); row.btn:SetText(S("Jelentkezem"))
+    row.btn:SetScript("OnClick", function() L.Apply(row.entry) end)
+    win.rows[i] = row
+  end
+  win.empty = win:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+  win.empty:SetPoint("TOP", 0, -80); win.empty:SetText(S("Most nincs hirdetés. Adj fel egyet lent!"))
+  win.status = win:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  win.status:SetPoint("BOTTOMLEFT", 16, 112)
+
+  -- Hirdetés feladása
+  win.goal = editbox(win, 150, 20, 72, "Cél (pl. Deadmines, quest, raid)")
+  win.note = editbox(win, 200, 186, 72, "Megjegyzés (nem kötelező)")
+  win.checks = {}
+  local x = 400
+  for _, r in ipairs({ "tank", "heal", "dps" }) do
+    local c = CreateFrame("CheckButton", nil, win, "UICheckButtonTemplate")
+    c:SetSize(22, 22); c:SetPoint("BOTTOMLEFT", x, 70)
+    local l = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    l:SetPoint("BOTTOM", c, "TOP", 0, 0); l:SetText(r)
+    win.checks[r] = c; x = x + 34
+  end
+  local function roles()
+    local out = {}
+    for _, r in ipairs({ "tank", "heal", "dps" }) do if win.checks[r]:GetChecked() then out[#out + 1] = r end end
+    return out
+  end
+  button(win, "Csoportot viszek", 130, 16, 38, function() L.PostGroup(win.goal:GetText(), roles(), win.note:GetText()) end)
+  button(win, "Csoportot keresek", 130, 150, 38, function() L.PostPlayer(win.goal:GetText(), roles(), win.note:GetText()) end)
+  button(win, "Betelt", 70, 284, 38, function() L.Close() end)
+  button(win, "Belépés", 70, 358, 38, function() L.Join(); C_Timer.After(1, L.Refresh) end)
+  win.hint = win:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  win.hint:SetPoint("BOTTOMLEFT", 18, 16)
+  win.hint:SetText(S("Csoportnál a pipa = kit keresel, keresésnél = mit játszol. A hirdetés 30 percig él."))
+  win:Show()
+  L.Refresh()
+  return win
+end
+
+-- Események és chatszűrő ------------------------------------------------------------------------------
+local function filter(_, event, msg, author, ...)
+  if not db or not db.hide or type(msg) ~= "string" then return false end
+  if issecretvalue and issecretvalue(msg) then return false end
+  if isOurChannel(msg, author, ...) and msg:find("^%s*%[MLFG%]") then return true end
+  return false
+end
+L.Filter = filter
+
+local ev = CreateFrame("Frame")
+for _, e in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "CHAT_MSG_CHANNEL" }) do ev:RegisterEvent(e) end
+ev:SetScript("OnEvent", function(_, event, msg, author, ...)
+  if event == "ADDON_LOADED" then
+    if msg ~= "MagyarLFG" then return end
+    MagyarLFGDB = MagyarLFGDB or {}
+    db = MagyarLFGDB
+    for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = type(v) == "table" and {} or v end end
+    L.db = db
+    if ChatFrame_AddMessageEventFilter then ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL", filter) end
+  elseif not db then return
+  elseif event == "PLAYER_ENTERING_WORLD" then
+    if db.autojoin and not L.ChannelIndex() then C_Timer.After(6, L.Join) end
+  elseif event == "CHAT_MSG_CHANNEL" then
+    if issecretvalue and (issecretvalue(msg) or issecretvalue(author)) then return end
+    if isOurChannel(msg, author, ...) then L.Receive(msg, author) end
+  end
+end)
+if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(30, function() if db then L.Refresh() end end) end
+
+SLASH_MAGYARLFG1 = "/mlfg"
+SLASH_MAGYARLFG2 = "/magyarlfg"
+SlashCmdList.MAGYARLFG = function(input)
+  local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
+  cmd = norm(cmd)
+  local function split(s)
+    -- "Deadmines tank heal - megjegyzés": a szerepek a cél végéről, a " - " utáni rész megjegyzés.
+    local main, note = s:match("^(.-)%s+%-%s+(.*)$")
+    main = main or s
+    local words, roles = {}, {}
+    for w in main:gmatch("%S+") do
+      local r = L.ROLES[norm(w)]
+      if r then roles[#roles + 1] = r else words[#words + 1] = w end
+    end
+    return table.concat(words, " "), roles, note
+  end
+  if cmd == "csoport" or cmd == "viszek" then L.PostGroup(split(rest))
+  elseif cmd == "keresek" or cmd == "lfg" then L.PostPlayer(split(rest))
+  elseif cmd == "betelt" then L.Close()
+  elseif cmd == "join" or cmd == "belepes" then L.Join(); say("belépés a " .. L.CHANNEL .. " csatornába.")
+  elseif cmd == "szerepem" then
+    db.roles = {}
+    for _, r in ipairs(parseRoles(rest)) do db.roles[r] = true end
+    local t = {}
+    for r in pairs(db.roles) do t[#t + 1] = r end
+    table.sort(t)
+    say(#t > 0 and ("szereped: %s. Ha ilyet keresnek, szólok."):format(table.concat(t, ", ")) or "szerep törölve. Megadás: /mlfg szerepem heal dps")
+  elseif cmd == "csend" then db.notify = not db.notify; say("értesítés új hirdetésről: " .. (db.notify and "be" or "ki"))
+  elseif cmd == "nyers" then db.hide = not db.hide; say("a nyers [MLFG] sorok a chatben: " .. (db.hide and "rejtve" or "látszanak"))
+  elseif cmd == "ekezet" then db.ekezet = not db.ekezet; say(db.ekezet and "ő és ű betűk bekapcsolva" or "ő/ű helyett ö/ü (vagy telepítsd az Ékezetfixet)")
+  elseif cmd == "help" then
+    say("v" .. L.VERSION .. ": /mlfg (ablak) | csoport <cél> [tank heal dps] [- megj] | keresek <cél> [szerep] | betelt | szerepem <szerepek> | join | csend | nyers")
+  else L.Window() end
+end

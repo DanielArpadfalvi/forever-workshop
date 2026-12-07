@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Forever Workshop – small, free addons for WoW: Forever</title>
-  <meta name="description" content="Sixteen free WoW: Forever addons: escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour and quest keys.">
+  <meta name="description" content="Twenty-one free WoW: Forever addons: escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).">
   <link rel="icon" href="assets/logos/wanderlust.svg" type="image/svg+xml">
   <link rel="icon" href="assets/logos/wanderlust-32.png" sizes="32x32">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,6 +32,11 @@
         <a href="mailroom.html">Mailroom</a>
         <a href="haul.html">Haul</a>
         <a href="talkkeys.html">Talk Keys</a>
+        <a href="ekezetfix.html">Ékezetfix</a>
+        <a href="magyarlfg.html">Magyar LFG</a>
+        <a href="pugszotar.html">Pug-szótár</a>
+        <a href="gyorsmondat.html">Gyorsmondat</a>
+        <a href="magyarora.html">Magyar Óra</a>
       </nav>
     </div>
   </header>
@@ -111,6 +116,26 @@
         <img src="assets/logos/talkkeys.svg" alt="" width="88" height="88">
         <div><div class="tag">For questing</div><h3>Talk Keys</h3><p>Talk to NPCs with the keyboard: Space accepts and continues, 1-9 pick, and rewards need a second press.</p></div>
       </a>
+      <a class="card addon-card" style="--c:#ffd36b" href="ekezetfix.html">
+        <img src="assets/logos/ekezetfix.svg" alt="" width="88" height="88">
+        <div><div class="tag">Magyar játékosoknak</div><h3>Ékezetfix</h3><p>Rendes ő és ű a chatben, a tooltipeken és a névtáblákon, szabad licencű betűtípussal.</p></div>
+      </a>
+      <a class="card addon-card" style="--c:#ce2939" href="magyarlfg.html">
+        <img src="assets/logos/magyarlfg.svg" alt="" width="88" height="88">
+        <div><div class="tag">Magyar játékosoknak</div><h3>Magyar LFG</h3><p>Csoportkereső a magyar játékosoknak: rendezett lista egy közös csatornából, egy kattintásos jelentkezés.</p></div>
+      </a>
+      <a class="card addon-card" style="--c:#8fd18f" href="pugszotar.html">
+        <img src="assets/logos/pugszotar.svg" alt="" width="88" height="88">
+        <div><div class="tag">Magyar játékosoknak</div><h3>Pug-szótár</h3><p>A chat angol rövidítései és szlengje (LF1M, OOM, BRB, CC, kite...) magyar magyarázattal, ott helyben.</p></div>
+      </a>
+      <a class="card addon-card" style="--c:#5fc7b5" href="gyorsmondat.html">
+        <img src="assets/logos/gyorsmondat.svg" alt="" width="88" height="88">
+        <div><div class="tag">Magyar játékosoknak</div><h3>Gyorsmondat</h3><p>Magyarul választod ki, angolul megy ki: kész mondatok pugokhoz, köszönéstől a zsákmányig.</p></div>
+      </a>
+      <a class="card addon-card" style="--c:#7fa8e0" href="magyarora.html">
+        <img src="assets/logos/magyarora.svg" alt="" width="88" height="88">
+        <div><div class="tag">Magyar játékosoknak</div><h3>Magyar Óra</h3><p>Resetek és lockoutok magyar időben, átváltás a külföldről játszóknak (/ora 20:30).</p></div>
+      </a>
     </div>
     <h2>Our promise</h2>
     <div class="grid">
@@ -119,6 +144,16 @@
       <div class="card"><h3>No data collection</h3><p class="mut">The addons keep their notes on your own computer. Nothing is sent anywhere.</p></div>
     </div>
   </main>
+  <section class="wrap rxp is-hidden" id="rxp">
+    <div class="rxp-text">
+      <div class="kicker">Levelling in Forever?</div>
+      <h2>Skip the route planning</h2>
+      <p class="mut">RestedXP's step-by-step levelling guides keep you in the right zone at the right level, with an in-game arrow. We use them ourselves.</p>
+      <a class="btn btn-primary" data-rxp-link rel="sponsored noopener" target="_blank">See RestedXP guides</a>
+      <p class="mut disclosure">Affiliate link: we earn a commission if you buy, at no extra cost to you. It keeps these addons free.</p>
+    </div>
+    <div class="rxp-banner" data-rxp-banner></div>
+  </section>
   <footer class="site-footer">
     <div class="wrap">
       <span>Forever Workshop is a fan project, not affiliated with or endorsed by Blizzard Entertainment. All addons are free and open source.</span>
@@ -126,6 +161,8 @@
     </div>
   </footer>
   <script src="assets/config.js"></script>
-  <script>{const c=window.FW_CONFIG||{};for(const a of document.querySelectorAll("[data-link]")){const u=c[a.dataset.link];if(u){a.href=u;a.classList.remove("is-hidden");}}for(const a of document.querySelectorAll("[data-cf]")){const u=c.curseforge&&c.curseforge[a.dataset.cf];if(u){a.href=u;a.classList.remove("is-hidden");const s=document.getElementById("soon-"+a.dataset.cf);if(s)s.classList.add("is-hidden");}}}</script>
+  <script>{const c=window.FW_CONFIG||{};for(const a of document.querySelectorAll("[data-link]")){const u=c[a.dataset.link];if(u){a.href=u;a.classList.remove("is-hidden");}}for(const a of document.querySelectorAll("[data-cf]")){const u=c.curseforge&&c.curseforge[a.dataset.cf];if(u){a.href=u;a.classList.remove("is-hidden");const s=document.getElementById("soon-"+a.dataset.cf);if(s)s.classList.add("is-hidden");}}
+const r=c.restedxp,bs=c.restedxpBanners||[],box=document.getElementById("rxp");if(r&&box){box.classList.remove("is-hidden");for(const a of box.querySelectorAll("[data-rxp-link]"))a.href=r;const b=bs[Math.floor(Math.random()*bs.length)];if(b){const a=document.createElement("a");a.href=r+"?creative="+b.id;a.rel="sponsored noopener";a.target="_blank";a.dataset.track="restedxp-banner-"+b.id;const i=document.createElement("img");i.src=b.img;i.alt="RestedXP levelling guides";i.width=320;i.height=365;i.loading="lazy";a.appendChild(i);box.querySelector("[data-rxp-banner]").appendChild(a);}}
+document.addEventListener("click",(e)=>{const a=e.target.closest&&e.target.closest("a[href]");if(!a||!c.supabaseUrl)return;let t=a.dataset.track;if(!t&&a.dataset.cf)t="curseforge:"+a.dataset.cf;if(!t&&a.href.includes("restedxp.com/ref/"))t="restedxp-button";if(!t)return;try{fetch(c.supabaseUrl+"/rest/v1/rpc/track_click",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json",apikey:c.supabaseKey,Authorization:"Bearer "+c.supabaseKey},body:JSON.stringify({p_site:"forever-workshop",p_page:location.pathname.slice(0,120),p_target:t.slice(0,40)})}).catch(()=>{});}catch(_){}},true);}</script>
 </body>
 </html>

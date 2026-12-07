@@ -2,6 +2,14 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Ékezetfix, Magyar LFG, Pug-szótár, Gyorsmondat, Magyar Óra 0.1.0 (2026-12-07)
+Five addons for Hungarian players.
+- **Ékezetfix:** proper ő and ű in chat, tooltips and nameplates, with free OFL fonts.
+- **Magyar LFG:** a sorted group finder list from a shared Hungarian chat channel, with one-click apply.
+- **Pug-szótár:** English pug abbreviations and slang explained in Hungarian in the chat line.
+- **Gyorsmondat:** ready-made English phrases picked by Hungarian labels.
+- **Magyar Óra:** resets and lockouts in Hungarian time, and time conversion for players abroad.
+
 ## New: Podium, Recipe Pocket, Mailroom, Haul, Talk Keys 0.1.0 (2026-12-06)
 - **Podium:** an MVP screen after every battleground, with awards for both teams and your trophy shelf.
 - **Recipe Pocket:** recipe tooltips say which of your characters knows it, can learn it now, or needs more skill.

@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: Ékezetfix
+## Notes: Rendes ő és ű a chatben, a tooltipeken és a névtáblákon (szabad licencű betűtípussal). /ekezet
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: EkezetfixDB
+## X-License: MIT (code), SIL OFL 1.1 (fonts)
+## X-Website: https://forever-workshop.pages.dev/ekezetfix
+
+Ekezetfix.lua

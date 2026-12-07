@@ -1,24 +1,25 @@
-# Gyorsmondat: kész angol mondatok pugokhoz
+# Gyorsmondat: ready-made English phrases for Hungarian players
 
-*For Hungarian players: pick a phrase by its Hungarian label, it goes out in English to your group.*
+**For Hungarian players: pick a phrase by its Hungarian label, it goes out in English to your group.**
+
+Quick English phrases with Hungarian labels: greetings, group, combat, loot, leaving and trading, about 50 phrases plus your own. Click to send to instance, raid, party or say; right-click to edit first. Your target's name is filled in where it fits. Sends only on your click or command.
+
+## Magyarul: Gyorsmondat: kész angol mondatok pugokhoz
 
 **Magyarul választod ki, angolul megy ki.** Egy panel magyar feliratokkal (Sziasztok!, Várjatok, iszom, Köszi a csoportot!): kattintasz, és a mondat angolul megy ki a csoportnak. Jobb gombbal előbb a chatsorba teszi, hogy átírhasd.
 
-## Mit tud
+### Mit tud
 - **Hat téma, 50 mondat:** köszönés, csoport, harc, zsákmány, távozás, kereskedés, plusz egy Saját fül.
 - **A célpont neve:** ahol kell, a célpontod neve kerül a mondatba.
 - **Jó csatornába megy:** instance, raid, party vagy say.
 - **Saját mondatok:** `/gy add Felirat = English sentence`.
 
-## Parancsok
+### Parancsok
 `/gy` (panel) · `/gy iszom` (felirat alapján küld) · `/gy add Felirat = English` · `/gy del Felirat`
 
-## Megjegyzések
+### Megjegyzések
 - Csak kattintásra vagy parancsra küld üzenetet.
 - Ingyenes és nyílt forráskódú (MIT).
-
-## In English
-Quick English phrases with Hungarian labels: greetings, group, combat, loot, leaving and trading, about 50 phrases plus your own. Click to send to instance, raid, party or say; right-click to edit first. Your target's name is filled in where it fits. Sends only on your click or command.
 
 ## More from Forever Workshop
 Free addons for WoW: Forever. Magyar játékosoknak: Ékezetfix · Magyar LFG · Pug-szótár · Gyorsmondat · Magyar Óra. More: EscortCheck · Good Company · Hearthglow · Postcards · Wanderlust · Epitaph · Clown Suit · RollCall · Accents · Real-Life Buffs · Voicebox · Podium · Recipe Pocket · Mailroom · Haul · Talk Keys

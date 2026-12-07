@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: Pacekeeper
+## Notes: Raid night pace for raid leaders: projected finish against your planned end, average time per boss, wipes and a shared break timer.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: PacekeeperDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/pacekeeper
+
+Pacekeeper.lua
+PacekeeperUI.lua

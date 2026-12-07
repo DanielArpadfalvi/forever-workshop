@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Pacekeeper 0.1.0 (2026-12-08)
+Raid night pace for raid leaders.
+- Projected finish against the planned end (after midnight too), from the average time per boss with breaks left out.
+- Boss count from the game's lockout info, learned from clears, or set by hand; kills, fight lengths and wipes from encounter events (no combat log).
+- Shared break timer over addon messages, with a one-minute warning; a pull ends the break early.
+- Nights start and end by themselves; history of the last nights.
+
 ## New: Slotwatch 0.1.0 (2026-12-08)
 Counts the instance cap: how many new instances you entered this hour, and when the next slot frees up.
 - Only new instances count; loading screens, zoning back in and returning within 30 minutes do not. Resets, a new group leader and expired instances do.

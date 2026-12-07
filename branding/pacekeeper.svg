@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#173252"/><stop offset="1" stop-color="#08121f"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+    <radialGradient id="face" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#1f3d63"/><stop offset="1" stop-color="#0d1c30"/></radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <rect x="182" y="34" width="36" height="34" rx="8" fill="url(#gold)"/>
+  <circle cx="200" cy="30" r="16" fill="none" stroke="url(#gold)" stroke-width="8"/>
+  <circle cx="200" cy="215" r="150" fill="url(#face)" stroke="url(#gold)" stroke-width="14"/>
+  <path d="M200 215 L200 97 A118 118 0 0 1 311 255 Z" fill="#8fd0ff" opacity=".28"/>
+  <line x1="200.0" y1="97.0" x2="200.0" y2="83.0" stroke="#f4d58a" stroke-width="6" stroke-linecap="round"/><line x1="259.0" y1="112.8" x2="266.0" y2="100.7" stroke="#f4d58a" stroke-width="6" stroke-linecap="round"/><line x1="302.2" y1="156.0" x2="314.3" y2="149.0" stroke="#f4d58a" stroke-width="6" stroke-linecap="round"/><line x1="318.0" y1="215.0" x2="332.0" y2="215.0" stroke="#f4d58a" stroke-width="6" stroke-linecap="round"/><line x1="302.2" y1="274.0" x2="314.3" y2="281.0" stroke="#f4d58a" stroke-width="6" stroke-linecap="round"/><line x1="259.0" y1="317.2" x2="266.0" y2="329.3" stroke="#f4d58a" stroke-width="6" stroke-linecap="round"/><line x1="200.0" y1="333.0" x2="200.0" y2="347.0" stroke="#f4d58a" stroke-width="6" stroke-linecap="round"/><line x1="141.0" y1="317.2" x2="134.0" y2="329.3" stroke="#f4d58a" stroke-width="6" stroke-linecap="round"/><line x1="97.8" y1="274.0" x2="85.7" y2="281.0" stroke="#f4d58a" stroke-width="6" stroke-linecap="round"/><line x1="82.0" y1="215.0" x2="68.0" y2="215.0" stroke="#f4d58a" stroke-width="6" stroke-linecap="round"/><line x1="97.8" y1="156.0" x2="85.7" y2="149.0" stroke="#f4d58a" stroke-width="6" stroke-linecap="round"/><line x1="141.0" y1="112.8" x2="134.0" y2="100.7" stroke="#f4d58a" stroke-width="6" stroke-linecap="round"/>
+  <path d="M200 215 L290 150" stroke="#8fd0ff" stroke-width="10" stroke-linecap="round"/>
+  <path d="M200 215 L200 120" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="200" cy="215" r="14" fill="url(#gold)"/>
+  <g fill="#8fd0ff"><circle cx="150" cy="300" r="9"/><circle cx="175" cy="300" r="9"/><circle cx="200" cy="300" r="9"/></g>
+  <g fill="#3a5675"><circle cx="225" cy="300" r="9"/><circle cx="250" cy="300" r="9"/></g>
+</svg>

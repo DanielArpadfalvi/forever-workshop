@@ -1,0 +1,374 @@
+-- Pacekeeper: raid night pace for raid leaders.
+-- Set when the raid should end; Pacekeeper counts bosses and wipes from encounter events (not the
+-- combat log), works out the average time per boss without breaks, and projects when you will
+-- finish: on pace, or how far over. A shared break timer reaches everyone with the addon.
+-- Nothing is posted to any chat without a command or a click.
+
+local P = {}
+_G.Pacekeeper = P
+P.VERSION = "0.1.0"
+P.PREFIX = "PACEK"
+P.IDLE_END = 20 * 60        -- a night ends after this long outside the raid
+P.HISTORY_MAX = 20
+P.KNOWN_BOSSES = { ["Onyxia's Lair"] = 1 } -- fallback when the game does not tell us
+
+local DEFAULTS = {
+  endAt = "23:00",     -- planned end, local time
+  breakLen = 5,        -- minutes
+  bosses = {},         -- [raid name] = learned or set boss count
+  night = nil,         -- the running night, see P.Start
+  history = {},
+  window = {},
+}
+
+local db, me
+local outsideSince
+
+local function now() return time() end
+local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff8fd0ffPacekeeper:|r " .. msg) end
+P.say = say
+
+local function copy(t)
+  if type(t) ~= "table" then return t end
+  local c = {}
+  for k, v in pairs(t) do c[k] = copy(v) end
+  return c
+end
+
+local function clock(t) return date("%H:%M", t) end
+P.clock = clock
+
+local function span(sec)
+  sec = math.max(0, math.floor(sec + 0.5))
+  local h, m = math.floor(sec / 3600), math.floor(sec % 3600 / 60)
+  if h > 0 then return string.format("%dh %02dm", h, m) end
+  if m > 0 then return m .. "m" end
+  return sec .. "s"
+end
+P.span = span
+
+-- "23:00" -> the next time this clock time happens at or after `from`.
+function P.EndTime(from, text)
+  local h, m = (text or db.endAt):match("^(%d%d?):(%d%d)$")
+  h, m = tonumber(h), tonumber(m)
+  if not h or h > 23 or m > 59 then return nil end
+  local d = date("*t", from)
+  d.hour, d.min, d.sec = h, m, 0
+  local t = time(d)
+  if t < from - 3600 then t = t + 24 * 3600 end -- an end time earlier than the start means after midnight
+  return t
+end
+
+-- Boss count for a raid: the game's own lockout info, then what we learned, then known values.
+function P.BossCount(raid)
+  if GetNumSavedInstances and GetSavedInstanceInfo then
+    for i = 1, GetNumSavedInstances() do
+      local name, _, _, _, locked, _, _, isRaid, _, _, numEncounters = GetSavedInstanceInfo(i)
+      if name == raid and isRaid and numEncounters and numEncounters > 0 then return numEncounters, "game" end
+    end
+  end
+  if db.bosses[raid] then return db.bosses[raid], "set" end
+  if P.KNOWN_BOSSES[raid] then return P.KNOWN_BOSSES[raid], "known" end
+  return nil
+end
+
+-- Night ------------------------------------------------------------------------------------------
+function P.Start(raid)
+  if db.night then P.Stop(true) end
+  local t = now()
+  db.night = { raid = raid or "Raid", start = t, endAt = P.EndTime(t), kills = {}, wipes = 0, bossWipes = {},
+               pull = nil, breaks = 0, breakUntil = nil }
+  say(string.format("Night started: %s at %s, planned end %s.", db.night.raid, clock(t), db.night.endAt and clock(db.night.endAt) or "?"))
+  if P.Refresh then P.Refresh() end
+  return db.night
+end
+
+function P.Stop(silent)
+  local n = db.night
+  if not n then return end
+  n.stop = now()
+  if n.breakUntil and n.breakUntil > n.stop then n.breaks = n.breaks + (n.stop - (n.breakStart or n.stop)) end
+  local total = P.BossCount(n.raid)
+  if #n.kills > 0 or n.wipes > 0 then
+    table.insert(db.history, 1, { raid = n.raid, start = n.start, stop = n.stop, kills = #n.kills, total = total, wipes = n.wipes })
+    while #db.history > P.HISTORY_MAX do table.remove(db.history) end
+  end
+  -- learn the boss count from a full clear when the game did not tell us
+  if #n.kills > (db.bosses[n.raid] or 0) and not total then db.bosses[n.raid] = #n.kills end
+  db.night = nil
+  if not silent then say(string.format("Night ended: %s, %d kills, %d wipes in %s.", n.raid, #n.kills, n.wipes, span(n.stop - n.start))) end
+  if P.Refresh then P.Refresh() end
+end
+
+-- Seconds of break inside [a, b].
+local function breakTime(n, at)
+  local b = n.breaks or 0
+  if n.breakStart and n.breakUntil then
+    b = b + math.max(0, math.min(at, n.breakUntil) - n.breakStart)
+  end
+  return b
+end
+
+-- Pace: kills, total, avg seconds per boss (without breaks), projected finish, minutes over plan.
+function P.Pace(at)
+  local n = db.night
+  if not n then return nil end
+  at = at or now()
+  local total = P.BossCount(n.raid)
+  local kills = #n.kills
+  local out = { raid = n.raid, start = n.start, kills = kills, total = total, wipes = n.wipes, endAt = n.endAt }
+  local worked = (at - n.start) - breakTime(n, at)
+  out.elapsed = at - n.start
+  if kills > 0 then
+    out.avg = worked / kills
+    if total then
+      local left = math.max(0, total - kills)
+      out.left = left
+      local inBreak = n.breakUntil and n.breakUntil > at and (n.breakUntil - at) or 0
+      out.finish = at + inBreak + left * out.avg
+      if n.endAt then out.over = out.finish - n.endAt end
+    end
+  end
+  return out
+end
+
+function P.PaceLine(p)
+  p = p or P.Pace()
+  if not p then return "No raid night running." end
+  local s = string.format("%s: %d/%s bosses in %s", p.raid, p.kills, p.total or "?", span(p.elapsed))
+  if p.wipes > 0 then s = s .. string.format(", %d wipe%s", p.wipes, p.wipes == 1 and "" or "s") end
+  if p.finish then
+    s = s .. string.format(". Projected finish %s", clock(p.finish))
+    if p.over then
+      if p.over > 60 then s = s .. string.format(" (%s over the planned %s)", span(p.over), clock(p.endAt))
+      else s = s .. string.format(" (on pace for %s)", clock(p.endAt)) end
+    end
+  elseif p.kills == 0 then
+    s = s .. ". Projection after the first kill"
+  end
+  return s .. "."
+end
+
+-- Encounters ---------------------------------------------------------------------------------------
+function P.OnEncounterStart(id, name)
+  local n = db.night
+  if not n then
+    local _, kind = IsInInstance()
+    if kind ~= "raid" then return end
+    n = P.Start((GetInstanceInfo()))
+  end
+  if n.breakUntil and n.breakUntil > now() then P.EndBreak(true) end
+  n.pull = { id = id, name = name, t = now() }
+end
+
+function P.OnEncounterEnd(id, name, _, _, success)
+  local n = db.night
+  if not n then return end
+  local pull = n.pull
+  local dur = pull and (now() - pull.t) or nil
+  n.pull = nil
+  name = name or (pull and pull.name) or "Boss"
+  if success == 1 or success == true then
+    n.kills[#n.kills + 1] = { name = name, t = now(), dur = dur, wipes = n.bossWipes[name] or 0 }
+    local p = P.Pace()
+    say(string.format("%s down (%s%s). %s", name, dur and span(dur) or "?", (n.bossWipes[name] or 0) > 0 and (", after " .. n.bossWipes[name] .. " wipes") or "", P.PaceLine(p)))
+  else
+    n.wipes = n.wipes + 1
+    n.bossWipes[name] = (n.bossWipes[name] or 0) + 1
+  end
+  if P.Refresh then P.Refresh() end
+end
+
+-- Breaks -------------------------------------------------------------------------------------------
+local function channel()
+  if IsInRaid() then return "RAID" end
+  if IsInGroup() then return "PARTY" end
+end
+
+function P.BeginBreak(minutes, fromOther, sender)
+  local n = db.night or P.Start((IsInInstance() and GetInstanceInfo()) or "Raid")
+  minutes = math.max(1, math.min(30, math.floor(minutes or db.breakLen)))
+  local t = now()
+  if n.breakUntil and n.breakUntil > t then n.breaks = n.breaks + (t - n.breakStart) end
+  n.breakStart, n.breakUntil, n.warned = t, t + minutes * 60, false
+  if not fromOther then
+    local ch = channel()
+    if ch and C_ChatInfo and C_ChatInfo.SendAddonMessage then C_ChatInfo.SendAddonMessage(P.PREFIX, "B:" .. minutes * 60, ch) end
+  else
+    say(string.format("%s started a %d-minute break: back at %s.", sender or "The leader", minutes, clock(n.breakUntil)))
+  end
+  if P.Refresh then P.Refresh() end
+  return n.breakUntil
+end
+
+-- Called from a click: starts the break and posts one line to raid chat.
+function P.AnnounceBreak(minutes)
+  local back = P.BeginBreak(minutes)
+  local ch = channel()
+  if ch then SendChatMessage(string.format("Break %d min, back at %s.", math.floor((back - now()) / 60 + 0.5), clock(back)), ch) end
+end
+
+function P.EndBreak(silent)
+  local n = db.night
+  if not n or not n.breakUntil then return end
+  local t = now()
+  n.breaks = n.breaks + math.max(0, math.min(t, n.breakUntil) - n.breakStart)
+  n.breakStart, n.breakUntil = nil, nil
+  if not silent then say("Break over.") end
+  if P.Refresh then P.Refresh() end
+end
+
+function P.BreakLeft()
+  local n = db.night
+  if not n or not n.breakUntil then return nil end
+  local left = n.breakUntil - now()
+  if left <= 0 then return nil end
+  return left
+end
+
+function P.OnAddonMessage(prefix, msg, _, sender)
+  if prefix ~= P.PREFIX or type(msg) ~= "string" then return end
+  local name = Ambiguate(sender or "?", "none")
+  if name == me then return end
+  local secs = tonumber(msg:match("^B:(%d+)$"))
+  if secs then P.BeginBreak(secs / 60, true, name) return end
+  if msg == "E" then P.EndBreak() end
+end
+
+-- Every second: break warnings, auto-end of the night.
+function P.Tick()
+  local n = db.night
+  if not n then return end
+  local t = now()
+  if n.breakUntil then
+    local left = n.breakUntil - t
+    if left <= 60 and left > 0 and not n.warned then n.warned = true; say("Break: one minute left.") end
+    if left <= 0 then P.EndBreak(); say("Break is over, back to it!") end
+  end
+  local inInstance, kind = IsInInstance()
+  if inInstance and kind == "raid" then
+    outsideSince = nil
+  else
+    outsideSince = outsideSince or t
+    if t - outsideSince >= P.IDLE_END then outsideSince = nil; P.Stop() end
+  end
+end
+
+function P.OnArrive()
+  local inInstance, kind = IsInInstance()
+  if inInstance and kind == "raid" then
+    local raid = GetInstanceInfo()
+    if not db.night then
+      say(string.format("%s: planned end %s. /pace end 23:30 to change it, /pace for the window.", raid or "Raid", db.endAt))
+    elseif db.night.raid ~= raid and #db.night.kills > 0 then
+      P.Stop()
+    end
+    if not db.night then P.Start(raid) elseif db.night.raid ~= raid then db.night.raid = raid end
+  end
+end
+
+-- Slash ----------------------------------------------------------------------------------------------
+local HELP = {
+  "/pace - show or hide the window",
+  "/pace status - kills, wipes and the projected finish",
+  "/pace end 23:30 - planned end of the raid (local time)",
+  "/pace bosses 8 - number of bosses, if the game does not know it",
+  "/pace break 5 - start a 5-minute break for everyone with Pacekeeper",
+  "/pace post - post the pace line to raid chat",
+  "/pace start | stop - start or end the night by hand",
+  "/pace history - the last raid nights",
+}
+
+function P.Slash(input)
+  local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
+  cmd = cmd:lower()
+  if cmd == "" then
+    if P.Toggle then P.Toggle() else P.Slash("status") end
+  elseif cmd == "status" then
+    say(P.PaceLine())
+    local left = P.BreakLeft()
+    if left then say("Break: " .. span(left) .. " left.") end
+  elseif cmd == "end" then
+    if P.EndTime(now(), rest) then
+      db.endAt = rest:match("^(%d%d?:%d%d)$")
+      if db.night then db.night.endAt = P.EndTime(db.night.start) end
+      say("Planned end: " .. db.endAt .. ".")
+      if P.Refresh then P.Refresh() end
+    else
+      say("Usage: /pace end 23:30")
+    end
+  elseif cmd == "bosses" then
+    local n = tonumber(rest)
+    local raid = db.night and db.night.raid or (IsInInstance() and GetInstanceInfo())
+    if n and n >= 1 and n <= 30 and raid then
+      db.bosses[raid] = math.floor(n)
+      say(string.format("%s: %d bosses.", raid, db.bosses[raid]))
+      if P.Refresh then P.Refresh() end
+    else
+      say("Usage (in a raid or during a night): /pace bosses 8")
+    end
+  elseif cmd == "break" then
+    if InCombatLockdown() then say("Not in combat.") return end
+    local m = tonumber(rest) or db.breakLen
+    if rest ~= "" and not tonumber(rest) then say("Usage: /pace break 5") return end
+    P.AnnounceBreak(m)
+  elseif cmd == "post" then
+    local ch = channel()
+    if not ch then say("You are not in a group.") return end
+    SendChatMessage("[Pacekeeper] " .. P.PaceLine(), ch)
+  elseif cmd == "start" then
+    P.Start(IsInInstance() and GetInstanceInfo() or (rest ~= "" and rest or "Raid"))
+  elseif cmd == "stop" then
+    if db.night then P.Stop() else say("No raid night running.") end
+  elseif cmd == "history" then
+    if #db.history == 0 then say("No raid nights yet.") end
+    for i = 1, math.min(5, #db.history) do
+      local h = db.history[i]
+      say(string.format("%s %s: %d/%s bosses, %d wipes, %s (%s-%s)", date("%m-%d", h.start), h.raid, h.kills, h.total or "?", h.wipes, span(h.stop - h.start), clock(h.start), clock(h.stop)))
+    end
+  else
+    for _, line in ipairs(HELP) do say(line) end
+  end
+end
+
+-- Boot -------------------------------------------------------------------------------------------------
+function P.Init()
+  PacekeeperDB = PacekeeperDB or {}
+  db = PacekeeperDB
+  for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = copy(v) end end
+  P.db = db
+  me = UnitName("player")
+  if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(P.PREFIX) end
+  SLASH_PACEKEEPER1, SLASH_PACEKEEPER2 = "/pace", "/pacekeeper"
+  SlashCmdList.PACEKEEPER = P.Slash
+  -- a night left running from yesterday is closed
+  if db.night and now() - db.night.start > 12 * 3600 then P.Stop(true) end
+end
+
+local f = CreateFrame("Frame")
+P.frame = f
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "ENCOUNTER_START", "ENCOUNTER_END", "CHAT_MSG_ADDON" }) do
+  f:RegisterEvent(e)
+end
+local elapsed = 0
+f:SetScript("OnEvent", function(_, event, a, b, c, d, e)
+  if event == "PLAYER_LOGIN" then
+    P.Init()
+  elseif not db then
+    return
+  elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
+    P.OnArrive()
+  elseif event == "ENCOUNTER_START" then
+    P.OnEncounterStart(a, b)
+  elseif event == "ENCOUNTER_END" then
+    P.OnEncounterEnd(a, b, c, d, e)
+  elseif event == "CHAT_MSG_ADDON" then
+    P.OnAddonMessage(a, b, c, d)
+  end
+end)
+f:SetScript("OnUpdate", function(_, dt)
+  elapsed = elapsed + dt
+  if elapsed < 1 then return end
+  elapsed = 0
+  if db then P.Tick(); if P.UITick then P.UITick() end end
+end)

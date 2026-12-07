@@ -301,6 +301,23 @@ const ADDONS = [
     commands: [["/sw", "Open the window"], ["/sw status", "Your count and the next free slot"], ["/sw check", "Ask the group"], ["/sw post", "Post the group board to party or raid"], ["/sw reset", "Reset instances (leader, warns first)"], ["/sw cap 10", "Hourly cap"], ["/sw daycap 30", "Optional daily cap (0 = off)"], ["/sw add", "Count an instance by hand"]],
     faq: [["What is the cap on Forever?", "Most players and addons report 10 instances per hour per account, so that is the default. If it turns out different, change it with /sw cap."], ["Does the whole group need it?", "No. Your own count works alone. The group board only knows about players who have it; the rest are listed as \"no Slotwatch\"."], ["Does it post in chat?", "Only with /sw post or the Post button. Group data travels as hidden addon messages."]],
   },
+  {
+    slug: "pacekeeper", name: "Pacekeeper", color: "#8fd0ff", tag: "For raid leaders",
+    short: "Raid night pace: the projected finish against your planned end, average time per boss, wipes and a shared break timer.",
+    title: "Pacekeeper – raid night pace and break timer for raid leaders | WoW: Forever",
+    lead: "Raid nights end at a fixed time; bosses do not. Pacekeeper tells the raid leader, at every kill, whether the raid will finish before the planned end, and by how much it is over. It counts bosses and wipes, leaves breaks out of the maths, and gives the whole raid a shared break timer.",
+    why: "Raid history addons on Forever tell you how long last week took. Pacekeeper answers the question during the night: at this pace, do we finish by 23:00, or should we call it after the next boss?",
+    features: [
+      ["Projected finish", "After the first kill: the average time per boss, breaks left out, times the bosses still alive. Green \"on pace for 23:00\" or red \"25m over\"."],
+      ["Planned end", "Set it once with /pace end 23:30. Times after midnight work too."],
+      ["Boss count", "From the game's lockout info when it has it, learned from your clears, or set by hand. Onyxia is known."],
+      ["Kills and wipes", "Every boss with its kill time, fight length and wipes, from encounter events. The combat log is never read."],
+      ["Shared break timer", "One click posts \"Break 5 min, back at 21:35\" and starts a countdown for everyone with Pacekeeper, with a one-minute warning. A pull ends the break early."],
+      ["History", "The last raid nights with kills, wipes and length; nights start and end by themselves."],
+    ],
+    commands: [["/pace", "Open the window"], ["/pace end 23:30", "Planned end of the raid"], ["/pace bosses 8", "Boss count, if the game does not know it"], ["/pace break 5", "Start a shared break"], ["/pace post", "Post the pace line to raid chat"], ["/pace history", "The last raid nights"]],
+    faq: [["Does everyone need it?", "No. The leader alone gets the projection. Raiders with Pacekeeper also see the break countdown."], ["How accurate is the projection?", "It assumes the remaining bosses take as long as the ones you killed, so treat it as a guide, especially after the first boss."], ["Does it post in chat?", "Only the Break button, /pace break and /pace post."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -508,7 +525,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Twenty-four free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Twenty-five free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

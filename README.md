@@ -25,6 +25,7 @@ Website: https://forever-workshop.pages.dev
 | **Muster** | Pick-up raid builder: whisper-to-invite by role, a per-role waitlist that fills freed spots, a live LFM line, an Onyxia amulet check and group arranging. | `/muster` |
 | **Watchers Ledger** | The Barrow Deeps door: Watchers reputation with an honest ETA, the five Brooch of the Wardens shards, alts, lockouts and a group board. | `/ledger` |
 | **Slotwatch** | The instance cap for you, your alts and your group: slots left this hour, when the next one frees up, and a reset button that warns first. | `/sw` |
+| **Pacekeeper** | Raid night pace for raid leaders: projected finish against the planned end, average time per boss, wipes and a shared break timer. | `/pace` |
 
 ### For Hungarian players (magyar játékosoknak)
 

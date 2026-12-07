@@ -4,6 +4,19 @@
 
 Explains English pug abbreviations and slang (LF1M, OOM, BRB, CC, kite... 181 terms) in Hungarian, in grey at the end of the chat line. At most two explanations per line, each word at most once every 10 minutes, and words you already know can be turned off. Only you see the explanations.
 
+## Features
+- **181 terms:** group finding, combat, loot, trading and chat slang.
+- **Stays out of the way:** at most two explanations per line, and the same word is not explained again for 10 minutes.
+- **Turn off what you know:** `/szotar ismerem oom`.
+- **Search:** `/szotar kite`, `/szotar lista`.
+
+## Commands
+`/szotar <word>` · `/szotar ismerem <word>` (I know it) · `/szotar felejt <word>` (forget) · `/szotar mindig` (always) · `/szotar lista` (list) · `/szotar ki` (off) · `/szotar be` (on)
+
+## Notes
+- Explanations only show in your own chat window; nothing is sent to any channel.
+- Free and open source (MIT).
+
 ## Magyarul: Pug-szótár: WoW rövidítések magyarul
 
 **LF1M heal SFK, OOM, need on BoE?** A Pug-szótár a chatsor végére írja a rövidítések magyar jelentését, szürkén, hogy ne kelljen menet közben keresgélni.

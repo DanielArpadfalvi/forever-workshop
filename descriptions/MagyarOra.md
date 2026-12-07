@@ -4,6 +4,19 @@
 
 Shows daily and weekly resets and your instance lockouts in Hungarian time (CET/CEST), converts times between Hungarian, local and server time (`/ora 20:30`), adds your local time next to times in chat when you live in another time zone, and can warn you 15 minutes before a reset.
 
+## Features
+- **Resets and lockouts:** daily and weekly resets and your own instance lockouts, in Hungarian time.
+- **Conversion:** `/ora 20:30` shows Hungarian, local and server time in one line, with daylight saving time.
+- **Chat marks:** if you are in another time zone, it adds "(nálad 19:00)", your local time, next to times in chat.
+- **Alarm:** a warning 15 minutes before the reset.
+
+## Commands
+`/ora` · `/ora 20:30` · `/ora helyi 19:30` (from local time) · `/ora szerver 20:00` (from server time) · `/ora jelol` (chat marks) · `/ora riaszt` (alarm)
+
+## Notes
+- Local time comes from your computer's clock; Hungarian time is calculated by the addon.
+- Free and open source (MIT).
+
 ## Magyarul: Magyar Óra: resetek és időpontok magyar időben
 
 **Mikor van a reset magyar időben, és ha külföldről játszol, hánykor van nálad a 20:30-as raid?** A Magyar Óra megmondja, és a chatben látott időpontok mellé is odaírja a helyi időt.

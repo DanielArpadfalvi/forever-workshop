@@ -4,6 +4,19 @@
 
 Quick English phrases with Hungarian labels: greetings, group, combat, loot, leaving and trading, about 50 phrases plus your own. Click to send to instance, raid, party or say; right-click to edit first. Your target's name is filled in where it fits. Sends only on your click or command.
 
+## Features
+- **Six topics, 50 phrases:** greetings, group, combat, loot, leaving, trading, plus a Custom tab.
+- **Your target's name:** where it fits, your target's name goes into the sentence.
+- **The right channel:** instance, raid, party or say.
+- **Your own phrases:** `/gy add Label = English sentence`.
+
+## Commands
+`/gy` (panel) · `/gy iszom` (send by label) · `/gy add Label = English` · `/gy del Label`
+
+## Notes
+- It only sends a message when you click or type a command.
+- Free and open source (MIT).
+
 ## Magyarul: Gyorsmondat: kész angol mondatok pugokhoz
 
 **Magyarul választod ki, angolul megy ki.** Egy panel magyar feliratokkal (Sziasztok!, Várjatok, iszom, Köszi a csoportot!): kattintasz, és a mondat angolul megy ki a csoportnak. Jobb gombbal előbb a chatsorba teszi, hogy átírhasd.

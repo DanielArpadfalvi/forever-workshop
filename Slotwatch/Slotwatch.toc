@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: Slotwatch
+## Notes: The instance cap for you, your alts and your group: slots left this hour, when the next one frees up, and a group board before the leader resets.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: SlotwatchDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/slotwatch
+
+Slotwatch.lua
+SlotwatchUI.lua

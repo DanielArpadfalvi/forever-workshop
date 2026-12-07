@@ -284,6 +284,23 @@ const ADDONS = [
     commands: [["/ledger", "Open the window"], ["/ledger group", "The group board"], ["/ledger alts", "All your characters"], ["/ledger target revered", "Door target standing"], ["/ledger role tank", "Which Watcher's Ring to show"], ["/ledger report", "Post the group summary to party or raid"], ["/ledger sync", "Ask the group for fresh data"]],
     faq: [["Which standing opens the door?", "Nobody knows yet. The target starts at Honored and changes with one click; when a reforged brooch first shows up in your bags, the addon notes the standing you had."], ["Does everyone need the addon?", "No, but the group board only knows about players who have it. The others are listed so you can ask them."], ["Does it post in chat?", "Only when you use /ledger report or the Report button. Group data travels as hidden addon messages and waits until combat ends."]],
   },
+  {
+    slug: "slotwatch", name: "Slotwatch", color: "#e0b45c", tag: "For dungeon farmers",
+    short: "The instance cap for you, your alts and your group: slots left this hour, when the next one frees up, and a safe reset button.",
+    title: "Slotwatch – instance cap tracker: instances per hour and next free slot | WoW: Forever",
+    lead: "\"You have entered too many instances recently.\" Slotwatch counts every new dungeon and raid instance, shows how many you have left this hour and exactly when the next slot frees up, and shows the same for everyone in your group before the leader resets.",
+    why: "Players who farm dungeons or reset a lot hit the cap at the worst moment: at the door, with the whole group waiting. Other trackers only count your own instances. Slotwatch counts like the server does, shares the count with the group, and warns the leader before a reset strands someone.",
+    features: [
+      ["Your count, live", "Ten pips for the hourly cap, how many are used, and the clock time the next slot frees up. A warning when only a few are left."],
+      ["Counts like the server", "Only a new instance counts. Loading screens, zoning back in and returning within 30 minutes do not; a reset, a new group leader or an expired instance do."],
+      ["Account-wide", "Your alts share one count, just like the real cap."],
+      ["Learns from the server", "When the game says \"too many instances\", you are marked as capped. If the addon counted fewer, it tells you honestly."],
+      ["Group board", "Everyone with Slotwatch shares their count: the leader sees who is capped, for how long, and who has no addon."],
+      ["Safe reset", "The Reset button warns first if someone could not enter a fresh instance, and resets only on a second click."],
+    ],
+    commands: [["/sw", "Open the window"], ["/sw status", "Your count and the next free slot"], ["/sw check", "Ask the group"], ["/sw post", "Post the group board to party or raid"], ["/sw reset", "Reset instances (leader, warns first)"], ["/sw cap 10", "Hourly cap"], ["/sw daycap 30", "Optional daily cap (0 = off)"], ["/sw add", "Count an instance by hand"]],
+    faq: [["What is the cap on Forever?", "Most players and addons report 10 instances per hour per account, so that is the default. If it turns out different, change it with /sw cap."], ["Does the whole group need it?", "No. Your own count works alone. The group board only knows about players who have it; the rest are listed as \"no Slotwatch\"."], ["Does it post in chat?", "Only with /sw post or the Post button. Group data travels as hidden addon messages."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -491,7 +508,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Twenty-three free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Twenty-four free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

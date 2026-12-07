@@ -1,0 +1,425 @@
+-- Slotwatch: the instance cap, for you, your alts and your group.
+-- Counts every new dungeon or raid instance you enter (account-wide, so alts share the count),
+-- shows how many you have left this hour and when the next slot frees up, learns from the
+-- server's own "too many instances" message, and lets the group see everybody's count before
+-- the leader resets. Nothing is posted to any chat without a command or a click.
+
+local S = {}
+_G.Slotwatch = S
+S.VERSION = "0.1.0"
+S.PREFIX = "SLOTW"
+S.HOUR = 3600
+S.DAY = 24 * 3600
+S.SAME_INSTANCE = 30 * 60  -- re-entering the same dungeon within this time (no reset) is the same instance
+S.CAPPED_FOR = 10 * 60     -- how long a server "too many instances" message keeps you marked as capped
+S.BROADCAST_GAP = 5
+
+local DEFAULTS = {
+  hourCap = 10,       -- WoW's account-wide hourly cap; change with /sw cap
+  dayCap = 0,         -- 0 = off; some game versions also have a daily cap (e.g. 30)
+  warnLeft = 2,       -- warn when this many slots (or fewer) are left after an entry
+  entries = {},       -- { t, name, key, char }
+  last = {},          -- [key] = { t, seen, seq, sig } for same-instance detection
+  resetSeq = 0,
+  capped = nil,       -- { t, used } when the server said "too many instances"
+  window = {},
+}
+
+local db, me
+local group = {}        -- [name] = { used, cap, nextIn, dayUsed, dayCap, at }
+local lastBroadcast = -100
+local pendingBroadcast = false
+local inside = nil      -- key of the instance we are in right now
+
+local function now() return GetTime() end
+local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffd9b45aSlotwatch:|r " .. msg) end
+S.say = say
+
+local function copy(t)
+  if type(t) ~= "table" then return t end
+  local c = {}
+  for k, v in pairs(t) do c[k] = copy(v) end
+  return c
+end
+
+local function clock(t) return date("%H:%M", t) end
+S.clock = clock
+
+local function span(sec)
+  sec = math.max(0, math.floor(sec + 0.5))
+  if sec >= 3600 then return string.format("%dh %02dm", math.floor(sec / 3600), math.floor(sec % 3600 / 60)) end
+  if sec >= 60 then return string.format("%dm", math.ceil(sec / 60)) end
+  return sec .. "s"
+end
+S.span = span
+
+-- Counting ----------------------------------------------------------------------------------
+local function prune()
+  local keep, cut = {}, time() - S.DAY
+  for _, e in ipairs(db.entries) do if e.t > cut then keep[#keep + 1] = e end end
+  db.entries = keep
+end
+
+-- Returns used this hour, seconds until the next slot frees (0 if one is free now), used today.
+function S.Status(at)
+  at = at or time()
+  local hour, day, oldest = 0, 0, nil
+  for _, e in ipairs(db.entries) do
+    local age = at - e.t
+    if age < S.DAY then day = day + 1 end
+    if age < S.HOUR then
+      hour = hour + 1
+      if not oldest or e.t < oldest then oldest = e.t end
+    end
+  end
+  local wait = 0
+  if hour >= db.hourCap and oldest then
+    -- the slot that frees first is the (used - cap + 1)-th oldest entry of the last hour
+    local times = {}
+    for _, e in ipairs(db.entries) do if at - e.t < S.HOUR then times[#times + 1] = e.t end end
+    table.sort(times)
+    wait = times[hour - db.hourCap + 1] + S.HOUR - at
+  end
+  if db.dayCap > 0 and day >= db.dayCap then
+    local times = {}
+    for _, e in ipairs(db.entries) do if at - e.t < S.DAY then times[#times + 1] = e.t end end
+    table.sort(times)
+    wait = math.max(wait, times[day - db.dayCap + 1] + S.DAY - at)
+  end
+  local capped = db.capped and (at - db.capped.t) < S.CAPPED_FOR
+  return hour, wait, day, capped
+end
+
+local function groupSig()
+  if not IsInGroup() then return "solo" end
+  local prefix = IsInRaid() and "raid" or "party"
+  local n = IsInRaid() and GetNumGroupMembers() or GetNumSubgroupMembers()
+  if UnitIsGroupLeader("player") then return "lead:" .. (me or "?") end
+  for i = 1, n do
+    local u = prefix .. i
+    if UnitIsGroupLeader(u) then return "lead:" .. (UnitName(u) or "?") end
+  end
+  return "group"
+end
+
+-- Called when we arrive somewhere. Returns true if this counted as a new instance.
+function S.OnArrive()
+  local inInstance, kind = IsInInstance()
+  if not inInstance or (kind ~= "party" and kind ~= "raid") then
+    if inside and db.last[inside] then db.last[inside].seen = time() end
+    inside = nil
+    return false
+  end
+  local name, _, difficulty, _, _, _, _, mapID = GetInstanceInfo()
+  local key = tostring(mapID or name) .. ":" .. tostring(difficulty or 0)
+  if inside == key then return false end -- loading screen inside the same instance
+  inside = key
+  local t, sig = time(), groupSig()
+  local last = db.last[key]
+  if last and last.seq == db.resetSeq and last.sig == sig and (t - (last.seen or last.t)) < S.SAME_INSTANCE then
+    last.seen = t
+    return false
+  end
+  db.last[key] = { t = t, seen = t, seq = db.resetSeq, sig = sig }
+  db.entries[#db.entries + 1] = { t = t, name = name or "?", key = key, char = me }
+  prune()
+  local used, wait, day = S.Status(t)
+  local left = db.hourCap - used
+  if left <= 0 then
+    say(string.format("|cffff6060%s was instance %d of %d this hour.|r Next free slot at %s (in %s).", name or "This", used, db.hourCap, clock(t + wait), span(wait)))
+  elseif left <= db.warnLeft then
+    say(string.format("%s: instance %d of %d this hour, |cffffd060%d left|r.", name or "Entered", used, db.hourCap, left))
+  end
+  if db.dayCap > 0 and day >= db.dayCap - 1 then
+    say(string.format("Daily count: %d of %d.", day, db.dayCap))
+  end
+  S.Broadcast()
+  if S.Refresh then S.Refresh() end
+  return true
+end
+
+-- Leaving an instance keeps it "the same" for a while; leaving the group or a reset starts a new one.
+function S.OnReset()
+  db.resetSeq = db.resetSeq + 1
+  if S.Refresh then S.Refresh() end
+end
+
+local function globalText(name, fallback)
+  local v = _G[name]
+  if type(v) == "string" and v ~= "" then return v end
+  return fallback
+end
+
+local function toPattern(fmt)
+  local p = fmt:gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%s", ".+"):gsub("%%d", "%%d+")
+  return "^" .. p .. "$"
+end
+
+local resetPattern, capTexts
+local function buildPatterns()
+  resetPattern = toPattern(globalText("INSTANCE_RESET_SUCCESS", "%s has been reset."))
+  capTexts = {
+    globalText("TRANSFER_ABORT_TOO_MANY_INSTANCES", "You have entered too many instances recently."),
+    globalText("ERR_TOO_MANY_INSTANCES", "You have entered too many instances recently."),
+  }
+end
+
+function S.OnSystemText(msg)
+  if type(msg) ~= "string" then return end
+  if msg:match(resetPattern) then S.OnReset(); return end
+  local low = msg:lower()
+  local hit = low:find("too many instances", 1, true)
+  for _, c in ipairs(capTexts) do if msg == c then hit = true end end
+  if hit then
+    local used = S.Status()
+    db.capped = { t = time(), used = used }
+    if used < db.hourCap then
+      say(string.format("The server says you are at the instance cap, but Slotwatch counted only %d of %d this hour. Instances entered without Slotwatch (or on another PC) are not counted. Try again in a few minutes.", used, db.hourCap))
+    else
+      local _, wait = S.Status()
+      say(string.format("At the cap: next free slot at %s (in %s).", clock(time() + wait), span(wait)))
+    end
+    S.Broadcast()
+    if S.Refresh then S.Refresh() end
+  end
+end
+
+-- Group board (addon messages) -------------------------------------------------------------------
+local function channel()
+  if IsInRaid() then return "RAID" end
+  if IsInGroup() then return "PARTY" end
+end
+
+function S.Encode()
+  local used, wait, day, capped = S.Status()
+  return string.format("S:%d:%d:%d:%d:%d:%d:%s", used, db.hourCap, math.floor(wait), day, db.dayCap, capped and 1 or 0, S.VERSION)
+end
+
+function S.Decode(msg)
+  local used, cap, wait, day, dcap, capped, ver = msg:match("^S:(%d+):(%d+):(%d+):(%d+):(%d+):([01]):([%w%.]+)$")
+  if not used then return nil end
+  return { used = tonumber(used), cap = tonumber(cap), wait = tonumber(wait), day = tonumber(day),
+           dayCap = tonumber(dcap), capped = capped == "1", version = ver }
+end
+
+function S.Broadcast(force)
+  local ch = channel()
+  if not ch or not C_ChatInfo or not C_ChatInfo.SendAddonMessage then return end
+  if not force and now() - lastBroadcast < S.BROADCAST_GAP then pendingBroadcast = true; return end
+  lastBroadcast = now()
+  pendingBroadcast = false
+  C_ChatInfo.SendAddonMessage(S.PREFIX, S.Encode(), ch)
+end
+
+function S.Query()
+  local ch = channel()
+  if not ch then return false end
+  C_ChatInfo.SendAddonMessage(S.PREFIX, "Q", ch)
+  S.Broadcast(true)
+  return true
+end
+
+function S.OnAddonMessage(prefix, msg, _, sender)
+  if prefix ~= S.PREFIX or type(msg) ~= "string" then return end
+  local name = Ambiguate(sender or "?", "none")
+  if name == me then return end
+  if msg == "Q" then S.Broadcast(true); return end
+  local d = S.Decode(msg)
+  if d then
+    d.at = time()
+    group[name] = d
+    if S.Refresh then S.Refresh() end
+  end
+end
+
+-- Members of the current group in roster order; each { name, data or nil, self }.
+function S.Roster()
+  local list = {}
+  local used, wait, day, capped = S.Status()
+  list[1] = { name = me, self = true, data = { used = used, cap = db.hourCap, wait = wait, day = day, dayCap = db.dayCap, capped = capped, at = time() } }
+  if not IsInGroup() then return list end
+  local prefix = IsInRaid() and "raid" or "party"
+  local n = IsInRaid() and GetNumGroupMembers() or GetNumSubgroupMembers()
+  for i = 1, n do
+    local u = prefix .. i
+    local nm = UnitName(u)
+    if nm and not UnitIsUnit(u, "player") then
+      local d = group[nm]
+      if d then
+        -- the wait was measured when the message arrived; count it down
+        d = copy(d)
+        d.wait = math.max(0, d.wait - (time() - d.at))
+      end
+      list[#list + 1] = { name = nm, data = d }
+    end
+  end
+  return list
+end
+
+-- Who would be stuck if the group entered a fresh instance right now.
+function S.Blocked()
+  local out = {}
+  for _, r in ipairs(S.Roster()) do
+    local d = r.data
+    if d and (d.capped or d.used >= d.cap or (d.dayCap > 0 and d.day >= d.dayCap)) then
+      out[#out + 1] = { name = r.name, wait = d.wait }
+    end
+  end
+  return out
+end
+
+function S.Summary()
+  local parts, missing = {}, 0
+  for _, r in ipairs(S.Roster()) do
+    local d = r.data
+    if d then
+      local s = string.format("%s %d/%d", r.name, d.used, d.cap)
+      if d.capped or d.used >= d.cap then s = s .. " (free in " .. span(d.wait) .. ")" end
+      parts[#parts + 1] = s
+    else
+      missing = missing + 1
+    end
+  end
+  local text = "Instances this hour: " .. table.concat(parts, ", ")
+  if missing > 0 then text = text .. string.format(" (+%d without Slotwatch)", missing) end
+  return text
+end
+
+-- Reset helper: first call warns, second call within 10 s resets.
+local armedAt
+function S.ResetRequest()
+  if not IsInGroup() or UnitIsGroupLeader("player") then
+    local blocked = S.Blocked()
+    if #blocked > 0 and not (armedAt and now() - armedAt < 10) then
+      local names = {}
+      for _, b in ipairs(blocked) do names[#names + 1] = b.name .. " (" .. span(b.wait) .. ")" end
+      say("|cffffd060After a reset these players cannot enter:|r " .. table.concat(names, ", ") .. ". Click again within 10 s to reset anyway.")
+      armedAt = now()
+      return false
+    end
+    armedAt = nil
+    if InCombatLockdown() then say("Not in combat."); return false end
+    if IsInInstance() then say("Leave the instance first."); return false end
+    ResetInstances()
+    return true
+  end
+  say("Only the group leader can reset instances.")
+  return false
+end
+
+-- Slash commands ------------------------------------------------------------------------------
+local HELP = {
+  "/sw - show or hide the window",
+  "/sw status - your count this hour and the next free slot",
+  "/sw check - ask the group (members with Slotwatch answer) and print the board",
+  "/sw post - post the group board to party or raid chat",
+  "/sw reset - reset instances (leader; warns first if someone would be stuck)",
+  "/sw cap <n> - hourly cap (default 10)",
+  "/sw daycap <n> - daily cap, 0 = off (default off)",
+  "/sw warn <n> - warn when n or fewer slots are left (default 2)",
+  "/sw add - count one instance by hand (entered on another PC)",
+  "/sw undo - remove the last counted instance",
+  "/sw clear - forget all counted instances",
+}
+
+function S.Slash(input)
+  local cmd, rest = (input or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
+  if cmd == "" then
+    if S.Toggle then S.Toggle() else S.Slash("status") end
+  elseif cmd == "status" then
+    local used, wait, day = S.Status()
+    local text = string.format("%d of %d this hour", used, db.hourCap)
+    if wait > 0 then text = text .. string.format(", next free slot at %s (in %s)", clock(time() + wait), span(wait))
+    else text = text .. string.format(", %d left", db.hourCap - used) end
+    if db.dayCap > 0 then text = text .. string.format("; %d of %d today", day, db.dayCap) end
+    say(text .. ".")
+  elseif cmd == "check" then
+    if not S.Query() then say("You are not in a group.") return end
+    C_Timer.After(2, function() say(S.Summary()) end)
+  elseif cmd == "post" then
+    local ch = channel()
+    if not ch then say("You are not in a group.") return end
+    SendChatMessage("[Slotwatch] " .. S.Summary(), ch)
+  elseif cmd == "reset" then
+    S.ResetRequest()
+  elseif cmd == "cap" or cmd == "daycap" or cmd == "warn" then
+    local n = tonumber(rest)
+    local field = ({ cap = "hourCap", daycap = "dayCap", warn = "warnLeft" })[cmd]
+    if n and n >= 0 and n <= 100 and (cmd ~= "cap" or n >= 1) then
+      db[field] = math.floor(n)
+      say(cmd .. " set to " .. db[field] .. ".")
+      S.Broadcast(true)
+      if S.Refresh then S.Refresh() end
+    else
+      say("Usage: /sw " .. cmd .. " <number>")
+    end
+  elseif cmd == "add" then
+    db.entries[#db.entries + 1] = { t = time(), name = "added by hand", key = "manual", char = me }
+    S.Slash("status"); S.Broadcast(true)
+    if S.Refresh then S.Refresh() end
+  elseif cmd == "undo" then
+    local e = table.remove(db.entries)
+    say(e and ("Removed " .. e.name .. " (" .. clock(e.t) .. ").") or "Nothing to remove.")
+    S.Broadcast(true)
+    if S.Refresh then S.Refresh() end
+  elseif cmd == "clear" then
+    db.entries, db.last, db.capped = {}, {}, nil
+    say("Forgot all counted instances.")
+    S.Broadcast(true)
+    if S.Refresh then S.Refresh() end
+  else
+    for _, line in ipairs(HELP) do say(line) end
+  end
+end
+
+-- Boot ---------------------------------------------------------------------------------------------
+function S.Init()
+  SlotwatchDB = SlotwatchDB or {}
+  db = SlotwatchDB
+  for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = copy(v) end end
+  S.db = db
+  local n, r = UnitFullName("player")
+  me = n
+  S.me = me
+  buildPatterns()
+  prune()
+  if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(S.PREFIX) end
+  SLASH_SLOTWATCH1, SLASH_SLOTWATCH2 = "/sw", "/slotwatch"
+  SlashCmdList.SLOTWATCH = S.Slash
+end
+
+local f = CreateFrame("Frame")
+S.frame = f
+f:RegisterEvent("PLAYER_LOGIN")
+f:RegisterEvent("PLAYER_ENTERING_WORLD")
+f:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+f:RegisterEvent("CHAT_MSG_SYSTEM")
+f:RegisterEvent("UI_ERROR_MESSAGE")
+f:RegisterEvent("CHAT_MSG_ADDON")
+f:RegisterEvent("GROUP_ROSTER_UPDATE")
+local elapsed = 0
+f:SetScript("OnEvent", function(_, event, a, b, c, d)
+  if event == "PLAYER_LOGIN" then
+    S.Init()
+  elseif not db then
+    return
+  elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
+    S.OnArrive()
+  elseif event == "CHAT_MSG_SYSTEM" then
+    S.OnSystemText(a)
+  elseif event == "UI_ERROR_MESSAGE" then
+    S.OnSystemText(b or a)
+  elseif event == "CHAT_MSG_ADDON" then
+    S.OnAddonMessage(a, b, c, d)
+  elseif event == "GROUP_ROSTER_UPDATE" then
+    S.Broadcast()
+    if S.Refresh then S.Refresh() end
+  end
+end)
+f:SetScript("OnUpdate", function(_, dt)
+  elapsed = elapsed + dt
+  if elapsed < 1 then return end
+  elapsed = 0
+  if pendingBroadcast and now() - lastBroadcast >= S.BROADCAST_GAP then S.Broadcast() end
+  if S.Tick then S.Tick() end
+end)

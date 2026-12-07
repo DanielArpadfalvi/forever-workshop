@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Slotwatch 0.1.0 (2026-12-08)
+Counts the instance cap: how many new instances you entered this hour, and when the next slot frees up.
+- Only new instances count; loading screens, zoning back in and returning within 30 minutes do not. Resets, a new group leader and expired instances do.
+- Account-wide count shared by your alts; optional daily cap.
+- Marks you as capped when the server says "too many instances", and says so when its own count was lower.
+- Group board over addon messages, and a leader Reset button that warns before stranding someone.
+
 ## New: Watchers Ledger 0.1.0 (2026-12-08)
 Tracks the sealed door in The Barrow Deeps: the Brooch of the Wardens and reputation with The Watchers.
 - Watchers standing with gains over 7 days and per Barrow Deeps run, and an ETA to the next standing and the door target.

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#3a1d14"/><stop offset="1" stop-color="#120807"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+    <linearGradient id="door" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1610"/><stop offset="1" stop-color="#0b0504"/></linearGradient>
+    <radialGradient id="gem" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#ffd08a"/><stop offset=".45" stop-color="#f0743a"/><stop offset="1" stop-color="#8a2210"/></radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#f0743a" stop-opacity=".55"/><stop offset="1" stop-color="#f0743a" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- stone arch -->
+  <path d="M70 360 L70 180 A130 130 0 0 1 330 180 L330 360 Z" fill="#4a3a30" stroke="url(#gold)" stroke-width="12"/>
+  <path d="M110 360 L110 185 A90 90 0 0 1 290 185 L290 360 Z" fill="url(#door)" stroke="#6b5444" stroke-width="6"/>
+  <g stroke="#6b5444" stroke-width="5" fill="none">
+    <path d="M70 230 L110 230 M290 230 L330 230 M70 295 L110 295 M290 295 L330 295"/>
+    <path d="M96 118 L124 140 M304 118 L276 140 M200 50 L200 95"/>
+  </g>
+  <!-- amulet glow, chain, gem -->
+  <circle cx="200" cy="245" r="95" fill="url(#glow)"/>
+  <path d="M150 165 Q200 230 250 165" fill="none" stroke="url(#gold)" stroke-width="7" stroke-dasharray="10 6"/>
+  <path d="M200 200 L240 245 L200 300 L160 245 Z" fill="url(#gem)" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M200 214 L222 245 L200 276" fill="none" stroke="#ffe2b0" stroke-width="4" opacity=".7"/>
+  <!-- check badge -->
+  <circle cx="292" cy="312" r="42" fill="#12301a" stroke="#60e080" stroke-width="8"/>
+  <path d="M272 313 L287 328 L314 297" fill="none" stroke="#60e080" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

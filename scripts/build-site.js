@@ -318,6 +318,22 @@ const ADDONS = [
     commands: [["/pace", "Open the window"], ["/pace end 23:30", "Planned end of the raid"], ["/pace bosses 8", "Boss count, if the game does not know it"], ["/pace break 5", "Start a shared break"], ["/pace post", "Post the pace line to raid chat"], ["/pace history", "The last raid nights"]],
     faq: [["Does everyone need it?", "No. The leader alone gets the projection. Raiders with Pacekeeper also see the break countdown."], ["How accurate is the projection?", "It assumes the remaining bosses take as long as the ones you killed, so treat it as a guide, especially after the first boss."], ["Does it post in chat?", "Only the Break button, /pace break and /pace post."]],
   },
+  {
+    slug: "doorcheck", name: "Doorcheck", color: "#f0743a", tag: "For raid leaders",
+    short: "Who in the group can enter tonight's raid: Drakefire Amulet in the bags for Onyxia, level 60, and a reminder when your amulet is in the bank.",
+    title: "Doorcheck – Drakefire Amulet and raid entry check for your group | WoW: Forever",
+    lead: "Forty people at the Onyxia portal, and one of them left the Drakefire Amulet in the bank. Onyxia's Lair only lets you in with the amulet in your bags, and every Forever raid needs level 60. Doorcheck asks the whole group before you walk there, and tells the raid leader who is ready, who has to visit the bank and who cannot come in.",
+    why: "The game only tells you at the portal, one player at a time. Doorcheck asks everyone at once while you are still in town, and reminds the player whose amulet is in the bank before anyone has to wait.",
+    features: [
+      ["Group check", "One click asks everyone with Doorcheck where their Drakefire Amulet is and their level. Problems come first: amulet in the bank, no amulet, under level 60, offline, no addon."],
+      ["Pick the raid", "Onyxia's Lair (amulet and level 60), Hyjal Summit and The Barrow Deeps (level 60). Members follow the leader's choice."],
+      ["Bank reminder", "When the leader checks Onyxia and your amulet is in the bank, a warning shows on your screen. Opening the bank in a group reminds you too, once a day."],
+      ["Your characters", "Every character you log in is remembered: amulet in the bags, in the bank, attuned without it, or not attuned."],
+      ["Post to group", "One line for the raid, like \"Onyxia: 37/40 ready. Amulet in the bank: Bob\". Only when you click it."],
+    ],
+    commands: [["/dc", "Open the window"], ["/dc check", "Ask the group (or /dc check hyjal)"], ["/dc post", "Post the result to group chat"], ["/dc alts", "Your characters and their amulets"], ["/dc raid ony", "Pick the raid: ony, hyjal, barrow"], ["/dc bankwarn off", "Turn off the bank reminder"]],
+    faq: [["Does everyone need it?", "The leader sees levels for everyone. The amulet is only known for players who have Doorcheck."], ["Does it post in chat?", "Only /dc post and the Post button. Checks travel as hidden addon messages."], ["What if Forever changes the amulet?", "Doorcheck looks for item 16309 and the final attunement quests from the original game. If Forever changes them, tell us and we will update it."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -525,7 +541,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Twenty-five free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Twenty-six free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

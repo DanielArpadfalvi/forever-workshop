@@ -1,0 +1,272 @@
+-- Doorcheck: who in the group can enter tonight's raid?
+-- Onyxia's Lair needs the Drakefire Amulet in the bags of every player who zones in; every Forever raid needs level 60.
+-- Group data travels as hidden addon messages. Chat is written only on /dc post or the Post button.
+Doorcheck = {}
+local D = Doorcheck
+D.VERSION = "0.1.0"
+D.PREFIX = "DOORC"
+D.AMULET = 16309                 -- Drakefire Amulet
+D.ATTUNE_QUESTS = { 6502, 6602 } -- final attunement quests (Alliance, Horde); a fallback, the amulet is the main signal
+
+D.RAIDS = {
+  ony    = { key = "ony",    name = "Onyxia's Lair",    short = "Onyxia",       level = 60, amulet = true, size = 40 },
+  hyjal  = { key = "hyjal",  name = "Hyjal Summit",     short = "Hyjal",        level = 60, size = 20 },
+  barrow = { key = "barrow", name = "The Barrow Deeps", short = "Barrow Deeps", level = 60, size = 10 },
+}
+D.ORDER = { "ony", "hyjal", "barrow" }
+
+local defaults = { raid = "ony", bankWarn = true, chars = {} }
+
+local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffd8a657Doorcheck|r " .. msg) end
+D.print = print_
+
+local function itemCount(id, bank)
+  if C_Item and C_Item.GetItemCount then return C_Item.GetItemCount(id, bank) or 0 end
+  if GetItemCount then return GetItemCount(id, bank) or 0 end
+  return 0
+end
+
+local function questDone(id)
+  if C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then return C_QuestLog.IsQuestFlaggedCompleted(id) end
+  if IsQuestFlaggedCompleted then return IsQuestFlaggedCompleted(id) end
+  return false
+end
+
+function D.MyName()
+  local n, r = UnitFullName("player")
+  return n, (n or "?") .. "-" .. (r or "")
+end
+
+-- My own state: level, where the amulet is ("bags", "bank", "none") and whether I am attuned.
+function D.MyState()
+  local bags = itemCount(D.AMULET, false)
+  local all = itemCount(D.AMULET, true)
+  local amulet = bags > 0 and "bags" or (all > 0 and "bank" or "none")
+  local attuned = amulet ~= "none"
+  if not attuned then
+    for _, q in ipairs(D.ATTUNE_QUESTS) do if questDone(q) then attuned = true end end
+  end
+  return { level = UnitLevel("player") or 0, amulet = amulet, attuned = attuned }
+end
+
+-- Remember this character for the alts view.
+function D.SaveMe()
+  local _, full = D.MyName()
+  local s = D.MyState()
+  local _, class = UnitClass and UnitClass("player")
+  D.db.chars[full] = { level = s.level, amulet = s.amulet, attuned = s.attuned, class = class, seen = time() }
+  return s
+end
+
+-- Group roster as units.
+function D.Units()
+  local units = {}
+  if IsInRaid() then
+    for i = 1, GetNumGroupMembers() do units[#units + 1] = "raid" .. i end
+  else
+    units[1] = "player"
+    for i = 1, GetNumSubgroupMembers() do units[#units + 1] = "party" .. i end
+  end
+  return units
+end
+
+local function channel() return IsInRaid() and "RAID" or "PARTY" end
+
+-- Replies collected by the last check: name -> state
+D.replies = {}
+D.lastCheck = nil
+
+local AMU = { bags = "b", bank = "k", none = "n" }
+local UMA = { b = "bags", k = "bank", n = "none" }
+
+function D.Encode(s) return string.format("R:%d:%s:%d:%s", s.level, AMU[s.amulet] or "n", s.attuned and 1 or 0, D.VERSION) end
+function D.Decode(msg)
+  local lvl, a, att, ver = msg:match("^R:(%d+):(%a):(%d):?(.*)$")
+  if not lvl then return nil end
+  return { level = tonumber(lvl), amulet = UMA[a] or "none", attuned = att == "1", ver = ver }
+end
+
+-- Ask the group. My own state goes into the table directly.
+function D.Check(raidKey)
+  if raidKey and D.RAIDS[raidKey] then D.db.raid = raidKey end
+  D.replies = {}
+  D.lastCheck = GetTime()
+  local me = D.MyName()
+  D.replies[me] = D.SaveMe()
+  if IsInGroup() and C_ChatInfo then
+    C_ChatInfo.SendAddonMessage(D.PREFIX, "Q:" .. D.db.raid, channel())
+  end
+  if D.Refresh then D.Refresh() end
+end
+
+-- Readiness of one group member for a raid: returns status, detail.
+-- status: "ready", "bank", "noamulet", "level", "offline", "noaddon", "unknown"
+function D.Status(unit, raid)
+  local name = UnitName(unit)
+  if UnitIsConnected and not UnitIsConnected(unit) then return "offline" end
+  local r = name and D.replies[name]
+  local level = (r and r.level) or (UnitLevel and UnitLevel(unit)) or 0
+  if level > 0 and level < raid.level then return "level", level end
+  if not raid.amulet then return "ready", level end
+  if not r then return "noaddon", level end
+  if r.amulet == "bags" then return "ready", level end
+  if r.amulet == "bank" then return "bank", level end
+  return "noamulet", level
+end
+
+-- Board: one row per member, and counts per status.
+function D.Board(raidKey)
+  local raid = D.RAIDS[raidKey or D.db.raid] or D.RAIDS.ony
+  local rows, counts, groups = {}, {}, {}
+  for _, u in ipairs(D.Units()) do
+    local name = UnitName(u)
+    if name then
+      local st, lvl = D.Status(u, raid)
+      rows[#rows + 1] = { name = name, status = st, level = lvl }
+      counts[st] = (counts[st] or 0) + 1
+      groups[st] = groups[st] or {}
+      table.insert(groups[st], name)
+    end
+  end
+  table.sort(rows, function(a, b)
+    if (a.status == "ready") ~= (b.status == "ready") then return b.status == "ready" end
+    return a.name < b.name
+  end)
+  return { raid = raid, rows = rows, counts = counts, groups = groups, total = #rows }
+end
+
+local LABEL = {
+  bank = "Amulet in the bank", noamulet = "No amulet", level = "Under level 60",
+  offline = "Offline", noaddon = "No Doorcheck (amulet unknown)",
+}
+D.LABEL = LABEL
+
+-- One line for chat.
+function D.SummaryLine(raidKey)
+  local b = D.Board(raidKey)
+  local parts = { string.format("[Doorcheck] %s: %d/%d ready", b.raid.short, b.counts.ready or 0, b.total) }
+  for _, st in ipairs({ "bank", "noamulet", "level", "offline", "noaddon" }) do
+    local g = b.groups[st]
+    if g then
+      table.sort(g)
+      parts[#parts + 1] = LABEL[st] .. ": " .. table.concat(g, ", ")
+    end
+  end
+  return table.concat(parts, ". ")
+end
+
+function D.Post()
+  if not IsInGroup() then print_("You are not in a group."); return end
+  if InCombatLockdown() then return end
+  local line = D.SummaryLine()
+  if #line > 250 then line = line:sub(1, 247) .. "..." end
+  SendChatMessage(line, channel())
+end
+
+-- Reminder when the amulet sits in the bank: on opening the bank (once a day) and when a leader checks Onyxia.
+local function warnBank(reason)
+  local s = D.MyState()
+  if s.amulet ~= "bank" then return false end
+  local msg = "Your Drakefire Amulet is in the bank. Take it out: Onyxia's Lair only lets you in with it in your bags."
+  print_("|cffff7060" .. msg .. "|r")
+  if reason == "check" and UIErrorsFrame and UIErrorsFrame.AddMessage then UIErrorsFrame:AddMessage(msg, 1, 0.45, 0.35) end
+  return true
+end
+D.WarnBank = warnBank
+
+local lastReply = 0
+function D.OnAddon(prefix, msg, kind, sender)
+  if prefix ~= D.PREFIX then return end
+  local who = Ambiguate(sender or "", "none")
+  local q = msg:match("^Q:?(%a*)$")
+  if q then
+    if q ~= "" and D.RAIDS[q] then D.db.raid = q end
+    local me = D.MyName()
+    if who ~= me then
+      local s = D.SaveMe()
+      if GetTime() - lastReply >= 2 then
+        lastReply = GetTime()
+        C_ChatInfo.SendAddonMessage(D.PREFIX, D.Encode(s), kind == "RAID" and "RAID" or "PARTY")
+      end
+      if (q == "" or q == "ony") and D.db.bankWarn then warnBank("check") end
+    end
+    return
+  end
+  local r = D.Decode(msg)
+  if r then
+    D.replies[who] = r
+    if D.Refresh then D.Refresh() end
+  end
+end
+
+function D.AltLines()
+  local out = {}
+  local names = {}
+  for n in pairs(D.db.chars) do names[#names + 1] = n end
+  table.sort(names)
+  for _, n in ipairs(names) do
+    local c = D.db.chars[n]
+    local amu = c.amulet == "bags" and "|cff60ff80amulet in bags|r" or c.amulet == "bank" and "|cffffd060amulet in bank|r"
+      or (c.attuned and "|cffffd060attuned, no amulet|r" or "|cff808080not attuned|r")
+    out[#out + 1] = string.format("%s  %d  %s", Ambiguate(n, "none"), c.level or 0, amu)
+  end
+  return out
+end
+
+local function help()
+  print_("/dc  window  ·  /dc check [ony|hyjal|barrow]  ·  /dc post  ·  /dc alts  ·  /dc raid ony  ·  /dc bankwarn on|off")
+end
+
+function D.Slash(msg)
+  local cmd, arg = (msg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
+  if cmd == "" then if D.Toggle then D.Toggle() end
+  elseif cmd == "check" then D.Check(arg ~= "" and arg or nil); print_(D.SummaryLine():gsub("^%[Doorcheck%] ", ""))
+  elseif cmd == "post" then D.Post()
+  elseif cmd == "status" then print_(D.SummaryLine():gsub("^%[Doorcheck%] ", ""))
+  elseif cmd == "alts" then
+    D.SaveMe()
+    for _, l in ipairs(D.AltLines()) do print_(l) end
+  elseif cmd == "raid" then
+    if D.RAIDS[arg] then D.db.raid = arg; print_("Raid: " .. D.RAIDS[arg].name); if D.Refresh then D.Refresh() end
+    else print_("Raids: ony, hyjal, barrow") end
+  elseif cmd == "bankwarn" then
+    D.db.bankWarn = arg ~= "off"; print_("Bank reminder " .. (D.db.bankWarn and "on" or "off"))
+  else help() end
+end
+
+local lastBankDay
+function D.OnEvent(_, e, ...)
+  if e == "PLAYER_LOGIN" then D.Init()
+  elseif e == "CHAT_MSG_ADDON" then D.OnAddon(...)
+  elseif e == "BANKFRAME_OPENED" then
+    local day = date("%Y-%m-%d")
+    if D.db.bankWarn and lastBankDay ~= day and IsInGroup() then
+      if warnBank("bank") then lastBankDay = day end
+    end
+  elseif e == "BANKFRAME_CLOSED" or e == "BAG_UPDATE_DELAYED" or e == "PLAYER_LEVEL_UP" then
+    if D.db then D.SaveMe() end
+    if e ~= "PLAYER_LEVEL_UP" then
+      local me = D.MyName()
+      if D.replies[me] then D.replies[me] = D.MyState() end
+      if D.Refresh then D.Refresh() end
+    end
+  elseif e == "GROUP_ROSTER_UPDATE" then
+    if D.Refresh then D.Refresh() end
+  end
+end
+
+function D.Init()
+  DoorcheckDB = DoorcheckDB or {}
+  for k, v in pairs(defaults) do if DoorcheckDB[k] == nil then DoorcheckDB[k] = (type(v) == "table") and {} or v end end
+  D.db = DoorcheckDB
+  if C_ChatInfo then C_ChatInfo.RegisterAddonMessagePrefix(D.PREFIX) end
+  D.SaveMe()
+  SLASH_DOORCHECK1 = "/dc"; SLASH_DOORCHECK2 = "/doorcheck"
+  SlashCmdList.DOORCHECK = D.Slash
+end
+
+D.frame = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_LOGIN", "CHAT_MSG_ADDON", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP", "GROUP_ROSTER_UPDATE" }) do
+  D.frame:RegisterEvent(e)
+end
+D.frame:SetScript("OnEvent", D.OnEvent)

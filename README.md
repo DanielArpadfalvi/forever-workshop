@@ -26,6 +26,7 @@ Website: https://forever-workshop.pages.dev
 | **Watchers Ledger** | The Barrow Deeps door: Watchers reputation with an honest ETA, the five Brooch of the Wardens shards, alts, lockouts and a group board. | `/ledger` |
 | **Slotwatch** | The instance cap for you, your alts and your group: slots left this hour, when the next one frees up, and a reset button that warns first. | `/sw` |
 | **Pacekeeper** | Raid night pace for raid leaders: projected finish against the planned end, average time per boss, wipes and a shared break timer. | `/pace` |
+| **Doorcheck** | Who in the group can enter tonight's raid: Drakefire Amulet in the bags for Onyxia, level 60, and a reminder when your amulet is in the bank. | `/dc` |
 
 ### For Hungarian players (magyar játékosoknak)
 

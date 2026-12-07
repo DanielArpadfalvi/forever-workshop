@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Doorcheck 0.1.0 (2026-12-08)
+Raid entry check for the group.
+- One click asks everyone with Doorcheck where their Drakefire Amulet is (bags, bank, none) and their level; problems are listed first.
+- Onyxia's Lair, Hyjal Summit and The Barrow Deeps; members follow the leader's choice.
+- On-screen reminder when the leader checks Onyxia and your amulet is in the bank; a daily reminder when you open the bank in a group.
+- Your characters with their level and amulet; one-line post to group chat on click.
+
 ## New: Pacekeeper 0.1.0 (2026-12-08)
 Raid night pace for raid leaders.
 - Projected finish against the planned end (after midnight too), from the average time per boss with breaks left out.

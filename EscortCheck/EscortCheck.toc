@@ -2,7 +2,7 @@
 ## Title: EscortCheck
 ## Notes: Ready check for escort quests: see who in your party has the quest before anyone starts it.
 ## Author: Forever Workshop
-## Version: 0.1.2
+## Version: 0.1.3
 ## SavedVariables: EscortCheckDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/escortcheck

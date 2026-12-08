@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: EscortCheck on the Forever client (2026-12-08)
+- EscortCheck 0.1.3: party names, range and quest status can be hidden values on the 12.x client. Before, a hidden name could stop the party list with a Lua error; now such a member shows as "Party member 1" and their status as unknown.
+- When EscortCheck cannot read someone's quest log, the window no longer says "Everyone can join". It lists who could not be checked, so you know to use "Ask party".
+- "Ask party" does nothing outside a party, a tab in a quest title no longer breaks the addon message, and `/ec mark` after `/ec test` no longer marks a non-existent quest.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (a new 42-check suite, plus the smoke test).
+
 ## Update: Podium record, history and personal bests (2026-12-08)
 - Podium MVP 0.2.0: besides the MVP and the awards, Podium now keeps your record. The window has a "Your record" button with your last matches (map, result, length, your place and numbers), win and loss per battleground, roughly how much honor you make per hour, and your personal bests. When a match beats a best, the podium says so. It also names the best player on your team and on theirs.
 - New commands: `/podium record`, `history`, `maps`, `best`, and `reset yes`.

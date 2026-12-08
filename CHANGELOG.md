@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Ding Diary 0.1.3 (2026-12-08)
+- Ding Diary 0.1.3: one diary per character. Right after login the game can leave the realm out of the character's name, and the diary could be split in two ("Name-" and "Name-Realm"); the realm name is now filled in, and a diary already saved under the short name is merged back.
+- A level up is never skipped: if the game hides the new level in the event, Ding Diary asks for it instead of ignoring the level up.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (31 checks, plus the smoke test).
+
 ## Update: Runlog 0.1.1 (2026-12-08)
 - Runlog 0.1.1: a /reload or disconnect during a long raid no longer splits the run in two. At level 60 a raid gives no experience, so the run's "last active" time could be 30+ minutes old, and the run was closed and a new one started. The time is now kept fresh while you are inside, and the run length includes the quiet parts.
 Tested with the classic functions, with the C_ namespaces only, and with secret values (21 checks, including a simulated /reload 90 minutes into Molten Core; plus the smoke test).

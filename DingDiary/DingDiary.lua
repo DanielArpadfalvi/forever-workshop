@@ -14,7 +14,7 @@ local function hasSecret(...)
 end
 DingDiary = {}
 local D = DingDiary
-D.VERSION = "0.1.2"
+D.VERSION = "0.1.3"
 
 local defaults = { card = true, chars = {} }
 
@@ -43,10 +43,31 @@ local function newPage(level)
   return { level = level, started = time(), played = 0, xp = 0, questXP = 0, quests = 0, deaths = 0, gold = 0, zones = {}, zoneOrder = {}, dungeons = {} }
 end
 
-function D.Char()
+-- "Name-Realm". Early after login the realm can be missing from UnitFullName; then the realm name is used,
+-- so one character never ends up with two diaries.
+function D.Key()
   local n, r = UnitFullName("player")
-  local key = (n or "?") .. "-" .. (r or "")
+  if not n or hasSecret(n) then n = UnitName("player") end
+  if not r or r == "" or hasSecret(r) then
+    r = (GetNormalizedRealmName and GetNormalizedRealmName()) or (GetRealmName and GetRealmName() or ""):gsub("%s", "")
+  end
+  return (n or "?") .. "-" .. (r or "")
+end
+
+function D.Char()
+  local key = D.Key()
   local c = D.db.chars[key]
+  -- a diary saved by 0.1.2 under "Name-" (realm missing) is moved to the full key
+  local short = (key:match("^(.-%-)") or key)
+  if short ~= key and D.db.chars[short] then
+    local old = D.db.chars[short]
+    D.db.chars[short] = nil
+    if not c then c = old; D.db.chars[key] = c
+    else
+      for _, h in ipairs(old.history or {}) do table.insert(c.history, h) end
+      table.sort(c.history, function(a, b) return (a.level or 0) < (b.level or 0) end)
+    end
+  end
   local level = UnitLevel("player") or 1
   if not c then
     c = { history = {}, page = newPage(level) }
@@ -214,6 +235,13 @@ function D.Slash(msg)
 end
 
 function D.OnEvent(_, e, ...)
+  -- a level up is never skipped: if the new level is hidden, ask the game for it
+  if e == "PLAYER_LEVEL_UP" then
+    local level = ...
+    if hasSecret(level) or type(level) ~= "number" then level = UnitLevel("player") end
+    if type(level) == "number" and not hasSecret(level) then D.OnLevelUp(level) end
+    return
+  end
   if hasSecret(...) then return end
   if e == "PLAYER_LOGIN" then D.Init()
   elseif e == "PLAYER_XP_UPDATE" then D.OnXP()

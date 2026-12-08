@@ -1,0 +1,125 @@
+-- Friendwise: when did I last see my friends online, and how are they doing?
+-- Every update of your friend list is remembered: when each friend was last online, their level, class and zone.
+-- /fw lists your offline friends with "last seen 3 days ago (level 34, Stranglethorn Vale)". When a friend gains a
+-- level, one line tells you, out of combat. Per character (friend lists are per character); nothing is sent.
+Friendwise = {}
+local F = Friendwise
+F.VERSION = "0.1.0"
+
+local defaults = { chars = {}, levels = true }
+local queue = {}
+
+local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffFriendwise|r " .. msg) end
+F.print = print_
+
+-- { name, level, class, area, connected } for each friend.
+function F.List()
+  local out = {}
+  if C_FriendList and C_FriendList.GetNumFriends then
+    for i = 1, C_FriendList.GetNumFriends() or 0 do
+      local f = C_FriendList.GetFriendInfoByIndex(i)
+      if f and f.name then out[#out + 1] = { name = f.name, level = f.level, class = f.className, area = f.area, connected = f.connected } end
+    end
+  elseif GetNumFriends then
+    for i = 1, GetNumFriends() or 0 do
+      local name, level, class, area, connected = GetFriendInfo(i)
+      if name then out[#out + 1] = { name = name, level = level, class = class, area = area, connected = connected } end
+    end
+  end
+  return out
+end
+
+function F.Update(now)
+  now = now or time()
+  local seen = {}
+  for _, f in ipairs(F.List()) do
+    seen[f.name] = true
+    local e = F.char.friends[f.name] or {}
+    F.char.friends[f.name] = e
+    if f.connected then
+      if e.level and f.level and f.level > e.level and F.db.levels then
+        queue[#queue + 1] = string.format("%s reached level %d.", f.name, f.level)
+      end
+      e.last = now
+      if f.level and f.level > 0 then e.level = f.level end
+      if f.class and f.class ~= "" then e.class = f.class end
+      if f.area and f.area ~= "" then e.area = f.area end
+      e.online = true
+    else
+      if e.online then e.last = now end
+      e.online = false
+    end
+  end
+  for name in pairs(F.char.friends) do if not seen[name] then F.char.friends[name] = nil end end
+  return F.Flush()
+end
+
+function F.Flush()
+  if #queue == 0 or (InCombatLockdown and InCombatLockdown()) then return 0 end
+  local n = #queue
+  for _, m in ipairs(queue) do print_(m) end
+  queue = {}
+  return n
+end
+
+local function ago(s)
+  if s < 3600 then return "within the hour" end
+  if s < 86400 then return math.floor(s / 3600) .. "h ago" end
+  local d = math.floor(s / 86400)
+  return d .. (d == 1 and " day ago" or " days ago")
+end
+F.Ago = ago
+
+local function help() print_("/fw  friends and when you last saw them  ·  /fw levels on|off") end
+
+function F.Slash(msg)
+  local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
+  if cmd == "help" then help()
+  elseif cmd == "levels" then F.db.levels = arg ~= "off"; print_("Level-up lines " .. (F.db.levels and "on" or "off"))
+  elseif cmd == "" then
+    local now = time()
+    local on, off = {}, {}
+    for name, e in pairs(F.char.friends) do
+      if e.online then on[#on + 1] = name else off[#off + 1] = { name = name, e = e } end
+    end
+    table.sort(on)
+    table.sort(off, function(a, b)
+      local la, lb = a.e.last or 0, b.e.last or 0
+      if la ~= lb then return la > lb end
+      return a.name < b.name
+    end)
+    if #on + #off == 0 then print_("Your friend list is empty."); return end
+    if #on > 0 then print_("Online: |cffffffff" .. table.concat(on, ", ") .. "|r") end
+    for _, x in ipairs(off) do
+      local e = x.e
+      local info = {}
+      if e.level then info[#info + 1] = "level " .. e.level end
+      if e.area then info[#info + 1] = e.area end
+      print_(string.format("   %s: %s%s", x.name, e.last and ("last seen " .. ago(now - e.last)) or "not seen online yet",
+        #info > 0 and (" (" .. table.concat(info, ", ") .. ")") or ""))
+    end
+  else help() end
+end
+
+function F.OnEvent(_, e)
+  if e == "PLAYER_LOGIN" then F.Init()
+  elseif e == "FRIENDLIST_UPDATE" then F.Update()
+  elseif e == "PLAYER_REGEN_ENABLED" then F.Flush()
+  end
+end
+
+function F.Init()
+  FriendwiseDB = FriendwiseDB or {}
+  for k, v in pairs(defaults) do if FriendwiseDB[k] == nil then FriendwiseDB[k] = (type(v) == "table") and {} or v end end
+  F.db = FriendwiseDB
+  local key = (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
+  F.db.chars[key] = F.db.chars[key] or { friends = {} }
+  F.char = F.db.chars[key]
+  SLASH_FRIENDWISE1 = "/fw"; SLASH_FRIENDWISE2 = "/friendwise"
+  SlashCmdList.FRIENDWISE = F.Slash
+  if C_FriendList and C_FriendList.ShowFriends then C_FriendList.ShowFriends() elseif ShowFriends then ShowFriends() end
+end
+
+F.frame = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_LOGIN", "FRIENDLIST_UPDATE", "PLAYER_REGEN_ENABLED" }) do F.frame:RegisterEvent(e) end
+F.frame:SetScript("OnEvent", F.OnEvent)

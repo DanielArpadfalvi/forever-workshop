@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Friendwise 0.1.0 (2026-12-08)
+Friends last seen and level-ups.
+- FRIENDLIST_UPDATE: last time each friend was seen online, with level, class and zone; removed friends are forgotten.
+- /fw lists online and offline friends with last seen; an out-of-combat line when a friend gains a level.
+
 ## New: Rankwise 0.1.0 (2026-12-08)
 Old spell ranks on your action bars.
 - After learning spells, an out-of-combat line lists buttons using a lower rank than the highest known (all 120 slots).

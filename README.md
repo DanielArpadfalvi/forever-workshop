@@ -69,6 +69,7 @@ Website: https://forever-workshop.pages.dev
 | **Boonwise** | Who in my group is missing my buff? Priests, druids, mages, paladins: /boon lists who needs it or is running out. | `/boon` |
 | **Pointwise** | Unspent talent points reminder out of combat, and saved builds to follow after a respec. | `/points` |
 | **Rankwise** | Still casting an old spell rank? Finds action buttons with a lower rank than you know; /ranks fix updates them. | `/ranks` |
+| **Friendwise** | When did I last see my friends online? Last seen, level and zone per friend; a note when one levels up. | `/fw` |
 
 ### For Hungarian players (magyar játékosoknak)
 

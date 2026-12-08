@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#14283a"/><stop offset="1" stop-color="#050a10"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- two friends -->
+  <g stroke="url(#gold)" stroke-width="6">
+    <circle cx="140" cy="150" r="42" fill="#80d0ff"/><path d="M70 300 Q70 210 140 210 Q210 210 210 300 Z" fill="#80d0ff"/>
+    <circle cx="255" cy="150" r="42" fill="#4a7a9a"/><path d="M185 300 Q185 210 255 210 Q325 210 325 300 Z" fill="#4a7a9a"/>
+  </g>
+  <!-- last-seen clock -->
+  <circle cx="310" cy="300" r="48" fill="#0a1420" stroke="url(#gold)" stroke-width="7"/>
+  <path d="M310 272 L310 300 L330 312" stroke="#80d0ff" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <!-- level up -->
+  <path d="M140 80 L140 30 M120 50 L140 28 L160 50" stroke="#ffd060" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -4,7 +4,7 @@
 
 local VB = {}
 _G.Voicebox = VB
-VB.VERSION = "0.2.0"
+VB.VERSION = "0.2.1"
 
 local DEFAULTS = {
   enabled = true, self = true, combat = false, sound = "Dialog",
@@ -56,7 +56,8 @@ VB.RACE_IDS = { Human = 1, Orc = 2, Dwarf = 3, NightElf = 4, Scourge = 5, Tauren
   Goblin = 9, BloodElf = 10, Draenei = 11, Worgen = 22 }
 local RACE_ALIASES = { undead = "Scourge", scourge = "Scourge", nightelf = "NightElf", elf = "NightElf", bloodelf = "BloodElf" }
 
--- What triggers which line. Phrases are matched as whole words; the earliest one in the message wins.
+-- What triggers which line. Phrases are matched as whole words; the earliest one in the message wins,
+-- and of two starting at the same word the longer one ("hey there" over "hey").
 VB.WORDS = {
   { "HELLO", { "hi", "hello", "hey", "heya", "hiya", "yo", "sup", "howdy", "greetings", "hail", "o/", "hai", "morning", "evening" } },
   { "BYE", { "bye", "cya", "gtg", "g2g", "goodbye", "farewell", "later", "laters", "gn", "good night", "see you", "see ya", "\\o" } },
@@ -120,11 +121,11 @@ end
 -- Which voice line a message calls for, or nil.
 function VB.Match(text)
   local t = " " .. VB.Clean(text):lower():gsub("’", "'"):gsub("[%.,!%?\"]+", " "):gsub("%s+", " ") .. " "
-  local best, bestAt = nil, math.huge
+  local best, bestAt, bestLen = nil, math.huge, 0
   for _, entry in ipairs(VB.WORDS) do
     for _, w in ipairs(entry[2]) do
       local at = t:find(" " .. w .. " ", 1, true)
-      if at and at < bestAt then best, bestAt = entry[1], at end
+      if at and (at < bestAt or (at == bestAt and #w > bestLen)) then best, bestAt, bestLen = entry[1], at, #w end
     end
   end
   local pos = 1
@@ -203,8 +204,8 @@ local function isSecret(v) return issecretvalue and issecretvalue(v) end
 -- Who said it: race and gender from the sender's GUID (works for anyone in chat range).
 function VB.Speaker(guid, name)
   if guid and not isSecret(guid) and GetPlayerInfoByGUID then
-    local _, _, _, race, sex = GetPlayerInfoByGUID(guid)
-    if race then return race, (sex == 3) and "female" or "male" end
+    local ok, _, _, _, race, sex = pcall(GetPlayerInfoByGUID, guid)
+    if ok and race and not isSecret(race) then return race, (not isSecret(sex) and sex == 3) and "female" or "male" end
   end
   if name and UnitName("player") == name then
     local _, race = UnitRace("player")
@@ -216,6 +217,8 @@ end
 function VB.OnChat(kind, text, sender, guid)
   if not db.enabled or not db.channels[kind] then return end
   if isSecret(text) or isSecret(sender) then return end   -- Forever hides some chat in combat
+  if type(text) ~= "string" then return end
+  if isSecret(guid) or guid == "" then guid = nil end
   if not db.combat and InCombatLockdown and InCombatLockdown() then return end
   local me = guid and UnitGUID("player") == guid
   if me and not db.self then return end
@@ -239,6 +242,7 @@ end
 
 -- Events ---------------------------------------------------------------------------------------------
 local ev = CreateFrame("Frame")
+VB.events = ev
 ev:RegisterEvent("ADDON_LOADED")
 for e in pairs(EVENTS) do ev:RegisterEvent(e) end
 ev:SetScript("OnEvent", function(_, event, ...)

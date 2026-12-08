@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Voicebox picks the right line more often (2026-12-08)
+- Voicebox 0.2.1: when two phrases start at the same word, the longer one wins, so "hey there" plays the flirt line instead of a plain hello, and "no problem" stays "you're welcome".
+- If the 12.x client hides the speaker's race, gender or GUID, Voicebox uses the human voice instead of raising an error. Empty or hidden chat text is skipped.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (a new 60-check suite covering matching, race and gender voices, the per-player gap, the 3-line queue, mute, channels, combat and the human fallback; plus the smoke test).
+
 ## Update: Epitaph shares to your group only (2026-12-08)
 - Epitaph 0.1.3: "Share" posts the tombstone to party chat only. Before, outside a group it fell back to /say, and the epitaph can name the player who killed you; now nothing is sent and the text is shown only to you.
 - If the client hides your target's name when you die, the tombstone uses a general epitaph instead of raising an error.

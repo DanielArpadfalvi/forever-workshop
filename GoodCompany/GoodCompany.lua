@@ -9,7 +9,7 @@ end
 
 local GC = {}
 _G.GoodCompany = GC
-GC.VERSION = "0.1.2"
+GC.VERSION = "0.1.3"
 
 local PREFIX = "GoodCompany"
 local MIN_RUN = 8 * 60      -- seconds inside together before we offer the card
@@ -31,10 +31,15 @@ local run -- { place, start, members = { [fullName] = { name, class } } }
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff7fd0a0Good Company:|r " .. msg) end
 
+-- The 12.x client can hide names inside instances ("secret" values); those members are skipped.
+local function secret(v) return issecretvalue and issecretvalue(v) end
+local function text(v) if not secret(v) and type(v) == "string" and v ~= "" then return v end end
+
 local function fullName(unit)
   local name, realm = UnitName(unit)
+  name, realm = text(name), text(realm)
   if not name then return nil end
-  if realm and realm ~= "" then return name .. "-" .. realm end
+  if realm then return name .. "-" .. realm end
   return name
 end
 
@@ -61,7 +66,7 @@ function GC.SnapshotGroup()
       local fn = fullName(unit)
       if fn then
         local _, class = UnitClass(unit)
-        run.members[fn] = { name = UnitName(unit), class = class }
+        run.members[fn] = { name = fn:match("^[^-]+"), class = text(class) }
       end
     end
   end
@@ -225,6 +230,7 @@ end
 
 -- Events ---------------------------------------------------------------------------------------
 local ev = CreateFrame("Frame")
+GC.events = ev
 ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")
 ev:RegisterEvent("ZONE_CHANGED_NEW_AREA")
@@ -246,7 +252,9 @@ ev:SetScript("OnEvent", function(_, event, ...)
     if run then GC.SnapshotGroup() end
   elseif event == "CHAT_MSG_ADDON" then
     local prefix, msg, _, sender = ...
-    if prefix ~= PREFIX or not sender then return end
+    if secret(prefix) or prefix ~= PREFIX then return end
+    msg, sender = text(msg), text(sender)
+    if not msg or not sender then return end
     local kind, kindKey, place = strsplit("\t", msg)
     if kind == "K" then GC.Receive(sender, kindKey, place) end
   end

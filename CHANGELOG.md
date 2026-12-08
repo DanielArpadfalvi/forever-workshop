@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Good Company inside Forever dungeons (2026-12-08)
+- Good Company 0.1.3: inside instances the 12.x client can hide party names. Before, a hidden name raised a Lua error each time the group changed and could stop the thank-you card; now such members are skipped and the card lists everyone whose name the client shows.
+- Kudos addon messages with a hidden sender are ignored instead of raising an error.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (a new 22-check suite, plus the smoke test).
+
 ## Update: RollCall announces to your group only (2026-12-08)
 - RollCall 0.1.3: "Announce winner" posts only to the raid, party or instance chat. Before, outside a group it fell back to /say, where strangers would read the player names; now nothing is sent and the result is shown only to you. Instance groups (INSTANCE_CHAT) are handled too.
 - A tie between three or more players names all of them, in the order they rolled.

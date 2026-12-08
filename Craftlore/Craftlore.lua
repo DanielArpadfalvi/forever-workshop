@@ -4,13 +4,13 @@
 -- Learned from your own crafting, account-wide.
 Craftlore = {}
 local C = Craftlore
-C.VERSION = "0.1.0"
+C.VERSION = "0.2.0"
 C.POINT_WINDOW = 3   -- seconds after a craft that a skill-up counts for it
 C.NEAR = 5           -- skill levels around yours used for the estimate
 
 local defaults = { recipes = {} }
 local pending        -- last craft: { name, rank, t }
-local tradeOpen = false
+local tradeOpen, craftOpen = false, false
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffd9a066Craftlore|r " .. msg) end
 C.print = print_
@@ -27,7 +27,12 @@ function C.ParseSkillUp(msg)
   if skill then return skill, tonumber(rank) end
 end
 
+-- Enchanting uses the craft window (GetCraftDisplaySkillLine), everything else the trade skill window.
 function C.CurrentSkill()
+  if craftOpen and GetCraftDisplaySkillLine then
+    local name, rank, max = GetCraftDisplaySkillLine()
+    if name and name ~= "UNKNOWN" then return name, rank, max end
+  end
   if not GetTradeSkillLine then return nil end
   local name, rank, max = GetTradeSkillLine()
   if not name or name == "UNKNOWN" then return nil end
@@ -137,10 +142,12 @@ function C.OnEvent(_, e, a1, a2, a3)
   if e == "PLAYER_LOGIN" then C.Init()
   elseif e == "TRADE_SKILL_SHOW" then tradeOpen = true
   elseif e == "TRADE_SKILL_CLOSE" then tradeOpen = false
-  elseif e == "TRADE_SKILL_UPDATE" then
+  elseif e == "CRAFT_SHOW" then craftOpen = true
+  elseif e == "CRAFT_CLOSE" then craftOpen = false
+  elseif e == "TRADE_SKILL_UPDATE" or e == "CRAFT_UPDATE" then
     local prof, rank = C.CurrentSkill()
     if prof then C.db.lastProf, C.db.lastRank = prof, rank end
-  elseif e == "UNIT_SPELLCAST_SUCCEEDED" and a1 == "player" and tradeOpen then
+  elseif e == "UNIT_SPELLCAST_SUCCEEDED" and a1 == "player" and (tradeOpen or craftOpen) then
     local spellID = a3 or a2
     local name = spellID and GetSpellInfo and GetSpellInfo(spellID)
     if name then C.OnCraft(name) end
@@ -159,5 +166,5 @@ function C.Init()
 end
 
 C.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_UPDATE", "UNIT_SPELLCAST_SUCCEEDED", "CHAT_MSG_SKILL" }) do C.frame:RegisterEvent(e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_UPDATE", "CRAFT_SHOW", "CRAFT_CLOSE", "CRAFT_UPDATE", "UNIT_SPELLCAST_SUCCEEDED", "CHAT_MSG_SKILL" }) do C.frame:RegisterEvent(e) end
 C.frame:SetScript("OnEvent", C.OnEvent)

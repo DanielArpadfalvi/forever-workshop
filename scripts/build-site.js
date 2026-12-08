@@ -512,7 +512,7 @@ const ADDONS = [
       ["Account-wide", "All your crafters add to the same numbers."],
     ],
     commands: [["/craft", "Best recipes near your skill"], ["/craft <recipe>", "Its history by skill level"], ["/craft forget", "Clear everything"]],
-    faq: [["Does it count using a bandage?", "No. Only casts while a profession window is open count as crafts."], ["Enchanting?", "Not yet: enchanting uses a different window in this client."]],
+    faq: [["Does it count using a bandage?", "No. Only casts while a profession window is open count as crafts."], ["Enchanting?", "Yes, from 0.2: the enchanting window is tracked too."]],
   },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {

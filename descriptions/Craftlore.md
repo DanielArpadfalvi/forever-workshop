@@ -15,7 +15,7 @@
 
 ## Notes
 - Only casts while a profession window is open count, so using a bandage or a potion does not.
-- Enchanting uses a different window in this client and is not tracked yet.
+- Every profession is tracked, enchanting included (it has its own window in this client).
 - No personal data is collected and nothing is sent anywhere. Free and open source (MIT).
 
 ## More from Forever Workshop

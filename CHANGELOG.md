@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Restock 0.1.0 (2026-12-08)
+A vendor shopping list.
+- Targets per character; at a vendor one line with what is short and the cost.
+- /restock buy buys exactly the missing amount (batches and stack sizes respected, money-limited), only on command.
+
 ## New: Flightbook 0.1.0 (2026-12-08)
 Flight times from your own flights.
 - Times each flight per route (TakeTaxiNode, take-off and landing), average of the last three.

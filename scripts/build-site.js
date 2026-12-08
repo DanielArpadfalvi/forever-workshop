@@ -796,6 +796,21 @@ const ADDONS = [
     commands: [["/fly", "Known flights from here"], ["/fly announce off", "No take-off line"], ["/fly forget", "Forget all flights"]],
     faq: [["Why no time on a route?", "Fly it once; times are learned from your own flights."], ["Does a loading screen break it?", "Flights with a loading screen in between are not stored."]],
   },
+  {
+    slug: "restock", name: "Restock", color: "#80e0c0", tag: "For everyone",
+    short: "A shopping list for vendors: set how many arrows, reagents or food you want, see what is missing at a vendor, buy it with /restock buy.",
+    title: "Restock – a vendor shopping list for arrows, reagents and food | WoW: Forever",
+    lead: "Out of arrows in the middle of Stranglethorn? Restock keeps a shopping list per character and tells you at the vendor what you are short of.",
+    why: "Restocking is easy to forget and tedious to click. Restock remembers your targets and buys exactly what is missing, but only when you ask.",
+    features: [
+      ["Your list", "/restock add Rough Arrow 400: arrows, reagents, food, water, anything a vendor sells."],
+      ["At the vendor", "One line with what this vendor has that you are short of, and the cost."],
+      ["Buy on request", "/restock buy buys exactly what is missing, never more than you can afford."],
+      ["Check", "/restock list shows what you carry against your targets."],
+    ],
+    commands: [["/restock add <item> <count>", "Add a target"], ["/restock remove <item>", "Remove it"], ["/restock list", "Your list"], ["/restock buy", "Buy what is missing"]],
+    faq: [["Does it buy by itself?", "No. Only when you type /restock buy with a vendor open."], ["Is the list shared?", "No, each character has its own."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -1003,7 +1018,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Fifty-five free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, a weapon skill checker, crafting cooldowns on every character, a missed-whispers keeper, hearthstone binds for all characters, income and spending by source, flight times on the flight map, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Fifty-six free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, a weapon skill checker, crafting cooldowns on every character, a missed-whispers keeper, hearthstone binds for all characters, income and spending by source, flight times on the flight map, a vendor shopping list, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

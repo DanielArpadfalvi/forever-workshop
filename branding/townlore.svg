@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#14304a"/><stop offset="1" stop-color="#060f18"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- town skyline -->
+  <g fill="#2a4d6e" stroke="#8fd0ff" stroke-width="5" stroke-linejoin="round">
+    <path d="M60 300 L60 210 L100 170 L140 210 L140 300 Z"/>
+    <path d="M150 300 L150 150 L180 110 L210 150 L210 300 Z"/>
+    <path d="M220 300 L220 200 L265 165 L310 200 L310 300 Z"/>
+  </g>
+  <g fill="#f4d58a"><rect x="88" y="230" width="22" height="26" rx="3"/><rect x="168" y="180" width="24" height="30" rx="3"/><rect x="250" y="225" width="30" height="26" rx="3"/></g>
+  <path d="M40 300 L340 300" stroke="#8fd0ff" stroke-width="6" stroke-linecap="round"/>
+  <!-- map pin -->
+  <path d="M300 60 C268 60 248 84 248 112 C248 150 300 200 300 200 C300 200 352 150 352 112 C352 84 332 60 300 60 Z" fill="url(#gold)" stroke="#7a5a1a" stroke-width="5"/>
+  <circle cx="300" cy="112" r="20" fill="#14304a"/>
+  <!-- anvil hint -->
+  <path d="M120 330 L230 330 L214 346 L136 346 Z M160 346 L190 346 L196 366 L154 366 Z" fill="#c9cdd6"/>
+</svg>

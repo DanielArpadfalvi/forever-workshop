@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Townlore 0.1.0 (2026-12-08)
+Nearest services learned from the game.
+- Remembers repair, merchant, bank, flight master, mailbox, auction house, stable master, trainers and innkeeper where you used them.
+- /town repair (and others) names the nearest in your zone with a direction and sets the map waypoint; /town gives a zone overview.
+- Account-wide. No shipped townsfolk data.
+
 ## New: Rarelore 0.1.0 (2026-12-08)
 Rare spawns learned from the game.
 - Notices rares and rare elites on nameplates, target and mouseover; alerts only you with a chat line and a sound.

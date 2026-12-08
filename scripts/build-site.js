@@ -465,6 +465,22 @@ const ADDONS = [
     commands: [["/rare", "Rares you have seen, latest first"], ["/rare <name>", "Details and last sightings"], ["/rare zone", "Rares in this zone"], ["/rare alert off", "No alerts"], ["/rare sound off", "Alerts without sound"], ["/rare forget <name|all>", "Forget"]],
     faq: [["Does it scan for rares I cannot see?", "No. It only notices what the game shows you: nameplates, your target and your mouseover."], ["Does it tell others?", "No. Alerts are only for you; nothing is sent anywhere."]],
   },
+  {
+    slug: "townlore", name: "Townlore", color: "#8fd0ff", tag: "For everyone",
+    short: "Where is the nearest repair, bank, flight master or mailbox? Learned from the services you use, with a direction and a map pin.",
+    title: "Townlore – nearest repair, bank, flight master and mailbox, learned from the game | WoW: Forever",
+    lead: "Your gear is red and the town is new to you. /town repair names the nearest repair merchant you have used in this zone, says which way to go and pins it on the map.",
+    why: "Townsfolk markers in other addons come from the original game's data, and Forever reworked its towns and zones. Townlore ships no data: it remembers the services you actually used, where you stood when you used them.",
+    features: [
+      ["Ten services", "Repair, merchant, bank, flight master, mailbox, auction house, stable master, class and profession trainer, innkeeper."],
+      ["Nearest first", "/town repair: the closest one in your zone, with a compass direction and a second choice."],
+      ["Map pin", "Sets the game's own map waypoint on it, where the game allows."],
+      ["Zone overview", "/town lists the nearest of each known service around you."],
+      ["Account-wide", "What one character found, all your characters know."],
+    ],
+    commands: [["/town", "What is known nearby"], ["/town repair", "Nearest repair (also bank, flight, mail, ah, inn, stable, trainer, prof, vendor)"], ["/town pin off", "No map pins"], ["/town forget", "Clear everything"]],
+    faq: [["Why does it not know my town?", "It learns a service when you use it, so the first visit is up to you."], ["Does it share data?", "No. Everything stays in your own saved variables."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -672,7 +688,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Thirty-four free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Thirty-five free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

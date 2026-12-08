@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Dustbag 0.1.0 (2026-12-08)
+Find what has been sitting in your bags for days.
+- Tracks when each item's count last changed, per character.
+- /dusty lists items untouched for 7 (or N) days with vendor value; /dusty keep hides items for good.
+- /dusty sell at a merchant sells only dusty gray items, only when typed, never in combat.
+
 ## New: Grindwise 0.1.0 (2026-12-08)
 Experience per minute, measured from your kills.
 - Reads experience from the game's own kill message and times fights from targeting to death; works in every client language.

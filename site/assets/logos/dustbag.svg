@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#332c20"/><stop offset="1" stop-color="#100d08"/></radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- backpack -->
+  <path d="M130 120 C130 90 160 72 200 72 C240 72 270 90 270 120" fill="none" stroke="#c8b48a" stroke-width="12"/>
+  <rect x="96" y="116" width="208" height="220" rx="36" fill="#7a5a34" stroke="#c8b48a" stroke-width="8"/>
+  <rect x="130" y="230" width="140" height="80" rx="16" fill="#5e4426" stroke="#c8b48a" stroke-width="6"/>
+  <path d="M130 250 L270 250" stroke="#c8b48a" stroke-width="5"/>
+  <!-- dust puffs -->
+  <g fill="#d8d2c4" fill-opacity=".85">
+    <circle cx="150" cy="168" r="16"/><circle cx="172" cy="158" r="20"/><circle cx="196" cy="166" r="15"/>
+    <circle cx="246" cy="190" r="12"/><circle cx="262" cy="182" r="15"/>
+    <circle cx="300" cy="96" r="10"/><circle cx="318" cy="84" r="14"/><circle cx="336" cy="96" r="9"/>
+  </g>
+  <!-- cobweb corner -->
+  <path d="M96 336 L150 300 M96 336 L132 280 M96 336 L110 270 M112 326 Q122 300 140 292 M104 306 Q112 290 126 284" stroke="#d8d2c4" stroke-width="3" fill="none" stroke-opacity=".8"/>
+</svg>

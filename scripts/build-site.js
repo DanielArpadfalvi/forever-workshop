@@ -530,6 +530,22 @@ const ADDONS = [
     commands: [["/grind", "Best creatures at your level"], ["/grind <creature>", "Its numbers"], ["/grind forget", "Clear everything"]],
     faq: [["Why no per minute for some?", "Creatures you killed without targeting them (area damage) have experience but no fight time."], ["Does it post anything?", "No. It only reads and prints to your own chat frame when you ask."]],
   },
+  {
+    slug: "dustbag", name: "Dustbag", color: "#c8b48a", tag: "For everyone",
+    short: "What has been sitting in your bags untouched for days, with its vendor value. Sells only dusty grays, only when you ask.",
+    title: "Dustbag – find what has been sitting in your bags for days | WoW: Forever",
+    lead: "Your bags are full again. Of what? Dustbag knows when you last touched each item, and /dusty lists what has been sitting there for a week, with what a vendor would pay for it.",
+    why: "Junk sellers decide by quality or by rules you write. Dustbag looks at something they do not: time. What you have not used in a week is usually what you can let go, and you decide.",
+    features: [
+      ["Knows the age", "An item counts as touched whenever its count in your bags changes."],
+      ["Dusty list", "/dusty: items untouched for 7 days (or /dusty 3), oldest first, with vendor value."],
+      ["Careful selling", "/dusty sell at a merchant sells only dusty gray items, only when you type it, never in combat."],
+      ["Keep list", "/dusty keep hearthstone: never list it again."],
+      ["Per character", "Each character's bags are tracked on their own."],
+    ],
+    commands: [["/dusty", "Untouched items"], ["/dusty 3", "Untouched for 3+ days"], ["/dusty sell", "Sell dusty grays at a merchant"], ["/dusty keep <item>", "Never list it"], ["/dusty days <n>", "Default age"]],
+    faq: [["Why is nothing listed?", "Ages start when you install it, so the first items show up after a week (or use /dusty 1)."], ["Will it sell my good items?", "No. Only poor (gray) items are sold, and only when you type /dusty sell."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -737,7 +753,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Thirty-eight free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Thirty-nine free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

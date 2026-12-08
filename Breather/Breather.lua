@@ -1,0 +1,135 @@
+-- Breather: how much of my play time goes to sitting and drinking?
+-- Every second is sorted into fighting, recovering (out of combat, standing still, health or mana below full) or
+-- everything else. /breather shows the split for this session, the average breather after each fight, and your last
+-- sessions for comparison. Nothing is printed unless you ask. Per character.
+Breather = {}
+local B = Breather
+B.VERSION = "0.1.0"
+B.FULL = 0.95          -- above this share of health and mana counts as full
+B.MAX_STEP = 5         -- longer gaps between ticks (loading, lag) are not counted
+B.MAX_HISTORY = 10
+B.MIN_SAVE = 300       -- sessions shorter than this are not kept
+
+local defaults = { chars = {} }
+local session          -- { fight, recover, other, fights, recovers, level, start }
+local afterFight       -- recovery seconds since the last fight ended, or nil
+
+local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff80d0c0Breather|r " .. msg) end
+B.print = print_
+
+local function newSession() return { fight = 0, recover = 0, other = 0, fights = 0, recovers = 0, recoverAfter = 0, level = UnitLevel("player"), start = time() } end
+B.NewSession = function() session = newSession(); afterFight = nil; return session end
+B.Session = function() return session end
+
+local function below(cur, max) return max and max > 0 and cur < max * B.FULL end
+
+function B.State()
+  if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return "other" end
+  if (UnitAffectingCombat and UnitAffectingCombat("player")) or (InCombatLockdown and InCombatLockdown()) then return "fight" end
+  local still = not GetUnitSpeed or GetUnitSpeed("player") == 0
+  if not still then return "other" end
+  local hurt = below(UnitHealth("player"), UnitHealthMax("player"))
+  local power = UnitPowerType and UnitPowerType("player") or 0
+  local thirsty = power == 0 and below(UnitPower("player", 0), UnitPowerMax("player", 0))
+  if hurt or thirsty then return "recover" end
+  return "other"
+end
+
+function B.Tick(dt)
+  if not session or dt <= 0 or dt > B.MAX_STEP then return nil end
+  if UnitIsAFK and UnitIsAFK("player") then return nil end
+  local s = B.State()
+  session[s] = session[s] + dt
+  if s == "recover" and afterFight then afterFight = afterFight + dt end
+  return s
+end
+
+function B.FightStart()
+  if not session then return end
+  if afterFight and afterFight > 0 then
+    session.recovers = session.recovers + 1
+    session.recoverAfter = session.recoverAfter + afterFight
+  end
+  afterFight = nil
+  session.fights = session.fights + 1
+end
+
+function B.FightEnd() if session then afterFight = 0 end end
+
+function B.Total(s) return s.fight + s.recover + s.other end
+
+-- One line summary: "52 min: fighting 38%, recovering 21%, other 41%".
+function B.Split(s)
+  local total = B.Total(s)
+  if total < 1 then return nil end
+  local function pct(v) return math.floor(v / total * 100 + 0.5) end
+  return string.format("%d min: fighting %d%%, recovering %d%%, other %d%%", math.floor(total / 60 + 0.5), pct(s.fight), pct(s.recover), pct(s.other)), pct(s.recover)
+end
+
+function B.AvgBreather(s)
+  if s.recovers == 0 then return nil end
+  return math.floor(s.recoverAfter / s.recovers + 0.5)
+end
+
+function B.Save()
+  if not session or B.Total(session) < B.MIN_SAVE then return false end
+  local h = B.char.history
+  table.insert(h, { fight = session.fight, recover = session.recover, other = session.other, fights = session.fights,
+    recovers = session.recovers, recoverAfter = session.recoverAfter, level = session.level, start = session.start })
+  while #h > B.MAX_HISTORY do table.remove(h, 1) end
+  return true
+end
+
+local function help() print_("/breather  this session  ·  /breather history  your last sessions  ·  /breather reset  start a new session") end
+
+function B.Slash(msg)
+  local cmd = (msg or ""):match("^%s*(.-)%s*$"):lower()
+  if cmd == "help" then help()
+  elseif cmd == "reset" then B.Save(); B.NewSession(); print_("New session started.")
+  elseif cmd == "history" then
+    local h = B.char.history
+    if #h == 0 then print_("No earlier sessions yet (sessions of 5 minutes or more are kept)."); return end
+    print_("Your last sessions:")
+    for i = #h, 1, -1 do
+      local s = h[i]
+      local avg = B.AvgBreather(s)
+      print_(string.format("   %s, level %s: %s%s", date("%m-%d", s.start), tostring(s.level or "?"), B.Split(s), avg and (", " .. avg .. "s after each fight") or ""))
+    end
+  elseif cmd == "" then
+    local line, rec = B.Split(session)
+    if not line then print_("Nothing measured yet."); return end
+    print_("This session, " .. line)
+    local avg = B.AvgBreather(session)
+    print_(string.format("   %d fight%s%s", session.fights, session.fights == 1 and "" or "s", avg and (", on average " .. avg .. "s of rest after each") or ""))
+    if rec >= 25 then print_("   A quarter of your time goes to resting: better food and water, bandages or smaller pulls may help.") end
+  else help() end
+end
+
+function B.OnEvent(_, e)
+  if e == "PLAYER_LOGIN" then B.Init()
+  elseif e == "PLAYER_REGEN_DISABLED" then B.FightStart()
+  elseif e == "PLAYER_REGEN_ENABLED" then B.FightEnd()
+  elseif e == "PLAYER_LEVEL_UP" then B.Save(); B.NewSession()
+  elseif e == "PLAYER_LOGOUT" then B.Save()
+  end
+end
+
+function B.Init()
+  BreatherDB = BreatherDB or {}
+  for k, v in pairs(defaults) do if BreatherDB[k] == nil then BreatherDB[k] = (type(v) == "table") and {} or v end end
+  B.db = BreatherDB
+  local key = (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
+  B.db.chars[key] = B.db.chars[key] or { history = {} }
+  B.char = B.db.chars[key]
+  B.NewSession()
+  if C_Timer and C_Timer.NewTicker then
+    local last = GetTime()
+    C_Timer.NewTicker(1, function() local now = GetTime(); B.Tick(now - last); last = now end)
+  end
+  SLASH_BREATHER1 = "/breather"; SLASH_BREATHER2 = "/rest"
+  SlashCmdList.BREATHER = B.Slash
+end
+
+B.frame = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_LEVEL_UP", "PLAYER_LOGOUT" }) do B.frame:RegisterEvent(e) end
+B.frame:SetScript("OnEvent", B.OnEvent)

@@ -45,6 +45,7 @@ Website: https://forever-workshop.pages.dev
 | **Pugbook** | Have I grouped with this player before? Groups and instances per player, with your notes. | `/pugbook` |
 | **Rollbook** | Who won what in this run? The group's loot rolls per run and per player. | `/won` |
 | **Packwise** | How many come along when you pull this one? Pull sizes learned from your fights, on tooltips. | `/pack` |
+| **Breather** | How much of your play time goes to resting? Fighting, recovering and other time per session. | `/breather` |
 
 ### For Hungarian players (magyar játékosoknak)
 

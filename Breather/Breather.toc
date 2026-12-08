@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: Breather
+## Notes: How much of your play time goes to resting between fights? Fighting, recovering and other time per session.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: BreatherDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/breather
+
+Breather.lua

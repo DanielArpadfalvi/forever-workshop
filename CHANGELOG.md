@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Breather 0.1.0 (2026-12-08)
+Fighting versus resting time.
+- Every second sorted into fighting, recovering (still, below full health or mana) and other; AFK, loading and ghost time left out.
+- /breather session split and average rest after each fight, /breather history of the last 10 sessions with level.
+
 ## New: Packwise 0.1.0 (2026-12-08)
 How many come along with each pull.
 - Counts enemies on nameplates fighting you, your pet or party in the first four seconds of combat, stored for the creature you targeted.

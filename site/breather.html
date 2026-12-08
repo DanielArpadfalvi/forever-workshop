@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Breather – fighting vs resting time while you level | WoW: Forever</title>
+  <meta name="description" content="How much of your play time goes to resting between fights? Fighting, recovering and other time per session.">
+  <link rel="icon" href="assets/logos/breather.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/logos/breather-32.png" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body style="--accent:#80d0c0">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Forever Workshop</a>
+      <nav class="nav">
+        <a href="escortcheck.html">EscortCheck</a>
+        <a href="goodcompany.html">Good Company</a>
+        <a href="hearthglow.html">Hearthglow</a>
+        <a href="postcards.html">Postcards</a>
+        <a href="wanderlust.html">Wanderlust</a>
+        <a href="epitaph.html">Epitaph</a>
+        <a href="clownsuit.html">Clown Suit</a>
+        <a href="rollcall.html">RollCall</a>
+        <a href="accents.html">Accents</a>
+        <a href="reallifebuffs.html">Real-Life Buffs</a>
+        <a href="voicebox.html">Voicebox</a>
+        <a href="podium.html">Podium</a>
+        <a href="recipepocket.html">Recipe Pocket</a>
+        <a href="mailroom.html">Mailroom</a>
+        <a href="haul.html">Haul</a>
+        <a href="talkkeys.html">Talk Keys</a>
+        <a href="muster.html">Muster</a>
+        <a href="watchers-ledger.html">Watchers Ledger</a>
+        <a href="slotwatch.html">Slotwatch</a>
+        <a href="pacekeeper.html">Pacekeeper</a>
+        <a href="doorcheck.html">Doorcheck</a>
+        <a href="trainwise.html">Trainwise</a>
+        <a href="secondwind.html">Second Wind</a>
+        <a href="dingdiary.html">Ding Diary</a>
+        <a href="questscribe.html">Questscribe</a>
+        <a href="questmates.html">Questmates</a>
+        <a href="vendorwise.html">Vendorwise</a>
+        <a href="lootlore.html">Lootlore</a>
+        <a href="rarelore.html">Rarelore</a>
+        <a href="townlore.html">Townlore</a>
+        <a href="repwise.html">Repwise</a>
+        <a href="craftlore.html">Craftlore</a>
+        <a href="grindwise.html">Grindwise</a>
+        <a href="dustbag.html">Dustbag</a>
+        <a href="supplywise.html">Supplywise</a>
+        <a href="pathwise.html">Pathwise</a>
+        <a href="pugbook.html">Pugbook</a>
+        <a href="rollbook.html">Rollbook</a>
+        <a href="packwise.html">Packwise</a>
+        <a href="breather.html" aria-current="page">Breather</a>
+        <a href="ekezetfix.html">Ékezetfix</a>
+        <a href="magyarlfg.html">Magyar LFG</a>
+        <a href="pugszotar.html">Pug-szótár</a>
+        <a href="gyorsmondat.html">Gyorsmondat</a>
+        <a href="magyarora.html">Magyar Óra</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="kicker">For levelers · free addon for WoW: Forever</div>
+        <h1>Breather</h1>
+        <p class="lead">Fighting, or sitting and drinking? Breather sorts every second of play into fighting, recovering and everything else, so you can see where your leveling time really goes.</p>
+        <div class="actions">
+          <a class="btn btn-primary is-hidden" data-cf="breather" rel="noopener" target="_blank">Download on CurseForge</a>
+          <span class="mut" id="soon-breather">Coming to CurseForge soon.</span>
+          <a class="btn" href="#install">How to install</a>
+        </div>
+      </div>
+      <img class="hero-logo" src="assets/logos/breather.svg" alt="Breather logo" width="320" height="320">
+    </section>
+
+    
+
+    <h2>What it does</h2>
+    <ul class="feature-list">
+        <li><strong>Three kinds of time</strong>Fighting, recovering (standing still below full health or mana) and everything else.</li>
+        <li><strong>This session</strong>/breather shows the split, your fights and the average rest after each fight.</li>
+        <li><strong>History</strong>Your last 10 sessions with their level, to compare before and after a change.</li>
+        <li><strong>One session per level</strong>A level up saves the session and starts a new one; /breather reset does it by hand.</li>
+        <li><strong>A hint, on request</strong>If a quarter of your time goes to resting, /breather says so.</li>
+    </ul>
+
+    <h2>Why we made it</h2>
+    <div class="need"><p style="margin:0">Downtime is the hidden cost of leveling: eating and drinking can take a quarter of your evening without you noticing. Breather measures it, session by session, so you can see whether better food, bandages, a new talent or smaller pulls actually helped.</p></div>
+
+    <h2>Commands</h2>
+    <table>
+        <tr><th>Command</th><th>What it does</th></tr>
+        <tr><td><code>/breather</code></td><td>This session</td></tr>
+        <tr><td><code>/breather history</code></td><td>Last sessions</td></tr>
+        <tr><td><code>/breather reset</code></td><td>Start a new session</td></tr>
+    </table>
+
+    <h2 id="install">Install</h2>
+    <ol>
+      <li>Install it with the CurseForge app, <em>or</em> download the zip.</li>
+      <li>From the zip, copy the <code>Breather</code> folder into <code>World of Warcraft\_forever_\Interface\AddOns</code>.</li>
+      <li>Restart the game and tick Breather on the AddOns screen.</li>
+    </ol>
+
+    <h2>Questions</h2>
+      <h3>Does AFK count as resting?</h3><p class="mut">No. AFK, loading screens and time as a ghost are left out.</p>
+      <h3>Does it print anything by itself?</h3><p class="mut">No. Text appears only when you type a command.</p>
+  </main>
+  <section class="wrap rxp is-hidden" id="rxp">
+    <div class="rxp-text">
+      <div class="kicker">Levelling in Forever?</div>
+      <h2>Skip the route planning</h2>
+      <p class="mut">RestedXP's step-by-step levelling guides keep you in the right zone at the right level, with an in-game arrow. We use them ourselves.</p>
+      <a class="btn btn-primary" data-rxp-link rel="sponsored noopener" target="_blank">See RestedXP guides</a>
+      <p class="mut disclosure">Affiliate link: we earn a commission if you buy, at no extra cost to you. It keeps these addons free.</p>
+    </div>
+    <div class="rxp-banner" data-rxp-banner></div>
+  </section>
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Forever Workshop is a fan project, not affiliated with or endorsed by Blizzard Entertainment. All addons are free and open source.</span>
+      <span><a href="index.html">All addons</a> · <a class="is-hidden" data-link="discord">Discord</a> · <a class="is-hidden" data-link="support">Support us (Ko-fi)</a> · <a class="is-hidden" data-link="source">Source code</a></span>
+    </div>
+  </footer>
+  <script src="assets/config.js"></script>
+  <script>{const c=window.FW_CONFIG||{};for(const a of document.querySelectorAll("[data-link]")){const u=c[a.dataset.link];if(u){a.href=u;a.classList.remove("is-hidden");}}for(const a of document.querySelectorAll("[data-cf]")){const u=c.curseforge&&c.curseforge[a.dataset.cf];if(u){a.href=u;a.classList.remove("is-hidden");const s=document.getElementById("soon-"+a.dataset.cf);if(s)s.classList.add("is-hidden");}}
+const r=c.restedxp,bs=c.restedxpBanners||[],box=document.getElementById("rxp");if(r&&box){box.classList.remove("is-hidden");for(const a of box.querySelectorAll("[data-rxp-link]"))a.href=r;const b=bs[Math.floor(Math.random()*bs.length)];if(b){const a=document.createElement("a");a.href=r+"?creative="+b.id;a.rel="sponsored noopener";a.target="_blank";a.dataset.track="restedxp-banner-"+b.id;const i=document.createElement("img");i.src=b.img;i.alt="RestedXP levelling guides";i.width=320;i.height=365;i.loading="lazy";a.appendChild(i);box.querySelector("[data-rxp-banner]").appendChild(a);}}
+document.addEventListener("click",(e)=>{const a=e.target.closest&&e.target.closest("a[href]");if(!a||!c.supabaseUrl)return;let t=a.dataset.track;if(!t&&a.dataset.cf)t="curseforge:"+a.dataset.cf;if(!t&&a.href.includes("restedxp.com/ref/"))t="restedxp-button";if(!t)return;try{fetch(c.supabaseUrl+"/rest/v1/rpc/track_click",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json",apikey:c.supabaseKey,Authorization:"Bearer "+c.supabaseKey},body:JSON.stringify({p_site:"forever-workshop",p_page:location.pathname.slice(0,120),p_target:t.slice(0,40)})}).catch(()=>{});}catch(_){}},true);}</script>
+</body>
+</html>

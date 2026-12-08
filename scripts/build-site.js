@@ -627,6 +627,22 @@ const ADDONS = [
     commands: [["/pack", "Biggest pulls in this zone"], ["/pack <creature>", "Its pulls"], ["/pack tooltip off", "No tooltip line"], ["/pack forget", "Forget everything"]],
     faq: [["Why do I need nameplates?", "Adds are counted from enemy nameplates; turn them on with V."], ["Does it print in combat?", "No. It only counts during the fight; text appears only when you type /pack."]],
   },
+  {
+    slug: "breather", name: "Breather", color: "#80d0c0", tag: "For levelers",
+    short: "How much of your play time goes to resting between fights? Fighting, recovering and other time per session.",
+    title: "Breather – fighting vs resting time while you level | WoW: Forever",
+    lead: "Fighting, or sitting and drinking? Breather sorts every second of play into fighting, recovering and everything else, so you can see where your leveling time really goes.",
+    why: "Downtime is the hidden cost of leveling: eating and drinking can take a quarter of your evening without you noticing. Breather measures it, session by session, so you can see whether better food, bandages, a new talent or smaller pulls actually helped.",
+    features: [
+      ["Three kinds of time", "Fighting, recovering (standing still below full health or mana) and everything else."],
+      ["This session", "/breather shows the split, your fights and the average rest after each fight."],
+      ["History", "Your last 10 sessions with their level, to compare before and after a change."],
+      ["One session per level", "A level up saves the session and starts a new one; /breather reset does it by hand."],
+      ["A hint, on request", "If a quarter of your time goes to resting, /breather says so."],
+    ],
+    commands: [["/breather", "This session"], ["/breather history", "Last sessions"], ["/breather reset", "Start a new session"]],
+    faq: [["Does AFK count as resting?", "No. AFK, loading screens and time as a ghost are left out."], ["Does it print anything by itself?", "No. Text appears only when you type a command."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -834,7 +850,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Forty-four free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Forty-five free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

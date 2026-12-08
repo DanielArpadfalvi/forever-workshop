@@ -1,0 +1,34 @@
+# Posts every new GitHub release (a new addon or a new version) to the Discord #addon-news channel.
+# Needs the repository secret DISCORD_WEBHOOK (the channel's webhook URL). Without it the job is skipped.
+name: discord-release
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Post to Discord
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          REL_NAME: ${{ github.event.release.name }}
+          REL_TAG: ${{ github.event.release.tag_name }}
+          REL_URL: ${{ github.event.release.html_url }}
+          REL_BODY: ${{ github.event.release.body }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK" ]; then
+            echo "::notice::DISCORD_WEBHOOK secret is not set; skipping the Discord post."
+            exit 0
+          fi
+          # Keep the message short: first 600 characters of the release notes.
+          BODY=$(printf '%s' "$REL_BODY" | head -c 600)
+          PAYLOAD=$(jq -n \
+            --arg content "**New release: ${REL_NAME:-$REL_TAG}** (${REL_TAG})
+${BODY}
+
+Download: ${REL_URL}" \
+            '{content: $content, allowed_mentions: {parse: []}}')
+          curl -sS -X POST -H "Content-Type: application/json" -d "$PAYLOAD" "$DISCORD_WEBHOOK"

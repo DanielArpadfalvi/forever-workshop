@@ -2,6 +2,10 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Pug-szótár leaves item links alone (2026-12-08)
+- Pug Szótár 0.1.1: words inside item, spell and quest links are no longer explained (a link like [Tank Plate] used to get "tank = ..." added). Raid icons such as {skull} are skipped too.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (a new 23-check suite covering the two-note limit, the 10-minute pause per word, one note per line across chat windows, known words and lookups; plus the smoke test).
+
 ## Update: Talk Keys keeps working from gossip into quests (2026-12-08)
 - Talk Keys 0.1.1: picking a quest from an NPC's gossip window no longer switches the keys off. The game opens the quest window first and closes the gossip after, and that late "closed" signal used to end the new quest dialog too; the same happened the other way round when accepting a quest brought the gossip back.
 - Holding Space no longer runs through a whole chain of dialogs: a key pressed in the first moment after a new dialog opens is ignored (and does not make you jump).

@@ -5,7 +5,7 @@
 
 local P = {}
 _G.PugSzotar = P
-P.VERSION = "0.1.0"
+P.VERSION = "0.1.1"
 local DEFAULTS = { on = true, always = false, cooldown = 600, max = 2, known = {}, ekezet = false, shown = 0 }
 local db
 local seen = {}   -- [szó] = mikor magyarázta utoljára
@@ -82,8 +82,9 @@ function P.Explain(word)
   return P.DICT[word] or P.Pattern(word)
 end
 
+-- Item, spell and quest links are names, not chat: their words are never explained.
 local function clean(msg)
-  return (msg:gsub("|H.-|h(.-)|h", "%1"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""))
+  return (msg:gsub("|H.-|h.-|h", " "):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""):gsub("{%w+}", " "))
 end
 
 -- Egy üzenethez tartozó magyarázatok (legfeljebb db.max, a már ismert és frissen magyarázott szavak nélkül).
@@ -145,6 +146,7 @@ function P.Lookup(q)
 end
 
 local ev = CreateFrame("Frame")
+P.events = ev
 ev:RegisterEvent("ADDON_LOADED")
 ev:SetScript("OnEvent", function(_, _, name)
   if name ~= "PugSzotar" then return end

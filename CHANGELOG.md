@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Rezwise 0.1.0 (2026-12-08)
+Resurrection list.
+- After combat, for priests, paladins, shamans and druids: dead group or raid members still lying there, then the released ones; not repeated for the same list.
+- /rez any time; offline members skipped.
+
 ## New: Gearwise 0.1.0 (2026-12-08)
 Gear sets.
 - /gear save <name> stores the item id of every slot (per character, up to twenty sets).

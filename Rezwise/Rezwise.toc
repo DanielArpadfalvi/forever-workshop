@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: Rezwise
+## Notes: After a fight, one line for healers: who in the group is dead and can be resurrected, and who released (/rez).
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: RezwiseDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/rezwise
+
+Rezwise.lua

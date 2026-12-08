@@ -84,6 +84,7 @@ Website: https://forever-workshop.pages.dev
 | **Alarmwise** | Personal timers and alarms: /timer 7m rare respawn, /timer at 20:30 raid. Chat line, screen message and sound, only for you. | `/timer` |
 | **Campwise** | When you log out, one line: are you in an inn or city, and how long until your rested experience is full. | `/rested` |
 | **Gearwise** | Gear sets for the classic client: /gear save tank, then /gear tank puts it back on from your bags, out of combat. | `/gear` |
+| **Rezwise** | After a fight, one line for healers: who in the group is dead and can be resurrected, and who released. | `/rez` |
 
 ### For Hungarian players (magyar játékosoknak)
 

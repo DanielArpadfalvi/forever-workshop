@@ -9,7 +9,7 @@ local function hasSecret(...)
 end
 Trainwise = {}
 local W = Trainwise
-W.VERSION = "0.1.1"
+W.VERSION = "0.1.2"
 
 local defaults = { notify = true, chars = {} }
 
@@ -26,14 +26,25 @@ function W.Money(c)
   return table.concat(out, " ")
 end
 
+-- Early after login UnitFullName can leave the realm out; fill it in so one character keeps one entry.
+local function realmOf(r)
+  if r and r ~= "" and not (issecretvalue and issecretvalue(r)) then return r end
+  return (GetNormalizedRealmName and GetNormalizedRealmName()) or (GetRealmName and GetRealmName() or ""):gsub("%s", "")
+end
 function W.Key()
   local n, r = UnitFullName("player")
-  return (n or "?") .. "-" .. (r or "")
+  return (n or "?") .. "-" .. (realmOf(r) or "")
 end
 
 function W.Me()
   local key = W.Key()
   local c = W.db.chars[key]
+  -- an entry saved without the realm ("Name-") by 0.1.1 is taken over
+  local short = key:match("^(.-%-)")
+  if short and short ~= key and W.db.chars[short] then
+    if not c then c = W.db.chars[short]; W.db.chars[key] = c end
+    W.db.chars[short] = nil
+  end
   if not c then
     c = { spells = {} }
     W.db.chars[key] = c

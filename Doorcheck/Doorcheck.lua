@@ -8,7 +8,7 @@ local function SendChatMessage(...)
 end
 Doorcheck = {}
 local D = Doorcheck
-D.VERSION = "0.2.1"
+D.VERSION = "0.2.2"
 D.REPAIR = 30  -- lowest item durability (%) that still counts as fine
 D.BAGS = 4     -- free bag slots below this: "bags almost full"
 D.PREFIX = "DOORC"
@@ -39,9 +39,14 @@ local function questDone(id)
   return false
 end
 
+-- Early after login UnitFullName can leave the realm out; fill it in so one character keeps one entry.
+local function realmOf(r)
+  if r and r ~= "" and not (issecretvalue and issecretvalue(r)) then return r end
+  return (GetNormalizedRealmName and GetNormalizedRealmName()) or (GetRealmName and GetRealmName() or ""):gsub("%s", "")
+end
 function D.MyName()
   local n, r = UnitFullName("player")
-  return n, (n or "?") .. "-" .. (r or "")
+  return n, (n or "?") .. "-" .. (realmOf(r) or "")
 end
 
 -- My own state: level, where the amulet is ("bags", "bank", "none") and whether I am attuned.
@@ -84,6 +89,8 @@ function D.SaveMe()
   local _, full = D.MyName()
   local s = D.MyState()
   local _, class = UnitClass and UnitClass("player")
+  local short = full:match("^(.-%-)")
+  if short and short ~= full then D.db.chars[short] = nil end -- left over from a login without the realm
   D.db.chars[full] = { level = s.level, amulet = s.amulet, attuned = s.attuned, class = class, seen = time() }
   return s
 end

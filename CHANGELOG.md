@@ -2,6 +2,10 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Trainwise 0.1.2 and Doorcheck 0.2.2 (2026-12-08)
+- Trainwise 0.1.2 and Doorcheck 0.2.2: one entry per character. Right after login the game can leave the realm out of the character's name, which could create a second entry ("Name-" next to "Name-Realm") in the alts list; the realm name is now filled in and the stray entry is taken over (Trainwise) or removed (Doorcheck).
+Tested with the classic functions, with the C_ namespaces only, and with secret values (Trainwise 36 checks, Doorcheck 50 checks, plus the smoke test).
+
 ## Update: Ding Diary 0.1.3 (2026-12-08)
 - Ding Diary 0.1.3: one diary per character. Right after login the game can leave the realm out of the character's name, and the diary could be split in two ("Name-" and "Name-Realm"); the realm name is now filled in, and a diary already saved under the short name is merged back.
 - A level up is never skipped: if the game hides the new level in the event, Ding Diary asks for it instead of ignoring the level up.

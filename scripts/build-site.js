@@ -1357,23 +1357,6 @@ const ADDONS = [
     faq: [["Can it highlight herbs in the world?", "No addon can draw on world objects. Cuewise cues the moment your cursor touches one, and marks mobs on their nameplates."], ["What if my client has no speech?", "Then it uses big text and sound only."], ["Does it need Questie?", "No. It reads your own quest log."]],
   },
   {
-    slug: "recapwise", name: "Recapwise", color: "#e06060", tag: "Deaths",
-    short: "A death recap without a combat log: what hit you in the last seconds, of which school, who was attacking, how fast your health fell, and careful hints. Also for your party.",
-    title: "Recapwise – death recap without a combat log | WoW: Forever",
-    lead: "Forever has no combat log, so a death usually leaves one question: what happened? Recapwise keeps the last seconds and answers it.",
-    why: "Without a combat log there is no way to look back at a death, and with dungeons and the December raids that question comes up every night. The client still reports the hits and heals on you and your party, so an addon can keep them and explain the death.",
-    features: [
-      ["The last 10 seconds", "Damage by school, the biggest hit, crits and crushing blows, what you avoided, and the heals that landed."],
-      ["How fast", "'Health: 100% to 0 in 3.5 s', from the highest point to the end."],
-      ["Who", "The enemies targeting you, with count, level and elite status, from enemy nameplates."],
-      ["Timeline", "Every hit, heal and avoid of the last seconds with your health after it; your debuffs at death."],
-      ["Careful hints", "Only when the numbers say so: too many enemies, a mob far above your level, one school dominating, a death too fast to react to."],
-      ["Party too", "A one-line note when a party member dies, the full recap a command away, and a Share button that posts only when clicked."],
-    ],
-    commands: [["/recap", "Your last death"], ["/recap list", "Recent deaths and your nemesis"], ["/recap 3", "A death from the list"], ["/recap share", "One line to party or raid"], ["/recap popup", "Open the window on death on/off"], ["/recap party", "Recap party deaths on/off"]],
-    faq: [["How does it work without a combat log?", "The client still reports hits and heals on you and your party, and health. Recapwise keeps the last 20 seconds of them."], ["Why is the attacker unknown?", "Names come from enemy nameplates. Turn them on in the game's options."], ["Does it post anything?", "Only when you click Share."]],
-  },
-  {
     slug: "assignwise", name: "Assignwise", color: "#7fb2ff", tag: "Raids",
     short: "Raid assignments written as plain lines, checked against your raid, sent once, and shown to every raider as their own job.",
     title: "Assignwise – raid assignments for WoW: Forever",
@@ -1618,7 +1601,7 @@ function addonPage(a) {
 // Homepage grouping: readers browse by what they want to do; the featured list is the most-downloaded addons.
 const GROUPS = [
   { id: "g-groups", title: "Groups & raids", slugs: ["escortcheck", "rollcall", "questmates", "muster", "pacekeeper", "doorcheck", "keyward", "watchers-ledger", "slotwatch", "stonewise", "rezwise", "guildwise", "goodcompany", "talkkeys", "pugbook", "rollbook", "fairroll", "reservewise", "prepwise", "attendwise", "assignwise"] },
-  { id: "g-leveling", title: "Leveling & questing", slugs: ["hearthglow", "trainwise", "secondwind", "dingdiary", "packwise", "breather", "roomwise", "logkeeper", "edgewise", "rewardwise", "pointwise", "rankwise", "zonewise", "campwise", "alarmwise", "questscribe", "hearthbook", "runlog", "backlog", "altwise", "boonwise", "selfcheck", "pathwise", "weekwise", "cuewise", "recapwise"] },
+  { id: "g-leveling", title: "Leveling & questing", slugs: ["hearthglow", "trainwise", "secondwind", "dingdiary", "packwise", "breather", "roomwise", "logkeeper", "edgewise", "rewardwise", "pointwise", "rankwise", "zonewise", "campwise", "alarmwise", "questscribe", "hearthbook", "runlog", "backlog", "altwise", "boonwise", "selfcheck", "pathwise", "weekwise", "cuewise"] },
   { id: "g-gear", title: "Gear & professions", slugs: ["halftier", "clownsuit", "gearwise", "ilvlwise", "wearwise", "coatwise", "recipepocket", "cooldowner", "skillcap", "craftlore", "haul", "catchbook", "petwise", "shardwise"] },
   { id: "g-economy", title: "Economy & inventory", slugs: ["cratewise", "vendorwise", "lootlore", "rarelore", "townlore", "repwise", "grindwise", "dustbag", "supplywise", "goldflow", "stashbook", "tradebook", "mailroom", "mailclock", "restock", "flightbook"] },
   { id: "g-social", title: "Social & fun", slugs: ["wanderlust", "epitaph", "accents", "voicebox", "postcards", "reallifebuffs", "friendwise", "spotwise", "savewise", "openwise", "duelwise", "podium", "honorwise"] },

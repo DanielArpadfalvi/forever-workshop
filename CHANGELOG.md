@@ -9,12 +9,8 @@ Raid assignments for the Forever raids.
 - Send to raid (leader or assistant only): each raider with the addon gets a 'your job' frame and chat line, again at every ready check; late joiners get the plan automatically; the sender sees who has it.
 - Post in raid chat line by line and whisper their lines to raiders without the addon, only on click. 175 automated checks.
 
-## New: Recapwise 0.1.0 (2026-12-08)
-A death recap for Forever, which has no combat log.
-- Keeps the last 20 seconds of hits, heals and avoids on you and your party; on death shows the last 10: damage by school, biggest hit, crits and crushing blows, heals, and how fast health fell.
-- The enemies that were targeting you (from nameplates) with count, level and elite status; debuffs at death; a timeline.
-- Careful hints only when the numbers say so; one chat line for party deaths; Share posts to party or raid only on click.
-- Last 30 deaths with zone and your most frequent killer. 128 automated checks.
+## Withdrawn: Recapwise (2026-12-08)
+Recapwise is withdrawn before release. The Forever client marks damage, health and many names as secret values during combat, so a death recap built on UNIT_COMBAT cannot read them, and ForeverMeter already gives a death recap from the game's own damage meter.
 
 ## New: Cuewise 0.1.0 (2026-12-08)
 Big, loud cues for players who see the screen poorly (asked for on the Forever forums).

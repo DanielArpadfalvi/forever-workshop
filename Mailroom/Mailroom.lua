@@ -5,10 +5,12 @@
 
 local MR = {}
 _G.Mailroom = MR
-MR.VERSION = "0.1.1"
+MR.VERSION = "0.1.2"
 local DEFAULTS = { receipts = {} }
 local STEP = 0.35       -- seconds between mailbox actions
 local MAX_RETRY = 3
+local MAX_TRIES = 8     -- the same take tried this often without success: leave it in the mail (unique item, gold cap...)
+MR.MAX_TRIES = MAX_TRIES
 local db
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffc9a66bMailroom:|r " .. msg) end
@@ -60,6 +62,11 @@ function MR.Finish(reason)
   while #db.receipts > 20 do table.remove(db.receipts, 1) end
   for _, line in ipairs(MR.ReceiptLines(r)) do say(line) end
   if reason then say(reason) end
+  -- the client loads at most 50 mails; the rest wait on the server
+  local shown, total = GetInboxNumItems()
+  if not reason and type(total) == "number" and type(shown) == "number" and total > shown then
+    say(("%d more mails are waiting on the server. Close and reopen the mailbox, then click again."):format(total - shown))
+  end
 end
 
 -- Mail left alone on purpose: cash on delivery and mail from Blizzard.
@@ -85,6 +92,7 @@ function MR.ReceiptLines(r)
   table.sort(senders)
   if #senders > 0 then out[#out + 1] = "Gold from players: " .. table.concat(senders, ", ") end
   if r.skipped > 0 then out[#out + 1] = ("Left alone: %d (cash on delivery or from Blizzard)"):format(r.skipped) end
+  if (r.stuck or 0) > 0 then out[#out + 1] = ("Left in the mail: %d the game would not hand over"):format(r.stuck) end
   return out
 end
 
@@ -93,9 +101,18 @@ local function freeSlots()
   local f = C_Container and C_Container.GetContainerNumFreeSlots or GetContainerNumFreeSlots
   local n = 0
   for bag = 0, 4 do n = n + (f(bag) or 0) end
+  -- the reagent bag takes trade goods too; if an item does not fit there, ERR_INV_FULL still stops the run
+  local reagent = Enum and Enum.BagIndex and Enum.BagIndex.ReagentBag
+  if reagent then n = n + (f(reagent) or 0) end
   return n
 end
 MR.FreeSlots = freeSlots
+
+-- Counts every attempt at one take, whatever error the server gives (or none at all).
+local function tries(k)
+  run.tries[k] = (run.tries[k] or 0) + 1
+  return run.tries[k]
+end
 
 -- One action per step: highest index first, so taking mail never shifts what is left.
 function MR.Step(token)
@@ -113,7 +130,15 @@ function MR.Step(token)
     run.index = i - 1; return MR.Next()
   end
   local kind, what = MR.Kind(subject)
-  if money and money > 0 then
+  -- what was given up on is remembered by sender and subject: the mail moves down when mail below it goes
+  local ckey = tostring(sender) .. "|" .. tostring(subject)
+  if money and money > 0 and not run.skip[ckey .. "|money"] then
+    if tries(key .. "|money") > MAX_TRIES then
+      run.skip[ckey .. "|money"] = true
+      run.receipt.stuck = (run.receipt.stuck or 0) + 1
+      say(("the gold in \"%s\" could not be taken (gold cap?), so it stays in the mail."):format(tostring(subject)))
+      return MR.Next()
+    end
     run.pending = { i = i, money = money, kind = kind, sender = sender, subject = subject, what = what }
     TakeInboxMoney(i)
     return MR.Next()
@@ -122,7 +147,12 @@ function MR.Step(token)
     if freeSlots() < 1 then MR.Finish("your bags are full, so I stopped. Make room and click again."); return end
     for a = 1, (ATTACHMENTS_MAX_RECEIVE or 16) do
       local name = GetInboxItem(i, a)
-      if name then
+      local akey = ckey .. "|" .. a .. "|" .. tostring(name)
+      if name and not run.skip[akey] and tries(key .. "|" .. akey) > MAX_TRIES then
+        run.skip[akey] = true
+        run.receipt.stuck = (run.receipt.stuck or 0) + 1
+        say(("%s could not be taken (unique, or you carry the most allowed), so it stays in the mail."):format(name))
+      elseif name and not run.skip[akey] then
         local r = run.receipt
         run.pendingItem = { i = i, a = a, name = name }   -- counted once it has left the mail
         if not run.counted[key] then
@@ -173,7 +203,7 @@ function MR.Start()
   if not mailOpen then say("open a mailbox first."); return end
   local n = GetInboxNumItems()
   if n == 0 then say("the mailbox is empty."); return end
-  run = { index = n, retries = 0, receipt = newReceipt(), counted = {} }
+  run = { index = n, retries = 0, receipt = newReceipt(), counted = {}, tries = {}, skip = {} }
   if MR.button then MR.button:SetText("Stop") end
   MR.Step()
 end

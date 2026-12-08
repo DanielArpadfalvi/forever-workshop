@@ -4,10 +4,11 @@
 -- clean step list out of the game for your notes, your guild or a guide site. Nothing is sent anywhere.
 Questscribe = {}
 local Q = Questscribe
-Q.VERSION = "0.2.1"
+Q.VERSION = "0.2.2"
 Q.MIN_SECS = 30     -- shorter accept-to-turn-in times are not used for XP per minute
 Q.MAX_LOG = 400
 Q.NPC_SECS = 60     -- the NPC you talked to counts for a quest accepted or turned in within this time
+Q.CLOSE_GRACE = 3   -- ...but only this long after its window closed (accepting closes it a moment before the event)
 Q.MAX_TIMERS = 60
 
 local defaults = { log = {}, chains = {}, active = nil, quests = {}, timers = {} }
@@ -51,13 +52,19 @@ end
 -- The NPC (or object) you are talking to, remembered when the quest window opens.
 function Q.RememberNPC()
   Q.npc = str(UnitName("npc"))
+  -- a quest a party member shares opens the quest window with that player as "npc"
+  local isPlayer = UnitIsPlayer and UnitIsPlayer("npc")
+  if isPlayer and not (issecretvalue and issecretvalue(isPlayer)) then Q.npc = nil end
+  Q.closedAt = nil
   Q.lastTitle = GetTitleText and str(GetTitleText()) or nil
   Q.npcAt = GetTime()
 end
 
 -- A quest from an item, a shared quest or an escort has no NPC window: an old NPC must not be written down for it.
 function Q.FreshNPC()
-  return Q.npcAt ~= nil and GetTime() - Q.npcAt <= Q.NPC_SECS
+  if Q.npcAt == nil or GetTime() - Q.npcAt > Q.NPC_SECS then return false end
+  if Q.closedAt and GetTime() - Q.closedAt > Q.CLOSE_GRACE then return false end
+  return true
 end
 
 function Q.Add(kind, id, extra)
@@ -248,6 +255,7 @@ end
 function Q.OnEvent(_, e, ...)
   if e == "PLAYER_LOGIN" then Q.Init()
   elseif e == "QUEST_DETAIL" or e == "QUEST_PROGRESS" or e == "QUEST_COMPLETE" or e == "GOSSIP_SHOW" then Q.RememberNPC()
+  elseif e == "QUEST_FINISHED" or e == "GOSSIP_CLOSED" then Q.closedAt = GetTime()
   elseif e == "QUEST_ACCEPTED" then Q.OnAccepted(...)
   elseif e == "QUEST_TURNED_IN" then Q.OnTurnedIn(...)
   elseif e == "PLAYER_LOGOUT" then Q.SaveTimers()
@@ -296,7 +304,7 @@ function Q.Init()
 end
 
 Q.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE", "GOSSIP_SHOW", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "PLAYER_LOGOUT" }) do
+for _, e in ipairs({ "PLAYER_LOGIN", "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE", "GOSSIP_SHOW", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "PLAYER_LOGOUT", "QUEST_FINISHED", "GOSSIP_CLOSED" }) do
   Q.frame:RegisterEvent(e)
 end
 Q.frame:SetScript("OnEvent", Q.OnEvent)

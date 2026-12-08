@@ -2,7 +2,7 @@
 ## Title: Craftlore
 ## Notes: Chance of a skill point per recipe at your skill, measured from your own crafting. /craft ranks your recipes.
 ## Author: Forever Workshop
-## Version: 0.2.2
+## Version: 0.2.3
 ## SavedVariables: CraftloreDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/craftlore

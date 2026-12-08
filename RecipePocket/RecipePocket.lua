@@ -12,7 +12,7 @@ end)
 
 local RP = {}
 _G.RecipePocket = RP
-RP.VERSION = "0.1.3"
+RP.VERSION = "0.1.4"
 local db, me
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff7ad1ffRecipe Pocket:|r " .. msg) end
@@ -40,6 +40,8 @@ RP.Short = short
 -- Profession skill levels ------------------------------------------------------------------
 function RP.ScanSkills()
   local c = char()
+  -- built fresh each time, so a profession you unlearned disappears
+  local profs, found = {}, 0
   if GetProfessions and GetProfessionInfo then
     local list = { GetProfessions() }
     for i = 1, 6 do
@@ -47,14 +49,17 @@ function RP.ScanSkills()
       if idx then
         local name, _, rank, max = GetProfessionInfo(idx)
         name = text(name)
-        if name then c.profs[name] = { rank = rank, max = max }; db.profNames[name] = true end
+        if name then profs[name] = { rank = rank, max = max }; db.profNames[name] = true; found = found + 1 end
       end
     end
+    if found > 0 then c.profs = profs end -- an empty read right after login is not "no professions"
   elseif GetNumSkillLines and GetSkillLineInfo then
     for i = 1, GetNumSkillLines() do
       local name, header, _, rank, _, _, max = GetSkillLineInfo(i)
-      if name and not header and max and max > 1 and RP.IsProfession(name) then c.profs[name] = { rank = rank, max = max } end
+      if name and not header and max and max > 1 and RP.IsProfession(name) then profs[name] = { rank = rank, max = max }; found = found + 1 end
     end
+    -- a cold or collapsed skill list reads empty: keep what we had rather than wiping it
+    if found > 0 then c.profs = profs end
   end
 end
 
@@ -281,9 +286,16 @@ SlashCmdList.RECIPEPOCKET = function(input)
       say(("%s: %s, %d recipes"):format(short(k), #p > 0 and table.concat(p, ", ") or "no professions", n))
     end
   elseif cmd == "forget" and rest ~= "" then
-    local hit
-    for k in pairs(db.chars) do if short(k):lower() == rest:lower() or k:lower() == rest:lower() then hit = k end end
-    if hit then
+    local hit, hits = nil, {}
+    for k in pairs(db.chars) do
+      if k:lower() == rest:lower() then hit = k; break end
+      if short(k):lower() == rest:lower() then hits[#hits + 1] = k end
+    end
+    if not hit and #hits == 1 then hit = hits[1] end
+    if not hit and #hits > 1 then
+      table.sort(hits)
+      say(("%d characters are called %s: %s. Type /rp forget Name-Realm."):format(#hits, rest, table.concat(hits, ", ")))
+    elseif hit then
       db.chars[hit] = nil
       for _, who in pairs(db.crafts) do who[hit] = nil end
       say("forgot " .. hit .. ".")

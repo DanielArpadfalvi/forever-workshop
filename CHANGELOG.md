@@ -2,6 +2,36 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Mailroom 0.1.2 (2026-12-08)
+- A mail the game will not hand over (a Unique item you already carry, gold over the cap) is tried a few times and then left in the mail. Before, Collect all retried it forever and never reached the mails below it.
+- Free space in the reagent bag counts.
+- When more mails wait on the server than the mailbox shows (it loads 50 at a time), the receipt says so.
+
+## Update: Haul 0.1.2 (2026-12-08)
+- Your gathering run survives /reload and disconnects. A run left for more than 10 minutes is ended into the history at login.
+- Herbs looted before the game knew their price are priced as soon as it does, so they no longer count as 0.
+- Flying on to another zone ends the run there, so zone bests belong to the right zone.
+
+## Update: TalkKeys 0.1.2 (2026-12-08)
+- Space no longer accepts a quest a party member shared (or an escort they started) while you run around. It only accepts quests you opened at an NPC.
+
+## Update: Craftlore 0.2.3 (2026-12-08)
+- Only real recipes of the open profession window are recorded. Opening Cooking, drinking or buffing with a profession window open no longer adds junk recipes.
+- With the Enchanting window and another profession open at the same time, each craft goes to the right profession.
+- /craft prefers an exact recipe name and lists several partial matches instead of picking one.
+
+## Update: Questscribe 0.2.2 (2026-12-08)
+- A quest shared by a party member no longer lists that player as the quest giver, and an NPC whose window closed a while ago is no longer written down as the giver.
+
+## Update: RecipePocket 0.1.4 (2026-12-08)
+- A profession a character unlearned disappears from tooltips and /rp chars.
+- /rp forget asks for Name-Realm when two characters share a name.
+
+## Update: SecondWind 0.1.2 (2026-12-08)
+- A resurrection you declined or let expire is no longer counted as one.
+- Battleground spirit guide waves are not counted as corpse runs.
+- Resurrection Sickness that shows up a moment late still counts as a spirit healer visit.
+
 ## Update: Muster 0.1.3 (2026-12-08)
 - The recruiting session survives /reload and disconnects: members, roles, the waitlist and amulet answers come back. A session left untouched for hours is saved as a finished raid.
 - Hidden group member names inside raids no longer cause Lua errors or mark players as "left".

@@ -6,7 +6,7 @@
 
 local TK = {}
 _G.TalkKeys = TK
-TK.VERSION = "0.1.1"
+TK.VERSION = "0.1.2"
 local DEFAULTS = { enabled = true, card = true }
 local db
 local mode            -- "gossip" | "greeting" | "detail" | "progress" | "reward"
@@ -56,9 +56,22 @@ function TK.Build()
   TK.Refresh()
 end
 
+-- A quest window you opened yourself: from an NPC you are talking to, or straight after a gossip/greeting.
+function TK.FromNPC(before)
+  if before == "gossip" or before == "greeting" then return true end
+  if not (UnitExists and UnitExists("npc")) then return false end
+  local isPlayer = UnitIsPlayer and UnitIsPlayer("npc")
+  if issecretvalue and issecretvalue(isPlayer) then return false end
+  return not isPlayer
+end
+
 -- What Space does right now.
 function TK.SpaceAction()
-  if mode == "detail" then return "Accept", AcceptQuest end
+  -- a quest a party member shared (or an escort they started) pops up while you run: Space stays a jump
+  if mode == "detail" then
+    if not TK.detailOwn then return nil end
+    return "Accept", AcceptQuest
+  end
   if mode == "progress" then
     if IsQuestCompletable and not IsQuestCompletable() then return nil end
     return "Continue", CompleteQuest
@@ -155,7 +168,9 @@ ev:SetScript("OnEvent", function(_, event, arg1)
   local before = mode
   if event == "GOSSIP_SHOW" then mode = "gossip"
   elseif event == "QUEST_GREETING" then mode = "greeting"
-  elseif event == "QUEST_DETAIL" then mode = "detail"
+  elseif event == "QUEST_DETAIL" then
+    mode = "detail"
+    TK.detailOwn = TK.FromNPC(before)
   elseif event == "QUEST_PROGRESS" then mode = "progress"
   elseif event == "QUEST_COMPLETE" then mode = "reward"
   -- Picking a quest in a gossip window opens the quest window first and closes the gossip after,

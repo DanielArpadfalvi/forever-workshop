@@ -4,7 +4,7 @@
 -- your level, and how far your corpse is, with a rough run time. It never clicks anything for you.
 SecondWind = {}
 local S = SecondWind
-S.VERSION = "0.1.1"
+S.VERSION = "0.1.2"
 S.LOSS = 0.25        -- durability lost on every equipped item
 S.GHOST_SPEED = 7    -- yards per second, rough
 S.LOW = 0.2          -- below this share the item shows yellow/red in the game
@@ -195,8 +195,10 @@ end
 
 -- How did we come back? "healer", "rez" (someone resurrected you) or "run".
 function S.HowBack(now, level)
-  if S.rezAt and now - S.rezAt <= S.WINDOW then
-    if not (S.healerAt and S.healerAt > S.rezAt) then return "rez" end
+  -- with the accept hooked, only a res you accepted counts; a declined or expired offer does not
+  local rezAt = S.hooked and S.acceptedAt or (not S.hooked and S.rezAt) or nil
+  if rezAt and now - rezAt <= S.WINDOW then
+    if not (S.healerAt and S.healerAt > rezAt) then return "rez" end
   end
   if S.healerAt and now - S.healerAt <= S.WINDOW then
     -- talking to the spirit healer and walking away is still a corpse run; sickness (above level 10) tells them apart
@@ -218,6 +220,13 @@ function S.Announce()
 end
 
 local released = false
+local function count(how)
+  if how == "healer" then S.db.healers = S.db.healers + 1
+  elseif how == "rez" then S.db.rezzes = S.db.rezzes + 1
+  else S.db.runs = S.db.runs + 1 end
+end
+local function reset() S.healerAt, S.rezAt, S.acceptedAt, released = nil, nil, nil, false end
+
 function S.OnEvent(_, e, ...)
   if e == "PLAYER_LOGIN" then S.Init()
   elseif e == "PLAYER_DEAD" then
@@ -237,12 +246,25 @@ function S.OnEvent(_, e, ...)
   elseif e == "RESURRECT_REQUEST" then
     S.rezAt = GetTime()
   elseif e == "PLAYER_UNGHOST" then
-    local how = S.HowBack(GetTime(), num(UnitLevel("player")) or 1)
-    if how == "healer" then S.db.healers = S.db.healers + 1
-    elseif how == "rez" then S.db.rezzes = S.db.rezzes + 1
-    else S.db.runs = S.db.runs + 1 end
-    S.healerAt, S.rezAt, released = nil, nil, false
     if S.Hide then S.Hide() end
+    -- a battleground spirit guide brings everyone back in waves: not a corpse run
+    if inBattleground() then reset(); return end
+    local level = num(UnitLevel("player")) or 1
+    local how = S.HowBack(GetTime(), level)
+    if how == "run" and S.healerAt and GetTime() - S.healerAt <= S.WINDOW and C_Timer and C_Timer.After then
+      -- the Resurrection Sickness aura can arrive a moment after the unghost: look again before deciding
+      local healerAt = S.healerAt
+      C_Timer.After(1, function()
+        local keep = S.healerAt
+        S.healerAt = healerAt
+        count(S.HowBack(GetTime(), level))
+        S.healerAt = keep
+      end)
+      reset()
+      return
+    end
+    count(how)
+    reset()
   end
 end
 
@@ -250,6 +272,11 @@ function S.Init()
   SecondWindDB = SecondWindDB or {}
   for k, v in pairs(defaults) do if SecondWindDB[k] == nil then SecondWindDB[k] = v end end
   S.db = SecondWindDB
+  if hooksecurefunc and AcceptResurrect and not S.hooked then
+    S.hooked = true
+    hooksecurefunc("AcceptResurrect", function() S.acceptedAt = GetTime() end)
+    if DeclineResurrect then hooksecurefunc("DeclineResurrect", function() S.rezAt = nil end) end
+  end
   SLASH_SECONDWIND1 = "/wind"; SLASH_SECONDWIND2 = "/secondwind"
   SlashCmdList.SECONDWIND = S.Slash
 end

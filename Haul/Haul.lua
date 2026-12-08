@@ -5,7 +5,7 @@
 
 local HL = {}
 _G.Haul = HL
-HL.VERSION = "0.1.1"
+HL.VERSION = "0.1.2"
 local DEFAULTS = { shown = true, best = {}, history = {} }
 local IDLE_END = 600    -- a session pauses after 10 minutes without loot
 local BEST_MIN = 5      -- a run must last 5 minutes to count as a zone best
@@ -38,7 +38,7 @@ local function info(link)
     end
   end
   name = name or (type(link) == "string" and link:match("%[(.-)%]")) or "?"
-  return name, sellPrice or 0, classID, subclassID
+  return name, sellPrice, classID, subclassID -- sellPrice is nil while the item is not cached
 end
 
 function HL.Price(link)
@@ -47,7 +47,7 @@ function HL.Price(link)
     if ok and type(p) == "number" and p > 0 then return p, "ah" end
   end
   local _, sell = info(link)
-  return sell, "vendor"
+  return sell, "vendor" -- nil when the client does not know the item yet
 end
 
 -- "You receive loot: [Peacebloom]x3." using the client's own strings.
@@ -64,8 +64,32 @@ function HL.ParseLoot(msg)
   return nil
 end
 
+local function zoneNow()
+  local z = GetRealZoneText and GetRealZoneText()
+  if z == nil or z == "" or (issecretvalue and issecretvalue(z)) then return nil end
+  return z
+end
+
 local function newSession()
-  return { start = GetTime(), last = GetTime(), nodes = 0, value = 0, items = {}, zone = GetRealZoneText and GetRealZoneText() or "?" }
+  local s = { start = GetTime(), last = GetTime(), wall = time(), nodes = 0, value = 0, items = {}, zone = zoneNow() or "?" }
+  if db then db.session = s end -- kept across /reload and disconnects
+  return s
+end
+
+-- Items looted before the client knew their price are priced as soon as it does.
+function HL.Reprice(s)
+  s = s or session
+  if not s then return end
+  for _, it in pairs(s.items) do
+    if (it.unpriced or 0) > 0 and it.link then
+      local price = HL.Price(it.link)
+      if price and price > 0 then
+        it.value = it.value + price * it.unpriced
+        s.value = s.value + price * it.unpriced
+        it.unpriced = 0
+      end
+    end
+  end
 end
 
 function HL.Add(link, count)
@@ -74,11 +98,14 @@ function HL.Add(link, count)
   local now = GetTime()
   if session and now - session.last > IDLE_END then HL.End() end
   session = session or newSession()
-  session.last = now
+  session.last = now; session.wall = time()
   local price, source = HL.Price(link)
   local it = session.items[name]
   if not it then it = { n = 0, value = 0, source = source }; session.items[name] = it end
   it.n = it.n + count
+  if price == nil then
+    it.unpriced = (it.unpriced or 0) + count; it.link = link; price = 0
+  end
   it.value = it.value + price * count
   session.value = session.value + price * count
   if now - (session.lastNode or -99) > 3 then session.nodes = session.nodes + 1; session.lastNode = now end
@@ -98,6 +125,8 @@ function HL.End()
   if not session then return end
   local s = session
   session = nil
+  if db then db.session = nil end
+  HL.Reprice(s)
   local nph, gph, mins = HL.Rates(s)
   if s.nodes >= 3 then
     db.history[#db.history + 1] = { at = time(), zone = s.zone, nodes = s.nodes, value = s.value, mins = mins }
@@ -149,18 +178,43 @@ local ev = CreateFrame("Frame")
 HL.events = ev
 ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("CHAT_MSG_LOOT")
+ev:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+ev:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 ev:SetScript("OnEvent", function(_, event, a1)
   if event == "ADDON_LOADED" then
     if a1 ~= "Haul" then return end
     HaulDB = HaulDB or {}
     db = HaulDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = type(v) == "table" and {} or v end end
+    HL.Restore()
+  elseif event == "GET_ITEM_INFO_RECEIVED" then
+    if session then HL.Reprice(); HL.Refresh() end
+  elseif event == "ZONE_CHANGED_NEW_AREA" then
+    -- a run belongs to one zone: flying on to the next one starts a new run there
+    local z = zoneNow()
+    if session and z and session.zone ~= "?" and z ~= session.zone then
+      local s = HL.End()
+      if s and s.nodes > 0 then say(("run in %s ended: %d nodes, %s."):format(s.zone, s.nodes, HL.Money(s.value))) end
+    elseif session and z and session.zone == "?" then session.zone = z end
   elseif event == "CHAT_MSG_LOOT" and db then
     if issecretvalue and issecretvalue(a1) then return end
     local link, n = HL.ParseLoot(a1 or "")
     if link then HL.Add(link, n) end
   end
 end)
+-- After /reload the saved run comes back if loot came less than IDLE_END ago (by the wall clock,
+-- since GetTime() restarts with the computer); an older one is ended into the history.
+function HL.Restore()
+  local s = db.session
+  if type(s) ~= "table" or type(s.items) ~= "table" or not s.last or not s.start then db.session = nil; return end
+  local idle = time() - (s.wall or 0)
+  local shift = (GetTime() - idle) - s.last
+  s.start, s.last = s.start + shift, s.last + shift
+  if s.lastNode then s.lastNode = s.lastNode + shift end
+  session = s
+  if idle > IDLE_END then HL.End() else HL.Refresh() end
+end
+
 if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(15, function()
   if session and GetTime() - session.last > IDLE_END then HL.End() else HL.Refresh() end
 end) end

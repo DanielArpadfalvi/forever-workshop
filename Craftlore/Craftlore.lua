@@ -12,7 +12,7 @@ local function hasSecret(...)
 end
 Craftlore = {}
 local C = Craftlore
-C.VERSION = "0.2.2"
+C.VERSION = "0.2.3"
 C.POINT_WINDOW = 3   -- seconds after a craft that a skill-up counts for it
 C.NEAR = 5           -- skill levels around yours used for the estimate
 
@@ -36,8 +36,8 @@ function C.ParseSkillUp(msg)
 end
 
 -- Enchanting uses the craft window (GetCraftDisplaySkillLine), everything else the trade skill window.
-function C.CurrentSkill()
-  if craftOpen and GetCraftDisplaySkillLine then
+function C.CurrentSkill(kind)
+  if craftOpen and kind ~= "trade" and GetCraftDisplaySkillLine then
     local name, rank, max = GetCraftDisplaySkillLine()
     if name and name ~= "UNKNOWN" then return name, rank, max end
   end
@@ -55,8 +55,45 @@ function C.CurrentSkill()
   return name, rank, max
 end
 
-function C.OnCraft(recipe)
-  local prof, rank = C.CurrentSkill()
+-- Is this spell a recipe of an open window? Returns "craft" (Enchanting's craft window), "trade", or nil
+-- for anything else cast with a window open: a drink, a buff, the spell that opens another profession.
+local function sameName(a, b) return type(a) == "string" and type(b) == "string" and a:lower() == b:lower() end
+function C.RecipeKind(spellID, name)
+  local checked = false
+  if craftOpen and GetNumCrafts and GetCraftInfo then
+    checked = true
+    for i = 1, (GetNumCrafts() or 0) do
+      local n, _, kind = GetCraftInfo(i)
+      if kind ~= "header" and sameName(n, name) then return "craft" end
+    end
+  end
+  if tradeOpen then
+    if GetNumTradeSkills and GetTradeSkillInfo then
+      checked = true
+      for i = 1, (GetNumTradeSkills() or 0) do
+        local n, kind = GetTradeSkillInfo(i)
+        if kind ~= "header" and kind ~= "subheader" and sameName(n, name) then return "trade" end
+      end
+    elseif C_TradeSkillUI and C_TradeSkillUI.GetRecipeInfo then
+      checked = true
+      local U = C_TradeSkillUI
+      local ok, info = pcall(U.GetRecipeInfo, spellID)
+      if ok and type(info) == "table" and sameName(info.name, name) then return "trade" end
+      if U.GetAllRecipeIDs then
+        local ok2, ids = pcall(U.GetAllRecipeIDs)
+        for _, id in ipairs((ok2 and type(ids) == "table") and ids or {}) do
+          local ok3, inf = pcall(U.GetRecipeInfo, id)
+          if ok3 and type(inf) == "table" and sameName(inf.name, name) then return "trade" end
+        end
+      end
+    end
+  end
+  if not checked then return craftOpen and "craft" or "trade" end -- nothing to check against: trust the window
+  return nil
+end
+
+function C.OnCraft(recipe, kind)
+  local prof, rank = C.CurrentSkill(kind)
   if not prof or not recipe then return end
   local r = C.db.recipes[recipe] or { prof = prof, at = {} }
   C.db.recipes[recipe] = r
@@ -137,8 +174,18 @@ function C.Slash(msg)
       print_(string.format("   %s: |cffffffff%s|r (%d of %d)%s", e.name, pct(e.chance), e.ups, e.n, per))
     end
   else
-    local found
-    for name in pairs(C.db.recipes) do if name:lower():find(cmd, 1, true) then found = name; break end end
+    -- an exact name wins; several partial matches are listed instead of picking one
+    local found, partial = nil, {}
+    for name in pairs(C.db.recipes) do
+      if name:lower() == cmd then found = name; break end
+      if name:lower():find(cmd, 1, true) then partial[#partial + 1] = name end
+    end
+    if not found and #partial == 1 then found = partial[1] end
+    if not found and #partial > 1 then
+      table.sort(partial)
+      print_(("\"%s\" matches %d recipes: %s. Type more of the name."):format(text, #partial, table.concat(partial, ", ", 1, math.min(8, #partial))))
+      return
+    end
     if not found then print_("No crafts of \"" .. text .. "\" recorded."); return end
     local r = C.db.recipes[found]
     local ranks = {}
@@ -167,7 +214,8 @@ function C.OnEvent(_, e, a1, a2, a3)
   elseif e == "UNIT_SPELLCAST_SUCCEEDED" and a1 == "player" and (tradeOpen or craftOpen) then
     local spellID = a3 or a2
     local name = spellID and GetSpellInfo and GetSpellInfo(spellID)
-    if name then C.OnCraft(name) end
+    local kind = name and C.RecipeKind(spellID, name)
+    if kind then C.OnCraft(name, kind) end
   elseif e == "CHAT_MSG_SKILL" then
     local skill = C.ParseSkillUp(a1 or "")
     if skill then C.OnSkillUp(skill) end

@@ -5,7 +5,7 @@
 -- reworked ones included. Nothing happens in combat; nothing is written to chat.
 Questmates = {}
 local M = Questmates
-M.VERSION = "0.1.0"
+M.VERSION = "0.1.1"
 M.PREFIX = "QMATE"
 
 local defaults = { autoSend = true }
@@ -53,6 +53,12 @@ local lastSend = -100
 function M.Send(force)
   if not IsInGroup() or not C_ChatInfo then return false end
   if not force and GetTime() - lastSend < 5 then
+    -- held back by the 5-second limit: send once the limit is over (it used to wait for the end of a fight)
+    if not M.pendingSend and C_Timer and C_Timer.After then
+      C_Timer.After(5 - (GetTime() - lastSend) + 0.1, function()
+        if M.pendingSend and IsInGroup() and not InCombatLockdown() then M.Send(true) end
+      end)
+    end
     M.pendingSend = true
     return false
   end
@@ -84,7 +90,8 @@ function M.Ask()
 end
 
 function M.OnAddon(prefix, msg, kind, sender)
-  if prefix ~= M.PREFIX then return end
+  if issecretvalue and (issecretvalue(prefix) or issecretvalue(msg) or issecretvalue(sender)) then return end
+  if prefix ~= M.PREFIX or type(msg) ~= "string" then return end
   local who = Ambiguate(sender or "", "none")
   if who == myName() then return end
   if msg == "Q" then

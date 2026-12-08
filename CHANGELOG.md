@@ -2,6 +2,10 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Questmates 0.1.1 (2026-12-08)
+- A quest log update held back by the 5-second limit is now sent as soon as the limit is over, instead of waiting for the next fight to end.
+- Hidden (secret) addon messages are skipped quietly.
+
 ## Update: Pointwise 0.2.1 (2026-12-08)
 - Pointwise 0.2.1: `/points save <name>` right after a respec (no points spent) no longer wipes the build you saved under that name; it is kept and you get a note. `/points builds` is sorted by name. Hidden values from the talent functions are treated as missing.
 Tested with the classic functions, with the C_ namespaces only, and with secret values (plus the smoke test).

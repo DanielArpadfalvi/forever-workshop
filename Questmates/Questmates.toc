@@ -2,7 +2,7 @@
 ## Title: Questmates
 ## Notes: Who in your group has which quest, who finished it and who is missing it, with one-click sharing. No quest database: works for any quest.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: QuestmatesDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/questmates

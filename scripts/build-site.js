@@ -1347,8 +1347,8 @@ const rxpMini = `<aside class="rxp-mini is-hidden" data-rxp-slot>
     <div data-rxp-banner></div>
   </aside>`;
 
-// Reserved ad space: stays hidden until config.adsEnabled is set after a network approves the site.
-const adSlot = () => `<aside class="ad-slot is-hidden" data-ad aria-label="Advertisement"><span class="ad-label">Advertisement</span></aside>`;
+// Reserved ad space: shown empty for now; the ad code goes in here once a network approves the site.
+const adSlot = () => `<aside class="ad-slot" data-ad aria-label="Advertisement"><span class="ad-label">Advertisement</span></aside>`;
 
 // Fills config links, the RestedXP block, and counts outbound clicks (site, page and link only; no personal data).
 const siteScript = `<script>{const c=window.FW_CONFIG||{};for(const a of document.querySelectorAll("[data-link]")){const u=c[a.dataset.link];if(u){a.href=u;a.classList.remove("is-hidden");}}for(const a of document.querySelectorAll("[data-cf]")){const u=c.curseforge&&c.curseforge[a.dataset.cf];if(u){a.href=u;a.classList.remove("is-hidden");const s=document.getElementById("soon-"+a.dataset.cf);if(s)s.classList.add("is-hidden");}}

@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Grindwise 0.1.0 (2026-12-08)
+Experience per minute, measured from your kills.
+- Reads experience from the game's own kill message and times fights from targeting to death; works in every client language.
+- /grind ranks creatures by experience per minute at your level, with kills left to level.
+- Kept per creature and per your level, account-wide.
+
 ## Craftlore 0.2.0 (2026-12-08)
 - Enchanting is tracked too: crafts in the enchanting window count, with the enchanting skill.
 

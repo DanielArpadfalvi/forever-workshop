@@ -514,6 +514,22 @@ const ADDONS = [
     commands: [["/craft", "Best recipes near your skill"], ["/craft <recipe>", "Its history by skill level"], ["/craft forget", "Clear everything"]],
     faq: [["Does it count using a bandage?", "No. Only casts while a profession window is open count as crafts."], ["Enchanting?", "Yes, from 0.2: the enchanting window is tracked too."]],
   },
+  {
+    slug: "grindwise", name: "Grindwise", color: "#b0e05a", tag: "For everyone",
+    short: "Which creature gives the most experience per minute at your level? Measured from your own kills, with kills left to level.",
+    title: "Grindwise – best experience per minute, measured from your kills | WoW: Forever",
+    lead: "The gnolls die fast, the champions give more. Which is better? Grindwise measures experience per kill and how long each fight takes, and ranks the creatures by experience per minute at your level.",
+    why: "Kills-to-level counters only use your last kill and ignore how long fights take. Grindwise keeps real numbers per creature and per level, so you can pick the camp that levels you fastest.",
+    features: [
+      ["Per kill and per minute", "Experience from the game's own kill message, fight time from targeting to death."],
+      ["Ranking", "/grind: creatures by experience per minute at your level, with kills left to level."],
+      ["Per level", "Numbers are kept for each of your levels; right after a ding the previous level is used."],
+      ["Any language", "Reads the game's own message, so it works in every client language."],
+      ["Account-wide", "All your characters add to the same numbers."],
+    ],
+    commands: [["/grind", "Best creatures at your level"], ["/grind <creature>", "Its numbers"], ["/grind forget", "Clear everything"]],
+    faq: [["Why no per minute for some?", "Creatures you killed without targeting them (area damage) have experience but no fight time."], ["Does it post anything?", "No. It only reads and prints to your own chat frame when you ask."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -721,7 +737,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Thirty-seven free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Thirty-eight free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

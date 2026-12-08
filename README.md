@@ -38,6 +38,7 @@ Website: https://forever-workshop.pages.dev
 | **Townlore** | Where is the nearest repair, bank, flight master or mailbox? Learned from the services you use, with direction and map pin. | `/town` |
 | **Repwise** | What gives reputation and how many kills or quests are left to the next standing, learned from your gains. | `/rep` |
 | **Craftlore** | Chance of a skill point per recipe at your skill, measured from your own crafting. | `/craft` |
+| **Grindwise** | Which creature gives the most experience per minute at your level? Measured from your own kills. | `/grind` |
 
 ### For Hungarian players (magyar játékosoknak)
 

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#25381a"/><stop offset="1" stop-color="#0a1206"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- crossed swords -->
+  <g stroke-linecap="round">
+    <path d="M90 90 L250 250" stroke="#c9cdd6" stroke-width="16"/>
+    <path d="M310 90 L150 250" stroke="#c9cdd6" stroke-width="16"/>
+    <path d="M226 270 L270 226 M130 226 L174 270" stroke="url(#gold)" stroke-width="14"/>
+    <path d="M262 262 L290 290 M138 262 L110 290" stroke="#8a5a2a" stroke-width="16"/>
+  </g>
+  <!-- xp bar -->
+  <rect x="50" y="318" width="300" height="36" rx="18" fill="#101a08" stroke="#b0e05a" stroke-width="5"/>
+  <rect x="58" y="326" width="210" height="20" rx="10" fill="#b0e05a"/>
+  <!-- stopwatch -->
+  <circle cx="200" cy="120" r="44" fill="#101a08" stroke="url(#gold)" stroke-width="8"/>
+  <rect x="190" y="62" width="20" height="14" rx="4" fill="url(#gold)"/>
+  <path d="M200 120 L200 92 M200 120 L220 132" stroke="url(#gold)" stroke-width="7" stroke-linecap="round"/>
+</svg>

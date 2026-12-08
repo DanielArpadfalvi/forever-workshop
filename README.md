@@ -73,6 +73,7 @@ Website: https://forever-workshop.pages.dev
 | **Spotwise** | Coordinates under the minimap, saved spots with distance and direction; share a spot on command. | `/spot` |
 | **Savewise** | How far am I from my mount money? Gold goal with progress, hours of play left, and a note when reached. | `/goal` |
 | **Openwise** | What is still unopened in my bags? Note when an openable item arrives; /open opens them one by one. | `/open` |
+| **Zonewise** | Is this zone right for my level? Note when a zone is too high or too low; /zones lists zones that fit. | `/zones` |
 
 ### For Hungarian players (magyar játékosoknak)
 

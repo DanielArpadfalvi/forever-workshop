@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: Zonewise
+## Notes: Tells you when a zone is too dangerous or gives little XP at your level, and lists the zones that fit (/zones).
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: ZonewiseDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/zonewise
+
+Zonewise.lua

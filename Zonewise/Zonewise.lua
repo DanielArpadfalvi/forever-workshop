@@ -1,0 +1,111 @@
+-- Zonewise: is this zone right for my level, and where should I go next?
+-- Uses the classic level ranges of the outdoor zones. When you enter a zone that is far above your level, or one that
+-- gives you little experience any more, one line tells you, out of combat, once per zone and session. /zones lists the
+-- zones for your level, without the other faction's home zones. If Forever changed a range, /zones still gives a guide.
+Zonewise = {}
+local Z = Zonewise
+Z.VERSION = "0.1.0"
+Z.MARGIN = 3
+
+-- name = { min, max, home faction ("Alliance"/"Horde"/nil for contested) }
+Z.ZONES = {
+  ["Elwynn Forest"] = { 1, 10, "Alliance" }, ["Dun Morogh"] = { 1, 10, "Alliance" }, ["Teldrassil"] = { 1, 10, "Alliance" },
+  ["Durotar"] = { 1, 10, "Horde" }, ["Mulgore"] = { 1, 10, "Horde" }, ["Tirisfal Glades"] = { 1, 10, "Horde" },
+  ["Westfall"] = { 10, 20, "Alliance" }, ["Loch Modan"] = { 10, 20, "Alliance" }, ["Darkshore"] = { 10, 20, "Alliance" },
+  ["The Barrens"] = { 10, 25, "Horde" }, ["Silverpine Forest"] = { 10, 20, "Horde" },
+  ["Redridge Mountains"] = { 15, 25, "Alliance" }, ["Stonetalon Mountains"] = { 15, 27 },
+  ["Ashenvale"] = { 18, 30 }, ["Duskwood"] = { 18, 30, "Alliance" }, ["Wetlands"] = { 20, 30, "Alliance" },
+  ["Hillsbrad Foothills"] = { 20, 30 }, ["Thousand Needles"] = { 25, 35 },
+  ["Alterac Mountains"] = { 30, 40 }, ["Arathi Highlands"] = { 30, 40 }, ["Desolace"] = { 30, 40 },
+  ["Stranglethorn Vale"] = { 30, 45 }, ["Dustwallow Marsh"] = { 35, 45 }, ["Badlands"] = { 35, 45 },
+  ["Swamp of Sorrows"] = { 35, 45 }, ["Feralas"] = { 40, 50 }, ["The Hinterlands"] = { 40, 50 }, ["Tanaris"] = { 40, 50 },
+  ["Searing Gorge"] = { 43, 50 }, ["Azshara"] = { 45, 55 }, ["Blasted Lands"] = { 45, 55 }, ["Un'Goro Crater"] = { 48, 55 },
+  ["Felwood"] = { 48, 55 }, ["Burning Steppes"] = { 50, 58 }, ["Western Plaguelands"] = { 51, 58 },
+  ["Eastern Plaguelands"] = { 53, 60 }, ["Winterspring"] = { 55, 60 }, ["Silithus"] = { 55, 60 }, ["Deadwind Pass"] = { 55, 60 },
+}
+
+local defaults = { notify = true }
+local told = {}
+local pending
+
+local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffa0e070Zonewise|r " .. msg) end
+Z.print = print_
+
+local function range(z) return string.format("%d-%d", z[1], z[2]) end
+
+-- "high", "low" or nil for a zone at a level.
+function Z.Fit(name, level)
+  local z = Z.ZONES[name]
+  if not z then return nil end
+  if z[1] > level + Z.MARGIN then return "high" end
+  if z[2] < level - Z.MARGIN then return "low" end
+  return "ok"
+end
+
+function Z.Enter()
+  pending = nil
+  if not Z.db.notify then return nil end
+  local name, level = GetRealZoneText(), UnitLevel("player")
+  if not name or told[name] then return nil end
+  local fit = Z.Fit(name, level)
+  if fit ~= "high" and fit ~= "low" then return fit end
+  if fit == "low" and level >= 60 then return fit end          -- at max level every zone is "low"; no news
+  if InCombatLockdown and InCombatLockdown() then pending = true; return nil end
+  told[name] = true
+  local z = Z.ZONES[name]
+  if fit == "high" then print_(string.format("|cffff8040%s (%s)|r is dangerous at level %d. /zones lists better places.", name, range(z), level))
+  else print_(string.format("%s (%s) gives little experience at level %d. /zones lists better places.", name, range(z), level)) end
+  return fit
+end
+
+-- Zones for a level: { name, min, max }, closest fit first.
+function Z.For(level, faction)
+  local enemy = faction == "Alliance" and "Horde" or (faction == "Horde" and "Alliance" or nil)
+  local out = {}
+  for name, z in pairs(Z.ZONES) do
+    if z[3] ~= enemy and z[1] <= level + 1 and z[2] >= math.min(level + 2, 60) then out[#out + 1] = { name = name, min = z[1], max = z[2] } end
+  end
+  table.sort(out, function(a, b)
+    if a.min ~= b.min then return a.min > b.min end
+    return a.name < b.name
+  end)
+  return out
+end
+
+local function help() print_("/zones  zones for your level  ·  /zones <level>  ·  /zones notify on|off") end
+
+function Z.Slash(msg)
+  local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
+  if cmd == "help" then help()
+  elseif cmd == "notify" then Z.db.notify = arg ~= "off"; print_("Zone notes " .. (Z.db.notify and "on" or "off"))
+  elseif cmd == "" or tonumber(cmd) then
+    local level = tonumber(cmd) or UnitLevel("player")
+    local list = Z.For(level, UnitFactionGroup and UnitFactionGroup("player"))
+    if #list == 0 then print_("No outdoor zone listed for level " .. level .. "."); return end
+    local parts = {}
+    for _, e in ipairs(list) do parts[#parts + 1] = string.format("%s (%d-%d)", e.name, e.min, e.max) end
+    print_(string.format("Level %d: %s", level, table.concat(parts, ", ")))
+    local here = GetRealZoneText()
+    local fit = here and Z.Fit(here, level)
+    if fit then print_(string.format("   You are in %s (%s): %s.", here, range(Z.ZONES[here]), fit == "ok" and "a good fit" or (fit == "high" and "too high" or "too low"))) end
+  else help() end
+end
+
+function Z.OnEvent(_, e)
+  if e == "PLAYER_LOGIN" then Z.Init()
+  elseif e == "ZONE_CHANGED_NEW_AREA" or e == "PLAYER_ENTERING_WORLD" then Z.Enter()
+  elseif e == "PLAYER_REGEN_ENABLED" then if pending then Z.Enter() end
+  end
+end
+
+function Z.Init()
+  ZonewiseDB = ZonewiseDB or {}
+  for k, v in pairs(defaults) do if ZonewiseDB[k] == nil then ZonewiseDB[k] = v end end
+  Z.db = ZonewiseDB
+  SLASH_ZONEWISE1 = "/zones"; SLASH_ZONEWISE2 = "/zonewise"
+  SlashCmdList.ZONEWISE = Z.Slash
+end
+
+Z.frame = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_LOGIN", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED" }) do Z.frame:RegisterEvent(e) end
+Z.frame:SetScript("OnEvent", Z.OnEvent)

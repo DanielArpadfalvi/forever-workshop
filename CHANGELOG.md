@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Campwise 0.1.0 (2026-12-08)
+Logout rested check.
+- On PLAYER_CAMPING and PLAYER_QUITING: resting or not, rested percent of the 150% cap, time to full in an inn and outside.
+- /rested any time; silent at max level.
+
 ## New: Alarmwise 0.1.0 (2026-12-08)
 Personal timers and alarms.
 - /timer with durations (7m, 1h30m, 90s, 2:30) or a clock time (at 20:30); up to ten, kept across reloads and logouts.

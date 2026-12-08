@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: Campwise
+## Notes: When you log out, one line: are you in an inn or city, and how long until your rested experience is full (/rested).
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: CampwiseDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/campwise
+
+Campwise.lua

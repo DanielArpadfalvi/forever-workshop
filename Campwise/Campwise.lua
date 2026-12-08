@@ -1,0 +1,76 @@
+-- Campwise: am I logging out in the right place?
+-- When you start to log out or quit, Campwise tells you in one line whether you are in an inn or a city (resting) and
+-- how long until your rested experience is full: 5% of a level per 8 hours in an inn, four times slower outside.
+-- If you are outside, there is still time to cancel and walk to the inn. Nothing is cancelled or sent for you.
+Campwise = {}
+local C = Campwise
+C.VERSION = "0.1.0"
+C.RATE = 0.05 / (8 * 3600)    -- share of a level per second while resting
+C.CAP = 1.5                   -- rested experience caps at one and a half levels
+
+local defaults = { notify = true }
+
+local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffd0a060Campwise|r " .. msg) end
+C.print = print_
+
+local function span(s)
+  s = math.max(0, s)
+  if s >= 86400 then
+    local d = s / 86400
+    return d >= 10 and string.format("%d days", math.floor(d + 0.5)) or string.format("%.1f days", d)
+  end
+  return string.format("%d hours", math.max(1, math.floor(s / 3600 + 0.5)))
+end
+C.Span = span
+
+-- percent of the cap now, seconds to full when resting, seconds to full outside; nil at max level.
+function C.Rested()
+  local max = UnitXPMax("player") or 0
+  local maxLevel = (GetMaxPlayerLevel and GetMaxPlayerLevel()) or 60
+  if max <= 0 or (UnitLevel("player") or 0) >= maxLevel then return nil end
+  local rested = GetXPExhaustion() or 0
+  local cap = max * C.CAP
+  local missing = math.max(0, cap - rested)
+  local inside = missing / (max * C.RATE)
+  return math.floor(rested / cap * 100 + 0.5), inside, inside * 4
+end
+
+function C.Text()
+  local pct, inside, outside = C.Rested()
+  if not pct then return nil end
+  if pct >= 100 then return "Rested experience is already full." end
+  if IsResting() then
+    return string.format("Resting here (inn or city): rested %d%% of full, full in about %s.", pct, span(inside))
+  end
+  return string.format("|cffff9040Not in an inn or city|r: rested %d%%, full in about %s here, %s in an inn. Cancel the logout to walk there.", pct, span(outside), span(inside))
+end
+
+function C.OnEvent(_, e)
+  if e == "PLAYER_LOGIN" then C.Init()
+  elseif e == "PLAYER_CAMPING" or e == "PLAYER_QUITING" then
+    if C.db.notify then local t = C.Text(); if t then print_(t) end end
+  end
+end
+
+local function help() print_("/rested  rested experience and where you stand  ·  /rested notify on|off") end
+
+function C.Slash(msg)
+  local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
+  if cmd == "help" then help()
+  elseif cmd == "notify" then C.db.notify = arg ~= "off"; print_("Logout note " .. (C.db.notify and "on" or "off"))
+  elseif cmd == "" then print_(C.Text() or "At max level rested experience does not matter.")
+  else help() end
+end
+
+function C.Init()
+  CampwiseDB = CampwiseDB or {}
+  for k, v in pairs(defaults) do if CampwiseDB[k] == nil then CampwiseDB[k] = v end end
+  C.db = CampwiseDB
+  C.frame:RegisterEvent("PLAYER_CAMPING"); C.frame:RegisterEvent("PLAYER_QUITING")
+  SLASH_CAMPWISE1 = "/campwise"; SLASH_CAMPWISE2 = "/rested"
+  SlashCmdList.CAMPWISE = C.Slash
+end
+
+C.frame = CreateFrame("Frame")
+C.frame:RegisterEvent("PLAYER_LOGIN")
+C.frame:SetScript("OnEvent", C.OnEvent)

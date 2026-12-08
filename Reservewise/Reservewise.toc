@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Reservewise
+## Notes: Soft reserves for Forever raids, run in game: raiders whisper 'sr [item]', softres.it CSV import, reserve lines on tooltips and loot rolls, and a roll referee that only counts the reservers.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: ReservewiseDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/reservewise
+
+Data.lua
+Reservewise.lua
+ReservewiseUI.lua

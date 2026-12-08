@@ -1288,6 +1288,23 @@ const ADDONS = [
     commands: [["/week", "Open the board"], ["/week status", "What is still open"], ["/week this", "This week's dungeons, raids and events"], ["/week skip honor", "Skip a chore on this character"], ["/week hide Bankalt", "Hide a character"], ["/week remove <chore>", "Stop tracking a chore"]],
     faq: [["Does it accept or turn in quests?", "No. It only reads the quest log and saved instances."], ["How does it know the reset time?", "From the game itself, so it works in every region."], ["What about profession cooldowns?", "Cooldowner covers Mooncloth and transmutes."]],
   },
+  {
+    slug: "reservewise", name: "Reservewise", color: "#c070f0", tag: "Raid loot",
+    short: "Soft reserves for Forever raids, run in game: raiders whisper 'sr [item]', softres.it import, reserves on tooltips and loot rolls, and a roll referee that only counts the reservers.",
+    title: "Reservewise – soft reserves in game for Onyxia, Hyjal and Barrow Deeps | WoW: Forever",
+    lead: "Who reserved the Head of Onyxia, who still has no reserve, and who actually rolled for it? Reservewise keeps the soft reserve list inside the game.",
+    why: "Forever's raids open on December 9. Soft reserves usually live on a website, a spreadsheet and the leader's memory, and the roll at the end is checked by eye. Reservewise collects reserves by whisper, shares the list with the raid and referees the roll among the reservers only.",
+    features: [
+      ["Reserve by whisper", "Raiders whisper the leader 'sr [item]' and get an answer, with or without the addon. 'sr list' and 'sr clear' too."],
+      ["Shared list", "Everyone running Reservewise gets the leader's list: tooltips name the reservers, and loot rolls show them next to the roll window."],
+      ["Roll referee", "/sr roll counts only the reservers' first 1-100 roll, rerolls ties, names who did not roll and announces the winner."],
+      ["softres.it import", "Paste the CSV export. Names are matched to the raid, also by first name when a surname is missing."],
+      ["Lock and missing", "Lock the list at the pull, and see who in the raid has not reserved yet."],
+      ["Export", "Reserves and awarded items as plain text to copy."],
+    ],
+    commands: [["/sr", "Open the window"], ["/sr start ony 1", "Open a session: raid and reserves per player"], ["/sr announce", "Tell the raid how to reserve"], ["/sr lock", "Stop new reserves"], ["/sr roll [item]", "Roll among the reservers"], ["/sr import", "Paste a softres.it CSV"], ["/sr export", "Copy the list"]],
+    faq: [["Do raiders need the addon?", "No. Whispering 'sr [item]' works for everyone; the addon adds tooltips and loot-roll notes."], ["Does it hand out loot?", "No. It works with any loot method and only names the winner."], ["Can a random player push a fake list?", "No. Other addons accept the list only from the raid leader or an assistant."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -1515,7 +1532,7 @@ function addonPage(a) {
 
 // Homepage grouping: readers browse by what they want to do; the featured list is the most-downloaded addons.
 const GROUPS = [
-  { id: "g-groups", title: "Groups & raids", slugs: ["escortcheck", "rollcall", "questmates", "muster", "pacekeeper", "doorcheck", "keyward", "watchers-ledger", "slotwatch", "stonewise", "rezwise", "guildwise", "goodcompany", "talkkeys", "pugbook", "rollbook", "fairroll"] },
+  { id: "g-groups", title: "Groups & raids", slugs: ["escortcheck", "rollcall", "questmates", "muster", "pacekeeper", "doorcheck", "keyward", "watchers-ledger", "slotwatch", "stonewise", "rezwise", "guildwise", "goodcompany", "talkkeys", "pugbook", "rollbook", "fairroll", "reservewise"] },
   { id: "g-leveling", title: "Leveling & questing", slugs: ["hearthglow", "trainwise", "secondwind", "dingdiary", "packwise", "breather", "roomwise", "logkeeper", "edgewise", "rewardwise", "pointwise", "rankwise", "zonewise", "campwise", "alarmwise", "questscribe", "hearthbook", "runlog", "backlog", "altwise", "boonwise", "selfcheck", "pathwise", "weekwise"] },
   { id: "g-gear", title: "Gear & professions", slugs: ["halftier", "clownsuit", "gearwise", "ilvlwise", "wearwise", "coatwise", "recipepocket", "cooldowner", "skillcap", "craftlore", "haul", "catchbook", "petwise", "shardwise"] },
   { id: "g-economy", title: "Economy & inventory", slugs: ["cratewise", "vendorwise", "lootlore", "rarelore", "townlore", "repwise", "grindwise", "dustbag", "supplywise", "goldflow", "stashbook", "tradebook", "mailroom", "mailclock", "restock", "flightbook"] },

@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Reservewise 0.1.0 (2026-12-08)
+Soft reserves for Onyxia's Lair, Hyjal Summit and Barrow Deeps, run inside the game.
+- Raiders whisper the leader 'sr [item]', 'sr list' or 'sr clear' and get an answer, with or without the addon; per-player limit, lock, missing list.
+- softres.it CSV import with names matched to the raid (also by first name); plain-text export of reserves and awarded items.
+- The leader's list is shared with the raid (accepted only from the leader or an assistant): reservers on item tooltips, loot rolls and the loot window.
+- Roll referee: counts only the reservers' first 1-100 roll, rerolls ties, skips earlier winners on a second copy, announces the winner. 279 automated checks.
+
 ## New: Weekwise 0.1.0 (2026-12-08)
 Weekly chores for every character.
 - One board: In Demand, Field of Honor and Craftsman's Writ per character (done, open, in the log with progress, or level too low); any daily or weekly quest is learned after one turn-in.

@@ -6,7 +6,7 @@
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Dustbag = {}
 local D = Dustbag
-D.VERSION = "0.1.1"
+D.VERSION = "0.1.2"
 D.DAYS = 7
 
 local defaults = { days = 7, chars = {}, keep = {} }
@@ -17,26 +17,38 @@ D.print = print_
 
 function D.CharKey() return (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?") end
 
+local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
+
 local function slotInfo(bag, slot)
   if C_Container and C_Container.GetContainerItemInfo then
     local info = C_Container.GetContainerItemInfo(bag, slot)
-    if info then return info.itemID, info.stackCount, info.hyperlink, info.quality end
+    if info and not secret(info.itemID) then
+      local count, link, q = info.stackCount, info.hyperlink, info.quality
+      if secret(count) then count = 1 end
+      if secret(link) then link = nil end
+      if secret(q) then q = nil end
+      return info.itemID, count, link, q
+    end
     return nil
   end
+  if not GetContainerItemInfo then return nil end
   local _, count, _, quality, _, _, link, _, _, id = GetContainerItemInfo(bag, slot)
   return id, count, link, quality
 end
 
 local function numSlots(bag)
   if C_Container and C_Container.GetContainerNumSlots then return C_Container.GetContainerNumSlots(bag) end
-  return GetContainerNumSlots(bag)
+  return GetContainerNumSlots and GetContainerNumSlots(bag) or 0
 end
 
--- Current bag contents: id -> { count, link, quality, slots = { {bag, slot}, ... } }
+-- Current bag contents: id -> { count, link, quality, slots = { {bag, slot}, ... } }, and the number of bag slots read.
 function D.Contents()
-  local out = {}
+  local out, total = {}, 0
   for bag = 0, 4 do
-    for slot = 1, numSlots(bag) or 0 do
+    local n = numSlots(bag) or 0
+    if secret(n) then n = 0 end
+    total = total + n
+    for slot = 1, n do
       local id, count, link, quality = slotInfo(bag, slot)
       if id then
         local e = out[id] or { count = 0, link = link, quality = quality, slots = {} }
@@ -46,19 +58,25 @@ function D.Contents()
       end
     end
   end
-  return out
+  return out, total
 end
 
 function D.Scan()
   local now = time()
   local items = D.char.items
-  local seen = D.Contents()
+  local seen, slots = D.Contents()
+  -- Right after login the bags may not be read in full yet (fewer slots than last time): forgetting items then
+  -- would make every old item "fresh" again. Only forget when the bags were read as large as before.
+  local complete = slots >= (D.char.slots or 0) and slots > 0
   for id, e in pairs(seen) do
     local rec = items[id]
     if not rec then items[id] = { count = e.count, touched = now, first = now }
-    elseif rec.count ~= e.count then rec.count, rec.touched = e.count, now end
+    elseif rec.count ~= e.count and complete then rec.count, rec.touched = e.count, now end
   end
-  for id in pairs(items) do if not seen[id] then items[id] = nil end end
+  if complete then
+    for id in pairs(items) do if not seen[id] then items[id] = nil end end
+  end
+  if slots > 0 then D.char.slots = slots end
   return seen
 end
 
@@ -90,6 +108,8 @@ end
 local function days(sec) return math.floor(sec / 86400) end
 
 function D.Sell()
+  -- after a /reload at the vendor the open event was missed
+  if not merchantOpen and MerchantFrame and MerchantFrame.IsShown and MerchantFrame:IsShown() then merchantOpen = true end
   if not merchantOpen then print_("Open a merchant first."); return 0 end
   if InCombatLockdown and InCombatLockdown() then print_("Not in combat."); return 0 end
   local sold, value = 0, 0
@@ -106,7 +126,8 @@ function D.Sell()
 end
 
 local function findInBags(text)
-  text = text:lower()
+  text = (text or ""):lower()
+  if text == "" then return nil end
   local id = tonumber(text:match("item:(%d+)") or text)
   for cid, e in pairs(D.Contents()) do
     local name = GetItemInfo(e.link or cid)
@@ -125,6 +146,7 @@ function D.Slash(msg)
   elseif cmd == "days" and tonumber(arg) then D.db.days = math.max(1, tonumber(arg)); print_("Dusty after " .. D.db.days .. " days.")
   elseif cmd == "keep" or cmd == "unkeep" then
     local id, name = findInBags(arg)
+    if arg == "" then print_("Which item? /dusty keep <item name or link>"); return end
     if not id then print_("Not in your bags: " .. arg); return end
     D.db.keep[id] = cmd == "keep" or nil
     print_((name or ("Item " .. id)) .. (cmd == "keep" and " will not be listed." or " can be listed again."))

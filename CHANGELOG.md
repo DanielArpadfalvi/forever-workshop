@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Dustbag 0.1.2 (2026-12-08)
+- Right after login the game can report your bags before they are fully read; Dustbag no longer takes that as "everything was removed", so items keep their age instead of starting fresh.
+- /dusty keep with no item no longer marks a random item as kept.
+- /dusty sell works after a /reload at an open vendor.
+- Hidden (secret) bag values are skipped quietly.
+
 ## Update: Catchbook 0.1.1, Hearthbook 0.1.1, Packwise 0.1.1, Rarelore 0.2.1 (2026-12-08)
 - Fixed for the Forever client: these four hooked the old tooltip script (OnTooltipSetItem / OnTooltipSetUnit), which the 12.x engine no longer has. Loading stopped right there, so the slash command was never registered. They now use the new tooltip hook (TooltipDataProcessor) and fall back to the old one on other clients.
 - Catchbook: where the old fishing-loot check is missing, a loot window right after a fishing cast counts as a catch; hidden (secret) loot values are skipped.

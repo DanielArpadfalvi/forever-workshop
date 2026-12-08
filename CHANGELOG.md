@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Rankwise 0.1.0 (2026-12-08)
+Old spell ranks on your action bars.
+- After learning spells, an out-of-combat line lists buttons using a lower rank than the highest known (all 120 slots).
+- /ranks fix replaces them in place (PickupSpell + PlaceAction), only on command; /ranks keep for deliberate down-ranks.
+
 ## New: Pointwise 0.1.0 (2026-12-08)
 Unspent talent points and saved builds.
 - Out-of-combat reminder after level up and at login when talent points are unspent (level 10+).

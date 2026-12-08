@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#221c38"/><stop offset="1" stop-color="#090712"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- action bar -->
+  <rect x="30" y="230" width="340" height="100" rx="12" fill="#14101f" stroke="#4a3f6a" stroke-width="5"/>
+  <g stroke="url(#gold)" stroke-width="5">
+    <rect x="48" y="246" width="68" height="68" rx="8" fill="#5a4a9a"/>
+    <rect x="128" y="246" width="68" height="68" rx="8" fill="#5a4a9a"/>
+    <rect x="208" y="246" width="68" height="68" rx="8" fill="#2a2240"/>
+    <rect x="288" y="246" width="68" height="68" rx="8" fill="#5a4a9a"/>
+  </g>
+  <text x="242" y="298" text-anchor="middle" font-family="Georgia" font-weight="bold" font-size="34" fill="#888">III</text>
+  <!-- arrow up to new rank -->
+  <path d="M242 220 L242 120" stroke="#b0a0ff" stroke-width="12" stroke-linecap="round"/>
+  <path d="M210 150 L242 112 L274 150" stroke="#b0a0ff" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="195" y="40" width="94" height="60" rx="10" fill="#5a4a9a" stroke="url(#gold)" stroke-width="6"/>
+  <text x="242" y="82" text-anchor="middle" font-family="Georgia" font-weight="bold" font-size="36" fill="url(#gold)">IV</text>
+</svg>

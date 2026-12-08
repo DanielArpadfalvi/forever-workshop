@@ -68,6 +68,7 @@ Website: https://forever-workshop.pages.dev
 | **Rewardwise** | Which quest reward is worth the most? Vendor price on each choice button, best one marked. | `/reward` |
 | **Boonwise** | Who in my group is missing my buff? Priests, druids, mages, paladins: /boon lists who needs it or is running out. | `/boon` |
 | **Pointwise** | Unspent talent points reminder out of combat, and saved builds to follow after a respec. | `/points` |
+| **Rankwise** | Still casting an old spell rank? Finds action buttons with a lower rank than you know; /ranks fix updates them. | `/ranks` |
 
 ### For Hungarian players (magyar játékosoknak)
 

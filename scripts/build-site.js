@@ -351,6 +351,23 @@ const ADDONS = [
     commands: [["/tw", "Open the window"], ["/tw list", "What you can train now"], ["/tw next", "The next levels with new spells"], ["/tw save 30", "Cost of everything through level 30"], ["/tw alts", "Training waiting on your characters"], ["/tw notify off", "Turn off level-up messages"]],
     faq: [["Why do I need to visit a trainer first?", "Trainwise has no built-in spell list. One visit is enough; after that it knows what comes at every level."], ["Does it touch my trainer filters?", "It turns on the unavailable and used filters for a moment to read the full list, then puts yours back."], ["Professions?", "Not yet: this is for class spells."]],
   },
+  {
+    slug: "secondwind", name: "Second Wind", folder: "SecondWind", color: "#8fe3d0", tag: "For levelers",
+    short: "Spirit healer or corpse run? Which items would break, how long the sickness lasts at your level, and how far your corpse is.",
+    title: "Second Wind – spirit healer or corpse run, with your gear in mind | WoW: Forever",
+    lead: "You are a ghost at the graveyard. Is the run back worth it, or do you take the spirit healer? The spirit healer costs durability on every item and gives resurrection sickness, but the game does not tell you what that means for your gear. Second Wind shows it, the moment you release.",
+    why: "Graveyard addons show where you will end up and how far the run is. Second Wind adds the other side of the choice: exactly which of your items would break or turn red, and how long the sickness would last at your level.",
+    features: [
+      ["Your gear, item by item", "Which equipped items would break or turn red from the durability loss, and your durability before and after."],
+      ["Sickness at your level", "None up to level 10, one minute per level above 10, ten minutes from level 20."],
+      ["Corpse distance", "Yards to your body and a rough run time."],
+      ["Plain advice", "\"Run back\" when something would break or the run is short; \"The spirit healer is faster\" when it is very long and nothing breaks."],
+      ["Card at the spirit healer", "Shows next to the dialog. Second Wind never clicks anything for you."],
+      ["Statistics", "Deaths, corpse runs and spirit healer uses."],
+    ],
+    commands: [["/wind", "Show the card"], ["/wind check", "The comparison in chat"], ["/wind stats", "Deaths, runs and spirit healers"], ["/wind announce off", "No message on release"]],
+    faq: [["Does it accept the spirit healer for me?", "No. It only shows the numbers; you click."], ["Are the rules right for Forever?", "It uses the original game's rules: 25% durability and up to 10 minutes of sickness. If Forever changes them, tell us."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -558,7 +575,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Twenty-seven free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Twenty-eight free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

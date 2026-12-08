@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Second Wind 0.1.0 (2026-12-08)
+Spirit healer or corpse run, with your gear in mind.
+- On release: which equipped items would break or turn red from the spirit healer's durability loss, durability before and after.
+- Resurrection sickness for your level, corpse distance with a rough run time, and a plain advice.
+- A card next to the spirit healer dialog; never clicks anything. Death, corpse run and spirit healer counts.
+
 ## New: Trainwise 0.1.0 (2026-12-08)
 Trainer reminder built for Forever's reworked spell ranks.
 - Reads your class trainer's full list from the game (later levels included); ships no spell data.

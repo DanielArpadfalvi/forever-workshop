@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#16343a"/><stop offset="1" stop-color="#071214"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+    <radialGradient id="wisp" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#e8fffa"/><stop offset=".5" stop-color="#8fe3d0"/><stop offset="1" stop-color="#3c9c8c" stop-opacity=".2"/></radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- ground and path -->
+  <path d="M0 330 Q200 300 400 330 L400 400 L0 400 Z" fill="#0f2224"/>
+  <path d="M70 352 Q170 320 250 300" fill="none" stroke="#8fe3d0" stroke-width="6" stroke-dasharray="4 14" stroke-linecap="round" opacity=".8"/>
+  <!-- tombstone -->
+  <path d="M250 330 L250 230 A40 40 0 0 1 330 230 L330 330 Z" fill="#4c5a5c" stroke="url(#gold)" stroke-width="7"/>
+  <path d="M290 248 L290 300 M272 266 L308 266" stroke="#2a3436" stroke-width="9" stroke-linecap="round"/>
+  <!-- spirit wisp swirling -->
+  <path d="M90 300 C60 240 120 210 110 160 C100 120 150 90 190 110" fill="none" stroke="#8fe3d0" stroke-width="10" stroke-linecap="round" opacity=".55"/>
+  <circle cx="190" cy="112" r="38" fill="url(#wisp)"/>
+  <circle cx="178" cy="104" r="5" fill="#16343a"/><circle cx="202" cy="104" r="5" fill="#16343a"/>
+  <!-- cracked shield: durability -->
+  <path d="M60 70 L120 70 L120 112 Q120 140 90 152 Q60 140 60 112 Z" fill="#3a2626" stroke="#ff7060" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M90 74 L82 100 L96 112 L86 146" fill="none" stroke="#ff7060" stroke-width="5" stroke-linejoin="round"/>
+</svg>

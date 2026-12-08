@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: Second Wind
+## Notes: Spirit healer or corpse run? Shows which items would break, how long resurrection sickness lasts at your level, and how far your corpse is.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: SecondWindDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/secondwind
+
+SecondWind.lua
+SecondWindUI.lua

@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Pacekeeper 0.1.2 (2026-12-08)
+- Pacekeeper 0.1.2: a shared break can only be started or ended by the raid leader or an assistant; before, any raid member with the addon could start a break on everyone's screen.
+- A boss fight whose result the game keeps hidden is skipped instead of being counted as a wipe; a hidden boss name is shown as "Boss".
+- The end of a break says it once ("Break is over, back to it!") instead of twice.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (48 checks, plus the smoke test).
+
 ## Update: Muster 0.1.2 (2026-12-08)
 - Muster 0.1.2: "Arrange groups" no longer stops with an error when the raid has more people than the size set for the run (13 people in a Barrow Deeps run, for example); it uses as many groups as needed.
 - The composition announcement goes only to party or raid chat. Outside a group it stays in your own chat window (it used to go to /say, and it can name players without an amulet).

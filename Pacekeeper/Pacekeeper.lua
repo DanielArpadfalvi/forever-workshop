@@ -11,7 +11,7 @@ end
 
 local P = {}
 _G.Pacekeeper = P
-P.VERSION = "0.1.1"
+P.VERSION = "0.1.2"
 P.PREFIX = "PACEK"
 P.IDLE_END = 20 * 60        -- a night ends after this long outside the raid
 P.HISTORY_MAX = 20
@@ -30,6 +30,11 @@ local db, me
 local outsideSince
 
 local function now() return time() end
+local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
+local function hasSecret(...)
+  for i = 1, select("#", ...) do if secret((select(i, ...))) then return true end end
+  return false
+end
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff8fd0ffPacekeeper:|r " .. msg) end
 P.say = say
 
@@ -67,9 +72,12 @@ end
 -- Boss count for a raid: the game's own lockout info, then what we learned, then known values.
 function P.BossCount(raid)
   if GetNumSavedInstances and GetSavedInstanceInfo then
-    for i = 1, GetNumSavedInstances() do
-      local name, _, _, _, locked, _, _, isRaid, _, _, numEncounters = GetSavedInstanceInfo(i)
-      if name == raid and isRaid and numEncounters and numEncounters > 0 then return numEncounters, "game" end
+    local okn, count = pcall(GetNumSavedInstances)
+    count = okn and not secret(count) and tonumber(count) or 0
+    for i = 1, count do
+      local ok, name, _, _, _, locked, _, _, isRaid, _, _, numEncounters = pcall(GetSavedInstanceInfo, i)
+      if ok and not hasSecret(name, isRaid, numEncounters) and name == raid and isRaid
+        and type(numEncounters) == "number" and numEncounters > 0 then return numEncounters, "game" end
     end
   end
   if db.bosses[raid] then return db.bosses[raid], "set" end
@@ -231,10 +239,25 @@ function P.BreakLeft()
   return left
 end
 
+-- Is this group member the leader (or a raid assistant)?
+function P.CanLead(name)
+  local raid = IsInRaid()
+  local n = GetNumGroupMembers and GetNumGroupMembers() or 0
+  for i = 1, raid and n or math.max(0, n - 1) do
+    local u = raid and ("raid" .. i) or ("party" .. i)
+    local un = UnitName(u)
+    if un and not secret(un) and un == name then
+      return (UnitIsGroupLeader and UnitIsGroupLeader(u)) or (raid and UnitIsGroupAssistant and UnitIsGroupAssistant(u)) or false
+    end
+  end
+  return false
+end
+
 function P.OnAddonMessage(prefix, msg, _, sender)
-  if prefix ~= P.PREFIX or type(msg) ~= "string" then return end
-  local name = Ambiguate(sender or "?", "none")
+  if prefix ~= P.PREFIX or type(msg) ~= "string" or type(sender) ~= "string" then return end
+  local name = Ambiguate(sender, "none")
   if name == me then return end
+  if not P.CanLead(name) then return end
   local secs = tonumber(msg:match("^B:(%d+)$"))
   if secs then P.BeginBreak(secs / 60, true, name) return end
   if msg == "E" then P.EndBreak() end
@@ -248,7 +271,7 @@ function P.Tick()
   if n.breakUntil then
     local left = n.breakUntil - t
     if left <= 60 and left > 0 and not n.warned then n.warned = true; say("Break: one minute left.") end
-    if left <= 0 then P.EndBreak(); say("Break is over, back to it!") end
+    if left <= 0 then P.EndBreak(true); say("Break is over, back to it!") end
   end
   local inInstance, kind = IsInInstance()
   if inInstance and kind == "raid" then
@@ -357,6 +380,13 @@ for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_
 end
 local elapsed = 0
 f:SetScript("OnEvent", function(_, event, a, b, c, d, e)
+  -- hidden (secret) payloads: the encounter or message is skipped rather than miscounted
+  if event == "ENCOUNTER_END" and secret(e) then return end
+  if event == "CHAT_MSG_ADDON" and hasSecret(a, b, d) then return end
+  if event == "ENCOUNTER_START" or event == "ENCOUNTER_END" then
+    if secret(a) then a = nil end
+    if secret(b) or type(b) ~= "string" then b = nil end
+  end
   if event == "PLAYER_LOGIN" then
     P.Init()
   elseif not db then

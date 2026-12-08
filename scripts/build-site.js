@@ -1237,6 +1237,23 @@ const ADDONS = [
     commands: [["/kw", "Open the window"], ["/kw status", "Your keys"], ["/kw group", "Your group's keys"], ["/kw scholo", "One dungeon in detail"], ["/kw tell scholo", "Post the group line in party chat"], ["/kw alts", "Every character"]],
     faq: [["Does it post in chat?", "Only when you type /kw tell. Group sharing uses silent addon messages; /kw sync turns it off."], ["Does a key in the bank count?", "It is listed, marked as in the bank, but not counted for the group: it does not open a door from there."], ["What if Forever changes a key?", "Keyward matches items by name and lists any keyring item it does not know. Unsure entries carry a Check note."]],
   },
+  {
+    slug: "cratewise", name: "Cratewise", color: "#c8a060", tag: "Waylaid crates",
+    short: "Fill Waylaid Supply Crates: the bundle you can fill now from bags, bank or alts, new-crate notices, material tooltips and a Merchant's Favor goal.",
+    title: "Cratewise – fill your Waylaid Supply Crates | WoW: Forever",
+    lead: "Every Waylaid Crate takes one of several bundles, there are 30 kinds, and your materials are spread over bags, bank and alts. Cratewise tells you the moment a crate drops which bundle you can fill, and where the rest is.",
+    why: "Merchant's Favor buys the Pack Kodo, profession certifications and recipes, and it comes from crates. Looking up each crate and checking three places for materials is the slow part; Cratewise does it for you and keeps your Favor goal in view.",
+    features: [
+      ["Best bundle", "Every crate you hold, its bundles ranked: fill now, needs the bank, needs an alt, or how many short."],
+      ["New crate notice", "One line when a crate drops: what to put in it."],
+      ["Bank and alts", "Materials on your bank and same-faction alts are counted and named, so you know whom to mail."],
+      ["Tooltips", "Materials say which crate they fill; crates show their best bundle; sealed crates their Favor and turn-in NPC."],
+      ["Favor goal", "Pack Kodo, Packmule Treat, certification or any number: what is left, how many crates, and how long at this week's pace."],
+      ["All 30 crates", "Browse every crate and bundle, even the ones you do not have yet."],
+    ],
+    commands: [["/crate", "Open the window"], ["/crate list", "Your crates"], ["/crate apprentice herbs", "One crate's bundles"], ["/crate find thorium bar", "Which crates take an item"], ["/crate goal kodo", "Set a Favor goal"], ["/crate alts", "Every character"]],
+    faq: [["Does it mail or buy anything?", "No. It only reads bags, bank and currency."], ["Does it replace WaylaidMaster?", "No, they fit together: WaylaidMaster plans Craftsman's Writs, Cratewise fills crates."], ["What if a crate differs in game?", "The crate's own label wins. The data comes from public guides; please report differences."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -1467,7 +1484,7 @@ const GROUPS = [
   { id: "g-groups", title: "Groups & raids", slugs: ["escortcheck", "rollcall", "questmates", "muster", "pacekeeper", "doorcheck", "keyward", "watchers-ledger", "slotwatch", "stonewise", "rezwise", "guildwise", "goodcompany", "talkkeys", "pugbook", "rollbook"] },
   { id: "g-leveling", title: "Leveling & questing", slugs: ["hearthglow", "trainwise", "secondwind", "dingdiary", "packwise", "breather", "roomwise", "logkeeper", "edgewise", "rewardwise", "pointwise", "rankwise", "zonewise", "campwise", "alarmwise", "questscribe", "hearthbook", "runlog", "backlog", "altwise", "boonwise", "selfcheck", "pathwise"] },
   { id: "g-gear", title: "Gear & professions", slugs: ["halftier", "clownsuit", "gearwise", "ilvlwise", "wearwise", "coatwise", "recipepocket", "cooldowner", "skillcap", "craftlore", "haul", "catchbook", "petwise", "shardwise"] },
-  { id: "g-economy", title: "Economy & inventory", slugs: ["vendorwise", "lootlore", "rarelore", "townlore", "repwise", "grindwise", "dustbag", "supplywise", "goldflow", "stashbook", "tradebook", "mailroom", "mailclock", "restock", "flightbook"] },
+  { id: "g-economy", title: "Economy & inventory", slugs: ["cratewise", "vendorwise", "lootlore", "rarelore", "townlore", "repwise", "grindwise", "dustbag", "supplywise", "goldflow", "stashbook", "tradebook", "mailroom", "mailclock", "restock", "flightbook"] },
   { id: "g-social", title: "Social & fun", slugs: ["wanderlust", "epitaph", "accents", "voicebox", "postcards", "reallifebuffs", "friendwise", "spotwise", "savewise", "openwise", "duelwise", "podium", "honorwise"] },
   { id: "g-hu", title: "Magyar játékosoknak", slugs: ["ekezetfix", "magyarlfg", "pugszotar", "gyorsmondat", "magyarora"] },
 ];

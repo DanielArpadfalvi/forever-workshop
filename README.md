@@ -87,6 +87,7 @@ Website: https://forever-workshop.pages.dev
 | **Rezwise** | After a fight, one line for healers: who in the group is dead and can be resurrected, and who released. | `/rez` |
 | **Halftier** | Tier 0.5 (Dungeon Set 2) planner: your step from the quest log, shopping list from bags and bank, gold left, keys, reputation, class bosses and which dungeon helps your group. | `/half` |
 | **Keyward** | Dungeon keys and attunements for every character and your group: who carries the key, chain progress, zone-in line, abandon warning. | `/kw` |
+| **Cratewise** | Waylaid Supply Crates: the bundle you can fill now from bags, bank or alts, new-crate notice, material tooltips, Merchant's Favor goal. | `/crate` |
 
 ### For Hungarian players (magyar játékosoknak)
 

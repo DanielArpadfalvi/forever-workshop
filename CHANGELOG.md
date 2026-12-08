@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Cratewise 0.1.0 (2026-12-08)
+Waylaid Supply Crates.
+- All 30 crates with their bundles; for every crate you hold the bundles are ranked: fill now, needs the bank, needs a same-faction alt, or how many short.
+- One line when a new crate drops; material, crate and sealed-crate tooltips; sealed crates with Favor value and the turn-in NPC.
+- Merchant's Favor read from the currency list (or as an item), gains per day, and a goal (Pack Kodo, Packmule Treat, Advertising License, certification, tabard or a number) with crates left and pace.
+- Read-only, pauses in combat. 667 automated checks.
+
 ## New: Keyward 0.1.0 (2026-12-08)
 Dungeon keys and attunements.
 - Reads bags, keyring and bank on every character: Workshop, Scarlet, Dalaran Sewer, Shadowforge, Prison Cell, Crescent, Skeleton keys, Key to the City, Mallet of Zul'Farrak, Scepter of Celebras, Seal of Ascension, Drakefire Amulet, Brooch of the Wardens; unknown keyring items listed.

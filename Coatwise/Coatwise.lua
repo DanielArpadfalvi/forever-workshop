@@ -5,10 +5,11 @@
 -- its time and charges (Tracker.lua). Nothing is applied for you; quiet until you use a coating.
 Coatwise = {}
 local C = Coatwise
-C.VERSION = "0.2.0"
+C.VERSION = "0.2.1"
 C.SOON = 180             -- seconds
 C.LOW_CHARGES = 5
-C.ITEMS = { " Poison", "Sharpening Stone", "Weightstone", "Wizard Oil", "Mana Oil", "Shadow Oil", "Frost Oil" }
+-- Anchored at the end, so "Elixir of Poison Resistance" is not a coating; poisons may carry a rank (II, III...).
+C.ITEMS = { " Poison$", " Poison [IVX]+$", "Sharpening Stone$", "Weightstone$", "Wizard Oil$", "Mana Oil$", "Shadow Oil$", "Frost Oil$" }
 
 local defaults = { warn = true, show = "auto", locked = true, scale = 1 }
 local state = { main = {}, off = {} }   -- per hand: had, warnedSoon, warnedLow
@@ -98,7 +99,7 @@ end
 
 function C.IsCoating(name)
   if not name then return false end
-  for _, p in ipairs(C.ITEMS) do if name:find(p, 1, true) then return true end end
+  for _, p in ipairs(C.ITEMS) do if name:find(p) then return true end end
   return false
 end
 
@@ -173,7 +174,13 @@ function C.Init()
   C.db = CoatwiseDB
   local now = C.Read()
   for _, hand in ipairs({ "main", "off" }) do
-    if now then state[hand] = { had = now[hand].has, left = now[hand].left, charges = now[hand].charges } end
+    if now then
+      local h = now[hand]
+      -- After a /reload a coating already in its last minutes was warned about before: do not warn twice.
+      state[hand] = { had = h.has, left = h.left, charges = h.charges,
+        warnedSoon = h.has and (h.left or 0) > 0 and (h.left or 0) < C.SOON or false,
+        warnedLow = h.has and (h.charges or 0) > 0 and (h.charges or 0) <= C.LOW_CHARGES or false }
+    end
   end
   if C.CreateTracker then C.CreateTracker(); C.Refresh(now) end
   if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(5, function() C.Check() end) end

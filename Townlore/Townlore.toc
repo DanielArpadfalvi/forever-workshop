@@ -2,7 +2,7 @@
 ## Title: Townlore
 ## Notes: Where is the nearest repair, bank, flight master or mailbox? Learned from the services you use, with direction and a map pin.
 ## Author: Forever Workshop
-## Version: 0.1.1
+## Version: 0.1.2
 ## SavedVariables: TownloreDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/townlore

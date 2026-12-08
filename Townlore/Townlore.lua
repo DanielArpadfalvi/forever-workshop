@@ -4,7 +4,7 @@
 -- /town repair then names the nearest one in your zone with a direction, and pins it on the map if the game allows.
 Townlore = {}
 local T_ = Townlore
-T_.VERSION = "0.1.1"
+T_.VERSION = "0.1.2"
 T_.SAME_SPOT = 1.5   -- map percent: two objects closer than this are the same mailbox
 
 T_.KINDS = {
@@ -57,10 +57,23 @@ function T_.Learn(kind, name)
 end
 
 local DIRS = { "east", "northeast", "north", "northwest", "west", "southwest", "south", "southeast" }
--- Map y grows southward.
-function T_.Direction(fx, fy, tx, ty)
+-- World position (yards) of a map point given in percent, or nil when the client cannot tell.
+local function world(map, x, y)
+  if not (map and C_Map and C_Map.GetWorldPosFromMapPos and CreateVector2D) then return nil end
+  local okW, _, w = pcall(C_Map.GetWorldPosFromMapPos, map, CreateVector2D(x / 100, y / 100))
+  if not okW or not w then return nil end
+  if w.GetXY then return w:GetXY() end
+  return w.x, w.y
+end
+
+-- Map y grows southward. With a map, the direction comes from world positions, so a wide zone map
+-- does not skew it (world x points north, world y points west).
+function T_.Direction(fx, fy, tx, ty, map)
   local dx, dy = tx - fx, fy - ty
   if math.abs(dx) < 0.8 and math.abs(dy) < 0.8 then return "here" end
+  local ax, ay = world(map, fx, fy)
+  local bx, by = world(map, tx, ty)
+  if ax and bx and (bx ~= ax or by ~= ay) then dx, dy = -(by - ay), bx - ax end
   local a = math.atan2 and math.atan2(dy, dx) or math.atan(dy, dx)
   local i = math.floor((a / (math.pi / 4)) + 0.5) % 8
   return DIRS[i + 1]
@@ -99,14 +112,14 @@ function T_.Pin(p)
 end
 
 function T_.Find(kind)
-  local here, other, _, x, y = T_.Nearest(kind)
+  local here, other, map, x, y = T_.Nearest(kind)
   local name = T_.KINDS[kind]
   if #here > 0 then
     local p = here[1]
-    local dir = T_.Direction(x, y, p.x, p.y)
+    local dir = T_.Direction(x, y, p.x, p.y, map)
     local pinned = T_.Pin(p)
     print_(string.format("%s: |cffffffff%s|r, %s%s", name, label(p), dir == "here" and "right here" or ("to the " .. dir), pinned and " (pinned on the map)" or ""))
-    if here[2] then print_(string.format("   also %s, %s", label(here[2]), T_.Direction(x, y, here[2].x, here[2].y))) end
+    if here[2] then print_(string.format("   also %s, %s", label(here[2]), T_.Direction(x, y, here[2].x, here[2].y, map))) end
     return p
   elseif #other > 0 then
     print_(string.format("No %s known in this zone. Last used: %s", name:lower(), label(other[1])))
@@ -127,7 +140,7 @@ function T_.Summary()
   local out = {}
   for kind, name in pairs(T_.KINDS) do
     local b = best[kind]
-    if b then out[#out + 1] = { kind = kind, text = string.format("%s: %s, %s", name, label(b.p), T_.Direction(x, y, b.p.x, b.p.y)), d = b.d } end
+    if b then out[#out + 1] = { kind = kind, text = string.format("%s: %s, %s", name, label(b.p), T_.Direction(x, y, b.p.x, b.p.y, map)), d = b.d } end
   end
   table.sort(out, function(a, b) return a.d < b.d end)
   return out

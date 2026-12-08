@@ -2,6 +2,24 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Duelwise 0.1.2 (2026-12-08)
+- A duel that ends while the game hides your target's name is still recorded with its note.
+- Skull-level opponents no longer show as level -1.
+
+## Update: Coatwise 0.2.1 (2026-12-08)
+- Elixir of Poison Resistance is no longer listed as a coating in your bags.
+- A /reload in the last minutes of a coating does not repeat the "running out" warning.
+
+## Update: Ilvlwise 0.1.3 (2026-12-08)
+- An off-hand or shield is compared with the two-hander you wield instead of an "empty" slot. A two-hander is compared with your main and off hand together.
+- The line is only added to the game's own item tooltips.
+
+## Update: Townlore 0.1.2 (2026-12-08)
+- Directions use real world positions, so wide zone maps no longer tilt "east" into "northeast".
+
+## Update: Spotwise 0.1.3 (2026-12-08)
+- The compass direction uses real world positions, so wide zone maps no longer skew it.
+
 ## Update: Fairroll 0.1.4 (2026-12-08)
 - Loot rolls are read correctly on clients that start each roll line with a loot-history link. Before, every Need was judged against the wrong player.
 - A /reload inside a dungeon keeps the same run, so wins on rolls opened before the reload are still recorded.

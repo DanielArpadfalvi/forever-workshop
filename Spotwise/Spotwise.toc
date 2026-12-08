@@ -2,7 +2,7 @@
 ## Title: Spotwise
 ## Notes: Your coordinates under the minimap, and saved spots with distance and direction; share one with your group on command.
 ## Author: Forever Workshop
-## Version: 0.1.2
+## Version: 0.1.3
 ## SavedVariables: SpotwiseDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/spotwise

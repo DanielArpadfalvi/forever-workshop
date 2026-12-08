@@ -7,7 +7,7 @@ local GetDetailedItemLevelInfo = (C_Item and C_Item.GetDetailedItemLevelInfo) or
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Ilvlwise = {}
 local I = Ilvlwise
-I.VERSION = "0.1.2"
+I.VERSION = "0.1.3"
 
 local defaults = { tooltip = true }
 
@@ -54,6 +54,14 @@ function I.Text(link)
   for _, s in ipairs(slots) do
     local l = equippedLevel(s)
     if not cmp or l < cmp then cmp, cmpSlot = l, s end
+  end
+  -- Two-handers: an off-hand item replaces the two-hander you wield, and a two-hander replaces both hands.
+  local mhLink = GetInventoryItemLink("player", 16)
+  local _, mhLoc = I.Info(mhLink)
+  if slots[1] == 17 and mhLoc == "INVTYPE_2HWEAPON" then
+    cmp, cmpSlot = equippedLevel(16), 16
+  elseif loc == "INVTYPE_2HWEAPON" and mhLoc ~= "INVTYPE_2HWEAPON" and GetInventoryItemLink("player", 17) then
+    cmp = math.floor((equippedLevel(16) + equippedLevel(17)) / 2 + 0.5)
   end
   -- Hovering the very item you wear: no comparison.
   for _, s in ipairs(slots) do
@@ -116,7 +124,12 @@ function I.Init()
   for k, v in pairs(defaults) do if IlvlwiseDB[k] == nil then IlvlwiseDB[k] = v end end
   I.db = IlvlwiseDB
   if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
-    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, I.OnTooltip)
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tip, data)
+      -- Only the game's own item tooltips, not comparison copies inside other addons.
+      if tip == GameTooltip or tip == ItemRefTooltip or tip == ShoppingTooltip1 or tip == ShoppingTooltip2 then
+        I.OnTooltip(tip, data)
+      end
+    end)
   else
     for _, tip in ipairs({ GameTooltip, ItemRefTooltip, ShoppingTooltip1, ShoppingTooltip2 }) do
       if tip and tip.HookScript then tip:HookScript("OnTooltipSetItem", I.OnTooltip) end

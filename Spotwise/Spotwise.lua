@@ -9,7 +9,7 @@ local function SendChatMessage(...)
 end
 Spotwise = {}
 local S = Spotwise
-S.VERSION = "0.1.2"
+S.VERSION = "0.1.3"
 S.DIRS = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
 
 local defaults = { spots = {}, coords = true }
@@ -54,7 +54,10 @@ function S.Bearing(map, x1, y1, x2, y2)
   local dx, dy = x2 - x1, y2 - y1          -- map y grows southwards
   if math.abs(dx) < 1e-4 and math.abs(dy) < 1e-4 then return "here", "" end
   local atan2 = math.atan2 or math.atan                 -- Lua 5.1 (WoW) has atan2
-  local angle = math.deg(atan2(dx, -dy)) % 360          -- 0 = north, clockwise
+  local east, north = dx, -dy
+  -- World positions do not depend on the map's shape (world x points north, world y points west).
+  if ax and bx and (bx ~= ax or by ~= ay) then east, north = -(by - ay), bx - ax end
+  local angle = math.deg(atan2(east, north)) % 360      -- 0 = north, clockwise
   local dir = S.DIRS[math.floor((angle + 22.5) / 45) % 8 + 1]
   return dist, dir
 end

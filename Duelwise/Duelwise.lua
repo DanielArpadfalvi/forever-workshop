@@ -11,7 +11,7 @@ local function hasSecret(...)
 end
 Duelwise = {}
 local D = Duelwise
-D.VERSION = "0.1.1"
+D.VERSION = "0.1.2"
 
 local defaults = { notify = true, foes = {} }
 local queue = {}
@@ -66,9 +66,14 @@ function D.Record(winner, loser, fled)
   if won then f.w = f.w + 1 else f.l = f.l + 1 end
   if fled and not won then f.fled = f.fled + 1 end
   f.last = time()
-  if UnitName("target") == foe then
+  local tn = UnitName("target")
+  if tn and not hasSecret(tn) and tn == foe then
     local _, class = UnitClass("target")
-    f.class, f.level = class or f.class, UnitLevel("target") or f.level
+    local lvl = UnitLevel("target")
+    if hasSecret(class) then class = nil end
+    -- A skull-level target reads -1: keep the level only when it is real.
+    if hasSecret(lvl) or not lvl or lvl <= 0 then lvl = nil end
+    f.class, f.level = class or f.class, lvl or f.level
   end
   if D.db.notify then
     local how = won and (fled and "%s fled from you" or "You beat %s") or (fled and "You fled from %s" or "%s beat you")

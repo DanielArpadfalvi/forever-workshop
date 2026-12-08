@@ -49,6 +49,7 @@ Website: https://forever-workshop.pages.dev
 | **Catchbook** | What bites where? Fishing catches per zone, with the best zone on item tooltips. | `/catch` |
 | **Roomwise** | Bags full? A low-space warning out of combat and the stacks worth the least. | `/room` |
 | **Logkeeper** | Keep the quest log tidy: quests that turned gray, quests ready to turn in, log size. | `/qlog` |
+| **Selfcheck** | Did you forget your own buffs? One line out of combat when a self-buff you know is missing. | `/selfcheck` |
 
 ### For Hungarian players (magyar játékosoknak)
 

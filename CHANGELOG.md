@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Selfcheck 0.1.0 (2026-12-08)
+Missing self-buff reminders.
+- Per class, only buffs you have learned (any rank, any source); each group satisfied by any of its spells.
+- Out of combat only, not dead, mounted or flying; each buff at most every 5 minutes; skip list.
+
 ## New: Logkeeper 0.1.0 (2026-12-08)
 A tidy quest log.
 - After each level up, lists the quests that just turned gray (out of combat).

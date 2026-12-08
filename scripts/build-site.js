@@ -690,6 +690,22 @@ const ADDONS = [
     commands: [["/qlog", "Log overview"], ["/qlog notify off", "No messages"]],
     faq: [["How does it decide what is gray?", "It uses the game's usual rule for quests far enough below your level."], ["Does it abandon quests?", "No, never. That stays your decision."]],
   },
+  {
+    slug: "selfcheck", name: "Selfcheck", color: "#a0c0ff", tag: "For everyone",
+    short: "Did you forget your own buffs? One line out of combat when a self-buff you know is missing. Never casts for you.",
+    title: "Selfcheck – reminder for missing self-buffs | WoW: Forever",
+    lead: "Pulled with no armor up again? Selfcheck reminds you, out of combat, when a self-buff you know is missing, in one short line.",
+    why: "After a death, a long flight or a break, it is easy to forget Arcane Intellect, Inner Fire or an aspect. Big buff addons are made for raid leaders; Selfcheck only looks at you and stays quiet the rest of the time.",
+    features: [
+      ["Your class, your spells", "Only buffs your class can cast and you have learned: armors, Intellect, Fortitude, Inner Fire, Mark, aspects, blessings and more."],
+      ["Any source counts", "Fortitude from another priest is fine."],
+      ["Never in the way", "Nothing in combat, when dead, mounted or flying; each buff at most every five minutes."],
+      ["Skip what you don't use", "/selfcheck skip thorns."],
+      ["Every language", "Buff names come from your own game."],
+    ],
+    commands: [["/selfcheck", "Check now"], ["/selfcheck off", "No reminders"], ["/selfcheck skip <buff>", "Ignore a buff"], ["/selfcheck unskip <buff>", "Remind again"]],
+    faq: [["Does it cast the buff?", "No. It only tells you what is missing."], ["Which classes?", "Mage, priest, druid, warlock, shaman, hunter and paladin. Warriors and rogues have no lasting self-buffs to check."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -897,7 +913,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Forty-eight free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Forty-nine free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

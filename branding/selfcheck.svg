@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#1c2a48"/><stop offset="1" stop-color="#080c18"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- buff icons row -->
+  <g stroke="url(#gold)" stroke-width="7">
+    <rect x="60" y="130" width="80" height="80" rx="10" fill="#4070c0"/>
+    <rect x="160" y="130" width="80" height="80" rx="10" fill="#a0c0ff"/>
+    <rect x="260" y="130" width="80" height="80" rx="10" fill="#1a2238" stroke-dasharray="14 10"/>
+  </g>
+  <path d="M100 150 L100 190 M80 170 L120 170" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+  <path d="M182 172 L196 188 L220 152" stroke="#1c2a48" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="300" y="192" font-family="Georgia, serif" font-size="60" font-weight="bold" fill="#ff8040" text-anchor="middle">?</text>
+  <!-- mirror / self -->
+  <circle cx="200" cy="290" r="46" fill="none" stroke="url(#gold)" stroke-width="8"/>
+  <circle cx="200" cy="280" r="14" fill="#a0c0ff"/>
+  <path d="M176 314 Q200 290 224 314" fill="#a0c0ff"/>
+</svg>

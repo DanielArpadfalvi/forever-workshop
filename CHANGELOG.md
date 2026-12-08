@@ -2,6 +2,10 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Petwise on the Forever client (2026-12-08)
+- Petwise 0.1.2: reads pet happiness through C_PetInfo, the way the Forever client gives it, so the hungry-pet warning works there. The status line (`/petwise`) now also lists foods in your bags that your pet can eat but has not been fed yet, using C_PetInfo.CanPetEatItem, and hides learned foods the pet no longer accepts.
+Tested with the classic functions, with the C_ namespaces only, and with secret values.
+
 ## Update: talents and skills on the Forever client (2026-12-08)
 Correction: the earlier notes said the Forever client hides talent trees and weapon skills from addons. That was wrong. It gives them through newer functions: talents through C_Traits / C_ClassTalents, the skill list through C_SkillInfo.
 - Pointwise 0.2.0: reads your trees, saved builds, `next` and unspent points through C_Traits on Forever (classic functions elsewhere). Builds are keyed by talent node, so they survive a respec. If nothing is found, open the talent window (N) once.

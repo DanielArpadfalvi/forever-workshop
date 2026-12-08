@@ -4,9 +4,10 @@
 -- foods in your bags it accepts. Nothing is cast or fed for you.
 -- Forever client (12.x engine): these functions moved into C_ namespaces; the old globals are used where they still exist.
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+local GetPetHappiness = GetPetHappiness or (C_PetInfo and C_PetInfo.GetPetHappiness)
 Petwise = {}
 local P = Petwise
-P.VERSION = "0.1.1"
+P.VERSION = "0.1.2"
 P.WINDOW = 30            -- seconds between using a food and the happiness rise
 P.STATE = { "unhappy", "content", "happy" }
 
@@ -69,8 +70,19 @@ end
 
 function P.Happiness()
   if not GetPetHappiness then return nil end
-  local h = GetPetHappiness()
-  return h
+  local ok, h = pcall(GetPetHappiness)
+  if ok and type(h) == "number" and h >= 1 and h <= 3 then return h end
+  return nil
+end
+
+-- Forever client: C_PetInfo.CanPetEatItem answers for any item, so bag foods are known without feeding first.
+-- Returns true/false, or nil when the client cannot tell.
+function P.CanEat(id)
+  local f = C_PetInfo and C_PetInfo.CanPetEatItem
+  if not f then return nil end
+  local ok, r = pcall(f, id)
+  if ok and type(r) == "boolean" then return r end
+  return nil
 end
 
 function P.OnHappiness(now)
@@ -111,11 +123,17 @@ function P.Slash(msg)
     if not name then print_("No pet out."); return end
     local h = P.Happiness()
     print_(string.format("%s: %s.", name, h and P.STATE[h] or "?"))
-    local counts = P.Counts()
-    local have, known = {}, 0
+    local counts, names = P.Counts()
+    local have, known, listed = {}, 0, {}
     for id, fname in pairs(pet.foods) do
       known = known + 1
-      if counts[id] then have[#have + 1] = string.format("%s x%d", fname, counts[id]) end
+      if counts[id] and P.CanEat(id) ~= false then have[#have + 1] = string.format("%s x%d", fname, counts[id]); listed[id] = true end
+    end
+    for id, n in pairs(counts) do
+      if not listed[id] and P.CanEat(id) then
+        known = known + 1
+        have[#have + 1] = string.format("%s x%d", names[id] or pet.foods[id] or ("Item " .. id), n)
+      end
     end
     table.sort(have)
     if known == 0 then print_("   No foods learned yet: feed it once and Petwise remembers what it ate.")

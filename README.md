@@ -61,6 +61,7 @@ Website: https://forever-workshop.pages.dev
 | **Petwise** | For hunters: pet happiness warnings and the foods each pet accepts. | `/petwise` |
 | **Altwise** | How rested are my alts? All characters with level, money and the rested XP they built up. | `/alts` |
 | **Coatwise** | Is my poison, oil or sharpening stone about to wear off? Out-of-combat heads-up and what's in your bags. | `/coat` |
+| **Stashbook** | Which of my characters has this item? Tooltip counts for every character's bags and bank, and /stash search. | `/stash` |
 
 ### For Hungarian players (magyar játékosoknak)
 

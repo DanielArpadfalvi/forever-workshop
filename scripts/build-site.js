@@ -867,6 +867,20 @@ const ADDONS = [
     commands: [["/coat", "Both hands and coatings in your bags"], ["/coat warn off", "No warnings"]],
     faq: [["Does it apply poisons for me?", "No. It only reads the enchant timers and tells you."], ["Is it only for rogues?", "No: wizard and mana oils, sharpening stones and weightstones work too."]],
   },
+  {
+    slug: "stashbook", name: "Stashbook", color: "#e0b060", tag: "For everyone",
+    short: "Which of my characters has this item? Item tooltips show the counts in every character's bags and bank; /stash searches them.",
+    title: "Stashbook – item counts across your alts and bank | WoW: Forever",
+    lead: "Is the Wool Cloth on your bank alt, or did you sell it? Stashbook remembers the bags and bank of every character and shows the counts right on the item tooltip.",
+    why: "With a few alts and a bank each, finding where you put something means logging in and out. Stashbook keeps track for you, so the answer is on the tooltip.",
+    features: [
+      ["Tooltip counts", "How many each character on this realm holds, with the bank part and the total."],
+      ["Search", "/stash <item name> or a shift-clicked link lists who holds it."],
+      ["Bank remembered", "Counted each time you open it, known on every other character."],
+    ],
+    commands: [["/stash Linen", "Who holds items matching \"Linen\""], ["/stash tooltip off", "No tooltip line"], ["/stash forget Name", "Remove a character"]],
+    faq: [["Why is my alt missing?", "Log in with it once; open its bank once so the bank is known too."], ["Does it count the mailbox?", "No, only bags and bank."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -1074,7 +1088,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Sixty free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, a weapon skill checker, crafting cooldowns on every character, a missed-whispers keeper, hearthstone binds for all characters, income and spending by source, flight times on the flight map, a vendor shopping list, durability and repair costs, hunter pet happiness, rested XP across your alts, poison and weapon oil timers, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Sixty-one free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, a weapon skill checker, crafting cooldowns on every character, a missed-whispers keeper, hearthstone binds for all characters, income and spending by source, flight times on the flight map, a vendor shopping list, durability and repair costs, hunter pet happiness, rested XP across your alts, poison and weapon oil timers, item counts across your alts and bank, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

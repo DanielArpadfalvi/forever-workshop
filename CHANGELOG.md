@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Stashbook 0.1.0 (2026-12-08)
+Item counts across your characters.
+- Bags counted on every change, bank each time it is opened; per character, per realm.
+- Item tooltips show each character's count with bank part and total; /stash <name or link> searches them all.
+
 ## New: Coatwise 0.1.0 (2026-12-08)
 Weapon coating timers.
 - Out-of-combat line under 3 minutes left, at 5 charges, and when a coating wore off (deferred after combat).

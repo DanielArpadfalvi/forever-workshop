@@ -1,0 +1,167 @@
+-- Stashbook: which of my characters has this item, in bags or bank?
+-- Your bags are counted whenever they change, your bank each time you open it. Item tooltips then show how many each
+-- character on this realm holds ("Me 12 (bank 10), Alt 5"), and /stash <name> searches all of them. Account-wide,
+-- nothing is sent.
+Stashbook = {}
+local S = Stashbook
+S.VERSION = "0.1.0"
+S.BANK = { -1, 5, 6, 7, 8, 9, 10 }
+
+local defaults = { chars = {}, names = {}, tooltip = true }
+local key, realm
+local bankOpen = false
+
+local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffe0b060Stashbook|r " .. msg) end
+S.print = print_
+
+local function numSlots(bag)
+  if C_Container and C_Container.GetContainerNumSlots then return C_Container.GetContainerNumSlots(bag) end
+  return GetContainerNumSlots(bag)
+end
+local function slotItem(bag, slot)
+  if C_Container and C_Container.GetContainerItemInfo then
+    local info = C_Container.GetContainerItemInfo(bag, slot)
+    if info then return info.itemID, info.stackCount, info.hyperlink end
+    return nil
+  end
+  local _, count, _, _, _, _, link, _, _, id = GetContainerItemInfo(bag, slot)
+  return id, count, link
+end
+
+local function scan(bags)
+  local out = {}
+  for _, bag in ipairs(bags) do
+    for slot = 1, numSlots(bag) or 0 do
+      local id, count, link = slotItem(bag, slot)
+      if id then
+        out[id] = (out[id] or 0) + (count or 1)
+        local name = link and link:match("%[(.-)%]")
+        if name then S.db.names[id] = name end
+      end
+    end
+  end
+  return out
+end
+
+function S.ScanBags() S.char.bags = scan({ 0, 1, 2, 3, 4 }); return S.char.bags end
+function S.ScanBank() if bankOpen then S.char.bank = scan(S.BANK); S.char.bankSeen = time() end; return S.char.bank end
+
+-- Holders of an item on this realm: { name, bags, bank, here }, current character first, then most first.
+function S.Holders(id)
+  local out = {}
+  for k, c in pairs(S.db.chars) do
+    if c.realm == realm then
+      local b, k2 = (c.bags and c.bags[id]) or 0, (c.bank and c.bank[id]) or 0
+      if b + k2 > 0 then out[#out + 1] = { name = c.name, bags = b, bank = k2, here = k == key, class = c.class } end
+    end
+  end
+  table.sort(out, function(a, b)
+    if a.here ~= b.here then return a.here end
+    if a.bags + a.bank ~= b.bags + b.bank then return a.bags + a.bank > b.bags + b.bank end
+    return a.name < b.name
+  end)
+  return out
+end
+
+local function colored(h)
+  local c = RAID_CLASS_COLORS and h.class and RAID_CLASS_COLORS[h.class]
+  if not c then return h.name end
+  return string.format("|cff%02x%02x%02x%s|r", math.floor(c.r * 255), math.floor(c.g * 255), math.floor(c.b * 255), h.name)
+end
+
+function S.Describe(h)
+  local n = h.bags + h.bank
+  if h.bank > 0 and h.bags > 0 then return string.format("%s %d (bank %d)", colored(h), n, h.bank) end
+  if h.bank > 0 then return string.format("%s %d (bank)", colored(h), n) end
+  return string.format("%s %d", colored(h), n)
+end
+
+-- Tooltip lines for an item: nil when only the current character holds it in its bags (nothing new to tell).
+function S.TooltipText(id)
+  local list = S.Holders(id)
+  if #list == 0 then return nil end
+  if #list == 1 and list[1].here and list[1].bank == 0 then return nil end
+  local parts, total = {}, 0
+  for _, h in ipairs(list) do parts[#parts + 1] = S.Describe(h); total = total + h.bags + h.bank end
+  return (#list > 1 and string.format("Total %d: ", total) or "") .. table.concat(parts, ", ")
+end
+
+local function onTooltip(tip, data)
+  if not S.db or not S.db.tooltip then return end
+  local id = data and data.id
+  if not id and tip.GetItem then
+    local _, link = tip:GetItem()
+    id = link and tonumber(link:match("item:(%d+)"))
+  end
+  local text = id and S.TooltipText(id)
+  if text then tip:AddLine(text, 0.88, 0.69, 0.38, true) end
+end
+S.OnTooltip = onTooltip
+
+local function help() print_("/stash <item name>  who holds it  ·  /stash tooltip on|off  ·  /stash forget <Name>") end
+
+function S.Slash(msg)
+  local text = (msg or ""):match("^%s*(.-)%s*$")
+  local cmd, rest = text:match("^(%S*)%s*(.-)$")
+  local lc = cmd:lower()
+  if lc == "" or lc == "help" then help()
+  elseif lc == "tooltip" then S.db.tooltip = rest:lower() ~= "off"; print_("Tooltip " .. (S.db.tooltip and "on" or "off"))
+  elseif lc == "forget" then
+    local k = rest .. "-" .. realm
+    for ck in pairs(S.db.chars) do if ck:lower() == k:lower() then k = ck end end
+    if not S.db.chars[k] or k == key then print_("No other character called " .. rest .. " on this realm."); return end
+    S.db.chars[k] = nil; print_("Forgot " .. rest .. ".")
+  else
+    local id = tonumber(text:match("item:(%d+)"))
+    local q = (text:match("%[(.-)%]") or text):lower()
+    local found = {}
+    for iid, name in pairs(S.db.names) do
+      if (id and iid == id) or (not id and name:lower():find(q, 1, true)) then
+        if #S.Holders(iid) > 0 then found[#found + 1] = iid end
+      end
+    end
+    if #found == 0 then print_("Nobody holds \"" .. q .. "\"."); return end
+    table.sort(found, function(a, b) return S.db.names[a] < S.db.names[b] end)
+    for i, iid in ipairs(found) do
+      if i > 8 then print_(string.format("   ...and %d more; type more of the name.", #found - 8)); break end
+      local parts = {}
+      for _, h in ipairs(S.Holders(iid)) do parts[#parts + 1] = S.Describe(h) end
+      print_(string.format("%s: %s", S.db.names[iid], table.concat(parts, ", ")))
+    end
+  end
+end
+
+function S.OnEvent(_, e)
+  if e == "PLAYER_LOGIN" then S.Init()
+  elseif e == "BAG_UPDATE_DELAYED" then S.ScanBags(); S.ScanBank()
+  elseif e == "BANKFRAME_OPENED" then bankOpen = true; S.ScanBank()
+  elseif e == "PLAYERBANKSLOTS_CHANGED" then S.ScanBank()
+  elseif e == "BANKFRAME_CLOSED" then bankOpen = false
+  end
+end
+
+function S.Init()
+  StashbookDB = StashbookDB or {}
+  for k, v in pairs(defaults) do if StashbookDB[k] == nil then StashbookDB[k] = (type(v) == "table") and {} or v end end
+  S.db = StashbookDB
+  realm = GetRealmName and GetRealmName() or "?"
+  key = (UnitName("player") or "?") .. "-" .. realm
+  S.db.chars[key] = S.db.chars[key] or { bags = {}, bank = {} }
+  S.char = S.db.chars[key]
+  S.char.name, S.char.realm = UnitName("player"), realm
+  S.char.class = select(2, UnitClass("player"))
+  S.ScanBags()
+  if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, onTooltip)
+  else
+    for _, tip in ipairs({ GameTooltip, ItemRefTooltip }) do
+      if tip and tip.HookScript then tip:HookScript("OnTooltipSetItem", onTooltip) end
+    end
+  end
+  SLASH_STASHBOOK1 = "/stash"; SLASH_STASHBOOK2 = "/stashbook"
+  SlashCmdList.STASHBOOK = S.Slash
+end
+
+S.frame = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED" }) do S.frame:RegisterEvent(e) end
+S.frame:SetScript("OnEvent", S.OnEvent)

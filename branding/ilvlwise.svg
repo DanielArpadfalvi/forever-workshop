@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#1a2638"/><stop offset="1" stop-color="#070a10"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- tooltip card -->
+  <rect x="60" y="70" width="280" height="260" rx="14" fill="#0b1018" stroke="url(#gold)" stroke-width="7"/>
+  <rect x="85" y="100" width="160" height="22" rx="5" fill="#a335ee"/>
+  <rect x="85" y="140" width="110" height="14" rx="4" fill="#5a6a7a"/>
+  <rect x="85" y="166" width="140" height="14" rx="4" fill="#5a6a7a"/>
+  <text x="85" y="245" font-family="Georgia" font-weight="bold" font-size="48" fill="#a0c0e0">34</text>
+  <text x="170" y="245" font-family="Georgia" font-weight="bold" font-size="44" fill="#40ff40">+6</text>
+  <path d="M270 290 L270 210 M245 235 L270 205 L295 235" stroke="#40ff40" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

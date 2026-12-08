@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Ilvlwise 0.1.0 (2026-12-08)
+Item level on tooltips.
+- Tooltip line with item level and difference to the equipped item in that slot (weaker ring/trinket; main hand for weapons).
+- /ilvl average item level (two-hander counts twice) and the three weakest slots.
+
 ## New: Zonewise 0.1.0 (2026-12-08)
 Zone level ranges.
 - Classic outdoor zone ranges with home faction; out-of-combat note entering a zone 3+ levels above or below you (once per zone and session; no low notes at 60).

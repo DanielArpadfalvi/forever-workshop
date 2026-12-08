@@ -2,6 +2,19 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Halftier 0.1.2 (2026-12-08)
+- Bag and bank numbers come from the client on the 12.x layout: the reagent bag counts as bags and all bank tabs as bank (materials there were counted wrong or missed).
+- The bank is read only while it is open: a scan right after closing it no longer empties the bank counts; items moved into bank bags are counted at once.
+- Argent Dawn standing is read by faction ID (any language, collapsed headers).
+- Comparison tooltips no longer get the Halftier line twice.
+
+## Update: Repwise 0.1.3 (2026-12-08)
+- Reputation gains with a bonus note (racial bonus, reputation buffs) are counted; before, they were lost.
+- In dungeons the game can hide the target's name; Repwise no longer errors there (Argent Dawn in Stratholme and Scholomance) and counts such gains as Other.
+
+## Update: Trainwise 0.1.3 (2026-12-08)
+- Visiting a weapon master, or a pet trainer as a hunter, no longer replaces your class spell list (level-up notes said there was nothing to train).
+
 ## Update: 12.x item links (2026-12-08)
 On the 12.x client item links start with a quality code ("|cnIQ4:") instead of a hex colour. These addons only removed the hex form, so the code stayed in names and text:
 - Reservewise 0.1.3: a reserve made with a linked item now matches the same item typed by name.

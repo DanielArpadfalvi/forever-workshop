@@ -12,7 +12,7 @@ local function hasSecret(...)
   return false
 end
 local H = _G.Halftier
-H.VERSION = "0.1.1"
+H.VERSION = "0.1.2"
 H.PREFIX = "HALFTIER"
 H.PROTO = 1
 H.SEND_GAP = 5      -- seconds between our party broadcasts
@@ -40,7 +40,7 @@ local function InCombat() return InCombatLockdown and InCombatLockdown() or fals
 -- Text helpers --------------------------------------------------------------------------------
 function H.Norm(s)
   if type(s) ~= "string" then return "" end
-  s = s:lower():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+  s = s:lower():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:|]*:", ""):gsub("|r", "")
   s = s:gsub("[^%w%s]", " "):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
   s = s:gsub("^the ", "")
   return s
@@ -287,13 +287,33 @@ local function scanContainers(bags, counts, rec, seen)
   end
 end
 
+-- Bag numbers: the 12.x client lists them in Enum.BagIndex (reagent bag 5, bank tabs 6-11); older clients use
+-- 0-4 for bags and -1 plus 5-10 for the bank.
+local function enumLists()
+  local B = Enum and Enum.BagIndex
+  if type(B) ~= "table" or not B.Backpack then return nil end
+  local bags, bank = {}, {}
+  for name, v in pairs(B) do
+    if type(v) == "number" and type(name) == "string" then
+      if name == "Backpack" or name:match("^Bag_%d+$") or name == "ReagentBag" or name == "Keyring" then bags[#bags + 1] = v
+      elseif name == "Bank" or name == "Reagentbank" or name:match("^BankBag_%d+$") or name:match("^CharacterBankTab_%d+$") then bank[#bank + 1] = v end
+    end
+  end
+  table.sort(bags); table.sort(bank)
+  return bags, bank
+end
+
 function H.BagList()
+  local bags = enumLists()
+  if bags then return bags end
   local list = { 0, 1, 2, 3, 4 }
   if KEYRING_CONTAINER then list[#list + 1] = KEYRING_CONTAINER end
   return list
 end
 
 function H.BankList()
+  local _, bank = enumLists()
+  if bank then return bank end
   local list = { BANK_CONTAINER or -1 }
   local first = (NUM_BAG_SLOTS or 4) + 1
   for b = first, first + (NUM_BANKBAGSLOTS or 6) - 1 do list[#list + 1] = b end
@@ -346,7 +366,17 @@ function H.InferFromPieces()
 end
 
 -- Reputation ------------------------------------------------------------------------------------
-function H.Standing(factionName)
+function H.Standing(factionName, factionID)
+  -- by ID first: works in any client language and under a collapsed header
+  if factionID then
+    if C_Reputation and C_Reputation.GetFactionDataByID then
+      local ok, d = pcall(C_Reputation.GetFactionDataByID, factionID)
+      if ok and type(d) == "table" and d.reaction then return d.reaction end
+    elseif GetFactionInfoByID then
+      local ok, _, _, standing = pcall(GetFactionInfoByID, factionID)
+      if ok and standing then return standing end
+    end
+  end
   if C_Reputation and C_Reputation.GetNumFactions and C_Reputation.GetFactionDataByIndex then
     for i = 1, C_Reputation.GetNumFactions() or 0 do
       local d = C_Reputation.GetFactionDataByIndex(i)
@@ -425,7 +455,7 @@ function H.Checks(rec)
     end
   end
   if done < 19 then
-    local st = (rec == me) and H.Standing("Argent Dawn") or rec.adStanding
+    local st = (rec == me) and H.Standing("Argent Dawn", 529) or rec.adStanding
     if rec == me then rec.adStanding = st end
     local txt = "Argent Dawn Honored for the Hallowed Brazier (step 19)"
     if st == nil then txt = txt .. ": open your reputation panel so Halftier can see it" end
@@ -687,7 +717,7 @@ function H.Flush()
   session.dirty = {}
   if d.quests then H.ScanQuestLog() end
   if d.bags then H.ScanBags() end
-  if d.bank then H.ScanBank() end
+  if d.bank and session.bankOpen then H.ScanBank() end   -- a closed bank reads empty
   me.level = UnitLevel("player") or me.level
   if d.quests or d.bags or d.bank then H.Changed("scan") end
 end
@@ -779,7 +809,7 @@ H.eventFrame = f
 local EVENTS = {
   "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "QUEST_LOG_UPDATE", "QUEST_ACCEPTED",
   "QUEST_TURNED_IN", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "BANKFRAME_OPENED",
-  "PLAYERBANKSLOTS_CHANGED", "PLAYER_MONEY", "UPDATE_FACTION", "GROUP_ROSTER_UPDATE",
+  "PLAYERBANKSLOTS_CHANGED", "BANKFRAME_CLOSED", "PLAYER_MONEY", "UPDATE_FACTION", "GROUP_ROSTER_UPDATE",
   "CHAT_MSG_ADDON", "PLAYER_REGEN_ENABLED", "PLAYER_LEVEL_UP",
 }
 for _, e in ipairs(EVENTS) do f:RegisterEvent(e) end
@@ -822,8 +852,12 @@ f:SetScript("OnEvent", function(_, event, ...)
     H.MarkDirty("quests")
   elseif event == "BAG_UPDATE_DELAYED" or event == "PLAYER_EQUIPMENT_CHANGED" then
     H.MarkDirty("bags")
+    if session.bankOpen then H.MarkDirty("bank") end   -- items moved into bank bags
   elseif event == "BANKFRAME_OPENED" or event == "PLAYERBANKSLOTS_CHANGED" then
+    if event == "BANKFRAME_OPENED" then session.bankOpen = true end
     H.MarkDirty("bank")
+  elseif event == "BANKFRAME_CLOSED" then
+    session.bankOpen = false
   elseif event == "PLAYER_MONEY" or event == "UPDATE_FACTION" or event == "PLAYER_LEVEL_UP" then
     H.Changed("misc")
   elseif event == "GROUP_ROSTER_UPDATE" then

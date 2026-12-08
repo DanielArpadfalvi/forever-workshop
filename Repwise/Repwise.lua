@@ -18,7 +18,7 @@ local GetFactionInfo = GetFactionInfo or function(i)
 end
 Repwise = {}
 local R = Repwise
-R.VERSION = "0.1.2"
+R.VERSION = "0.1.3"
 R.QUEST_WINDOW = 3    -- seconds after a turn-in that a gain counts as from the quest
 R.KILL_WINDOW = 10    -- seconds after a kill that a gain counts as from that creature
 
@@ -35,10 +35,20 @@ local function pattern(fmt)
 end
 R.Pattern = pattern
 
+-- The plain message, and the ones with a bonus note after it (racial bonus, reputation buffs on the 12.x client).
 function R.Parse(msg)
-  local fmt = FACTION_STANDING_INCREASED or "Reputation with %s increased by %d."
-  local faction, amount = msg:match(pattern(fmt))
-  if faction then return faction, tonumber(amount) end
+  local fmts = { FACTION_STANDING_INCREASED or "Reputation with %s increased by %d.", FACTION_STANDING_INCREASED_BONUS,
+    FACTION_STANDING_INCREASED_ACH_BONUS, FACTION_STANDING_INCREASED_DOUBLE_BONUS }
+  for _, fmt in ipairs(fmts) do
+    if type(fmt) == "string" then
+      local faction, amount = msg:match(pattern(fmt))
+      if faction and tonumber(amount) then return faction, tonumber(amount) end
+    end
+  end
+  -- unknown extra text after the sentence: match its start only
+  local base = pattern(FACTION_STANDING_INCREASED or "Reputation with %s increased by %d.")
+  local faction, amount = msg:match((base:gsub("%$$", "")))
+  if faction and tonumber(amount) then return faction, tonumber(amount) end
 end
 
 -- Who gave it: the quest just turned in, else the creature just killed.
@@ -61,8 +71,10 @@ function R.Gain(faction, amount, now)
   return s
 end
 
-function R.NoteQuest(name) lastQuest = { name = name or "a quest", t = GetTime() } end
-function R.NoteKill(name) if name then lastKill = { name = name, t = GetTime() } end end
+local function plain(v) return type(v) == "string" and not (issecretvalue and issecretvalue(v)) and v or nil end
+function R.NoteQuest(name) lastQuest = { name = plain(name) or "a quest", t = GetTime() } end
+-- in dungeons the target's name can be hidden (secret value): it is skipped, the gain then counts as "Other"
+function R.NoteKill(name) name = plain(name); if name then lastKill = { name = name, t = GetTime() } end end
 
 -- Standing from the reputation panel: name -> { standing, left, label }
 function R.Standings()
@@ -155,7 +167,9 @@ function R.OnEvent(_, e, a1)
     R.NoteQuest(title)
   elseif e == "QUEST_COMPLETE" then R.pendingTitle = GetTitleText and GetTitleText() or nil
   elseif e == "PLAYER_TARGET_CHANGED" or e == "UNIT_HEALTH" then
-    if (e == "PLAYER_TARGET_CHANGED" or a1 == "target") and UnitExists("target") and UnitIsDead("target") and not UnitIsPlayer("target") then
+    local dead = UnitExists("target") and UnitIsDead("target")
+    if issecretvalue and issecretvalue(dead) then dead = false end
+    if (e == "PLAYER_TARGET_CHANGED" or a1 == "target") and dead and not UnitIsPlayer("target") then
       R.NoteKill(UnitName("target"))
     end
   end

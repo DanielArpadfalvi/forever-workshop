@@ -2,7 +2,7 @@
 ## Title: Repwise
 ## Notes: What gives reputation and how many kills or quests are left to the next standing, learned from your own gains.
 ## Author: Forever Workshop
-## Version: 0.1.2
+## Version: 0.1.3
 ## SavedVariables: RepwiseDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/repwise

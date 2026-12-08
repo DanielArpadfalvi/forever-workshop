@@ -9,7 +9,7 @@ local function hasSecret(...)
 end
 Trainwise = {}
 local W = Trainwise
-W.VERSION = "0.1.2"
+W.VERSION = "0.1.3"
 
 local defaults = { notify = true, chars = {} }
 
@@ -57,6 +57,27 @@ function W.Me()
   return c
 end
 
+-- Is this list from your class trainer? Weapon masters (no ranks) and pet trainers (pet abilities, not in your
+-- spellbook) use the same window and must not replace your class spells.
+local function knownSpell(name)
+  local f = (C_Spell and C_Spell.GetSpellInfo) or GetSpellInfo
+  if not f then return nil end
+  local ok, info = pcall(f, name)
+  return ok and info ~= nil
+end
+function W.IsClassList(spells)
+  local ranked, known = false, false
+  for _, sp in pairs(spells) do
+    if sp.rank then ranked = true end
+    if knownSpell(sp.name) then known = true end
+  end
+  if not ranked then return false end           -- weapon master: weapon skills have no ranks
+  if known then return true end
+  -- only hunters meet ranked lists that are not theirs (pet trainers); they always know a spell of their class list
+  local _, class = UnitClass("player")
+  return class ~= "HUNTER"
+end
+
 -- Read the trainer window with every filter on, then put the filters back.
 local scanning = false
 function W.Scan()
@@ -91,7 +112,7 @@ function W.Scan()
     end
   end
   scanning = false
-  if count == 0 then return false end
+  if count == 0 or not W.IsClassList(spells) then return false end
   local c = W.Me()
   c.spells = spells
   c.scanned = time()

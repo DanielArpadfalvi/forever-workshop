@@ -219,8 +219,11 @@ function H.HookTooltip()
   if H.tooltipHooked then return end
   H.tooltipHooked = true
   if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
-    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt) addLines(tt) end)
+    -- only the main and the chat-link tooltip: comparison tooltips would get the lines twice
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt)
+      if tt == GameTooltip or tt == ItemRefTooltip then addLines(tt) end
+    end)
   elseif GameTooltip and GameTooltip.HookScript then
-    GameTooltip:HookScript("OnTooltipSetItem", addLines)
+    pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetItem", addLines)
   end
 end

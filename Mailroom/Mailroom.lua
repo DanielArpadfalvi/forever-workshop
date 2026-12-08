@@ -5,7 +5,7 @@
 
 local MR = {}
 _G.Mailroom = MR
-MR.VERSION = "0.1.0"
+MR.VERSION = "0.1.1"
 local DEFAULTS = { receipts = {} }
 local STEP = 0.35       -- seconds between mailbox actions
 local MAX_RETRY = 3
@@ -40,8 +40,8 @@ function MR.Kind(subject)
 end
 
 -- Run state ----------------------------------------------------------------------------------
-local run          -- { index, retries, receipt, waiting }
-local receipt
+local run          -- { index, retries, receipt, pending, pendingItem }
+local mailOpen = false
 
 local function newReceipt()
   return { at = time(), gold = 0, items = 0, sold = 0, soldGold = 0, expired = 0, won = 0, outbid = 0,
@@ -51,13 +51,25 @@ end
 function MR.Finish(reason)
   if not run then return end
   if run.pending then MR.CheckPaid() end
+  if run.pendingItem then MR.CheckItem() end
   local r = run.receipt
+  r.skipped = MR.CountSkipped()
   run = nil
   if MR.button then MR.button:SetText("Collect all") end
   db.receipts[#db.receipts + 1] = r
   while #db.receipts > 20 do table.remove(db.receipts, 1) end
   for _, line in ipairs(MR.ReceiptLines(r)) do say(line) end
   if reason then say(reason) end
+end
+
+-- Mail left alone on purpose: cash on delivery and mail from Blizzard.
+function MR.CountSkipped()
+  local n = 0
+  for i = 1, GetInboxNumItems() do
+    local _, _, sender, subject, _, cod, _, _, _, _, _, _, isGM = GetInboxHeaderInfo(i)
+    if (sender or subject) and ((cod and cod > 0) or isGM) then n = n + 1 end
+  end
+  return n
 end
 
 function MR.ReceiptLines(r)
@@ -86,20 +98,21 @@ end
 MR.FreeSlots = freeSlots
 
 -- One action per step: highest index first, so taking mail never shifts what is left.
-function MR.Step()
-  if not run then return end
+function MR.Step(token)
+  if not run or (token and token ~= run) then return end   -- a timer left over from a stopped run
   if run.index < 1 then MR.Finish(); return end
   if run.pending then MR.CheckPaid() end
+  if run.pendingItem then MR.CheckItem() end
   local i = run.index
   local _, _, sender, subject, money, cod, _, hasItem, _, _, _, _, isGM = GetInboxHeaderInfo(i)
   if not subject and not sender then run.index = i - 1; return MR.Next() end
-  if (cod and cod > 0) or isGM then
-    local skipKey = tostring(sender) .. "|" .. tostring(subject)
-    if not run.counted[skipKey] then run.receipt.skipped = run.receipt.skipped + 1; run.counted[skipKey] = true end
+  -- Mail is taken from the last one down, so a mail keeps its number until it is gone:
+  -- the number tells two mails with the same subject apart.
+  local key = i .. "|" .. tostring(sender) .. "|" .. tostring(subject)
+  if (cod and cod > 0) or isGM then   -- counted at the end (they move up when mail below them is taken)
     run.index = i - 1; return MR.Next()
   end
   local kind, what = MR.Kind(subject)
-  local key = tostring(sender) .. "|" .. tostring(subject)
   if money and money > 0 then
     run.pending = { i = i, money = money, kind = kind, sender = sender, subject = subject, what = what }
     TakeInboxMoney(i)
@@ -111,7 +124,7 @@ function MR.Step()
       local name = GetInboxItem(i, a)
       if name then
         local r = run.receipt
-        r.items = r.items + 1
+        run.pendingItem = { i = i, a = a, name = name }   -- counted once it has left the mail
         if not run.counted[key] then
           run.counted[key] = true
           if kind == "expired" then r.expired = r.expired + 1
@@ -140,10 +153,24 @@ function MR.CheckPaid()
   elseif p.kind == "player" and p.sender then r.fromPlayers[p.sender] = (r.fromPlayers[p.sender] or 0) + p.money end
 end
 
-function MR.Next() C_Timer.After(STEP, MR.Step) end
+function MR.CheckItem()
+  local p = run.pendingItem
+  run.pendingItem = nil
+  if GetInboxItem(p.i, p.a) == p.name then
+    local _, _, sender = GetInboxHeaderInfo(p.i)
+    if sender ~= nil then return end -- still there: not taken yet, the next step tries again
+  end
+  run.receipt.items = run.receipt.items + 1
+end
+
+function MR.Next()
+  local token = run
+  C_Timer.After(STEP, function() MR.Step(token) end)
+end
 
 function MR.Start()
   if run then MR.Finish("stopped."); return end
+  if not mailOpen then say("open a mailbox first."); return end
   local n = GetInboxNumItems()
   if n == 0 then say("the mailbox is empty."); return end
   run = { index = n, retries = 0, receipt = newReceipt(), counted = {} }
@@ -154,6 +181,7 @@ end
 -- "Internal mail error" and friends: wait a little and try the same mail again.
 function MR.OnError(msg)
   if not run then return end
+  if type(msg) ~= "string" or (issecretvalue and issecretvalue(msg)) then return end
   if msg == ERR_INV_FULL or (msg and msg:lower():find("inventory is full")) then
     MR.Finish("your bags are full, so I stopped. Make room and click again."); return
   end
@@ -188,6 +216,7 @@ local function makeButton()
 end
 
 local ev = CreateFrame("Frame")
+MR.events = ev
 ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("MAIL_SHOW")
 ev:RegisterEvent("MAIL_CLOSED")
@@ -199,8 +228,10 @@ ev:SetScript("OnEvent", function(_, event, a1, a2)
     db = MailroomDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = type(v) == "table" and {} or v end end
   elseif event == "MAIL_SHOW" then
+    mailOpen = true
     makeButton()
   elseif event == "MAIL_CLOSED" then
+    mailOpen = false
     if run then MR.Finish("mailbox closed, stopped.") end
   elseif event == "UI_ERROR_MESSAGE" then
     MR.OnError(type(a2) == "string" and a2 or a1)

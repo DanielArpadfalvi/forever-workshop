@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Mailroom receipts add up (2026-12-08)
+- Mailroom 0.1.1: Stop and then Collect all again no longer runs two collecting loops at once.
+- The receipt counts an item only once it has left the mail, so a retry after "Internal mail error" no longer counts it twice.
+- Two expired auctions of the same item count as two. Cash-on-delivery and Blizzard mail are counted once each (before, they could be counted again every time mail below them was taken).
+- `/mr go` away from a mailbox says to open one first.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (a new 25-check suite with a simulated mailbox, server errors and full bags, plus the smoke test).
+
 ## Update: Magyar LFG closes your ad at once (2026-12-08)
 - Magyar LFG 0.1.2: "Betelt" (group full) goes out right away. Before, the 30-second wait between ads also held back the full notice, so a group that filled quickly stayed listed.
 - A "|" in the goal no longer breaks the ad, and a long note is shortened so the whole ad fits the game's 255-character limit.

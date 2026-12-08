@@ -6,9 +6,9 @@ Quick English phrases with Hungarian labels: greetings, group, combat, loot, lea
 
 ## Features
 - **Six topics, 50 phrases:** greetings, group, combat, loot, leaving, trading, plus a Custom tab.
-- **Your target's name:** where it fits, your target's name goes into the sentence.
+- **Your target's name:** where it fits, your target's name goes into the sentence, but only in group chat; in /say the sentence goes out without it.
 - **The right channel:** instance, raid, party or say.
-- **Your own phrases:** `/gy add Label = English sentence`.
+- **Your own phrases:** `/gy add Label = English sentence`. Any number of them; the Custom tab pages through them.
 
 ## Commands
 `/gy` (panel) · `/gy iszom` (send by label) · `/gy add Label = English` · `/gy del Label`
@@ -23,9 +23,9 @@ Quick English phrases with Hungarian labels: greetings, group, combat, loot, lea
 
 ### Mit tud
 - **Hat téma, 50 mondat:** köszönés, csoport, harc, zsákmány, távozás, kereskedés, plusz egy Saját fül.
-- **A célpont neve:** ahol kell, a célpontod neve kerül a mondatba.
+- **A célpont neve:** ahol kell, a célpontod neve kerül a mondatba, de csak a csoport chatben; /say-ben a név nélkül megy ki.
 - **Jó csatornába megy:** instance, raid, party vagy say.
-- **Saját mondatok:** `/gy add Felirat = English sentence`.
+- **Saját mondatok:** `/gy add Felirat = English sentence`. Akárhány lehet, a Saját fül lapozható.
 
 ### Parancsok
 `/gy` (panel) · `/gy iszom` (felirat alapján küld) · `/gy add Felirat = English` · `/gy del Felirat`

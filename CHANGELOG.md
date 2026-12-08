@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Gyorsmondat pages your own phrases (2026-12-08)
+- Gyorsmondat 0.1.2: the Custom tab pages through your own phrases. Before, only the first 12 were shown on the panel.
+- Your target's name goes into a sentence only in group chat; in /say the sentence goes out without it ("Thanks!" instead of "Thanks, Bob!").
+- Your own phrases are cleaned up: a "|" (which would break the chat message) is removed and text is cut to the game's 255-character limit. Re-adding a label updates it regardless of upper and lower case.
+- Right-click to edit also works where the chat function moved to ChatFrameUtil.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (a new 36-check suite, plus the smoke test).
+
 ## Update: Recipe Pocket on non-English clients (2026-12-08)
 - Recipe Pocket 0.1.3: profession names the game reports (for example "Schneiderei") are accepted, not only the English list, so recipe tooltips work on German, French and other clients after you open the profession window once.
 - `/rp chars` lists your characters in order and says so when none are saved yet.

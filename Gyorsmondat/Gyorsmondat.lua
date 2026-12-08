@@ -10,7 +10,7 @@ end
 
 local G = {}
 _G.Gyorsmondat = G
-G.VERSION = "0.1.1"
+G.VERSION = "0.1.2"
 local DEFAULTS = { custom = {}, ekezet = false, sent = 0 }
 local db
 
@@ -108,17 +108,20 @@ function G.Channel()
   return "SAY"
 end
 
+-- A target's name only goes to your own group; in /say the sentence goes out without it.
 function G.Send(entry)
-  local text = G.Fill(entry[2], targetName())
+  local channel = G.Channel()
+  local text = G.Fill(entry[2], channel ~= "SAY" and targetName() or nil)
   if text:find("{t}") or text == "" then return end
-  SendChatMessage(text, G.Channel())
+  SendChatMessage(text, channel)
   db.sent = (db.sent or 0) + 1
   return text
 end
 
 function G.Insert(entry)
   local text = G.Fill(entry[2], targetName())
-  if ChatFrame_OpenChat then ChatFrame_OpenChat(text) end
+  if ChatFrame_OpenChat then ChatFrame_OpenChat(text)
+  elseif ChatFrameUtil and ChatFrameUtil.OpenChat then ChatFrameUtil.OpenChat(text) end
   return text
 end
 
@@ -145,19 +148,28 @@ end
 -- Panel -------------------------------------------------------------------------------------------
 local win
 local PER = 12
+G.PER = PER
 
-local function showCategory(i)
+local function showCategory(i, page)
+  if win.cat ~= i then page = page or 1 end
   win.cat = i
   local list = i <= #G.CATEGORIES and G.CATEGORIES[i][2] or db.custom
+  local pages = math.max(1, math.ceil(#list / PER))
+  page = math.min(math.max(page or win.page or 1, 1), pages)
+  win.page = page
+  if win.next then
+    win.next:SetShown(pages > 1)
+    win.next:SetText(("%d/%d >"):format(page, pages))
+  end
   for n = 1, PER do
-    local b, e = win.buttons[n], list[n]
+    local b, e = win.buttons[n], list[(page - 1) * PER + n]
     b.entry = e
     if e then b:SetText(S(e[1])); b:Show() else b:Hide() end
   end
   for n, t in ipairs(win.tabs) do if t.LockHighlight then if n == i then t:LockHighlight() else t:UnlockHighlight() end end end
   win.empty:SetShown(#list == 0)
 end
-G.ShowCategory = function(i) if win then showCategory(i) end end
+G.ShowCategory = function(i, page) if win then showCategory(i, page) end end
 
 function G.Window()
   if win then win:SetShown(not win:IsShown()); return win end
@@ -198,6 +210,13 @@ function G.Window()
     b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     win.buttons[n] = b
   end
+  win.next = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
+  win.next:SetSize(60, 20); win.next:SetPoint("BOTTOMRIGHT", -10, 8)
+  win.next:SetScript("OnClick", function()
+    local list = win.cat <= #G.CATEGORIES and G.CATEGORIES[win.cat][2] or db.custom
+    local pages = math.max(1, math.ceil(#list / PER))
+    showCategory(win.cat, win.page % pages + 1)
+  end)
   win.empty = win:CreateFontString(nil, "OVERLAY", "GameFontDisable")
   win.empty:SetPoint("CENTER", 0, -10)
   win.empty:SetText(S("Még nincs saját mondatod.\n/gy add Felirat = English sentence"))
@@ -207,6 +226,7 @@ function G.Window()
 end
 
 local ev = CreateFrame("Frame")
+G.events = ev
 ev:RegisterEvent("ADDON_LOADED")
 ev:SetScript("OnEvent", function(_, _, name)
   if name ~= "Gyorsmondat" then return end
@@ -224,10 +244,13 @@ SlashCmdList.GYORSMONDAT = function(input)
   if c == "add" then
     local label, text = rest:match("^(.-)%s*=%s*(.+)$")
     if not label or label == "" then say("így add meg: /gy add Felirat = English sentence"); return end
-    for _, e in ipairs(db.custom) do if e[1] == label then e[2] = text; say("frissítve: " .. label); return end end
+    -- a "|" would break the chat message; the game allows 255 characters
+    label, text = label:gsub("|", ""), text:gsub("|", "/")
+    if #text > 255 then text = text:sub(1, 255):gsub("[\192-\255][\128-\191]*$", "") end
+    for _, e in ipairs(db.custom) do if norm(e[1]) == norm(label) then e[2] = text; say("frissítve: " .. e[1]); return end end
     db.custom[#db.custom + 1] = { label, text }
     say(("hozzáadva a Saját fülhöz: %s = %s"):format(label, text))
-    if win and win.cat == #G.CATEGORIES + 1 then showCategory(win.cat) end
+    if win and win.cat == #G.CATEGORIES + 1 then showCategory(win.cat, win.page) end
   elseif c == "del" or c == "torol" then
     for i, e in ipairs(db.custom) do if norm(e[1]) == norm(rest) then table.remove(db.custom, i); say("törölve: " .. e[1]); return end end
     say("nincs ilyen saját mondat: " .. rest)

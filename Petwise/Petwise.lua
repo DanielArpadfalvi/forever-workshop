@@ -1,0 +1,146 @@
+-- Petwise: is my pet happy, and what does it eat?
+-- For hunters. When your pet's happiness drops (content, then unhappy), one line tells you, out of combat. Every time
+-- you feed your pet and its happiness goes up, the food you used is remembered for that pet, so /petwise can list the
+-- foods in your bags it accepts. Nothing is cast or fed for you.
+Petwise = {}
+local P = Petwise
+P.VERSION = "0.1.0"
+P.WINDOW = 30            -- seconds between using a food and the happiness rise
+P.STATE = { "unhappy", "content", "happy" }
+
+local defaults = { warn = true, pets = {} }
+local last = {}          -- id -> bag count
+local used = {}          -- id -> { t, name }
+local lastHappy
+local pending
+
+local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffc0a070Petwise|r " .. msg) end
+P.print = print_
+
+local function numSlots(bag)
+  if C_Container and C_Container.GetContainerNumSlots then return C_Container.GetContainerNumSlots(bag) end
+  return GetContainerNumSlots(bag)
+end
+local function slotItem(bag, slot)
+  if C_Container and C_Container.GetContainerItemInfo then
+    local info = C_Container.GetContainerItemInfo(bag, slot)
+    if info then return info.itemID, info.stackCount, info.hyperlink end
+    return nil
+  end
+  local _, count, _, _, _, _, link, _, _, id = GetContainerItemInfo(bag, slot)
+  return id, count, link
+end
+
+function P.Counts()
+  local out, names = {}, {}
+  for bag = 0, 4 do
+    for slot = 1, numSlots(bag) or 0 do
+      local id, count, link = slotItem(bag, slot)
+      if id then out[id] = (out[id] or 0) + (count or 1); names[id] = names[id] or (link and link:match("%[(.-)%]")) end
+    end
+  end
+  return out, names
+end
+
+-- Note consumables that went down: they may have been fed to the pet.
+function P.Bags(now)
+  now = now or GetTime()
+  local counts, names = P.Counts()
+  for id, before in pairs(last) do
+    if (counts[id] or 0) < before then
+      local classID = GetItemInfo and select(12, GetItemInfo(id))
+      if classID == nil or classID == 0 then used[id] = { t = now, name = names[id] or (P.names and P.names[id]) } end
+    end
+  end
+  last = counts
+  P.names = P.names or {}
+  for id, n in pairs(names) do P.names[id] = n end
+end
+
+function P.Pet()
+  if not (UnitExists and UnitExists("pet")) then return nil end
+  local name = UnitName("pet")
+  if not name then return nil end
+  P.db.pets[name] = P.db.pets[name] or { foods = {} }
+  return name, P.db.pets[name]
+end
+
+function P.Happiness()
+  if not GetPetHappiness then return nil end
+  local h = GetPetHappiness()
+  return h
+end
+
+function P.OnHappiness(now)
+  now = now or GetTime()
+  local h = P.Happiness()
+  if not h then lastHappy = nil; return end
+  local name, pet = P.Pet()
+  if lastHappy and h > lastHappy and pet then
+    local best, bt
+    for id, u in pairs(used) do if now - u.t <= P.WINDOW and (not bt or u.t > bt) then best, bt = id, u.t end end
+    if best then pet.foods[best] = used[best].name or (P.names and P.names[best]) or ("Item " .. best); used[best] = nil end
+  end
+  if lastHappy and h < lastHappy then pending = h end
+  lastHappy = h
+  P.Warn()
+end
+
+function P.Warn()
+  if not pending or not P.db.warn then pending = nil; return false end
+  if InCombatLockdown and InCombatLockdown() then return false end
+  local h = pending
+  pending = nil
+  local name = UnitName("pet") or "Your pet"
+  if h == 1 then print_(string.format("|cffff6040%s is unhappy|r: it deals less damage and may run away. Feed it.", name))
+  else print_(string.format("|cffffd060%s is only content|r: feed it soon.", name)) end
+  return true
+end
+
+local function help() print_("/petwise  pet status and foods it accepts  ·  /petwise warn on|off  ·  /petwise forget") end
+
+function P.Slash(msg)
+  local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
+  if cmd == "help" then help()
+  elseif cmd == "warn" then P.db.warn = arg ~= "off"; print_("Warnings " .. (P.db.warn and "on" or "off"))
+  elseif cmd == "forget" then P.db.pets = {}; print_("Forgot all pets' foods.")
+  elseif cmd == "" then
+    local name, pet = P.Pet()
+    if not name then print_("No pet out."); return end
+    local h = P.Happiness()
+    print_(string.format("%s: %s.", name, h and P.STATE[h] or "?"))
+    local counts = P.Counts()
+    local have, known = {}, 0
+    for id, fname in pairs(pet.foods) do
+      known = known + 1
+      if counts[id] then have[#have + 1] = string.format("%s x%d", fname, counts[id]) end
+    end
+    table.sort(have)
+    if known == 0 then print_("   No foods learned yet: feed it once and Petwise remembers what it ate.")
+    elseif #have == 0 then print_(string.format("   None of the %d food%s it accepts are in your bags.", known, known == 1 and "" or "s"))
+    else print_("   In your bags, it eats: |cffffffff" .. table.concat(have, ", ") .. "|r") end
+  else help() end
+end
+
+function P.OnEvent(_, e, unit)
+  if e == "PLAYER_LOGIN" then P.Init()
+  elseif e == "BAG_UPDATE_DELAYED" then P.Bags()
+  elseif e == "UNIT_HAPPINESS" or (e == "UNIT_POWER_UPDATE" and unit == "pet") then P.OnHappiness()
+  elseif e == "UNIT_PET" and unit == "player" then lastHappy = P.Happiness()
+  elseif e == "PLAYER_REGEN_ENABLED" then P.Warn()
+  end
+end
+
+function P.Init()
+  PetwiseDB = PetwiseDB or {}
+  for k, v in pairs(defaults) do if PetwiseDB[k] == nil then PetwiseDB[k] = (type(v) == "table") and {} or v end end
+  P.db = PetwiseDB
+  last = P.Counts()
+  lastHappy = P.Happiness()
+  SLASH_PETWISE1 = "/petwise"
+  SlashCmdList.PETWISE = P.Slash
+end
+
+P.frame = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "UNIT_HAPPINESS", "UNIT_POWER_UPDATE", "UNIT_PET", "PLAYER_REGEN_ENABLED" }) do P.frame:RegisterEvent(e) end
+P.frame:SetScript("OnEvent", P.OnEvent)

@@ -58,6 +58,7 @@ Website: https://forever-workshop.pages.dev
 | **Flightbook** | How long is this flight? Flight times learned from your flights, on the map and at take-off. | `/fly` |
 | **Restock** | A vendor shopping list: targets per character, what is missing at a vendor, buy on request. | `/restock` |
 | **Wearwise** | How long until your gear breaks? Durability warnings, repair cost, play time left. | `/wear` |
+| **Petwise** | For hunters: pet happiness warnings and the foods each pet accepts. | `/petwise` |
 
 ### For Hungarian players (magyar játékosoknak)
 

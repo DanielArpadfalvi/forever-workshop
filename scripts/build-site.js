@@ -825,6 +825,20 @@ const ADDONS = [
     commands: [["/wear", "Worn items, cost and time left"], ["/wear warn off", "No warnings"]],
     faq: [["How does it estimate time left?", "It measures how fast your most worn item loses durability during play; repairs and breaks are left out."], ["Does it warn in combat?", "No, only after the fight."]],
   },
+  {
+    slug: "petwise", name: "Petwise", color: "#c0a070", tag: "For hunters",
+    short: "Is my pet happy, and what does it eat? Happiness warnings out of combat, and the foods each pet accepts.",
+    title: "Petwise – hunter pet happiness and foods | WoW: Forever",
+    lead: "Your pet's happiness slips and you only notice when it deals less damage. Petwise tells you when it drops, out of combat, and remembers which foods each pet accepts.",
+    why: "An unhappy pet hits softer and can run away. The happiness icon is easy to miss, and every pet has its own diet; Petwise watches both for you.",
+    features: [
+      ["Happiness warnings", "One line out of combat when your pet drops to content, again when it becomes unhappy."],
+      ["Learns foods", "When happiness rises after you feed it, the food is remembered for that pet."],
+      ["What's in your bags", "/petwise lists the accepted foods you carry, with counts."],
+    ],
+    commands: [["/petwise", "Happiness and foods in your bags"], ["/petwise warn off", "No warnings"], ["/petwise forget", "Forget learned foods"]],
+    faq: [["Does it feed my pet?", "No. You feed it as usual; Petwise only remembers what worked."], ["Does it warn in combat?", "No, only after the fight."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -1032,7 +1046,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Fifty-seven free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, a weapon skill checker, crafting cooldowns on every character, a missed-whispers keeper, hearthstone binds for all characters, income and spending by source, flight times on the flight map, a vendor shopping list, durability and repair costs, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Fifty-eight free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, a weapon skill checker, crafting cooldowns on every character, a missed-whispers keeper, hearthstone binds for all characters, income and spending by source, flight times on the flight map, a vendor shopping list, durability and repair costs, hunter pet happiness, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

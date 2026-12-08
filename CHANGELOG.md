@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Petwise 0.1.0 (2026-12-08)
+Hunter pet happiness and foods.
+- Out-of-combat line when the pet drops to content or unhappy.
+- Learns each pet's accepted foods from feeding; /petwise lists those in your bags.
+
 ## New: Wearwise 0.1.0 (2026-12-08)
 Durability, repair cost and time left.
 - Out-of-combat warnings below 30% and 10% (reset after repair).

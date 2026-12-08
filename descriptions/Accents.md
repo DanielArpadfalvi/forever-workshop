@@ -14,6 +14,7 @@
 - The message goes to the channel your chat box is set to (say, party, guild, raid…), or name one: `/pirate p Hi all`.
 - `/accents pirate Hello!` previews the result in your own chat without sending it.
 - The same sentence always comes out the same way, so it never surprises you.
+- Item links, color codes and raid icons like {skull} pass through untouched, so `/pirate WTS [Gold Ring]` still links the ring. Long messages are cut at a space, never inside a link.
 
 ## Notes
 - English only. Nothing is ever sent unless you type the command yourself.

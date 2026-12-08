@@ -10,7 +10,7 @@ end
 
 local AC = {}
 _G.Accents = AC
-AC.VERSION = "0.1.2"
+AC.VERSION = "0.1.3"
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff7ee0d4Accents:|r " .. msg) end
 
@@ -68,12 +68,62 @@ local function seedOf(text)
   return h
 end
 
+-- Item, spell and quest links, color codes and raid icons ({skull}) must reach the server
+-- untouched, or the message is refused. Split the text into plain parts and such codes.
+local PROTECT = { "|c%x%x%x%x%x%x%x%x|H.-|h.-|h|r", "|H.-|h.-|h", "|c%x%x%x%x%x%x%x%x", "|r", "{[^{}]*}" }
+function AC.Pieces(text)
+  local out, i = {}, 1
+  while i <= #text do
+    local bs, be
+    for _, p in ipairs(PROTECT) do
+      local a, b = text:find(p, i)
+      if a and (not bs or a < bs or (a == bs and b > be)) then bs, be = a, b end
+    end
+    if not bs then out[#out + 1] = { text:sub(i), true }; break end
+    if bs > i then out[#out + 1] = { text:sub(i, bs - 1), true } end
+    out[#out + 1] = { text:sub(bs, be), false }
+    i = be + 1
+  end
+  return out
+end
+
+-- gsub over the plain parts only.
+local function plainGsub(text, pattern, fn)
+  local parts = {}
+  for _, piece in ipairs(AC.Pieces(text)) do
+    parts[#parts + 1] = piece[2] and piece[1]:gsub(pattern, fn) or piece[1]
+  end
+  return table.concat(parts)
+end
+
+-- Cuts to at most max bytes without splitting a link or a UTF-8 character, at a space if it can.
+function AC.Cut(text, max)
+  if #text <= max then return text end
+  local limit = max - 3
+  local safe, space, pos = 0, 0, 0
+  for _, piece in ipairs(AC.Pieces(text)) do
+    local s = piece[1]
+    if piece[2] then
+      for k = 1, #s do
+        if pos + k > limit then break end
+        local nb = s:byte(k + 1)
+        if not nb or nb < 128 or nb >= 192 then safe = pos + k end
+        if s:sub(k + 1, k + 1) == " " then space = pos + k end
+      end
+    elseif pos + #s <= limit then safe = pos + #s end
+    pos = pos + #s
+    if pos >= limit then break end
+  end
+  local cut = (space > 0 and space >= limit - 40) and space or safe
+  return (text:sub(1, cut):gsub("%s+$", "")) .. "..."
+end
+
 function AC.Transform(style, text)
   text = text or ""
   local seed = seedOf(text)
   if style == "murloc" then
     local i = 0
-    local out = text:gsub("[%a']+", function(w)
+    local out = plainGsub(text, "[%a']+", function(w)
       i = i + 1
       local m = pick(MURLOC, seed + i * 7)
       if #w > 6 then m = m .. "rgl" end
@@ -83,13 +133,20 @@ function AC.Transform(style, text)
   end
   local s = AC.STYLES[style]
   if not s then return nil end
-  local out = text:gsub("[%a']+", function(w)
+  local out = plainGsub(text, "[%a']+", function(w)
     local rep = s.words[w:lower()]
     return rep and matchCase(w, rep) or w
   end)
   if s.heads then
     local head = pick(s.heads, seed)
-    if head ~= "" then out = head .. out:sub(1, 1):lower() .. out:sub(2) end
+    if head ~= "" then
+      -- "Hark! hello" but keep "I", "LFG" and links as they are
+      local first = out:match("^[%a']+")
+      if first and first ~= "I" and not first:match("^I'") and not (#first > 1 and first:upper() == first) then
+        out = out:sub(1, 1):lower() .. out:sub(2)
+      end
+      out = head .. out
+    end
   end
   if s.tails then
     local tail = pick(s.tails, seed + 1)
@@ -124,7 +181,7 @@ function AC.Speak(style, input)
   local channel, text = AC.Channel(input)
   local out = AC.Transform(style, text)
   if not out then return end
-  if #out > 255 then out = out:sub(1, 252) .. "..." end
+  out = AC.Cut(out, 255)
   SendChatMessage(out, channel)
   return out, channel
 end

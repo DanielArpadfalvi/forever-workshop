@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Accents keeps item links intact (2026-12-08)
+- Accents 0.1.3: item, spell and quest links, color codes and raid icons ({skull}) now pass through untouched. Before, `/pirate WTS [Gold Ring]` turned the link text into "Doubloons Ring", and `/murloc` garbled the whole link code, so the server refused the message or the link broke.
+- Long messages are cut at a space and never inside a link or in the middle of an accented letter.
+- `/bard` and `/gnome` no longer lower-case "I" or an all-caps word like "LFG" at the start of a sentence.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (a new 27-check suite, plus the smoke test).
+
 ## Update: EscortCheck on the Forever client (2026-12-08)
 - EscortCheck 0.1.3: party names, range and quest status can be hidden values on the 12.x client. Before, a hidden name could stop the party list with a Lua error; now such a member shows as "Party member 1" and their status as unknown.
 - When EscortCheck cannot read someone's quest log, the window no longer says "Everyone can join". It lists who could not be checked, so you know to use "Ask party".

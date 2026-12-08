@@ -417,6 +417,22 @@ const ADDONS = [
     commands: [["/qm", "Open the board"], ["/qm check", "Ask the group"], ["/qm share", "Share what others are missing"], ["/qm auto off", "Do not send your log on changes"]],
     faq: [["Does everyone need it?", "Everyone whose quests you want to see. Members without it are listed."], ["Does it post in chat?", "No. Logs travel as hidden addon messages to your party or raid."]],
   },
+  {
+    slug: "vendorwise", name: "Vendorwise", color: "#9be37a", tag: "For everyone",
+    short: "Where can I buy this? Remembers every merchant you visit, with prices, limited stock and location, and shows who sells an item in its tooltip.",
+    title: "Vendorwise – which merchant sells this item, learned from the game | WoW: Forever",
+    lead: "You need Mild Spices, a stack of arrows or a recipe you saw once. Which merchant had it? Vendorwise remembers every merchant you open, with prices, limited stock and where they stand, and shows who sells an item right in its tooltip.",
+    why: "Vendor databases come from the original game, and on Forever's reworked zones they are often wrong. Vendorwise ships no list: it shows only what you actually saw, account-wide, and keeps it current every time you visit.",
+    features: [
+      ["Learns as you shop", "Price, stack size, limited stock, special currency, and the merchant's place and coordinates."],
+      ["Tooltip", "\"Sold by:\" with up to three merchants, cheapest per item first."],
+      ["Search", "/vw spices lists matching items with the cheapest merchant and two more."],
+      ["Up to date", "Revisiting a merchant replaces their list; old items disappear and prices update."],
+      ["Account-wide", "What one character saw, all your characters know."],
+    ],
+    commands: [["/vw <item>", "Who sells it"], ["/vw stats", "How many merchants are known"], ["/vw tooltip off", "Hide tooltip lines"], ["/vw forget", "Clear everything"]],
+    faq: [["Why does it not know a merchant?", "It only knows merchants you have opened since installing it."], ["Does it share data?", "No. Everything stays in your own saved variables."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -624,7 +640,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Thirty-one free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Thirty-two free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

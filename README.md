@@ -32,6 +32,7 @@ Website: https://forever-workshop.pages.dev
 | **Ding Diary** | A short story of every level: time, quest and kill XP, deaths, gold, zones and dungeons, as a card at every level up. | `/diary` |
 | **Questscribe** | Write down a quest chain while you play it: NPC, zone, coordinates and level for every quest, exported as a clean step list. | `/scribe` |
 | **Questmates** | Who in the group has which quest, who finished it and who is missing it, with one-click sharing. No quest database. | `/qm` |
+| **Vendorwise** | Where can I buy this? Remembers every merchant you visit and shows who sells an item in its tooltip. | `/vw` |
 
 ### For Hungarian players (magyar játékosoknak)
 

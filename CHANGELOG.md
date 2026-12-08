@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Vendorwise 0.1.0 (2026-12-08)
+Where-to-buy tooltips learned from the game.
+- Remembers every merchant you open: price, stack, limited stock, special currency, place and coordinates; account-wide.
+- Item tooltips list up to three merchants, cheapest per item first; /vw searches by name or ID.
+- Revisits replace the merchant's list. No shipped vendor data.
+
 ## New: Questmates 0.1.0 (2026-12-08)
 Group quest board without a quest database.
 - Quest logs travel as hidden addon messages; the board shows who has each quest, who finished it and who is missing it.

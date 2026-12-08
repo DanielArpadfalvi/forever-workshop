@@ -2,6 +2,10 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Coatwise on-screen tracker (2026-12-08)
+- Coatwise 0.2.0: a small movable tracker with one bar per coated weapon (icon, time left, charges). It turns yellow under 3 minutes or at 5 charges and red for 10 minutes after a coating wore off. It shows only while something is coated, clicks pass through it, and `/coat show always|off`, `/coat unlock` / `lock`, `/coat scale` and `/coat reset` set it up. The built-in Cooldown Manager does not track weapon coatings, which is why this was asked for. If the client hides the values during a fight, the tracker counts down from the last reading instead of freezing.
+Tested with the classic functions, with the C_ namespaces only, and with secret values.
+
 ## Update: Petwise on the Forever client (2026-12-08)
 - Petwise 0.1.2: reads pet happiness through C_PetInfo, the way the Forever client gives it, so the hungry-pet warning works there. The status line (`/petwise`) now also lists foods in your bags that your pet can eat but has not been fed yet, using C_PetInfo.CanPetEatItem, and hides learned foods the pet no longer accepts.
 Tested with the classic functions, with the C_ namespaces only, and with secret values.

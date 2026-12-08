@@ -1,15 +1,16 @@
 -- Coatwise: is my poison, oil or sharpening stone about to wear off?
 -- Watches the temporary enchants on your weapons (rogue poisons, wizard and mana oils, sharpening stones, weightstones).
 -- Out of combat, one line tells you when one has under 3 minutes left, when it runs low on charges, or when it wore
--- off. /coat shows both hands and the coatings in your bags. Nothing is applied for you; quiet until you use a coating.
+-- off. /coat shows both hands and the coatings in your bags. A small movable tracker shows each coated weapon with
+-- its time and charges (Tracker.lua). Nothing is applied for you; quiet until you use a coating.
 Coatwise = {}
 local C = Coatwise
-C.VERSION = "0.1.1"
+C.VERSION = "0.2.0"
 C.SOON = 180             -- seconds
 C.LOW_CHARGES = 5
 C.ITEMS = { " Poison", "Sharpening Stone", "Weightstone", "Wizard Oil", "Mana Oil", "Shadow Oil", "Frost Oil" }
 
-local defaults = { warn = true }
+local defaults = { warn = true, show = "auto", locked = true, scale = 1 }
 local state = { main = {}, off = {} }   -- per hand: had, warnedSoon, warnedLow
 local queue = {}
 
@@ -18,8 +19,18 @@ C.print = print_
 
 local HAND = { main = "Main hand", off = "Off hand" }
 
+local function secret(...)
+  if issecretvalue == nil then return false end
+  for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
+  return false
+end
+
+-- Both hands' coatings, or nil when the client gives nothing readable right now (no API, an error, hidden values).
 function C.Read()
-  local hasMain, mainMs, mainCharges, _, hasOff, offMs, offCharges = (GetWeaponEnchantInfo or (C_Item and C_Item.GetWeaponEnchantInfo))()
+  local f = GetWeaponEnchantInfo or (C_Item and C_Item.GetWeaponEnchantInfo)
+  if not f then return nil end
+  local okk, hasMain, mainMs, mainCharges, _, hasOff, offMs, offCharges = pcall(f)
+  if not okk or secret(hasMain, mainMs, mainCharges, hasOff, offMs, offCharges) then return nil end
   return {
     main = { has = hasMain and true or false, left = (mainMs or 0) / 1000, charges = mainCharges or 0 },
     off = { has = hasOff and true or false, left = (offMs or 0) / 1000, charges = offCharges or 0 },
@@ -35,6 +46,8 @@ C.Time = mmss
 
 function C.Check()
   local now = C.Read()
+  if C.Refresh then C.Refresh(now) end
+  if not now then return C.Flush() end
   for _, hand in ipairs({ "main", "off" }) do
     local st, cur = state[hand], now[hand]
     if cur.has then
@@ -107,14 +120,35 @@ function C.InBags()
   return out
 end
 
-local function help() print_("/coat  weapon coatings and what's in your bags  ·  /coat warn on|off") end
+local function help()
+  print_("/coat  weapon coatings and what's in your bags  ·  /coat warn on|off")
+  print_("/coat show auto|always|off  the on-screen tracker  ·  /coat unlock|lock  move it  ·  /coat scale 0.5-2  ·  /coat reset")
+end
+local SHOW = { auto = "only while a weapon is coated (or just lost it)", always = "always", off = "off" }
 
 function C.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
   if cmd == "help" then help()
   elseif cmd == "warn" then C.db.warn = arg ~= "off"; print_("Warnings " .. (C.db.warn and "on" or "off"))
+  elseif cmd == "show" then
+    if SHOW[arg] then C.db.show = arg end
+    print_("Tracker: " .. SHOW[C.db.show] .. ".  (/coat show auto|always|off)")
+    if C.Refresh then C.Refresh() end
+  elseif cmd == "lock" or cmd == "unlock" then
+    C.db.locked = cmd == "lock"
+    print_(C.db.locked and "Tracker locked." or "Tracker unlocked: drag it where you want it, then /coat lock.")
+    if C.Refresh then C.Refresh() end
+  elseif cmd == "scale" then
+    local n = tonumber(arg)
+    if n and n >= 0.5 and n <= 2 then C.db.scale = n; if C.ApplyLayout then C.ApplyLayout() end; print_("Tracker scale " .. n .. ".")
+    else print_("Scale is a number from 0.5 to 2, e.g. /coat scale 1.2") end
+  elseif cmd == "reset" then
+    C.db.pos, C.db.scale = nil, 1
+    if C.ApplyLayout then C.ApplyLayout() end
+    print_("Tracker moved back to its starting place.")
   elseif cmd == "" then
     local now = C.Read()
+    if not now then print_("The client gives no weapon coating info right now; try again out of combat."); return end
     for _, hand in ipairs({ "main", "off" }) do
       local cur = now[hand]
       if cur.has then
@@ -139,8 +173,9 @@ function C.Init()
   C.db = CoatwiseDB
   local now = C.Read()
   for _, hand in ipairs({ "main", "off" }) do
-    state[hand] = { had = now[hand].has, left = now[hand].left, charges = now[hand].charges }
+    if now then state[hand] = { had = now[hand].has, left = now[hand].left, charges = now[hand].charges } end
   end
+  if C.CreateTracker then C.CreateTracker(); C.Refresh(now) end
   if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(5, function() C.Check() end) end
   SLASH_COATWISE1 = "/coat"; SLASH_COATWISE2 = "/coatwise"
   SlashCmdList.COATWISE = C.Slash

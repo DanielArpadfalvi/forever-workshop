@@ -6,7 +6,7 @@
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Roomwise = {}
 local R = Roomwise
-R.VERSION = "0.1.1"
+R.VERSION = "0.1.2"
 R.SHOW = 6
 
 local defaults = { warnAt = 3, keep = {} }
@@ -18,11 +18,12 @@ R.print = print_
 
 local function numSlots(bag)
   if C_Container and C_Container.GetContainerNumSlots then return C_Container.GetContainerNumSlots(bag) end
-  return GetContainerNumSlots(bag)
+  return GetContainerNumSlots and GetContainerNumSlots(bag) or 0
 end
 local function freeSlots(bag)
   if C_Container and C_Container.GetContainerNumFreeSlots then return C_Container.GetContainerNumFreeSlots(bag) end
-  return GetContainerNumFreeSlots(bag)
+  if GetContainerNumFreeSlots then return GetContainerNumFreeSlots(bag) end
+  return 0, 0
 end
 local function slotItem(bag, slot)
   if C_Container and C_Container.GetContainerItemInfo then
@@ -30,6 +31,7 @@ local function slotItem(bag, slot)
     if info then return info.itemID, info.stackCount, info.hyperlink end
     return nil
   end
+  if not GetContainerItemInfo then return nil end
   local _, count, _, _, _, _, link, _, _, id = GetContainerItemInfo(bag, slot)
   return id, count, link
 end
@@ -77,6 +79,7 @@ end
 
 -- Warn once when space is low, out of combat; reset when there is room again.
 function R.Check()
+  if not R.db then return false end   -- bag events can come before PLAYER_LOGIN
   local free = R.Space()
   if free > R.db.warnAt then warned = false; return false end
   if warned or R.db.warnAt <= 0 then return false end
@@ -92,6 +95,16 @@ end
 local function help() print_("/room  free slots and cheapest stacks  ·  /room warn <n|off>  ·  /room keep <item>  never list it  ·  /room unkeep <item>") end
 
 local function findBagItem(text)
+  local linked = tonumber(text:match("item:(%d+)"))
+  if linked then
+    for bag = 0, 4 do
+      for slot = 1, numSlots(bag) or 0 do
+        local id, _, link = slotItem(bag, slot)
+        if id == linked then return id, link and link:match("%[(.-)%]") or ("Item " .. id) end
+      end
+    end
+    return linked, text:match("%[(.-)%]") or ("Item " .. linked)
+  end
   text = text:lower()
   for bag = 0, 4 do
     for slot = 1, numSlots(bag) or 0 do
@@ -111,8 +124,18 @@ function R.Slash(msg)
     local n = tonumber(arg)
     R.db.warnAt = (arg:lower() == "off") and 0 or (n and math.max(0, math.floor(n)) or R.db.warnAt)
     print_(R.db.warnAt > 0 and ("Warning at " .. R.db.warnAt .. " free slots or fewer.") or "Warning off.")
+  elseif (cmd == "keep" or cmd == "unkeep") and arg == "" then
+    local names = {}
+    for _, kname in pairs(R.db.keep) do names[#names + 1] = tostring(kname) end
+    table.sort(names)
+    if #names == 0 then print_("Nothing kept. /room keep <item> keeps an item off the list.")
+    else print_("Never listed: " .. table.concat(names, ", ") .. ". /room unkeep <item> to list one again.") end
   elseif cmd == "keep" or cmd == "unkeep" then
-    local id, name = findBagItem(arg)
+    local id, name
+    if cmd == "unkeep" then
+      for kid, kname in pairs(R.db.keep) do if type(kname) == "string" and kname:lower() == arg:lower() then id, name = kid, kname end end
+    end
+    if not id then id, name = findBagItem(arg) end
     if not id then
       for kid, kname in pairs(R.db.keep) do if type(kname) == "string" and kname:lower():find(arg:lower(), 1, true) then id, name = kid, kname end end
     end

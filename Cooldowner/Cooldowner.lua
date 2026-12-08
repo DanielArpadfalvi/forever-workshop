@@ -4,7 +4,7 @@
 -- lists them all. Account-wide; only recipes that have shown a cooldown are tracked.
 Cooldowner = {}
 local C = Cooldowner
-C.VERSION = "0.1.2"
+C.VERSION = "0.1.3"
 
 local defaults = { login = true, chars = {} }
 
@@ -78,6 +78,43 @@ function C.LoginNote(now)
   return #ready
 end
 
+-- /cds forget <character|recipe>: a full character name, a character name without realm, an exact recipe name, then a
+-- part of a recipe name. Several matches are listed instead of one being deleted at random.
+function C.Forget(arg)
+  local a = (arg or ""):lower()
+  if a == "" then print_("Forget what? /cds forget <character|recipe>"); return end
+  local chars, recipes = {}, {}
+  for char in pairs(C.db.chars) do if char:lower() == a then chars[#chars + 1] = char end end
+  if #chars == 0 then for char in pairs(C.db.chars) do if short(char):lower() == a then chars[#chars + 1] = char end end end
+  if #chars == 1 then C.db.chars[chars[1]] = nil; print_("Forgot " .. chars[1] .. "."); return end
+  if #chars > 1 then table.sort(chars); print_("Which one? " .. table.concat(chars, ", ")); return end
+  for char, list in pairs(C.db.chars) do
+    for recipe in pairs(list) do if recipe:lower() == a then recipes[#recipes + 1] = { char, recipe } end end
+  end
+  if #recipes == 0 then
+    for char, list in pairs(C.db.chars) do
+      for recipe in pairs(list) do if recipe:lower():find(a, 1, true) then recipes[#recipes + 1] = { char, recipe } end end
+    end
+  end
+  if #recipes == 0 then print_("Nothing called \"" .. arg .. "\"."); return end
+  local names = {}
+  for _, r in ipairs(recipes) do names[r[2]] = true end
+  local distinct = 0
+  for _ in pairs(names) do distinct = distinct + 1 end
+  if distinct > 1 then
+    local l = {}
+    for n in pairs(names) do l[#l + 1] = n end
+    table.sort(l)
+    print_("Which one? " .. table.concat(l, ", "))
+    return
+  end
+  -- one recipe name: forget it on every character that has it
+  local who = {}
+  for _, r in ipairs(recipes) do C.db.chars[r[1]][r[2]] = nil; who[#who + 1] = short(r[1]) end
+  table.sort(who)
+  print_("Forgot " .. recipes[1][2] .. " on " .. table.concat(who, ", ") .. ".")
+end
+
 local function help() print_("/cds  all crafting cooldowns  ·  /cds login on|off  ·  /cds forget <character|recipe>") end
 
 function C.Slash(msg)
@@ -86,15 +123,7 @@ function C.Slash(msg)
   cmd = cmd:lower()
   if cmd == "help" then help()
   elseif cmd == "login" then C.db.login = arg:lower() ~= "off"; print_("Login message " .. (C.db.login and "on" or "off"))
-  elseif cmd == "forget" then
-    local a = arg:lower()
-    for char, recipes in pairs(C.db.chars) do
-      if short(char):lower() == a or char:lower() == a then C.db.chars[char] = nil; print_("Forgot " .. char .. "."); return end
-      for recipe in pairs(recipes) do
-        if recipe:lower():find(a, 1, true) then recipes[recipe] = nil; print_("Forgot " .. recipe .. " on " .. short(char) .. "."); return end
-      end
-    end
-    print_("Nothing called \"" .. arg .. "\".")
+  elseif cmd == "forget" then C.Forget(arg)
   elseif cmd == "" then
     local list, now = C.List(), time()
     if #list == 0 then print_("No cooldowns yet. Open a profession window that has a cooldown recipe."); return end
@@ -104,15 +133,23 @@ function C.Slash(msg)
   else help() end
 end
 
-local loginDone = false
-function C.OnEvent(_, e)
+-- The ready list is shown once per real login (not after /reload); in combat it waits until the fight is over.
+local loginDone, notePending = false, false
+local function showNote()
+  if InCombatLockdown and InCombatLockdown() then notePending = true; return end
+  notePending = false
+  C.LoginNote()
+end
+C.ShowNote = showNote
+function C.OnEvent(_, e, a1, a2)
   if e == "PLAYER_LOGIN" then C.Init()
   elseif e == "TRADE_SKILL_SHOW" or e == "TRADE_SKILL_UPDATE" then C.Scan()
+  elseif e == "PLAYER_REGEN_ENABLED" then if notePending then showNote() end
   elseif e == "PLAYER_ENTERING_WORLD" then
-    if not loginDone then
-      loginDone = true
-      if C_Timer and C_Timer.After then C_Timer.After(5, function() if not (InCombatLockdown and InCombatLockdown()) then C.LoginNote() end end) end
-    end
+    if loginDone then return end
+    loginDone = true
+    if a2 == true or a1 == false then return end   -- a /reload, not a login
+    if C_Timer and C_Timer.After then C_Timer.After(5, showNote) else showNote() end
   end
 end
 
@@ -125,5 +162,5 @@ function C.Init()
 end
 
 C.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE" }) do pcall(C.frame.RegisterEvent, C.frame, e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "PLAYER_REGEN_ENABLED" }) do pcall(C.frame.RegisterEvent, C.frame, e) end
 C.frame:SetScript("OnEvent", C.OnEvent)

@@ -2,6 +2,32 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Lootlore 0.2.2 (2026-12-08)
+- Skinning and Pick Pocket no longer count as corpse drops (leather and pocket loot were added to the creature's drop rates).
+- Corpses already counted are remembered for 10 minutes across /reload, so looting again after a reload does not count twice.
+- `/ll forget` no longer wipes everything: `/ll forget <creature>` forgets one creature, `/ll forget all` everything; several matches are listed.
+- No errors when the game hides a unit's name or ID in dungeons.
+
+## Update: Grindwise 0.1.2 (2026-12-08)
+- Rested and group bonus experience is taken off, so a creature's numbers do not jump while you are rested (raid penalty added back).
+- `/grind <name>` takes the exact name first and lists several matches instead of picking one at random.
+- The kill that levels you up is filed under the level you fought it at.
+- At the level cap there is no "xp to go" line; `/grind forget` now needs a creature name or `all`.
+
+## Update: Roomwise 0.1.2 (2026-12-08)
+- `/room keep` and `/room unkeep` with no item list your kept items instead of changing a random one; item links work too.
+- No error on bag updates before login.
+
+## Update: Cooldowner 0.1.3 (2026-12-08)
+- The ready list is shown once per login, not again after every /reload, and if you are in combat it waits until the fight ends instead of being lost.
+- `/cds forget` with no name no longer deletes a random cooldown; a character on two realms or several matching recipes are listed.
+
+## Update: Restock 0.1.3 (2026-12-08)
+- Typing `/restock buy` twice quickly no longer buys everything twice.
+- The reagent bag is counted.
+- Items that cost tokens, honor or other items are never bought for you (one line says to buy them by hand); limited stock is respected.
+- `/restock remove` with no name does nothing; exact names first, several matches are listed.
+
 ## Update: Halftier 0.1.2 (2026-12-08)
 - Bag and bank numbers come from the client on the 12.x layout: the reagent bag counts as bags and all bank tabs as bank (materials there were counted wrong or missed).
 - The bank is read only while it is open: a scan right after closing it no longer empties the bank counts; items moved into bank bags are counted at once.

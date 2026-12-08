@@ -10,7 +10,7 @@ local function hasSecret(...)
 end
 Grindwise = {}
 local G = Grindwise
-G.VERSION = "0.1.1"
+G.VERSION = "0.1.2"
 G.MAX_FIGHT = 300     -- longer "fights" (you wandered off) are not timed
 
 local defaults = { mobs = {} }
@@ -29,20 +29,42 @@ function G.Pattern()
   return "^" .. head
 end
 
+-- The number in the message includes rested and group bonuses ("(+60 exp Rested bonus)", "+12 group bonus") and has raid
+-- penalties taken off: the creature's own base experience is stored, so rested time does not make a creature look better.
 function G.Parse(msg)
   local name, xp = msg:match(G.Pattern())
-  if name then return name, tonumber(xp) end
+  xp = tonumber(xp)
+  if not name or not xp then return nil end
+  local rest = msg:match("%((.*)%)") or ""
+  local bonus = 0
+  local rested = rest:match("^%+?(%d+)")              -- first number in the brackets: the rested bonus
+  if rested then bonus = bonus + tonumber(rested) end
+  for n in rest:gmatch(",%s*%+(%d+)") do bonus = bonus + tonumber(n) end   -- ", +12 group bonus"
+  for n in rest:gmatch("%-(%d+)") do bonus = bonus - tonumber(n) end       -- "-5 raid penalty"
+  local base = xp - bonus
+  if base <= 0 or base > xp * 3 then base = xp end
+  return name, base, xp
 end
 
 function G.OnTarget()
-  if UnitExists("target") and not UnitIsDead("target") and not UnitIsPlayer("target") and UnitCanAttack("player", "target") then
-    local name = UnitName("target")
-    if name and not engaged[name] then engaged[name] = GetTime() end
-  end
+  local ok, live = pcall(function()
+    return UnitExists("target") and not UnitIsDead("target") and not UnitIsPlayer("target") and UnitCanAttack("player", "target")
+  end)
+  if not ok or hasSecret(live) or not live then return end
+  local name = UnitName("target")
+  if type(name) == "string" and not hasSecret(name) and not engaged[name] then engaged[name] = GetTime() end
+end
+
+-- The kill that levels you up is reported after the level changed: it is filed under the level you had when you fought it.
+G.levelUp = nil
+function G.OnLevelUp(newLevel)
+  local old = tonumber(newLevel) and tonumber(newLevel) - 1 or ((UnitLevel("player") or 1) - 1)
+  G.levelUp = { t = GetTime(), old = old }
 end
 
 function G.OnKill(name, xp)
   local plevel = UnitLevel("player")
+  if G.levelUp and GetTime() - G.levelUp.t <= 2 then plevel = G.levelUp.old; G.levelUp = nil end
   local m = G.db.mobs[name] or { at = {} }
   G.db.mobs[name] = m
   local b = m.at[plevel] or { kills = 0, xp = 0, fights = 0, secs = 0 }
@@ -84,9 +106,25 @@ function G.Ranking(plevel)
   return out
 end
 
+-- Experience to the next level; nil at the level cap or when experience is turned off.
 function G.Left()
-  if not UnitXP then return nil end
-  return UnitXPMax("player") - UnitXP("player")
+  if not UnitXP or not UnitXPMax then return nil end
+  if IsPlayerAtEffectiveMaxLevel and IsPlayerAtEffectiveMaxLevel() then return nil end
+  if IsXPUserDisabled and IsXPUserDisabled() then return nil end
+  local max, cur = UnitXPMax("player"), UnitXP("player")
+  if hasSecret(max, cur) or type(max) ~= "number" or type(cur) ~= "number" or max <= 0 then return nil end
+  return math.max(max - cur, 0)
+end
+
+-- A creature by name: an exact name first; several partial matches are listed rather than one picked at random.
+function G.Find(text)
+  text = text:lower()
+  for name in pairs(G.db.mobs) do if name:lower() == text then return name end end
+  local found = {}
+  for name in pairs(G.db.mobs) do if name:lower():find(text, 1, true) then found[#found + 1] = name end end
+  table.sort(found)
+  if #found == 1 then return found[1] end
+  return nil, found
 end
 
 function G.Line(s, left)
@@ -95,16 +133,26 @@ function G.Line(s, left)
   return string.format("%s: %d xp%s%s", s.name, math.floor(s.xp + 0.5), pm, kills)
 end
 
-local function help() print_("/grind  best creatures at your level  ·  /grind <creature>  its numbers  ·  /grind forget") end
+local function help() print_("/grind  best creatures at your level  ·  /grind <creature>  its numbers  ·  /grind forget <creature>|all") end
 
 function G.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
   local cmd = text:lower()
   local plevel = UnitLevel("player")
   if cmd == "help" then help()
-  elseif cmd == "forget" then G.db.mobs = {}; print_("Forgot all kills.")
+  elseif cmd == "forget all" then G.db.mobs = {}; print_("Forgot all kills.")
+  elseif cmd == "forget" then print_("Forget what? /grind forget <creature>, or /grind forget all for everything.")
+  elseif cmd:match("^forget ") then
+    local found, several = G.Find(text:sub(8))
+    if found then G.db.mobs[found] = nil; print_("Forgot " .. found .. ".")
+    elseif several and #several > 1 then print_("Which one? " .. table.concat(several, ", "))
+    else print_("No kills of \"" .. text:sub(8) .. "\" recorded.") end
   elseif cmd == "" then
     local list = G.Ranking(plevel)
+    if #list == 0 and not G.Left() and IsPlayerAtEffectiveMaxLevel and IsPlayerAtEffectiveMaxLevel() then
+      print_("You are at the level cap: no experience to track.")
+      return
+    end
     if #list == 0 then print_(string.format("No kills recorded at level %d yet.", plevel)); return end
     local left = G.Left()
     print_(string.format("Level %d%s, best per minute of fighting:", plevel, left and string.format(", %d xp to go", left) or ""))
@@ -113,8 +161,12 @@ function G.Slash(msg)
       print_("   " .. G.Line(s, left) .. (s.zone and (" · " .. s.zone) or ""))
     end
   else
-    local found
-    for name in pairs(G.db.mobs) do if name:lower():find(cmd, 1, true) then found = name; break end end
+    local found, several = G.Find(text)
+    if not found and several and #several > 1 then
+      if #several > 8 then several = { unpack(several, 1, 8) }; several[9] = "..." end
+      print_("Which one? " .. table.concat(several, ", "))
+      return
+    end
     if not found then print_("No kills of \"" .. text .. "\" recorded."); return end
     local s = G.At(found, plevel)
     if s then print_(G.Line(s, G.Left()) .. string.format(" (%d kills at level %d)", s.kills, s.level))
@@ -131,6 +183,7 @@ function G.OnEvent(_, e, a1)
   if hasSecret(a1) then return end
   if e == "PLAYER_LOGIN" then G.Init()
   elseif e == "PLAYER_TARGET_CHANGED" then G.OnTarget()
+  elseif e == "PLAYER_LEVEL_UP" then G.OnLevelUp(a1)
   elseif e == "CHAT_MSG_COMBAT_XP_GAIN" then
     local name, xp = G.Parse(a1 or "")
     if name then G.OnKill(name, xp) end
@@ -150,5 +203,5 @@ function G.Init()
 end
 
 G.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_TARGET_CHANGED", "CHAT_MSG_COMBAT_XP_GAIN", "PLAYER_REGEN_ENABLED" }) do G.frame:RegisterEvent(e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_TARGET_CHANGED", "CHAT_MSG_COMBAT_XP_GAIN", "PLAYER_REGEN_ENABLED", "PLAYER_LEVEL_UP" }) do G.frame:RegisterEvent(e) end
 G.frame:SetScript("OnEvent", G.OnEvent)

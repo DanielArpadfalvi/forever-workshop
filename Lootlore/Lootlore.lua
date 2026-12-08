@@ -7,7 +7,7 @@
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Lootlore = {}
 local L = Lootlore
-L.VERSION = "0.2.1"
+L.VERSION = "0.2.2"
 L.BEST_MIN = 5   -- corpses needed before a creature is ranked by /ll best
 L.TOOLTIP_MAX = 3
 
@@ -16,11 +16,21 @@ local defaults = { tooltip = true, mobs = {}, drops = {}, names = {} }
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffe0a060Lootlore|r " .. msg) end
 L.print = print_
 
-local function itemId(link) return link and tonumber(link:match("item:(%d+)")) end
+local function secret(v) return issecretvalue and issecretvalue(v) end
+local function plain(v) return type(v) == "string" and not secret(v) and v or nil end
+L.SEEN_FOR = 600   -- a corpse is remembered this long (seconds), also across /reload
+L.GATHER_FOR = 3   -- loot opened this soon after skinning or pick pocket is not a corpse drop
+-- Skinning, Pick Pocket and other gathering casts on creatures (all ranks), by spell ID, with English names as fallback.
+L.GATHER_IDS = { [921] = true, [8613] = true, [8617] = true, [8618] = true, [10768] = true, [32678] = true, [50305] = true,
+  [2575] = true, [2576] = true, [3564] = true, [10248] = true, [2366] = true, [2368] = true, [3570] = true, [11993] = true }
+L.GATHER_NAMES = { ["pick pocket"] = true, ["skinning"] = true, ["mining"] = true, ["herb gathering"] = true, ["herbalism"] = true }
+
+local function itemId(link) return type(link) == "string" and not secret(link) and tonumber(link:match("item:(%d+)")) or nil end
 L.ItemId = itemId
 
 -- Creature-0-serverID-instanceID-zoneUID-npcID-spawnUID
 function L.NpcId(guid)
+  guid = plain(guid)
   if not guid then return nil end
   local kind, _, _, _, _, id = strsplit("-", guid)
   if kind ~= "Creature" and kind ~= "Vehicle" then return nil end
@@ -32,17 +42,45 @@ function L.LearnUnit(unit)
   local guid = UnitGUID and UnitGUID(unit)
   local id = L.NpcId(guid)
   if id then
-    local n = UnitName(unit)
+    local n = plain(UnitName(unit))
     if n then L.db.names[id] = n end
   end
 end
 
-local seen = {}  -- corpse GUIDs counted this session
+-- Corpse GUIDs already counted -> time(); kept in the saved variables so a /reload next to a corpse does not count it again.
+local seen = {}
 L.seen = seen
+function L.PruneSeen()
+  local now = time()
+  for g, t in pairs(seen) do
+    if type(t) ~= "number" or now - t > L.SEEN_FOR then seen[g] = nil end
+  end
+end
+
+-- The last gathering cast (skinning, pick pocket): its loot window is not a corpse drop.
+L.lastGather = nil
+function L.OnCast(unit, _, spellID)
+  if unit ~= "player" or secret(spellID) then return end
+  local gather = spellID and L.GATHER_IDS[spellID]
+  if not gather and spellID then
+    local f = (C_Spell and C_Spell.GetSpellName) or GetSpellInfo
+    local ok, name = pcall(f or function() end, spellID)
+    if ok and type(name) == "table" then name = name.name end
+    name = plain(name)
+    gather = name and L.GATHER_NAMES[name:lower()]
+  end
+  if gather then L.lastGather = GetTime() end
+end
 
 function L.OnLoot()
   if IsFishingLoot and IsFishingLoot() then return 0 end
-  if UnitExists and UnitExists("target") and UnitIsDead and UnitIsDead("target") then L.LearnUnit("target") end
+  if L.lastGather and GetTime() - L.lastGather <= L.GATHER_FOR then return 0 end
+  -- pick pocket with the cast missed: the looted creature is your living target
+  local tguid = UnitExists and UnitExists("target") and plain(UnitGUID and UnitGUID("target"))
+  local tdead = UnitIsDead and UnitIsDead("target")
+  if secret(tdead) then tdead = nil end
+  if tguid and tdead then L.LearnUnit("target") end
+  L.PruneSeen()
   local counted = 0
   local items = {}
   for slot = 1, GetNumLootItems() do
@@ -53,11 +91,13 @@ function L.OnLoot()
     if id and GetItemInfo then each = select(11, GetItemInfo(link)) or 0 end
     local sources = { GetLootSourceInfo(slot) }
     for i = 1, #sources, 2 do
-      local guid, qty = sources[i], sources[i + 1] or 0
+      local guid, qty = plain(sources[i]), sources[i + 1] or 0
+      if secret(qty) or type(qty) ~= "number" then qty = 0 end
       local npc = L.NpcId(guid)
+      if npc and guid == tguid and not tdead then npc = nil end  -- alive: pick pocket
       if npc then
         if not seen[guid] then
-          seen[guid] = true
+          seen[guid] = time()
           local m = L.db.mobs[npc] or { loots = 0 }
           m.loots = m.loots + 1
           m.zone = GetZoneText and GetZoneText() or m.zone
@@ -179,8 +219,43 @@ local function findItem(text)
   end
 end
 
+-- /ll forget all wipes everything; /ll forget <creature> only that creature; nothing else is guessed.
+function L.Forget(arg)
+  if arg == "all" then
+    L.db.mobs, L.db.drops, L.db.itemNames = {}, {}, {}
+    print_("Forgot all drops.")
+    return
+  end
+  if arg == "" then print_("Forget what? /ll forget <creature>, or /ll forget all for everything."); return end
+  local exact = {}
+  for npc, n in pairs(L.db.names) do
+    if L.db.mobs[npc] and n:lower() == arg then exact[#exact + 1] = npc end
+  end
+  if #exact == 0 then
+    for npc, n in pairs(L.db.names) do
+      if L.db.mobs[npc] and n:lower():find(arg, 1, true) then exact[#exact + 1] = npc end
+    end
+    if #exact > 1 then
+      local names = {}
+      for _, npc in ipairs(exact) do names[#names + 1] = L.Name(npc) end
+      table.sort(names)
+      print_("Which one? " .. table.concat(names, ", "))
+      return
+    end
+  end
+  if #exact == 0 then print_("Nothing known about \"" .. arg .. "\"."); return end
+  for _, npc in ipairs(exact) do
+    L.db.mobs[npc] = nil
+    for id, by in pairs(L.db.drops) do
+      by[npc] = nil
+      if next(by) == nil then L.db.drops[id] = nil end
+    end
+  end
+  print_("Forgot " .. L.Name(exact[1]) .. ".")
+end
+
 local function help()
-  print_("/ll <creature>  what it dropped for you  ·  /ll <item>  who dropped it  ·  /ll best [zone]  worth farming  ·  /ll stats  ·  /ll tooltip on|off  ·  /ll forget")
+  print_("/ll <creature>  what it dropped for you  ·  /ll <item>  who dropped it  ·  /ll best [zone]  worth farming  ·  /ll stats  ·  /ll tooltip on|off  ·  /ll forget <creature>|all")
 end
 
 function L.Slash(msg)
@@ -201,7 +276,7 @@ function L.Slash(msg)
       print_(string.format("   %s, %s: |cffffffff%s|r (coins %s, items %s) over %d", b.name, b.zone or "?", L.Money(b.total), L.Money(b.coins), L.Money(b.value), b.loots))
     end
   elseif cmd == "tooltip" then L.db.tooltip = arg ~= "off"; print_("Tooltip lines " .. (L.db.tooltip and "on" or "off"))
-  elseif cmd == "forget" then L.db.mobs, L.db.drops, L.db.itemNames = {}, {}, {}; print_("Forgot all drops.")
+  elseif cmd == "forget" then L.Forget(arg)
   else
     local npc = findMob(text)
     if npc then
@@ -240,8 +315,9 @@ local function hookTooltips()
   end
 end
 
-function L.OnEvent(_, e)
+function L.OnEvent(_, e, ...)
   if e == "PLAYER_LOGIN" then L.Init()
+  elseif e == "UNIT_SPELLCAST_SUCCEEDED" then L.OnCast(...)
   elseif e == "LOOT_OPENED" or e == "LOOT_READY" then L.OnLoot()
   elseif e == "PLAYER_TARGET_CHANGED" then L.LearnUnit("target")
   elseif e == "UPDATE_MOUSEOVER_UNIT" then L.LearnUnit("mouseover")
@@ -253,6 +329,11 @@ function L.Init()
   for k, v in pairs(defaults) do if LootloreDB[k] == nil then LootloreDB[k] = (type(v) == "table") and {} or v end end
   L.db = LootloreDB
   L.db.itemNames = L.db.itemNames or {}
+  if type(L.db.seen) ~= "table" then L.db.seen = {} end
+  for g, t in pairs(seen) do L.db.seen[g] = t end
+  seen = L.db.seen
+  L.seen = seen
+  L.PruneSeen()
   hookTooltips()
   SLASH_LOOTLORE1 = "/ll"; SLASH_LOOTLORE2 = "/lootlore"
   SlashCmdList.LOOTLORE = L.Slash
@@ -260,4 +341,5 @@ end
 
 L.frame = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "LOOT_OPENED", "LOOT_READY", "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT" }) do L.frame:RegisterEvent(e) end
+pcall(L.frame.RegisterUnitEvent or L.frame.RegisterEvent, L.frame, "UNIT_SPELLCAST_SUCCEEDED", "player")
 L.frame:SetScript("OnEvent", L.OnEvent)

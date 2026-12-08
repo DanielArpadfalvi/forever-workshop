@@ -11,10 +11,14 @@ end
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Restock = {}
 local R = Restock
-R.VERSION = "0.1.2"
+R.VERSION = "0.1.3"
 
 local defaults = { chars = {} }
 local merchantOpen = false
+-- Bought but not in the bags yet: id -> { n, t }. A second /restock buy right away does not buy the same things again.
+local pending = {}
+R.pending = pending
+R.PENDING_FOR = 5
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff80e0c0Restock|r " .. msg) end
 R.print = print_
@@ -33,9 +37,25 @@ local function slotItem(bag, slot)
   return id, count
 end
 
+-- Your bags, the reagent bag included (12.x layout from Enum.BagIndex; 0-4 on older clients).
+function R.Bags()
+  local B = Enum and Enum.BagIndex
+  if B and B.Backpack then
+    local out = { B.Backpack }
+    for i = 1, 4 do if B["Bag_" .. i] then out[#out + 1] = B["Bag_" .. i] end end
+    if B.ReagentBag then out[#out + 1] = B.ReagentBag end
+    return out
+  end
+  return { 0, 1, 2, 3, 4 }
+end
+
 function R.Have(id)
   local n = 0
-  for bag = 0, 4 do
+  local p = pending[id]
+  if p then
+    if GetTime() - p.t <= R.PENDING_FOR then n = n + p.n else pending[id] = nil end
+  end
+  for _, bag in ipairs(R.Bags()) do
     for slot = 1, numSlots(bag) or 0 do
       local iid, count = slotItem(bag, slot)
       if iid == id then n = n + (count or 1) end
@@ -44,7 +64,7 @@ function R.Have(id)
   return n
 end
 
-local function itemId(link) return link and tonumber(link:match("item:(%d+)")) end
+local function itemId(link) return type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil end
 
 function R.Money(c)
   c = math.floor(c)
@@ -53,27 +73,33 @@ function R.Money(c)
   return cp .. "c"
 end
 
--- What this vendor sells that you are short of: { index, id, name, need, cost, batch }.
+-- What this vendor sells that you are short of: { index, id, name, need, cost, batch }. Items that cost tokens, honor or
+-- other items (extended cost) are not bought for you: they come back in the second list.
 function R.Shopping()
-  local out = {}
+  local out, tokens = {}, {}
   for i = 1, (GetMerchantNumItems and GetMerchantNumItems() or 0) do
     local id = itemId(GetMerchantItemLink(i))
     local want = id and R.char.list[id]
     if want then
       local need = want.count - R.Have(id)
       if need > 0 then
-        local name, _, price, batch = GetMerchantItemInfo(i)
+        local name, _, price, batch, available, _, _, extended = GetMerchantItemInfo(i)
         batch = (batch and batch > 0) and batch or 1
         local buys = math.ceil(need / batch)
-        out[#out + 1] = { index = i, id = id, name = name or want.name, need = need, buys = buys, batch = batch, cost = buys * (price or 0) }
+        if type(available) == "number" and available >= 0 then buys = math.min(buys, available) end
+        if extended then tokens[#tokens + 1] = name or want.name
+        elseif buys > 0 then
+          out[#out + 1] = { index = i, id = id, name = name or want.name, need = need, buys = buys, batch = batch, cost = buys * (price or 0) }
+        end
       end
     end
   end
-  return out
+  return out, tokens
 end
 
 function R.OnMerchant()
-  local list = R.Shopping()
+  local list, tokens = R.Shopping()
+  if #tokens > 0 then print_("Short of " .. table.concat(tokens, ", ") .. ": sold for tokens or items here, buy by hand.") end
   if #list == 0 then return 0 end
   local parts, total = {}, 0
   for _, e in ipairs(list) do parts[#parts + 1] = string.format("%s x%d", e.name, e.need); total = total + e.cost end
@@ -99,16 +125,33 @@ function R.Buy()
         left = left - n
       end
     end
-    if can > 0 then bought = bought + 1; spent = spent + can * each end
+    if can > 0 then
+      bought = bought + 1; spent = spent + can * each
+      local p = pending[e.id]
+      local n = (p and GetTime() - p.t <= R.PENDING_FOR) and p.n or 0
+      pending[e.id] = { n = n + can * e.batch, t = GetTime() }
+    end
     if can < e.buys then print_("Not enough money for all of " .. e.name .. ".") end
   end
   print_(bought > 0 and string.format("Bought %d item%s for %s.", bought, bought == 1 and "" or "s", R.Money(spent)) or "Nothing to buy here.")
   return bought
 end
 
+-- An item on the list: by link, exact name, then part of a name; several partial matches are returned as a list.
 local function findName(text)
+  local linked = itemId(text)
+  if linked then return R.char.list[linked] and linked, R.char.list[linked] and R.char.list[linked].name end
   text = text:lower()
-  for id, w in pairs(R.char.list) do if w.name and w.name:lower():find(text, 1, true) then return id, w.name end end
+  for id, w in pairs(R.char.list) do if w.name and w.name:lower() == text then return id, w.name end end
+  local found = {}
+  for id, w in pairs(R.char.list) do if w.name and w.name:lower():find(text, 1, true) then found[#found + 1] = { id, w.name } end end
+  if #found == 1 then return found[1][1], found[1][2] end
+  if #found > 1 then
+    local names = {}
+    for _, f in ipairs(found) do names[#names + 1] = f[2] end
+    table.sort(names)
+    return nil, nil, names
+  end
 end
 
 local function lookup(text)
@@ -138,7 +181,9 @@ function R.Slash(msg)
     R.char.list[id] = { name = name, count = tonumber(count) }
     print_(string.format("Keep %d %s.", tonumber(count), name))
   elseif cmd == "remove" then
-    local id, name = findName(rest)
+    if rest == "" then print_("Usage: /restock remove <item>"); return end
+    local id, name, several = findName(rest)
+    if several then print_("Which one? " .. table.concat(several, ", ")); return end
     if not id then print_("Not on your list: " .. rest); return end
     R.char.list[id] = nil; print_("Removed " .. name .. ".")
   elseif cmd == "buy" then R.Buy()
@@ -153,6 +198,7 @@ function R.OnEvent(_, e)
   if e == "PLAYER_LOGIN" then R.Init()
   elseif e == "MERCHANT_SHOW" then merchantOpen = true; R.OnMerchant()
   elseif e == "MERCHANT_CLOSED" then merchantOpen = false
+  elseif e == "BAG_UPDATE_DELAYED" then for k in pairs(pending) do pending[k] = nil end   -- the bought items arrived
   end
 end
 
@@ -162,11 +208,12 @@ function R.Init()
   R.db = RestockDB
   local key = (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
   R.db.chars[key] = R.db.chars[key] or { list = {} }
+  R.db.chars[key].list = R.db.chars[key].list or {}
   R.char = R.db.chars[key]
   SLASH_RESTOCK1 = "/restock"
   SlashCmdList.RESTOCK = R.Slash
 end
 
 R.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "MERCHANT_SHOW", "MERCHANT_CLOSED" }) do R.frame:RegisterEvent(e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "MERCHANT_SHOW", "MERCHANT_CLOSED", "BAG_UPDATE_DELAYED" }) do R.frame:RegisterEvent(e) end
 R.frame:SetScript("OnEvent", R.OnEvent)

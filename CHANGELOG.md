@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Coatwise 0.1.0 (2026-12-08)
+Weapon coating timers.
+- Out-of-combat line under 3 minutes left, at 5 charges, and when a coating wore off (deferred after combat).
+- /coat shows both hands and the poisons, oils and stones in your bags.
+
 ## New: Altwise 0.1.0 (2026-12-08)
 Your alts and their rested XP.
 - Saves level, XP, rested XP, resting state, zone and money per character.

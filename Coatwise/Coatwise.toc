@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: Coatwise
+## Notes: A note out of combat before your poison, oil or sharpening stone wears off, and which coatings are in your bags.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: CoatwiseDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/coatwise
+
+Coatwise.lua

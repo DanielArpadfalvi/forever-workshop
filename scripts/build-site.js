@@ -853,6 +853,20 @@ const ADDONS = [
     commands: [["/alts", "All characters and their rested XP"], ["/alts forget Name-Realm", "Remove a character"]],
     faq: [["Why is a character missing?", "It appears after you log in with it once while Altwise is installed."], ["How exact is the estimate?", "It uses the game's rest rules from the moment you logged out; it is usually within a few percent."]],
   },
+  {
+    slug: "coatwise", name: "Coatwise", color: "#80ff80", tag: "For rogues and melee",
+    short: "Is my poison, oil or sharpening stone about to wear off? A note out of combat before it does, and what's in your bags.",
+    title: "Coatwise – poison, oil and sharpening stone timers | WoW: Forever",
+    lead: "Your poison wore off halfway through the pull? Coatwise watches the temporary enchants on your weapons and tells you, out of combat, before they run out.",
+    why: "Poisons, oils and stones last 30 minutes and the only sign they are gone is a tiny buff icon on the weapon. Coatwise gives you a heads-up between fights, when you can still reapply.",
+    features: [
+      ["Before it wears off", "One line out of combat under 3 minutes left, or at 5 charges."],
+      ["When it's gone", "One line when a coating wore off; after the fight if it happened in combat."],
+      ["What you carry", "Every warning and /coat list the poisons, oils and stones in your bags."],
+    ],
+    commands: [["/coat", "Both hands and coatings in your bags"], ["/coat warn off", "No warnings"]],
+    faq: [["Does it apply poisons for me?", "No. It only reads the enchant timers and tells you."], ["Is it only for rogues?", "No: wizard and mana oils, sharpening stones and weightstones work too."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -1060,7 +1074,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Fifty-nine free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, a weapon skill checker, crafting cooldowns on every character, a missed-whispers keeper, hearthstone binds for all characters, income and spending by source, flight times on the flight map, a vendor shopping list, durability and repair costs, hunter pet happiness, rested XP across your alts, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Sixty free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, a weapon skill checker, crafting cooldowns on every character, a missed-whispers keeper, hearthstone binds for all characters, income and spending by source, flight times on the flight map, a vendor shopping list, durability and repair costs, hunter pet happiness, rested XP across your alts, poison and weapon oil timers, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

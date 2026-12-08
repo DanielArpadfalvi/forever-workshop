@@ -397,8 +397,9 @@ const ADDONS = [
       ["Named chains", "/scribe start Onyxia attunement, play it across sessions, /scribe stop."],
       ["Clean export", "One step per quest, start and turn-in merged, as a Markdown list in a copy box."],
       ["Recent quests", "The last 400 quests are kept even without a chain."],
+      ["Experience per minute", "Each quest is timed from accepting to turning in; /scribe fast ranks quests near your level by experience per minute."],
     ],
-    commands: [["/scribe", "Open the window"], ["/scribe start <name>", "Start recording a chain"], ["/scribe stop", "Stop recording"], ["/scribe export [name]", "Copy box with the step list"], ["/scribe chains", "Your recorded chains"]],
+    commands: [["/scribe", "Open the window"], ["/scribe start <name>", "Start recording a chain"], ["/scribe stop", "Stop recording"], ["/scribe export [name]", "Copy box with the step list"], ["/scribe chains", "Your recorded chains"], ["/scribe fast", "Quests by experience per minute"]],
     faq: [["Does it send my data anywhere?", "No. The export is text you copy yourself."], ["Can I help the Forever Almanac?", "Yes: record an attunement chain and send the export; it helps confirm the steps."]],
   },
   {

@@ -7,10 +7,11 @@
 - **Named chains:** `/scribe start Onyxia attunement`, play the chain (across sessions, it keeps recording after a reload), `/scribe stop`.
 - **Clean export:** one step per quest, start and turn-in merged, as a Markdown list in a copy box (Ctrl+A, Ctrl+C):
   `1. **The True Masters** (quest 4183) – Turn in: Highlord Bolvar Fordragon, Stormwind Keep, Stormwind City (78.0, 18.0), level 58`
+- **Experience per minute:** every quest is timed from accepting to turning in (within one session); `/scribe fast` ranks quests near your level by experience per minute (`/scribe fast all` for every level).
 - **Recent quests:** the last 400 quests are kept even without a chain, so you can export what you already did.
 
 ## Commands
-`/scribe` window · `/scribe start <name>` · `/scribe stop` · `/scribe export [name]` · `/scribe chains` · `/scribe delete <name>` · `/scribe clear` · `/scribe help` (also `/questscribe`)
+`/scribe` window · `/scribe start <name>` · `/scribe stop` · `/scribe export [name]` · `/scribe chains` · `/scribe fast [all]` · `/scribe delete <name>` · `/scribe clear` · `/scribe help` (also `/questscribe`)
 
 ## Notes
 - Nothing is sent anywhere: the export is text you copy yourself.

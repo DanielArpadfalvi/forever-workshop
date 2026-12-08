@@ -2,6 +2,10 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Questscribe 0.2.0 (2026-12-08)
+- Quests are timed from accepting to turning in (within one session) with the experience they gave.
+- /scribe fast ranks quests near your level by experience per minute; /scribe fast all for every level.
+
 ## New: Supplywise 0.1.0 (2026-12-08)
 How many hours your supplies last.
 - Counts use when bag counts go down outside merchant, mail, bank, trade and auction windows; play time without long pauses.

@@ -4,10 +4,12 @@
 -- clean step list out of the game for your notes, your guild or a guide site. Nothing is sent anywhere.
 Questscribe = {}
 local Q = Questscribe
-Q.VERSION = "0.1.0"
+Q.VERSION = "0.2.0"
+Q.MIN_SECS = 30     -- shorter accept-to-turn-in times are not used for XP per minute
 Q.MAX_LOG = 400
 
-local defaults = { log = {}, chains = {}, active = nil }
+local defaults = { log = {}, chains = {}, active = nil, quests = {} }
+local acceptedAt = {}  -- quest id -> GetTime() of accepting, this session only
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffc9a0ffQuestscribe|r " .. msg) end
 Q.print = print_
@@ -60,12 +62,44 @@ function Q.OnAccepted(a, b)
   -- retail: QUEST_ACCEPTED(questID); classic: QUEST_ACCEPTED(logIndex, questID)
   local id = b or a
   if not id then return end
+  acceptedAt[id] = GetTime()
   Q.Add("accept", id)
+end
+
+-- Time from accepting to turning in (same session only, so logged-out time never counts) and the XP it gave.
+function Q.RecordRun(id, xp)
+  local t0 = acceptedAt[id]
+  acceptedAt[id] = nil
+  if not t0 then return nil end
+  local secs = GetTime() - t0
+  local q = Q.db.quests[id] or { runs = {} }
+  Q.db.quests[id] = q
+  q.title = title(id)
+  table.insert(q.runs, { secs = secs, xp = xp or 0, level = UnitLevel("player") or 0 })
+  while #q.runs > 3 do table.remove(q.runs, 1) end
+  return secs
+end
+
+-- Quests by experience per minute, best first.
+function Q.Fastest(minLevel, maxLevel)
+  local out = {}
+  for id, q in pairs(Q.db.quests) do
+    local secs, xp, n, level = 0, 0, 0, 0
+    for _, r in ipairs(q.runs) do
+      if r.secs >= Q.MIN_SECS and r.xp > 0 and (not minLevel or (r.level >= minLevel and r.level <= maxLevel)) then
+        secs, xp, n, level = secs + r.secs, xp + r.xp, n + 1, r.level
+      end
+    end
+    if n > 0 then out[#out + 1] = { id = id, title = q.title, perMin = xp / secs * 60, mins = secs / n / 60, xp = xp / n, level = level } end
+  end
+  table.sort(out, function(a, b) return a.perMin > b.perMin end)
+  return out
 end
 
 function Q.OnTurnedIn(id, xp, money)
   if not id then return end
-  Q.Add("turnin", id, { xp = xp, money = money })
+  local secs = Q.RecordRun(id, xp)
+  Q.Add("turnin", id, { xp = xp, money = money, secs = secs })
 end
 
 -- Chains
@@ -141,7 +175,7 @@ function Q.ChainNames()
 end
 
 local function help()
-  print_("/scribe  window  ·  /scribe start <name>  ·  /scribe stop  ·  /scribe export [name]  ·  /scribe chains  ·  /scribe delete <name>  ·  /scribe clear")
+  print_("/scribe  window  ·  /scribe start <name>  ·  /scribe stop  ·  /scribe export [name]  ·  /scribe chains  ·  /scribe fast [all]  ·  /scribe delete <name>  ·  /scribe clear")
 end
 
 function Q.Slash(msg)
@@ -161,6 +195,15 @@ function Q.Slash(msg)
     if #names == 0 then print_("No chains yet. /scribe start <name>") end
     for _, n in ipairs(names) do
       print_(string.format("%s: %d entries%s", n, #Q.db.chains[n].steps, Q.db.active == n and " (recording)" or ""))
+    end
+  elseif cmd == "fast" then
+    local lvl = UnitLevel("player") or 0
+    local list = arg == "all" and Q.Fastest() or Q.Fastest(lvl - 3, lvl + 3)
+    if #list == 0 then print_("No timed quests yet" .. (arg == "all" and "" or " near your level") .. ". Times count from accepting to turning in, in one session."); return end
+    print_("Quests by experience per minute" .. (arg == "all" and "" or string.format(" (levels %d-%d)", lvl - 3, lvl + 3)) .. ":")
+    for i, q in ipairs(list) do
+      if i > 10 then break end
+      print_(string.format("   %s: |cffffffff%d xp/min|r (%d xp in %.0f min, level %d)", q.title, math.floor(q.perMin + 0.5), math.floor(q.xp + 0.5), math.max(1, q.mins), q.level))
     end
   elseif cmd == "delete" then
     if Q.db.chains[arg] then

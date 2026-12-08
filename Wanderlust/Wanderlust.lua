@@ -3,7 +3,7 @@
 -- no combat data, no quests, nothing to min-max.
 
 local WL = _G.Wanderlust
-WL.VERSION = "0.1.2"
+WL.VERSION = "0.1.3"
 
 local DEFAULTS = { tracker = true, sound = true, day = nil, progress = {}, seen = {}, subzones = {},
   streak = 0, lastFullDay = nil, totalDone = 0 }
@@ -172,7 +172,18 @@ function WL.OnEmote(token, unit)
   if lastEmote == token and lastEmoteAt and now - lastEmoteAt < 0.2 then return end
   lastEmote, lastEmoteAt = token, now
   unit = known(unit)
-  local target = (type(unit) == "string" and unit ~= "" and unit) or "target"
+  -- the text after the emote is a player name ("/wave Bob"), not always a unit token: use the target when it is
+  -- that player, and skip the unit checks when the named player cannot be looked at
+  local target = "target"
+  if type(unit) == "string" and unit ~= "" then
+    local okE, exists = pcall(UnitExists, unit)
+    if okE and known(exists) then target = unit
+    else
+      local tn = known(UnitName("target"))
+      local want = unit:lower():match("^([^%-]+)")
+      target = (type(tn) == "string" and tn:lower():match("^([^%-]+)") == want) and "target" or "none"
+    end
+  end
   local guid = UnitExists(target) and known(UnitGUID(target)) or nil
   if token == "WAVE" and stranger(target) then WL.Add("wave", 1, guid)
   elseif token == "CHEER" and UnitExists(target) and UnitIsPlayer(target) and not UnitIsUnit(target, "player") then WL.Add("cheer", 1, guid)

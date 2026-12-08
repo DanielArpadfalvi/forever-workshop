@@ -4,7 +4,7 @@
 
 local PC = {}
 _G.Postcards = PC
-PC.VERSION = "0.1.2"
+PC.VERSION = "0.1.3"
 local MAX_ALBUM = 200
 
 local DEFAULTS = { prompt = true, style = "parchment", sound = true, visited = {}, album = {} }
@@ -137,7 +137,7 @@ function PC.Take(caption)
   local zone, sub = place()
   local card = {
     zone = zone ~= "" and zone or "Somewhere in Azeroth", sub = sub,
-    caption = caption or "", ts = time(), level = UnitLevel("player"),
+    caption = PC.Caption(caption), ts = time(), level = UnitLevel("player"),
     who = (UnitName("player") or "") .. ", " .. (select(1, UnitRace("player")) or ""),
   }
   PC.Paint(card)
@@ -300,6 +300,10 @@ SlashCmdList.POSTCARDS = function(input)
   input = input or ""
   local cmd, rest = input:match("^%s*(%S*)%s*(.-)%s*$")
   local lower = (cmd or ""):lower()
+  -- a command is the whole input ("album", "sound", "style dusk"); "Sound of the sea" is a caption
+  local whole = rest == ""
+  if lower == "style" and not rest:find("%s") then whole = true end   -- "style dusk" (one word after it)
+  if not whole then lower = "" end
   if lower == "album" then PC.ShowAlbum()
   elseif lower == "style" then
     local s = rest:lower()
@@ -313,4 +317,17 @@ SlashCmdList.POSTCARDS = function(input)
   else
     PC.Take(input:match("^%s*(.-)%s*$"))
   end
+end
+
+-- the caption fits on the card: at most 80 characters (as in the prompt box), not cut inside an accented letter
+PC.CAPTION_MAX = 80
+function PC.Caption(text)
+  text = text or ""
+  local n, out = 0, {}
+  for ch in text:gmatch("[\1-\127\194-\244][\128-\191]*") do
+    n = n + 1
+    if n > PC.CAPTION_MAX then break end
+    out[#out + 1] = ch
+  end
+  return table.concat(out)
 end

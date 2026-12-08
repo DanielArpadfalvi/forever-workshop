@@ -4,7 +4,7 @@
 -- screen. In combat the alarm waits until the fight is over. Timers survive a reload or logout.
 Alarmwise = {}
 local A = Alarmwise
-A.VERSION = "0.1.1"
+A.VERSION = "0.1.2"
 A.MAX = 10
 
 -- due: alarms waiting for the fight to end; saved, so a /reload or logout in combat does not lose them
@@ -107,7 +107,15 @@ function A.Slash(msg)
     if secs then A.Add(secs, text) else print_("Use a time like 20:30.") end
   else
     local secs = A.Duration(lc)
-    if secs then A.Add(secs, arg) else help() end
+    if not secs then help(); return end
+    -- "1h 30m raid": more duration words (with h, m or s) after the first one add up; "5m 2 boars" keeps the 2
+    while true do
+      local word, rest = arg:match("^(%S+)%s*(.-)$")
+      local more = word and word:lower():match("^[%dhms]+$") and word:match("^%d") and not word:match("^%d+$") and A.Duration(word:lower())
+      if not more then break end
+      secs, arg = secs + more, rest
+    end
+    A.Add(secs, arg)
   end
 end
 

@@ -4,7 +4,7 @@
 -- Out of combat it warns you once per session when something will run out within the hour. Per character.
 Supplywise = {}
 local S = Supplywise
-S.VERSION = "0.1.1"
+S.VERSION = "0.1.2"
 S.MIN_USES = 2        -- uses before an item is tracked
 S.GAP = 600           -- longer pauses between ticks are not play time
 S.WARN_HOURS = 1
@@ -74,15 +74,30 @@ function S.Tick(now)
   S.lastTick = now
 end
 
+-- A drop of a whole stack or more at once is a deleted or moved stack, not use (eating takes one at a time).
+local function stackSize(id)
+  local getInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+  if not getInfo then return nil end
+  local ok, size = pcall(function() return select(8, getInfo(id)) end)
+  if ok and type(size) == "number" and size > 1 then return size end
+end
+local function used(id, drop)
+  local size = stackSize(id)
+  return not (size and drop >= size)
+end
+S.CountsAsUse = used
+
 function S.Scan()
   if not S.char then return {} end
   S.Tick()
+  -- an item on the cursor (a split stack, an item being moved) is missing from the bags for a moment: wait until it is put down
+  if CursorHasItem and CursorHasItem() then return last end
   local counts, links = S.Counts()
   local first = next(last) == nil and not S.scanned
   S.scanned = true
   for id, n in pairs(counts) do
     local before = last[id]
-    if not first and before and n < before and not S.Busy() and not S.IsGear(id) then
+    if not first and before and n < before and not S.Busy() and not S.IsGear(id) and used(id, before - n) then
       local it = S.char.items[id] or { used = 0, uses = 0, since = S.char.played }
       S.char.items[id] = it
       it.used, it.uses = it.used + (before - n), it.uses + 1
@@ -90,7 +105,7 @@ function S.Scan()
     end
   end
   for id, before in pairs(last) do
-    if not counts[id] and not first and not S.Busy() and not S.IsGear(id) then
+    if not counts[id] and not first and not S.Busy() and not S.IsGear(id) and used(id, before) then
       local it = S.char.items[id] or { used = 0, uses = 0, since = S.char.played }
       S.char.items[id] = it
       it.used, it.uses = it.used + before, it.uses + 1

@@ -4,12 +4,14 @@
 -- Useful when someone asks "did I already pay you?". Nothing is sent to anyone.
 Tradebook = {}
 local B = Tradebook
-B.VERSION = "0.1.1"
+B.VERSION = "0.1.2"
 B.KEEP = 200
 
 local defaults = { notify = true, log = {} }
 local snap            -- current trade snapshot
-local accepted        -- copy of the snapshot at the moment both sides accepted
+local accepted        -- the snapshot taken when the first side pressed Trade (dropped when the game takes the accept back)
+local stale = false   -- the game took the accepts back since the offer was frozen
+local closed = false  -- the trade window closed: slot updates after this are the trade going through
 local queue = {}
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff60d0b0Tradebook|r " .. msg) end
@@ -54,7 +56,7 @@ function B.Snapshot()
   local who = str(UnitName("NPC"))
   if not who then
     -- the game can hide the name (secret value); keep the one already known for this trade
-    if snap then who = snap.who elseif UnitName("NPC") ~= nil then who = "?" else return snap end
+    if snap then who = snap.who elseif type(UnitName("NPC")) ~= "nil" then who = "?" else return snap end
   end
   snap = {
     who = who, t = time(),
@@ -64,11 +66,22 @@ function B.Snapshot()
   return snap
 end
 
--- Both sides accepted: this is what is traded. A late update (the slots empty as the trade goes through)
--- must not overwrite it; a real change of items or money before the trade ends drops it.
+-- What was on the table when someone pressed Trade is what gets traded: the game takes back every accept when
+-- items or money change, so the offer stays valid until an accept update without that accept arrives. Slots that
+-- empty while the trade goes through (one side or both) therefore never change the logged trade.
 function B.Changed()
+  if closed then return end
   B.Snapshot()
-  if accepted and snap and not B.Empty(snap) then accepted = nil end
+end
+
+-- An update without any accept marks the frozen offer stale (a real change, or the trade going through); it is
+-- replaced at the next accept, which a real change always needs before the trade can complete.
+function B.AcceptUpdate(mine, theirs)
+  local m, t = not secret(mine) and mine == 1, not secret(theirs) and theirs == 1
+  if not (m or t) then stale = true; return end
+  if accepted and not stale then return end   -- already frozen: later updates are the trade going through
+  B.Snapshot()
+  if snap and not B.Empty(snap) then accepted, stale = snap, false end
 end
 
 local function side(list, money)
@@ -137,12 +150,9 @@ end
 
 function B.OnEvent(_, e, a, b)
   if e == "PLAYER_LOGIN" then B.Init()
-  elseif e == "TRADE_SHOW" then snap, accepted = nil, nil; B.Snapshot()
-  elseif e == "TRADE_ACCEPT_UPDATE" then
-    if a == 1 and b == 1 then
-      B.Snapshot()
-      if snap and not B.Empty(snap) then accepted = snap end
-    end
+  elseif e == "TRADE_SHOW" then snap, accepted, stale, closed = nil, nil, false, false; B.Snapshot()
+  elseif e == "TRADE_CLOSED" then closed = true
+  elseif e == "TRADE_ACCEPT_UPDATE" then B.AcceptUpdate(a, b)
   elseif e == "TRADE_PLAYER_ITEM_CHANGED" or e == "TRADE_TARGET_ITEM_CHANGED" or e == "TRADE_MONEY_CHANGED" then B.Changed()
   elseif e == "UI_INFO_MESSAGE" then
     local done = ERR_TRADE_COMPLETE or "Trade complete."
@@ -157,7 +167,7 @@ function B.Init()
   B.db = TradebookDB
   if type(B.db.log) ~= "table" then B.db.log = {} end
   for _, ev in ipairs({ "TRADE_SHOW", "TRADE_PLAYER_ITEM_CHANGED", "TRADE_TARGET_ITEM_CHANGED", "TRADE_MONEY_CHANGED",
-                        "TRADE_ACCEPT_UPDATE", "UI_INFO_MESSAGE", "PLAYER_REGEN_ENABLED" }) do B.frame:RegisterEvent(ev) end
+                        "TRADE_ACCEPT_UPDATE", "TRADE_CLOSED", "UI_INFO_MESSAGE", "PLAYER_REGEN_ENABLED" }) do B.frame:RegisterEvent(ev) end
   SLASH_TRADEBOOK1 = "/trades"; SLASH_TRADEBOOK2 = "/tradebook"
   SlashCmdList.TRADEBOOK = B.Slash
 end

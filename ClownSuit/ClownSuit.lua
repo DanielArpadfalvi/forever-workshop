@@ -10,8 +10,8 @@ end
 
 local CS = {}
 _G.ClownSuit = CS
-CS.VERSION = "0.1.4"
-local DEFAULTS = { autoCheck = true, lastScore = nil }
+CS.VERSION = "0.1.5"
+local DEFAULTS = { autoCheck = true }
 local db
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffff7ad9Clown Suit:|r " .. msg) end
@@ -88,6 +88,7 @@ function CS.Evaluate()
   local best = CS.BestArmor(class, level)
   local issues, score = {}, 0
   local suffixes, nSuffix, empty, animals = {}, 0, 0, 0
+  local missing = 0   -- equipped items the client has not loaded yet: the score is incomplete
 
   for _, s in ipairs(CS.SLOTS) do
     local link = GetInventoryItemLink("player", s.id)
@@ -97,6 +98,7 @@ function CS.Evaluate()
       end
     else
       local name, _, reqLevel, equipLoc, classID, subclassID, itemLevel = itemInfo(link)
+      if not name then missing = missing + 1 end
       if name then
         if s.armor and best and classID == 4 and ARMOR_NAMES[subclassID] and subclassID < best and equipLoc ~= "INVTYPE_CLOAK" then
           score = score + 9
@@ -141,7 +143,7 @@ function CS.Evaluate()
       fix = "Pick the stats your class needs and stick to one or two suffixes." }
   end
   score = math.min(100, score)
-  return score, CS.Title(score), issues
+  return score, CS.Title(score), issues, missing
 end
 
 function CS.Title(score)
@@ -210,10 +212,28 @@ function CS.Show()
   frame:Show()
 end
 
+-- Your group's channel, or nil when you are alone (then nothing is sent: never /say on its own).
+function CS.GroupChannel()
+  if IsInGroup and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end
+  if IsInRaid and IsInRaid() then return "RAID" end
+  if IsInGroup and IsInGroup() then return "PARTY" end
+  return nil
+end
+
 function CS.Share()
   local score, title = CS.Evaluate()
-  local channel = (IsInGroup and IsInGroup()) and "PARTY" or "SAY"
-  SendChatMessage(("[Clown Suit] My outfit scores %d/100 on the clown scale: %s."):format(score, title), channel)
+  local line = ("[Clown Suit] My outfit scores %d/100 on the clown scale: %s."):format(score, title)
+  local channel = CS.GroupChannel()
+  if channel then SendChatMessage(line, channel)
+  else say("you are not in a group, so nothing was sent. Your line: " .. line) end
+end
+
+-- the last score per character (the saved data is shared by the whole account)
+local function charKey()
+  local name, realm = UnitName("player"), GetRealmName and GetRealmName()
+  if type(name) ~= "string" or (issecretvalue and issecretvalue(name)) then return nil end
+  if type(realm) ~= "string" or (issecretvalue and issecretvalue(realm)) then realm = "?" end
+  return name .. "-" .. realm
 end
 
 -- Gentle nudge when an equipment change makes things much worse.
@@ -221,11 +241,16 @@ local pending = false
 local function recheck()
   pending = false
   if not db.autoCheck or (InCombatLockdown and InCombatLockdown()) then return end
-  local score, title = CS.Evaluate()
-  if db.lastScore and score >= db.lastScore + 15 then
+  local score, title, _, missing = CS.Evaluate()
+  if missing and missing > 0 then return end   -- not every item is loaded yet: no nudge, keep the old baseline
+  local key = charKey()
+  if not key then return end
+  db.lastScores = type(db.lastScores) == "table" and db.lastScores or {}
+  local last = db.lastScores[key]
+  if last and score >= last + 15 then
     say(("that last swap took you to %d/100 (%s). Type /clown to see why."):format(score, title))
   end
-  db.lastScore = score
+  db.lastScores[key] = score
 end
 
 local ev = CreateFrame("Frame")
@@ -238,6 +263,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     ClownSuitDB = ClownSuitDB or {}
     db = ClownSuitDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = v end end
+    db.lastScore = nil   -- 0.1.4 kept one score for the whole account
   elseif event == "PLAYER_EQUIPMENT_CHANGED" and db and not pending then
     pending = true
     C_Timer.After(1, recheck)

@@ -2,7 +2,7 @@
 ## Title: Openwise
 ## Notes: Tells you when an openable item (clam, satchel, bag of loot) lands in your bags; /open opens them one at a time.
 ## Author: Forever Workshop
-## Version: 0.1.1
+## Version: 0.1.2
 ## SavedVariables: OpenwiseDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/openwise

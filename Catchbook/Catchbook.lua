@@ -4,7 +4,7 @@
 -- the best zone you know for that catch. Learned from your own fishing, account-wide.
 Catchbook = {}
 local C = Catchbook
-C.VERSION = "0.1.1"
+C.VERSION = "0.1.2"
 C.MIN_CATCHES = 5      -- catches in a zone before its percentages are shown on tooltips
 
 local defaults = { tooltip = true, zones = {} }
@@ -79,7 +79,15 @@ function C.Where(id, minCatches)
 end
 
 function C.FindItem(text)
-  text = text:lower()
+  -- a shift-clicked item link: match by item ID, else by the name in brackets
+  local linkID = tonumber(text:match("item:(%d+)"))
+  if linkID then
+    for _, z in pairs(C.db.zones) do
+      local it = z.items[linkID]
+      if it then return linkID, it.name or linkName(text) end
+    end
+  end
+  text = (text:match("%[(.-)%]") or text):lower()
   for _, z in pairs(C.db.zones) do
     for id, it in pairs(z.items) do if it.name and it.name:lower() == text then return id, it.name end end
   end

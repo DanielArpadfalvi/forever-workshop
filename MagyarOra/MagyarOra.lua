@@ -5,7 +5,7 @@
 
 local MI = {}
 _G.MagyarOra = MI
-MI.VERSION = "0.1.1"
+MI.VERSION = "0.1.2"
 local DEFAULTS = { mark = true, alert = true, ekezet = false, alerted = {} }
 local db
 
@@ -182,6 +182,7 @@ function MI.Convert(text, from)
   if not h or h > 23 or m > 59 then return nil end
   local now = time()
   local offs = { hu = MI.HuOffset(now), loc = MI.LocalOffset(now), srv = MI.ServerOffset(now) }
+  if from == "srv" and not offs.srv then return nil, "srv" end   -- the server time is not known: no silent switch to Hungarian
   local base = offs[from] or offs.hu
   -- a "from" időzóna mai napjának h:m-je UTC-ben
   local dayStart = math.floor((now + base) / 86400) * 86400 - base
@@ -197,8 +198,10 @@ function MI.Mark(msg, now)
   if hu == loc then return nil end
   local notes, n = {}, 0
   for h, sep, m, after in msg:gmatch("%f[%d](%d%d?)([:%.])(%d%d)%f[%D](.?)") do
-    -- "1.50g" or "2.99k" is a price, not a time
-    local c = not (sep == "." and after:match("%a")) and MI.Convert(h .. ":" .. m, "hu")
+    -- with a dot it is a time only when a space, a comma or the end follows: "1.50g" is a price, "12.08-án" and
+    -- "12.08." are dates, "1.15.2" a version
+    local dotted = sep == "." and not (after == "" or after:match("[%s,;!?%)]"))
+    local c = not dotted and MI.Convert(h .. ":" .. m, "hu")
     if c and not notes[c.loc] then
       notes[c.loc] = true
       n = n + 1
@@ -227,7 +230,8 @@ function MI.Tick(now)
   -- One warning per reset. The weekly reset is also a daily one: then only the weekly is announced.
   local function check(kind, sec, label)
     if not sec or sec > 900 or sec <= 0 then return end
-    local at = math.floor((now + sec) / 600)
+    -- resets fall on a 10-minute mark; rounding (not flooring) keeps a second of clock jitter in the same bucket
+    local at = math.floor((now + sec + 300) / 600)
     if db.alerted["w" .. at] or db.alerted[kind .. at] then return end
     for k in pairs(db.alerted) do
       local t = tonumber(k:match("%d+$"))
@@ -283,7 +287,10 @@ SlashCmdList.MAGYARORA = function(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = cmd:lower()
   local function showConv(c, fromLabel, raw)
-    if not c then say("az időt így add meg: /ora 20:30 (vagy /ora helyi 19:30, /ora szerver 20:00)"); return end
+    if not c then
+      if fromLabel == "Szerveridő" and MI.Convert("12:00", "srv") == nil then say("a szerveridőt most nem tudom leolvasni, próbáld később."); return end
+      say("az időt így add meg: /ora 20:30 (vagy /ora helyi 19:30, /ora szerver 20:00)"); return
+    end
     local parts = { ("|cffffffff%s|r magyar idő"):format(c.hu) }
     if c.offs.loc ~= c.offs.hu then parts[#parts + 1] = ("|cffffffff%s|r nálad"):format(c.loc) end
     if c.srv and c.offs.srv ~= c.offs.hu then parts[#parts + 1] = ("|cffffffff%s|r szerveridő"):format(c.srv) end

@@ -4,7 +4,7 @@
 -- within 3 days. /mailclock lists every character's mailbox. Account-wide, nothing is sent.
 Mailclock = {}
 local M = Mailclock
-M.VERSION = "0.1.1"
+M.VERSION = "0.1.2"
 M.SOON = 3 * 86400
 
 local defaults = { chars = {}, login = true }
@@ -141,7 +141,15 @@ end
 
 function M.OnEvent(_, e, initial, reloading)
   if e == "PLAYER_LOGIN" then M.Init()
-  elseif e == "MAIL_INBOX_UPDATE" then M.Scan()
+  elseif e == "MAIL_SHOW" then M.open = true
+  elseif e == "MAIL_CLOSED" then M.open = false
+  elseif e == "MAIL_INBOX_UPDATE" then
+    -- an update with no mailbox open (another addon checking the inbox, a late event) can read empty:
+    -- an empty read only counts while the mailbox is open
+    local shown = M.open or (MailFrame and MailFrame.IsShown and MailFrame:IsShown())
+    local okN, n = pcall(function() return GetInboxNumItems and GetInboxNumItems() end)
+    if not okN or type(n) ~= "number" or (issecretvalue and issecretvalue(n)) then n = 0 end
+    if shown or n > 0 then M.Scan() end
   elseif e == "PLAYER_ENTERING_WORLD" then
     -- the note is for logging in, not for every /reload or loading screen
     if M.noted or reloading == true or initial == false then return end
@@ -162,5 +170,5 @@ function M.Init()
 end
 
 M.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "MAIL_INBOX_UPDATE", "PLAYER_ENTERING_WORLD" }) do M.frame:RegisterEvent(e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "MAIL_SHOW", "MAIL_CLOSED", "MAIL_INBOX_UPDATE", "PLAYER_ENTERING_WORLD" }) do M.frame:RegisterEvent(e) end
 M.frame:SetScript("OnEvent", M.OnEvent)

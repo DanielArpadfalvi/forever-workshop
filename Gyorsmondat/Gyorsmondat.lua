@@ -10,7 +10,7 @@ end
 
 local G = {}
 _G.Gyorsmondat = G
-G.VERSION = "0.1.2"
+G.VERSION = "0.1.3"
 local DEFAULTS = { custom = {}, ekezet = false, sent = 0 }
 local db
 
@@ -108,9 +108,11 @@ function G.Channel()
   return "SAY"
 end
 
--- A target's name only goes to your own group; in /say the sentence goes out without it.
+-- Csoportban azonnal megy a csoportnak. Egyedül soha nem küld magától /say-be: megnyitja a chatsort a mondattal,
+-- és te döntöd el, elküldöd-e (Enter). / In a group it goes to the group; alone it never posts to /say by itself.
 function G.Send(entry)
   local channel = G.Channel()
+  if channel == "SAY" then return G.Insert(entry), "edit" end
   local text = G.Fill(entry[2], channel ~= "SAY" and targetName() or nil)
   if text:find("{t}") or text == "" then return end
   SendChatMessage(text, channel)
@@ -138,10 +140,14 @@ local ACC = { ["á"] = "a", ["é"] = "e", ["í"] = "i", ["ó"] = "o", ["ö"] = "
 local function norm(s) return (s:gsub("[\195\197][\128-\191]", function(c) return ACC[c] or c end):lower()) end
 G.norm = norm
 
+-- Pontos egyezés írásjelek nélkül ("köszi" = "Köszi!"); részlet csak 3 betűtől, hogy egy "a" ne küldjön el bármit.
+local function bare(s) return (norm(s):gsub("[%p%s]+$", ""):gsub("^[%p%s]+", "")) end
 function G.Find(q)
-  q = norm(q)
+  q = bare(q)
+  if q == "" then return nil end
   local all = G.All()
-  for _, e in ipairs(all) do if norm(e[1]) == q then return e end end
+  for _, e in ipairs(all) do if bare(e[1]) == q then return e end end
+  if #q < 3 then return nil end
   for _, e in ipairs(all) do if norm(e[1]):find(q, 1, true) then return e end end
 end
 

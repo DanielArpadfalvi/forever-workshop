@@ -10,7 +10,7 @@ end
 
 local L = {}
 _G.MagyarLFG = L
-L.VERSION = "0.1.2"
+L.VERSION = "0.1.3"
 L.CHANNEL = "MagyarLFG"
 L.TAG = "[MLFG]"
 local DEFAULTS = { autojoin = true, hide = true, notify = true, sound = true, roles = {}, ttl = 1800, ekezet = false }
@@ -75,18 +75,25 @@ end
 
 -- "|" would break the message (and the field separator), so it becomes "/".
 local function clean(s) return ((s or ""):gsub("|", "/")) end
+-- cut to at most n bytes without splitting an accented letter
+local function cut(s, n)
+  if #s <= n then return s end
+  return (s:sub(1, math.max(0, n)):gsub("[\192-\255][\128-\191]*$", ""))
+end
+L.Cut = cut
+L.GOAL_MAX = 80
 
 function L.Format(kind, goal, roles, level, size, note)
   local labels = {}
   for _, r in ipairs(roles or {}) do labels[#labels + 1] = L.ROLE_LABEL[r] or r end
   local parts
   if kind == "group" then
-    parts = { "Csoport: " .. clean(goal) }
+    parts = { "Csoport: " .. cut(clean(goal), L.GOAL_MAX) }
     if #labels > 0 then parts[#parts + 1] = "Keresünk: " .. table.concat(labels, ", ") end
     if level and level ~= "" then parts[#parts + 1] = "Szint: " .. level end
     if size and size ~= "" then parts[#parts + 1] = "Létszám: " .. size end
   else
-    parts = { "Játékos: " .. clean(goal) }
+    parts = { "Játékos: " .. cut(clean(goal), L.GOAL_MAX) }
     if #labels > 0 then parts[#parts + 1] = "Szerep: " .. table.concat(labels, ", ") end
     if level and level ~= "" then parts[#parts + 1] = "Szint: " .. level end
   end
@@ -95,10 +102,10 @@ function L.Format(kind, goal, roles, level, size, note)
     -- the game allows 255 characters: the note is shortened to fit
     local room = 255 - #text - 3
     note = clean(note)
-    if #note > room then note = note:sub(1, math.max(0, room)):gsub("[\192-\255][\128-\191]*$", "") end
+    note = cut(note, room)
     if note ~= "" then text = text .. " | " .. note end
   end
-  return text
+  return cut(text, 255)
 end
 
 local function matchesMyRole(e)
@@ -216,7 +223,9 @@ function L.Apply(e)
   else
     text = ("Szia! Láttam, hogy csoportot keresel (%s). Nálunk van hely, jössz?"):format(e.goal)
   end
-  if ChatFrame_OpenChat then ChatFrame_OpenChat(("/w %s %s"):format(e.author, text)) end
+  -- the 12.x client moved ChatFrame_OpenChat to ChatFrameUtil.OpenChat
+  local open = ChatFrame_OpenChat or (ChatFrameUtil and ChatFrameUtil.OpenChat)
+  if open then open(("/w %s %s"):format(e.author, text)) end
   return text
 end
 
@@ -383,7 +392,10 @@ SlashCmdList.MAGYARLFG = function(input)
   elseif cmd == "csend" then db.notify = not db.notify; say("értesítés új hirdetésről: " .. (db.notify and "be" or "ki"))
   elseif cmd == "nyers" then db.hide = not db.hide; say("a nyers [MLFG] sorok a chatben: " .. (db.hide and "rejtve" or "látszanak"))
   elseif cmd == "ekezet" then db.ekezet = not db.ekezet; say(db.ekezet and "ő és ű betűk bekapcsolva" or "ő/ű helyett ö/ü (vagy telepítsd az Ékezetfixet)")
+  elseif cmd == "autojoin" then
+    db.autojoin = not db.autojoin
+    say("automatikus belépés a " .. L.CHANNEL .. " csatornába: " .. (db.autojoin and "be" or "ki (belépni: /mlfg join)"))
   elseif cmd == "help" then
-    say("v" .. L.VERSION .. ": /mlfg (ablak) | csoport <cél> [tank heal dps] [- megj] | keresek <cél> [szerep] | betelt | szerepem <szerepek> | join | csend | nyers")
+    say("v" .. L.VERSION .. ": /mlfg (ablak) | csoport <cél> [tank heal dps] [- megj] | keresek <cél> [szerep] | betelt | szerepem <szerepek> | join | autojoin | csend | nyers")
   else L.Window() end
 end

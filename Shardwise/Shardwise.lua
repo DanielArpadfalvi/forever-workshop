@@ -4,7 +4,7 @@
 -- Optional: a maximum, to remind you to drop shards that only take space.
 Shardwise = {}
 local S = Shardwise
-S.VERSION = "0.1.1"
+S.VERSION = "0.1.2"
 S.SHARD = 6265
 S.SOUL_BAG = 4       -- bag family bit for soul shard bags
 S.AGAIN = 2 * 3600   -- a warning that still holds is repeated after this long, not at every /reload
@@ -59,25 +59,37 @@ function S.Check()
   if S.db.max == 0 or n <= S.db.max then state.over = nil end
   if n < S.db.min and not told("low") and (UnitLevel("player") or 0) >= 10 then   -- Drain Soul comes at 10
     state.low = time()
-    queue[#queue + 1] = string.format("|cffffd060Only %d soul shard%s|r (you want %d).", n, n == 1 and "" or "s", S.db.min)
+    queue.low = true
   end
   if soulRoom + room == 0 and not told("full") then
     state.full = time()
-    queue[#queue + 1] = "|cffff6040No room for new soul shards|r: your bags are full."
+    queue.full = true
   end
   if S.db.max > 0 and n > S.db.max and not told("over") then
     state.over = time()
-    queue[#queue + 1] = string.format("%d soul shards, more than your %d; some could go.", n, S.db.max)
+    queue.over = true
   end
   return S.Flush()
 end
 
+-- Warnings wait for the end of combat; the lines are made then from the bags as they are, and a warning
+-- that no longer holds (a shard came back during the fight) is dropped.
 function S.Flush()
-  if #queue == 0 or (InCombatLockdown and InCombatLockdown()) then return 0 end
-  local k = #queue
-  if S.db.warn then for _, m in ipairs(queue) do print_(m) end end
+  if not next(queue) or (InCombatLockdown and InCombatLockdown()) then return 0 end
+  local n, soulRoom, room, slots = S.Count()
+  local lines = {}
+  if slots > 0 then
+    if queue.low and n < S.db.min then
+      lines[#lines + 1] = string.format("|cffffd060Only %d soul shard%s|r (you want %d).", n, n == 1 and "" or "s", S.db.min)
+    end
+    if queue.full and soulRoom + room == 0 then lines[#lines + 1] = "|cffff6040No room for new soul shards|r: your bags are full." end
+    if queue.over and S.db.max > 0 and n > S.db.max then
+      lines[#lines + 1] = string.format("%d soul shards, more than your %d; some could go.", n, S.db.max)
+    end
+  end
   queue = {}
-  return k
+  if S.db.warn then for _, m in ipairs(lines) do print_(m) end end
+  return #lines
 end
 
 local function help() print_("/shards  count and room  ·  /shards min <n>  ·  /shards max <n> (0 = off)  ·  /shards warn on|off") end

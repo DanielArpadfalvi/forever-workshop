@@ -3,7 +3,7 @@
 -- shows when it is ready, and at an innkeeper it tells you if you are already bound there. Account-wide; nothing is sent.
 Hearthbook = {}
 local H = Hearthbook
-H.VERSION = "0.1.1"
+H.VERSION = "0.1.2"
 H.HEARTHSTONE = 6948
 
 local defaults = { chars = {} }
@@ -62,10 +62,15 @@ function H.Slash(msg)
   cmd = cmd:lower()
   if cmd == "help" then help()
   elseif cmd == "forget" then
+    -- "Bob-RealmA" exactly, or "bob" when only one realm has a Bob
+    local want, fits = arg:lower(), {}
     for key in pairs(H.db.chars) do
-      if short(key):lower() == arg:lower() or key:lower() == arg:lower() then H.db.chars[key] = nil; print_("Forgot " .. key .. "."); return end
+      if key:lower() == want then fits = { key }; break end
+      if short(key):lower() == want then fits[#fits + 1] = key end
     end
-    print_("No character called \"" .. arg .. "\".")
+    if #fits == 1 then H.db.chars[fits[1]] = nil; print_("Forgot " .. fits[1] .. ".")
+    elseif #fits > 1 then table.sort(fits); print_("More than one character is called that: " .. table.concat(fits, ", ") .. ". Use the full name.")
+    else print_("No character called \"" .. arg .. "\".") end
   elseif cmd == "" then
     H.Update()
     local list, now, mine = {}, time(), H.Key()

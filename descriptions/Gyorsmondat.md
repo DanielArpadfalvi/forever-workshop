@@ -2,12 +2,12 @@
 
 **For Hungarian players: pick a phrase by its Hungarian label, it goes out in English to your group.**
 
-Quick English phrases with Hungarian labels: greetings, group, combat, loot, leaving and trading, about 50 phrases plus your own. Click to send to instance, raid, party or say; right-click to edit first. Your target's name is filled in where it fits. Sends only on your click or command.
+Quick English phrases with Hungarian labels: greetings, group, combat, loot, leaving and trading, about 50 phrases plus your own. Click to send to your instance, raid or party chat; alone, a click opens the chat line with the sentence and you press Enter yourself. Right-click to edit first. Your target's name is filled in where it fits. Sends only on your click or command.
 
 ## Features
 - **Six topics, 50 phrases:** greetings, group, combat, loot, leaving, trading, plus a Custom tab.
-- **Your target's name:** where it fits, your target's name goes into the sentence, but only in group chat; in /say the sentence goes out without it.
-- **The right channel:** instance, raid, party or say.
+- **Your target's name:** where it fits, your target's name goes into the sentence.
+- **The right channel:** instance, raid or party. Alone it never posts to /say by itself: the chat line opens with the sentence.
 - **Your own phrases:** `/gy add Label = English sentence`. Any number of them; the Custom tab pages through them.
 
 ## Commands
@@ -23,8 +23,8 @@ Quick English phrases with Hungarian labels: greetings, group, combat, loot, lea
 
 ### Mit tud
 - **Hat téma, 50 mondat:** köszönés, csoport, harc, zsákmány, távozás, kereskedés, plusz egy Saját fül.
-- **A célpont neve:** ahol kell, a célpontod neve kerül a mondatba, de csak a csoport chatben; /say-ben a név nélkül megy ki.
-- **Jó csatornába megy:** instance, raid, party vagy say.
+- **A célpont neve:** ahol kell, a célpontod neve kerül a mondatba.
+- **Jó csatornába megy:** instance, raid vagy party. Egyedül soha nem küld magától /say-be: megnyílik a chatsor a mondattal, és te nyomsz Entert.
 - **Saját mondatok:** `/gy add Felirat = English sentence`. Akárhány lehet, a Saját fül lapozható.
 
 ### Parancsok

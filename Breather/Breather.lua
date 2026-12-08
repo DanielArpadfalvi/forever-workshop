@@ -4,7 +4,7 @@
 -- sessions for comparison. Nothing is printed unless you ask. Per character.
 Breather = {}
 local B = Breather
-B.VERSION = "0.1.1"
+B.VERSION = "0.1.2"
 B.FULL = 0.95          -- above this share of health and mana counts as full
 B.MAX_STEP = 5         -- longer gaps between ticks (loading, lag) are not counted
 B.MAX_HISTORY = 10
@@ -31,22 +31,39 @@ B.Session = function() return session end
 
 local function below(cur, max) return max and max > 0 and cur < max * B.FULL end
 
-function B.State()
-  if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return "other" end
-  if (UnitAffectingCombat and UnitAffectingCombat("player")) or (InCombatLockdown and InCombatLockdown()) then return "fight" end
-  local still = not GetUnitSpeed or GetUnitSpeed("player") == 0
+-- In instances the 12.x engine can hide unit values ("secret"); comparing them errors. Such a value makes the
+-- second unknown: B.State then returns nil and the second is not counted.
+local Unknown = {}
+local function known(v)
+  if issecretvalue and issecretvalue(v) then error(Unknown, 0) end
+  return v
+end
+
+local function state()
+  if UnitIsDeadOrGhost and known(UnitIsDeadOrGhost("player")) then return "other" end
+  if InCombatLockdown and InCombatLockdown() then return "fight" end
+  if UnitAffectingCombat and known(UnitAffectingCombat("player")) then return "fight" end
+  local still = not GetUnitSpeed or known(GetUnitSpeed("player")) == 0
   if not still then return "other" end
-  local hurt = below(UnitHealth("player"), UnitHealthMax("player"))
-  local power = UnitPowerType and UnitPowerType("player") or 0
-  local thirsty = power == 0 and below(UnitPower("player", 0), UnitPowerMax("player", 0))
+  local hurt = below(known(UnitHealth("player")), known(UnitHealthMax("player")))
+  local power = UnitPowerType and known(UnitPowerType("player")) or 0
+  local thirsty = power == 0 and below(known(UnitPower("player", 0)), known(UnitPowerMax("player", 0)))
   if hurt or thirsty then return "recover" end
   return "other"
 end
 
+function B.State()
+  local ok, s = pcall(state)
+  if ok then return s end
+  return nil
+end
+
 function B.Tick(dt)
   if not session or dt <= 0 or dt > B.MAX_STEP then return nil end
-  if UnitIsAFK and UnitIsAFK("player") then return nil end
+  local okAfk, afk = pcall(function() return UnitIsAFK and UnitIsAFK("player") end)
+  if not okAfk or (issecretvalue and issecretvalue(afk)) or afk then return nil end
   local s = B.State()
+  if not s then return nil end
   session[s] = session[s] + dt
   session.seen = time()
   if s == "recover" and afterFight then afterFight = afterFight + dt end

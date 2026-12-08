@@ -3,7 +3,7 @@
 -- play, roughly how many hours of play are left. One line when you reach it, out of combat. Per character.
 Savewise = {}
 local S = Savewise
-S.VERSION = "0.1.1"
+S.VERSION = "0.1.2"
 S.MIN_TRACK = 1800     -- seconds of play before an estimate
 S.MAX_GAP = 600        -- longer gaps between money changes are not counted as play
 
@@ -112,6 +112,9 @@ function S.Slash(msg)
     local amountText, name = S.Split(text)
     local amount = amountText ~= "" and S.Parse(amountText) or nil
     if not amount or amount <= 0 then help(); return end
+    -- after a reached goal (usually bought: a big one-off spend) the earnings rate starts over for the new goal;
+    -- changing a goal you are still saving for keeps it
+    if S.char.reached then S.char.played, S.char.gained = 0, 0 end
     S.char.goal = { amount = amount, name = (name ~= "" and name) or "Goal" }
     S.char.reached = GetMoney() >= amount
     S.char.pending = nil

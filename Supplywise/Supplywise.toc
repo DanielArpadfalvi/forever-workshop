@@ -2,7 +2,7 @@
 ## Title: Supplywise
 ## Notes: How long will your arrows, food, water and reagents last? Learns your rate per hour of play and warns you out of combat.
 ## Author: Forever Workshop
-## Version: 0.1.1
+## Version: 0.1.2
 ## SavedVariables: SupplywiseDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/supplywise

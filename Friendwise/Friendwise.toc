@@ -2,7 +2,7 @@
 ## Title: Friendwise
 ## Notes: Remembers when you last saw each friend online, with their level and zone, and tells you when a friend levels up.
 ## Author: Forever Workshop
-## Version: 0.1.1
+## Version: 0.1.2
 ## SavedVariables: FriendwiseDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/friendwise

@@ -4,7 +4,7 @@
 -- Alerts are only for you (chat line and sound), never sent to anyone.
 Rarelore = {}
 local R = Rarelore
-R.VERSION = "0.2.1"
+R.VERSION = "0.2.2"
 R.ALERT_GAP = 120        -- seconds before the same rare alerts again
 R.NEW_SIGHTING = 300     -- a sighting this long after the last one counts as new
 R.MAX_SIGHTINGS = 10
@@ -81,29 +81,65 @@ function R.Alert(npc, r)
   if R.db.sound and PlaySound then PlaySound(SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959, "Master") end
 end
 
+local function secret(v) return issecretvalue and issecretvalue(v) end
+
+-- What the game lets us read about a unit. In instances and in combat the 12.x engine can hide ("secret") a
+-- unit's GUID, name, level or state; a rare whose GUID, kind or dead state is hidden is skipped this time.
+function R.ReadUnit(unit)
+  if not unit or secret(unit) then return nil end
+  local ok, info = pcall(function()
+    local exists = UnitExists(unit)
+    if secret(exists) or not exists then return nil end
+    local guid = UnitGUID(unit)
+    if type(guid) ~= "string" or secret(guid) then return nil end
+    local class = UnitClassification(unit)
+    if secret(class) or not RARE[class or ""] then return nil end
+    local dead = UnitIsDead(unit)
+    if secret(dead) then return nil end
+    local name, level = UnitName(unit), UnitLevel(unit)
+    if type(name) ~= "string" or secret(name) or name == "" then name = nil end
+    if type(level) ~= "number" or secret(level) then level = nil end
+    return { guid = guid, class = class, dead = dead and true or false, name = name, level = level }
+  end)
+  return ok and info or nil
+end
+
+local function realm()
+  local r = GetRealmName and GetRealmName()
+  if type(r) ~= "string" or secret(r) then return nil end
+  return r
+end
+R.Realm = realm
+
+-- A kill seen on another realm says nothing about this one (the saved data is shared by the whole account).
+local function deathHere(r) return r.lastDeath and (r.deathRealm == nil or r.deathRealm == realm()) end
+R.DeathHere = deathHere
+
 -- Look at a unit; returns the record if it is a rare.
 function R.Seen(unit)
-  if not UnitExists(unit) then return nil end
-  local guid = UnitGUID(unit)
+  if not R.db then return nil end
+  local u = R.ReadUnit(unit)
+  if not u then return nil end
+  local guid = u.guid
   local npc = R.NpcId(guid)
-  if not npc or not RARE[UnitClassification(unit) or ""] then return nil end
+  if not npc then return nil end
   local now = time()
   local r = R.db.rares[npc]
   if not r then r = { seen = 0, sightings = {} }; R.db.rares[npc] = r end
-  r.name = UnitName(unit) or r.name
-  r.level = UnitLevel(unit) or r.level
-  if r.level and r.level < 0 then r.level = "??" end
-  r.elite = UnitClassification(unit) == "rareelite"
-  if UnitIsDead(unit) then
-    if r.deathGuid ~= guid then r.deathGuid = guid; r.lastDeath = now end
+  r.name = u.name or r.name or "?"
+  r.level = u.level or r.level
+  if type(r.level) == "number" and r.level < 0 then r.level = "??" end
+  r.elite = u.class == "rareelite"
+  if u.dead then
+    if r.deathGuid ~= guid then r.deathGuid = guid; r.lastDeath = now; r.deathRealm = realm() end
     r.lastGuid = guid
     if not r.zone then r.zone, r.sub, r.x, r.y, r.map = where() end
     return r
   end
   local fresh = guid ~= r.lastGuid or not r.lastSeen or now - r.lastSeen > R.NEW_SIGHTING
-  -- Alive again with a new GUID after a death we saw: one respawn measurement per death.
+  -- Alive again with a new GUID after a death we saw on this realm: one respawn measurement per death.
   if r.lastDeath and r.deathGuid ~= guid and r.respawnFrom ~= r.deathGuid then
-    addRespawn(r, now - r.lastDeath)
+    if deathHere(r) then addRespawn(r, now - r.lastDeath) end
     r.respawnFrom = r.deathGuid
   end
   r.lastSeen, r.lastGuid = now, guid
@@ -121,7 +157,7 @@ end
 function R.Status(r, now)
   now = now or time()
   local parts = {}
-  if r.lastDeath and r.lastGuid == r.deathGuid then
+  if deathHere(r) and r.lastGuid == r.deathGuid then
     parts[#parts + 1] = "killed " .. R.Ago(now - r.lastDeath)
     local lo = R.RespawnRange(r)
     if lo then
@@ -215,7 +251,9 @@ function R.OnEvent(_, e, unit)
   elseif e == "PLAYER_TARGET_CHANGED" then R.Seen("target")
   elseif e == "UPDATE_MOUSEOVER_UNIT" then R.Seen("mouseover")
   elseif e == "NAME_PLATE_UNIT_ADDED" then R.Seen(unit)
-  elseif e == "UNIT_HEALTH" and unit == "target" and UnitIsDead("target") then R.Seen("target")
+  elseif e == "UNIT_HEALTH" and unit == "target" then
+    local ok, dead = pcall(UnitIsDead, "target")
+    if ok and not secret(dead) and dead then R.Seen("target") end
   end
 end
 

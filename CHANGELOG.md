@@ -2,6 +2,88 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Alarmwise 0.1.2 (2026-12-08)
+- `/timer 1h 30m raid` now sets a 1 hour 30 minute timer named "raid". Before, the "30m" became part of the name.
+
+## Update: Breather 0.1.2 (2026-12-08)
+- No more Lua errors every second in dungeons where the game hides your health, mana or movement. Seconds that cannot be read are simply not counted.
+
+## Update: Catchbook 0.1.2 (2026-12-08)
+- `/catch` with a shift-clicked fish link now finds that fish.
+
+## Update: Packwise 0.1.2 (2026-12-08)
+- No Lua errors on pulls inside dungeons where the game hides enemy names or states. Hidden enemies are skipped.
+- `/pack Defias Bandit` shows that exact creature. When several names fit, they are listed.
+- In a raid, adds that go for players in other subgroups are counted.
+
+## Update: Supplywise 0.1.2 (2026-12-08)
+- Splitting a stack, moving it, or deleting a whole stack no longer counts as using it, so you get no false "runs out" warnings.
+
+## Update: Friendwise 0.1.2 (2026-12-08)
+- A friend list that arrives empty or partial after a loading screen no longer erases your friends' history. A friend is only forgotten once they are missing from two lists in a row.
+
+## Update: Hearthbook 0.1.2 (2026-12-08)
+- `/hs forget bob` no longer picks one at random when you have a Bob on two realms. It lists both and asks for the full name.
+
+## Update: Mailclock 0.1.2 (2026-12-08)
+- A stray mailbox update while the mailbox is closed no longer wipes the letters Mailclock remembers.
+
+## Update: Openwise 0.1.2 (2026-12-08)
+- No Lua error when your bags update before login finishes.
+- A new clam or box is announced again after you have opened all the earlier ones.
+- `/open` waits while the auction house (12.x window) or guild bank is open.
+
+## Update: Savewise 0.1.2 (2026-12-08)
+- After you reach a goal and spend the money, the gold-per-hour estimate starts over for your next goal. It is no longer dragged down by the purchase.
+
+## Update: Shardwise 0.1.2 (2026-12-08)
+- Warnings that wait for combat to end now use your shard count at that moment. If your shards came back during the fight, you get no "Only 2 soul shards" message.
+
+## Update: Tradebook 0.1.2 (2026-12-08)
+- Trades are logged with what was on the table when Trade was pressed. Slots that empty while the trade goes through no longer turn a payment into "gave nothing".
+
+## Update: Rarelore 0.2.2 (2026-12-08)
+- No stream of Lua errors from nameplates and targets in dungeons or combat when the game hides unit details. Rares that cannot be read are skipped, and a hidden name is never saved.
+- A kill seen on one realm no longer creates a fake respawn time or a "killed" line on another realm.
+
+## Update: Wanderlust 0.1.3 (2026-12-08)
+- `/wave Name` counts when that player is your target. A name you cannot see is skipped without errors.
+
+## Update: Postcards 0.1.3 (2026-12-08)
+- A caption that starts with a command word is now kept as a caption: `/postcard Sound of the sea` takes a postcard and no longer turns the sound off.
+- Captions are limited to 80 letters, as in the prompt box.
+
+## Update: Gyorsmondat 0.1.3 (2026-12-08)
+- When you are alone, a click no longer posts to /say. The chat line opens with the sentence, and you press Enter yourself.
+- `/gy köszi` finds "Köszi!" exactly. One or two letters no longer send a random sentence.
+
+## Update: Hearthglow 0.1.3 (2026-12-08)
+- At level 60, no rested-XP reminders on clients that report a higher level cap.
+- Other flag changes while you are AFK (PvP timer, DND) no longer restart the rest count or repeat the reminder.
+- Hidden auras in instances are skipped without errors.
+
+## Update: MagyarLFG 0.1.3 (2026-12-08)
+- The "Jelentkezem" (apply) button opens the whisper line on the 12.x client again.
+- A long goal or note always fits in one message.
+- New: `/mlfg autojoin` turns rejoining the channel after loading screens on or off.
+
+## Update: MagyarOra 0.1.2 (2026-12-08)
+- A reset warning no longer plays twice when the clock is a second off.
+- Dates such as "12.08-án" and versions such as "1.15.2" are no longer marked as times.
+- `/ora szerver` says when the server time cannot be read, instead of converting from Hungarian time.
+
+## Update: RealLifeBuffs 0.1.3 (2026-12-08)
+- A /reload no longer restarts every reminder: the timers continue where they were.
+- Hiding the UI (Alt+Z or a screenshot) while a reminder is open no longer counts as a snooze.
+
+## Update: ClownSuit 0.1.5 (2026-12-08)
+- "Share my score" goes to your party, raid or instance group. When you are alone it shows the line only to you and never posts to /say.
+- Each character has its own score baseline.
+- No false "that last swap" note right after login while your items are still loading.
+
+## Update: Epitaph 0.1.4 (2026-12-08)
+- Dying in a dungeon where the game hides whether your target is hostile no longer loses the grave.
+
 ## Update: Pugbook 0.1.2 (2026-12-08)
 - /pugbook note, forget and lookups no longer pick a random player when a short name fits several: they list the matches and change nothing.
 - Players are stored as Name-Realm, so two different "Bob"s on your realms are no longer mixed. Older records move over when you meet the player again.

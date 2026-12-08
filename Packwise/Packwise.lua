@@ -4,7 +4,7 @@
 -- Tooltips then say "Pulls usually 2 (1-3)". Learned from your own fights, account-wide. Turn on enemy nameplates.
 Packwise = {}
 local P = Packwise
-P.VERSION = "0.1.1"
+P.VERSION = "0.1.2"
 P.WINDOW = 4          -- seconds after the pull that count
 P.MAX_SIZES = 12
 
@@ -14,15 +14,31 @@ local pull            -- { name, t, seen = { guid = true } }
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffe08080Packwise|r " .. msg) end
 P.print = print_
 
+local function secret(v) return issecretvalue and issecretvalue(v) end
+
+-- Unit tests in instances can give hidden ("secret") booleans; testing one errors. Callers run this under pcall.
+local function yes(v)
+  if secret(v) then error("secret", 0) end
+  return v
+end
+
 local function onUs(unit)
   local t = unit .. "target"
-  if not UnitExists(t) then return false end
-  if UnitIsUnit(t, "player") or UnitIsUnit(t, "pet") then return true end
-  if IsInGroup() then
-    for i = 1, GetNumSubgroupMembers() do if UnitIsUnit(t, "party" .. i) then return true end end
+  if not yes(UnitExists(t)) then return false end
+  if yes(UnitIsUnit(t, "player")) or yes(UnitIsUnit(t, "pet")) then return true end
+  if IsInRaid and IsInRaid() then
+    for i = 1, GetNumGroupMembers() do if yes(UnitIsUnit(t, "raid" .. i)) then return true end end
+  elseif IsInGroup() then
+    for i = 1, GetNumSubgroupMembers() do if yes(UnitIsUnit(t, "party" .. i)) then return true end end
   end
   return false
 end
+
+local function fightingUs(u)
+  return yes(UnitExists(u)) and yes(UnitCanAttack("player", u)) and not yes(UnitIsPlayer(u)) and not yes(UnitIsDead(u))
+    and yes(UnitAffectingCombat(u)) and onUs(u)
+end
+P.FightingUs = fightingUs
 
 -- Count enemies fighting you now (nameplates and target).
 function P.Sample()
@@ -30,9 +46,10 @@ function P.Sample()
   local units = { "target" }
   for i = 1, 40 do units[#units + 1] = "nameplate" .. i end
   for _, u in ipairs(units) do
-    if UnitExists(u) and UnitCanAttack("player", u) and not UnitIsPlayer(u) and not UnitIsDead(u) and UnitAffectingCombat(u) and onUs(u) then
+    local ok, hit = pcall(fightingUs, u)
+    if ok and hit then
       local g = UnitGUID(u)
-      if g then pull.seen[g] = true end
+      if type(g) == "string" and not secret(g) then pull.seen[g] = true end
     end
   end
   local n = 0
@@ -41,8 +58,14 @@ function P.Sample()
 end
 
 function P.Start()
-  if not (UnitExists("target") and UnitCanAttack("player", "target") and not UnitIsPlayer("target")) then pull = nil; return end
-  pull = { name = UnitName("target"), t = GetTime(), seen = {} }
+  pull = nil
+  local ok, enemy = pcall(function()
+    return yes(UnitExists("target")) and yes(UnitCanAttack("player", "target")) and not yes(UnitIsPlayer("target"))
+  end)
+  if not (ok and enemy) then return end
+  local name = UnitName("target")
+  if type(name) ~= "string" or secret(name) or name == "" then return end   -- a hidden name cannot be learned
+  pull = { name = name, t = GetTime(), seen = {} }
   P.Sample()
   if C_Timer and C_Timer.After then
     for i = 1, P.WINDOW do C_Timer.After(i, function() if pull and GetTime() - pull.t <= P.WINDOW + 0.5 then P.Sample() end end) end
@@ -94,6 +117,23 @@ function P.TooltipUnit(tt)
   end
 end
 
+-- The creature a typed name means: an exact name (any case) wins; otherwise the only name containing it, or a sorted
+-- list when several do.
+function P.Find(text)
+  local want = (text or ""):lower()
+  if want == "" then return nil end
+  local list = {}
+  for name in pairs(P.db.mobs) do
+    local low = name:lower()
+    if low == want then return name end
+    if low:find(want, 1, true) then list[#list + 1] = name end
+  end
+  if #list == 0 then return nil end
+  if #list == 1 then return list[1] end
+  table.sort(list)
+  return list
+end
+
 local function help() print_("/pack  worst pulls in this zone  ·  /pack <creature>  its pulls  ·  /pack tooltip on|off  ·  /pack forget") end
 
 function P.Slash(msg)
@@ -116,10 +156,16 @@ function P.Slash(msg)
       print_("   " .. e.name .. ": " .. P.Line(e.name))
     end
   else
-    for name in pairs(P.db.mobs) do
-      if name:lower():find(cmd, 1, true) then print_(name .. ": " .. P.Line(name)); return end
-    end
-    print_("No pulls of \"" .. text .. "\" recorded.")
+    local want = text:match("%[(.-)%]") or text   -- a shift-clicked link or a typed name
+    local found = P.Find(want)
+    if type(found) == "string" then print_(found .. ": " .. P.Line(found))
+    elseif found then
+      print_("More than one creature fits \"" .. want .. "\":")
+      for i, name in ipairs(found) do
+        if i > 8 then print_("   ...and " .. (#found - 8) .. " more"); break end
+        print_("   " .. name .. ": " .. P.Line(name))
+      end
+    else print_("No pulls of \"" .. want .. "\" recorded.") end
   end
 end
 

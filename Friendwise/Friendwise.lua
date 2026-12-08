@@ -4,12 +4,14 @@
 -- level, one line tells you, out of combat. Per character (friend lists are per character); nothing is sent.
 Friendwise = {}
 local F = Friendwise
-F.VERSION = "0.1.1"
+F.VERSION = "0.1.2"
+F.GONE_AFTER = 2   -- updates in a row without a friend before it is forgotten (one can be a partial list)
 
 local defaults = { chars = {}, levels = true }
 local queue = {}
 local seenOnline = {}   -- friends seen online in this session: only for them is "went offline" a real moment
 local listLoaded = false -- a non-empty friend list arrived this session
+local missing = {}       -- name -> how many updates in a row it was not in the list
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffFriendwise|r " .. msg) end
 F.print = print_
@@ -60,7 +62,14 @@ function F.Update(now)
       e.online = false
     end
   end
-  for name in pairs(F.char.friends) do if not seen[name] then F.char.friends[name] = nil end end
+  -- a friend you removed is gone from every later list; one that is missing only once was a partial list
+  for name in pairs(F.char.friends) do
+    if seen[name] then missing[name] = nil
+    else
+      missing[name] = (missing[name] or 0) + 1
+      if missing[name] >= F.GONE_AFTER then F.char.friends[name] = nil; missing[name] = nil end
+    end
+  end
   return F.Flush()
 end
 

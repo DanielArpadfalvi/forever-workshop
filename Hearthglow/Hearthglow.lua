@@ -6,7 +6,7 @@
 
 local HG = {}
 _G.Hearthglow = HG
-HG.VERSION = "0.1.2"
+HG.VERSION = "0.1.3"
 
 local DEFAULTS = {
   enabled = true, afkReminder = true, fadeWarning = true, welcome = true, widget = true, sound = true,
@@ -31,7 +31,17 @@ local function maxLevel()
   if GetMaxPlayerLevel then return GetMaxPlayerLevel() end
   return 60
 end
-local function levelling() return UnitLevel("player") < maxLevel() end
+-- The 12.x client can report the expansion's level cap (80) instead of this realm's 60: ask whether XP still
+-- counts, as Campwise does; at 60 with no XP and no rested XP the character is at the cap.
+local function levelling()
+  if IsPlayerAtEffectiveMaxLevel and IsPlayerAtEffectiveMaxLevel() then return false end
+  if IsXPUserDisabled and IsXPUserDisabled() then return false end
+  local level = num(UnitLevel("player")) or 0
+  if level >= maxLevel() then return false end
+  if level >= 60 and (num(UnitXP and UnitXP("player")) or 0) == 0 and not num(GetXPExhaustion and GetXPExhaustion()) then return false end
+  return true
+end
+HG.Levelling = levelling
 local function isResting() return IsResting and IsResting() and true or false end
 local function rest() return num(GetXPExhaustion and GetXPExhaustion()) or 0 end
 local function bubble() return math.max(1, (UnitXPMax("player") or 1) / 20) end
@@ -100,7 +110,9 @@ function HG.CozyAuras()
   if InCombatLockdown and InCombatLockdown() then return out end
   for i = 1, 40 do
     local ok, name, expires, spellId = pcall(auraAt, i)
-    if not ok or name == nil then break end
+    if not ok then break end
+    -- a hidden (secret) aura is skipped; it is not the end of the list, and comparing it with nil could error
+    if not secret(name) and name == nil then break end
     name = str(name)
     if name and HG.MatchesKeyword(name) then
       out[#out + 1] = { name = name, expires = num(expires) or 0, id = num(spellId) or name }
@@ -174,8 +186,14 @@ local function buildWidget()
 end
 
 -- AFK and welcome back -----------------------------------------------------------------------------
+-- PLAYER_FLAGS_CHANGED also fires for DND, the PvP timer and other flags: act only when AFK itself changes.
+local wasAfk = false
 function HG.OnAFKChanged()
-  local afk = UnitIsAFK("player")
+  local okA, afk = pcall(UnitIsAFK, "player")
+  if not okA or secret(afk) then return end
+  afk = afk and true or false
+  if afk == wasAfk then return end
+  wasAfk = afk
   if afk then
     afkStartRest = rest()
     if db.afkReminder and levelling() and not isResting() and not UnitAffectingCombat("player") then

@@ -9,7 +9,7 @@ end
 
 local EP = {}
 _G.Epitaph = EP
-EP.VERSION = "0.1.3"
+EP.VERSION = "0.1.4"
 local MAX_GRAVES = 300
 local DEFAULTS = { enabled = true, sound = true, graves = {} }
 
@@ -80,6 +80,20 @@ local function text(v)
 end
 EP.Text = text
 
+-- In instances the game can hide ("secret") whether the target exists or is hostile; testing such a value errors
+-- in the death handler and would lose the grave. Hidden means "no killer known".
+function EP.HostileTarget()
+  local ok, hostile = pcall(function()
+    local exists = UnitExists("target")
+    if issecretvalue and issecretvalue(exists) then return false end
+    if not exists then return false end
+    local can = UnitCanAttack("player", "target")
+    if issecretvalue and issecretvalue(can) then return false end
+    return can and true or false
+  end)
+  return ok and hostile
+end
+
 function EP.Context()
   local ctx = {
     name = text(UnitName("player")) or "Adventurer",
@@ -92,7 +106,7 @@ function EP.Context()
   local kind = "generic"
   if IsFalling and IsFalling() then kind = "fall"
   elseif IsSwimming and IsSwimming() then kind = "water"
-  elseif UnitExists("target") and UnitCanAttack("player", "target") and text(UnitName("target")) then
+  elseif EP.HostileTarget() and text(UnitName("target")) then
     ctx.killer = text(UnitName("target"))
     kind = "killer"
   end

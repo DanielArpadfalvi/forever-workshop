@@ -5,7 +5,7 @@
 
 local RLB = {}
 _G.RealLifeBuffs = RLB
-RLB.VERSION = "0.1.2"
+RLB.VERSION = "0.1.3"
 
 RLB.BUFFS = {
   { key = "water",   name = "Hydrated",        minutes = 45, icon = "Interface\\Icons\\INV_Drink_07",
@@ -22,6 +22,7 @@ local db
 local expires = {}   -- [key] = GetTime() when the buff fades
 local queued = {}    -- faded during combat, shown afterwards
 
+local RESUME = 900        -- a /reload or relog within 15 minutes goes on with the running timers
 local AWAY_REFRESH = 300  -- away this long: you stood up, so posture, eyes and stretch count as done
 local awaySince
 
@@ -32,6 +33,27 @@ function RLB.Apply(key, seconds)
   for _, b in ipairs(RLB.BUFFS) do
     if b.key == key then expires[key] = GetTime() + (seconds or duration(b)) end
   end
+end
+
+-- GetTime() starts over with every /reload; the time left on each buff is saved with the clock time instead.
+function RLB.Save()
+  local now, left = GetTime(), {}
+  for key, at in pairs(expires) do left[key] = at - now end
+  db.timers = { at = time(), left = left }
+end
+
+function RLB.Restore()
+  local saved = db.timers
+  db.timers = nil
+  if type(saved) ~= "table" or type(saved.at) ~= "number" or type(saved.left) ~= "table" then return false end
+  local gone = time() - saved.at
+  if gone < 0 or gone > RESUME then return false end
+  local now = GetTime()
+  for _, b in ipairs(RLB.BUFFS) do
+    local left = saved.left[b.key]
+    if type(left) == "number" then expires[b.key] = now + math.max(0, left - gone) else RLB.Apply(b.key) end
+  end
+  return true
 end
 
 local function newDay()
@@ -67,6 +89,8 @@ local function buildPopup()
   snooze:SetScript("OnClick", function() popup.handled = true; RLB.Apply(popup.key, 600); popup:Hide(); RLB.Next() end)
   -- closed with the X (or Escape): treat it as a snooze, so the reminder comes back
   popup:SetScript("OnHide", function()
+    -- hidden with the whole UI (Alt+Z, a screenshot, a cinematic): it comes back with it, no snooze
+    if UIParent and UIParent.IsShown and not UIParent:IsShown() then return end
     if not popup.handled and popup.key then RLB.Apply(popup.key, 600); RLB.UpdateBar() end
     popup.handled = nil
   end)
@@ -196,6 +220,7 @@ ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("PLAYER_LOGIN")
 ev:RegisterEvent("PLAYER_REGEN_ENABLED")
 ev:RegisterEvent("PLAYER_FLAGS_CHANGED")
+ev:RegisterEvent("PLAYER_LOGOUT")
 RLB.events = ev
 -- the clock runs on the event frame, so reminders keep coming with the bar or the whole UI hidden
 local elapsed = 0
@@ -211,9 +236,13 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     db = RealLifeBuffsDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = (type(v) == "table") and {} or v end end
   elseif event == "PLAYER_LOGIN" and db then
-    for _, b in ipairs(RLB.BUFFS) do RLB.Apply(b.key) end -- a fresh session starts fully buffed
+    if not RLB.Restore() then
+      for _, b in ipairs(RLB.BUFFS) do RLB.Apply(b.key) end -- a fresh session starts fully buffed
+    end
     buildBar()
     RLB.UpdateBar()
+  elseif event == "PLAYER_LOGOUT" and db then
+    RLB.Save()
   elseif event == "PLAYER_REGEN_ENABLED" and db then
     RLB.Next()
   elseif event == "PLAYER_FLAGS_CHANGED" and db and arg1 == "player" then

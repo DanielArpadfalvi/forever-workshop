@@ -4,7 +4,7 @@
 -- macro "/open" to a key to empty them quickly). Locked boxes are left alone. Nothing is opened by itself.
 Openwise = {}
 local O = Openwise
-O.VERSION = "0.1.1"
+O.VERSION = "0.1.2"
 O.SKIP = { "Lockbox", "Junkbox", "Footlocker", "Locked" }   -- only used when the item's tooltip cannot be read
 O.RETRY = 15          -- seconds: an item that did not open on the last /open is skipped for this long
 
@@ -91,18 +91,22 @@ function O.Find()
 end
 
 function O.Scan(first)
+  if not O.db then return 0 end   -- bag updates can come before PLAYER_LOGIN
+  -- an item on the cursor is missing from the bags for a moment: wait until it is put down
+  if not first and CursorHasItem and CursorHasItem() then return 0 end
   local list = O.Find()
+  -- rebuilt each time: a kind you opened all of counts as new again when another one arrives
+  local now = {}
   for _, e in ipairs(list) do
-    if not known[e.id] then
-      known[e.id] = true
-      if not first and O.db.notify then queue[#queue + 1] = e.link or e.name end
-    end
+    if not known[e.id] and not now[e.id] and not first and O.db.notify then queue[#queue + 1] = e.link or e.name end
+    now[e.id] = true
   end
+  known = now
   return O.Flush(#list)
 end
 
 function O.Flush(total)
-  if #queue == 0 or (InCombatLockdown and InCombatLockdown()) then return 0 end
+  if not O.db or #queue == 0 or (InCombatLockdown and InCombatLockdown()) then return 0 end
   local n = #queue
   total = total or #O.Find()
   print_(string.format("New to open: %s. You have %d unopened; type /open.", table.concat(queue, ", "), total))
@@ -112,7 +116,7 @@ end
 
 function O.Open()
   if InCombatLockdown and InCombatLockdown() then print_("Not in combat."); return false end
-  for _, f in ipairs({ "MerchantFrame", "BankFrame", "TradeFrame", "SendMailFrame", "AuctionFrame" }) do
+  for _, f in ipairs({ "MerchantFrame", "BankFrame", "TradeFrame", "SendMailFrame", "AuctionFrame", "AuctionHouseFrame", "GuildBankFrame" }) do
     local fr = _G[f]
     if fr and fr.IsShown and fr:IsShown() then print_("Close the vendor, bank, trade, mail or auction window first."); return false end
   end

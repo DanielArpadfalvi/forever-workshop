@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Guildwise 0.1.1 (2026-12-08)
+- A /reload or a quick relog with no new changes no longer wipes the news from your login: /gnews still lists who joined, left, was promoted or levelled up.
+- /gnews now says when the changes were found ("3 hours ago").
+- Hidden (secret) roster values are skipped and never show up as false promotions or level-ups.
+
 ## Update: Questscribe 0.2.1 (2026-12-08)
 - Quest timers for XP per minute now survive /reload and logging out; time spent logged out still never counts.
 - A quest started from an item, shared by a party member or picked up from an escort no longer gets the last NPC you talked to written down as its giver.

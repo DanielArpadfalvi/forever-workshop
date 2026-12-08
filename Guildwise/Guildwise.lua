@@ -4,7 +4,7 @@
 -- Reads the roster only; nothing is sent, nothing is changed.
 Guildwise = {}
 local G = Guildwise
-G.VERSION = "0.1.0"
+G.VERSION = "0.1.1"
 
 local defaults = { notify = true, rosters = {}, news = {} }
 local done = false       -- compared once this session
@@ -13,17 +13,20 @@ local queue = {}
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff40d060Guildwise|r " .. msg) end
 G.print = print_
 
-local function strip(n) return n and (n:match("^([^%-]+)") or n) end
+local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
+local function str(v) if type(v) == "string" and v ~= "" and not secret(v) then return v end end
+local function num(v) if type(v) == "number" and not secret(v) then return v end end
+local function strip(n) n = str(n); return n and (n:match("^([^%-]+)") or n) end
 
 -- name -> { r = rank name, ri = rank index, l = level }, or nil if the roster is not complete yet.
 function G.Read()
-  local total = GetNumGuildMembers and GetNumGuildMembers() or 0
+  local total = GetNumGuildMembers and num(GetNumGuildMembers()) or 0
   if total == 0 then return nil end
   local out, n = {}, 0
   for i = 1, total do
-    local name, rank, ri, level = GetGuildRosterInfo(i)
-    name = strip(name)
-    if name then out[name] = { r = rank, ri = ri, l = level }; n = n + 1 end
+    local ok, name, rank, ri, level = pcall(GetGuildRosterInfo, i)
+    name = ok and strip(name)
+    if name then out[name] = { r = str(rank), ri = num(ri), l = num(level) }; n = n + 1 end
   end
   if n < total then return nil end
   return out, n
@@ -35,9 +38,9 @@ function G.Compare(old, new)
     local o = old[name]
     if not o then d.joined[#d.joined + 1] = name
     else
-      if m.ri < o.ri then d.up[#d.up + 1] = { name = name, rank = m.r }
-      elseif m.ri > o.ri then d.down[#d.down + 1] = { name = name, rank = m.r } end
-      if (m.l or 0) > (o.l or 0) then d.levels[#d.levels + 1] = { name = name, from = o.l, to = m.l } end
+      if m.ri and o.ri and m.ri < o.ri then d.up[#d.up + 1] = { name = name, rank = m.r }
+      elseif m.ri and o.ri and m.ri > o.ri then d.down[#d.down + 1] = { name = name, rank = m.r } end
+      if m.l and o.l and m.l > o.l then d.levels[#d.levels + 1] = { name = name, from = o.l, to = m.l } end
     end
   end
   for name, _ in pairs(old) do if not new[name] then d.left[#d.left + 1] = name end end
@@ -71,9 +74,10 @@ function G.Summary(d)
 end
 
 function G.Key()
-  local guild = GetGuildInfo and GetGuildInfo("player")
-  if not guild then return nil end
-  return (GetRealmName and GetRealmName() or "?") .. "/" .. UnitName("player") .. "/" .. guild
+  local guild = GetGuildInfo and str(GetGuildInfo("player"))
+  local me = str(UnitName("player"))
+  if not guild or not me then return nil end
+  return (GetRealmName and str(GetRealmName()) or "?") .. "/" .. me .. "/" .. guild
 end
 
 function G.Update()
@@ -88,6 +92,8 @@ function G.Update()
   if not old then return nil end
   local d = G.Compare(old, roster)
   d.t = time()
+  -- a /reload or a quick relog with nothing new keeps the news from the last real change
+  if not G.Summary(d) and G.db.news[key] then return d end
   G.db.news[key] = d
   local s = G.Summary(d)
   if s and G.db.notify then queue[#queue + 1] = s end
@@ -103,6 +109,14 @@ function G.Flush()
   return k
 end
 
+function G.Ago(t)
+  local s = math.max(0, time() - (t or time()))
+  if s < 120 then return "just now" end
+  if s < 7200 then return math.floor(s / 60) .. " minutes ago" end
+  if s < 172800 then return math.floor(s / 3600) .. " hours ago" end
+  return math.floor(s / 86400) .. " days ago"
+end
+
 local function help() print_("/gnews  what changed in the guild  ·  /gnews notify on|off") end
 
 function G.Slash(msg)
@@ -115,6 +129,7 @@ function G.Slash(msg)
     if not key then print_("You are not in a guild."); return end
     if not d then print_("Nothing to compare yet; Guildwise remembers the roster from now on."); return end
     if not G.Summary(d) then print_("No changes since your previous visit."); return end
+    print_("Changes found " .. G.Ago(d.t) .. ":")
     if #d.joined > 0 then print_("Joined: " .. names(d.joined)) end
     if #d.left > 0 then print_("Left: " .. names(d.left)) end
     if #d.up > 0 then print_("Promoted: " .. names(d.up, function(e) return e.name .. " (" .. (e.rank or "?") .. ")" end)) end

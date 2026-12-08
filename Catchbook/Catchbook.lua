@@ -4,35 +4,49 @@
 -- the best zone you know for that catch. Learned from your own fishing, account-wide.
 Catchbook = {}
 local C = Catchbook
-C.VERSION = "0.1.0"
+C.VERSION = "0.1.1"
 C.MIN_CATCHES = 5      -- catches in a zone before its percentages are shown on tooltips
 
 local defaults = { tooltip = true, zones = {} }
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff60b0f0Catchbook|r " .. msg) end
 C.print = print_
+local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
 
 local function zoneName()
   local z = GetZoneText and GetZoneText() or "?"
+  if secret(z) or z == "" then z = "?" end
   local sub = GetSubZoneText and GetSubZoneText() or ""
   return z, sub
 end
 
-local function itemId(link) return link and tonumber(link:match("item:(%d+)")) end
+local function itemId(link) return type(link) == "string" and not secret(link) and tonumber(link:match("item:(%d+)")) or nil end
 local function linkName(link) return link and link:match("%[(.-)%]") or link end
+
+-- Fishing loot? The old IsFishingLoot where it exists; otherwise a loot window right after a fishing channel.
+C.FISHING = { [7620] = true, [7731] = true, [7732] = true, [18248] = true, [33095] = true, [51294] = true, [88868] = true, [131474] = true }
+function C.IsFishing()
+  if IsFishingLoot then
+    local ok, yes = pcall(IsFishingLoot)
+    return ok and yes == true
+  end
+  return C.fishedAt ~= nil and GetTime() - C.fishedAt <= 35
+end
 
 -- Record one fishing loot window. Returns the zone record, or nil if it was not fishing loot.
 function C.OnLoot()
-  if not (IsFishingLoot and IsFishingLoot()) then return nil end
+  if not C.IsFishing() then return nil end
   local zone = zoneName()
   local z = C.db.zones[zone] or { catches = 0, items = {} }
   C.db.zones[zone] = z
   z.catches = z.catches + 1
+  C.fishedAt = nil
   for slot = 1, (GetNumLootItems and GetNumLootItems() or 0) do
     local link = GetLootSlotLink and GetLootSlotLink(slot)
     local id = itemId(link)
     if id then
       local _, _, qty = GetLootSlotInfo(slot)
+      if secret(qty) or type(qty) ~= "number" then qty = 1 end
       local it = z.items[id] or { n = 0, count = 0 }
       z.items[id] = it
       it.n, it.count = it.n + 1, it.count + (qty or 1)
@@ -78,7 +92,7 @@ local function pct(p) if p >= 10 then return string.format("%d%%", math.floor(p 
 C.Pct = pct
 
 function C.TooltipItem(tt)
-  if not C.db.tooltip or not tt.GetItem then return end
+  if not C.db or not C.db.tooltip or not tt.GetItem then return end
   local _, link = tt:GetItem()
   local id = itemId(link)
   if not id then return end
@@ -123,9 +137,12 @@ function C.Slash(msg)
   end
 end
 
-function C.OnEvent(_, e)
+function C.OnEvent(_, e, ...)
   if e == "PLAYER_LOGIN" then C.Init()
   elseif e == "LOOT_OPENED" then C.OnLoot()
+  elseif e == "UNIT_SPELLCAST_CHANNEL_START" then
+    local unit, _, spell = ...
+    if unit == "player" and not secret(spell) and C.FISHING[spell] then C.fishedAt = GetTime() end
   end
 end
 
@@ -133,11 +150,17 @@ function C.Init()
   CatchbookDB = CatchbookDB or {}
   for k, v in pairs(defaults) do if CatchbookDB[k] == nil then CatchbookDB[k] = (type(v) == "table") and {} or v end end
   C.db = CatchbookDB
-  if GameTooltip and GameTooltip.HookScript then GameTooltip:HookScript("OnTooltipSetItem", C.TooltipItem) end
+  -- the Forever client (12.x) has no OnTooltipSetItem; it uses TooltipDataProcessor
+  if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt) if tt == GameTooltip then pcall(C.TooltipItem, tt) end end)
+  elseif GameTooltip and GameTooltip.HookScript then
+    pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetItem", C.TooltipItem)
+  end
   SLASH_CATCHBOOK1 = "/catch"; SLASH_CATCHBOOK2 = "/catchbook"
   SlashCmdList.CATCHBOOK = C.Slash
 end
 
 C.frame = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "LOOT_OPENED" }) do C.frame:RegisterEvent(e) end
+if not IsFishingLoot then C.frame:RegisterEvent("UNIT_SPELLCAST_CHANNEL_START") end
 C.frame:SetScript("OnEvent", C.OnEvent)

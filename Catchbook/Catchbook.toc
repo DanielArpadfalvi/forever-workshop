@@ -2,7 +2,7 @@
 ## Title: Catchbook
 ## Notes: What bites where? Your fishing catches per zone, with percentages and the best zone on item tooltips.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: CatchbookDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/catchbook

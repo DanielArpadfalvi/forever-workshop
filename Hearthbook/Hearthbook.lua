@@ -3,7 +3,7 @@
 -- shows when it is ready, and at an innkeeper it tells you if you are already bound there. Account-wide; nothing is sent.
 Hearthbook = {}
 local H = Hearthbook
-H.VERSION = "0.1.0"
+H.VERSION = "0.1.1"
 H.HEARTHSTONE = 6948
 
 local defaults = { chars = {} }
@@ -98,7 +98,12 @@ function H.Init()
   for k, v in pairs(defaults) do if HearthbookDB[k] == nil then HearthbookDB[k] = (type(v) == "table") and {} or v end end
   H.db = HearthbookDB
   H.Update()
-  if GameTooltip and GameTooltip.HookScript then GameTooltip:HookScript("OnTooltipSetItem", H.TooltipItem) end
+  -- the Forever client (12.x) has no OnTooltipSetItem; it uses TooltipDataProcessor
+  if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt) if tt == GameTooltip then pcall(H.TooltipItem, tt) end end)
+  elseif GameTooltip and GameTooltip.HookScript then
+    pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetItem", H.TooltipItem)
+  end
   SLASH_HEARTHBOOK1 = "/hs"; SLASH_HEARTHBOOK2 = "/hearthbook"
   SlashCmdList.HEARTHBOOK = H.Slash
 end

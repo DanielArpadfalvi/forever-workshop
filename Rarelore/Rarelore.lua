@@ -4,7 +4,7 @@
 -- Alerts are only for you (chat line and sound), never sent to anyone.
 Rarelore = {}
 local R = Rarelore
-R.VERSION = "0.2.0"
+R.VERSION = "0.2.1"
 R.ALERT_GAP = 120        -- seconds before the same rare alerts again
 R.NEW_SIGHTING = 300     -- a sighting this long after the last one counts as new
 R.MAX_SIGHTINGS = 10
@@ -199,7 +199,10 @@ end
 -- Extra tooltip line on rare units.
 function R.TooltipUnit(tt)
   local _, unit = tt:GetUnit()
-  local npc = unit and R.NpcId(UnitGUID(unit))
+  if unit and issecretvalue and issecretvalue(unit) then return end
+  local guid = unit and UnitGUID(unit)
+  if issecretvalue and issecretvalue(guid) then return end
+  local npc = guid and R.NpcId(guid)
   local r = npc and R.db.rares[npc]
   if r and r.seen > 0 then
     local s = R.Status(r)
@@ -220,7 +223,12 @@ function R.Init()
   RareloreDB = RareloreDB or {}
   for k, v in pairs(defaults) do if RareloreDB[k] == nil then RareloreDB[k] = (type(v) == "table") and {} or v end end
   R.db = RareloreDB
-  if GameTooltip and GameTooltip.HookScript then GameTooltip:HookScript("OnTooltipSetUnit", R.TooltipUnit) end
+  -- the Forever client (12.x) has no OnTooltipSetUnit; it uses TooltipDataProcessor
+  if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, function(tt) if tt == GameTooltip then pcall(R.TooltipUnit, tt) end end)
+  elseif GameTooltip and GameTooltip.HookScript then
+    pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetUnit", R.TooltipUnit)
+  end
   SLASH_RARELORE1 = "/rare"; SLASH_RARELORE2 = "/rarelore"
   SlashCmdList.RARELORE = R.Slash
 end

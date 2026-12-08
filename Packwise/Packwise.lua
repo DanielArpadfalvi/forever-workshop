@@ -4,7 +4,7 @@
 -- Tooltips then say "Pulls usually 2 (1-3)". Learned from your own fights, account-wide. Turn on enemy nameplates.
 Packwise = {}
 local P = Packwise
-P.VERSION = "0.1.0"
+P.VERSION = "0.1.1"
 P.WINDOW = 4          -- seconds after the pull that count
 P.MAX_SIZES = 12
 
@@ -84,10 +84,12 @@ end
 function P.TooltipUnit(tt)
   if not P.db.tooltip then return end
   local _, unit = tt:GetUnit()
-  if not unit or UnitIsPlayer(unit) or not UnitCanAttack("player", unit) then return end
-  local line = P.Line(UnitName(unit))
+  if not unit or (issecretvalue and issecretvalue(unit)) or UnitIsPlayer(unit) or not UnitCanAttack("player", unit) then return end
+  local name = UnitName(unit)
+  if type(name) ~= "string" or (issecretvalue and issecretvalue(name)) then return end
+  local line = P.Line(name)
   if line then
-    local med = P.Stats(UnitName(unit))
+    local med = P.Stats(name)
     if med >= 3 then tt:AddLine(line, 1, 0.4, 0.4) else tt:AddLine(line, 0.88, 0.75, 0.75) end
   end
 end
@@ -132,7 +134,12 @@ function P.Init()
   PackwiseDB = PackwiseDB or {}
   for k, v in pairs(defaults) do if PackwiseDB[k] == nil then PackwiseDB[k] = (type(v) == "table") and {} or v end end
   P.db = PackwiseDB
-  if GameTooltip and GameTooltip.HookScript then GameTooltip:HookScript("OnTooltipSetUnit", P.TooltipUnit) end
+  -- the Forever client (12.x) has no OnTooltipSetUnit; it uses TooltipDataProcessor
+  if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, function(tt) if tt == GameTooltip then pcall(P.TooltipUnit, tt) end end)
+  elseif GameTooltip and GameTooltip.HookScript then
+    pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetUnit", P.TooltipUnit)
+  end
   SLASH_PACKWISE1 = "/pack"; SLASH_PACKWISE2 = "/packwise"
   SlashCmdList.PACKWISE = P.Slash
 end

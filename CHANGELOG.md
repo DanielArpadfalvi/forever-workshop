@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Catchbook 0.1.1, Hearthbook 0.1.1, Packwise 0.1.1, Rarelore 0.2.1 (2026-12-08)
+- Fixed for the Forever client: these four hooked the old tooltip script (OnTooltipSetItem / OnTooltipSetUnit), which the 12.x engine no longer has. Loading stopped right there, so the slash command was never registered. They now use the new tooltip hook (TooltipDataProcessor) and fall back to the old one on other clients.
+- Catchbook: where the old fishing-loot check is missing, a loot window right after a fishing cast counts as a catch; hidden (secret) loot values are skipped.
+- Packwise, Rarelore: hidden (secret) unit names and GUIDs on tooltips are skipped quietly.
+
 ## Update: Pugbook 0.1.1 (2026-12-08)
 - A /reload (or a quick relog) in the same group no longer counts everyone as a new group and no longer repeats the "Met before" messages.
 - Players who already left the group no longer get the next dungeon added to their history.

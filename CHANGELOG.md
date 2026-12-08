@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Travel Postcards respects your hidden interface (2026-12-08)
+- Postcards 0.1.2: if you hide the interface yourself (Alt+Z) and take a normal screenshot, Postcards no longer brings the interface back. A postcard taken with the interface hidden leaves it hidden afterwards.
+- Taking two postcards within a few seconds works: the first card's safety timer no longer cancels the second one.
+- The stamp letter is right for place names starting with an accented letter (for example "Ödland").
+- The album says how many older postcards are not shown.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (a new 39-check suite, plus the smoke test).
+
 ## Update: Hearthglow counts campfires correctly (2026-12-08)
 - Hearthglow 0.1.2: a campfire is counted once when you sit down at it. Before, every refresh of the Cozy Fire buff could count as a new campfire in `/hg stats`.
 - The fade warning works even when the widget is hidden (it used to stop with the widget).

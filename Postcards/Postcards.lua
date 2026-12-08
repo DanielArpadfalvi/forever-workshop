@@ -4,7 +4,7 @@
 
 local PC = {}
 _G.Postcards = PC
-PC.VERSION = "0.1.1"
+PC.VERSION = "0.1.2"
 local MAX_ALBUM = 200
 
 local DEFAULTS = { prompt = true, style = "parchment", sound = true, visited = {}, album = {} }
@@ -16,7 +16,8 @@ PC.STYLES = {
 }
 
 local db
-local overlay, pending, restoreTimer
+local overlay, pending, uiWasShown
+local takeId = 0
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cfff0c060Postcards:|r " .. msg) end
 
@@ -98,6 +99,12 @@ local function buildOverlay()
   overlay:Hide()
 end
 
+-- First letter of a place name, also when it starts with an accented letter ("Ödland").
+function PC.Initial(name)
+  local c = (name or ""):match("^[^%w\128-\255]*([%w\192-\255][\128-\191]*)")
+  return c and c:upper() or "?"
+end
+
 function PC.Paint(card)
   if not overlay then buildOverlay() end
   local s = PC.STYLES[db.style] or PC.STYLES.parchment
@@ -112,15 +119,16 @@ function PC.Paint(card)
   overlay.greet:SetText(card.sub ~= "" and ("Greetings from " .. card.sub .. ",") or "Greetings from")
   overlay.zone:SetText(card.zone)
   overlay.caption:SetText(card.caption ~= "" and ("\"" .. card.caption .. "\"") or "")
-  overlay.stampText:SetText((card.zone:match("%a") or "?"):upper())
+  overlay.stampText:SetText(PC.Initial(card.zone))
   overlay.stampSub:SetText("LVL " .. card.level)
   overlay.postmark:SetText(date("%d %b %Y", card.ts) .. "\n" .. card.who)
 end
 
+-- Brings the interface back only if it was showing before the postcard (Alt+Z stays as you left it).
 local function restoreUI()
-  if restoreTimer then restoreTimer = nil end
   if overlay then overlay:Hide() end
-  if not UIParent:IsShown() then UIParent:Show() end
+  if uiWasShown and not UIParent:IsShown() then UIParent:Show() end
+  uiWasShown = nil
 end
 
 function PC.Take(caption)
@@ -134,18 +142,22 @@ function PC.Take(caption)
   }
   PC.Paint(card)
   pending = card
+  takeId = takeId + 1
+  local id = takeId
+  uiWasShown = UIParent:IsShown()
   UIParent:Hide()
   overlay:Show()
-  C_Timer.After(0.25, function() Screenshot() end)
-  C_Timer.After(4, function() if pending then pending = nil; restoreUI() end end) -- safety net
+  C_Timer.After(0.25, function() if pending == card then Screenshot() end end)
+  -- safety net: if the game never reports the screenshot, put everything back (only for this postcard)
+  C_Timer.After(4, function() if pending == card and takeId == id then pending = nil; restoreUI() end end)
   return true
 end
 
 function PC.Saved(ok)
   local card = pending
+  if not card then return end   -- a screenshot you took yourself: not ours, change nothing
   pending = nil
   restoreUI()
-  if not card then return end
   if ok then
     table.insert(db.album, 1, { zone = card.zone, sub = card.sub, caption = card.caption, ts = card.ts, level = card.level })
     while #db.album > MAX_ALBUM do table.remove(db.album) end
@@ -239,6 +251,7 @@ function PC.ShowAlbum()
     lines[#lines + 1] = ("|cfff0c060%s|r  %s  |cff999999lvl %d|r%s"):format(date("%Y-%m-%d", c.ts), where, c.level,
       c.caption ~= "" and ("\n      \"" .. c.caption .. "\"") or "")
   end
+  if #db.album > 18 then lines[#lines + 1] = ("|cff999999and %d older postcards|r"):format(#db.album - 18) end
   if #lines == 0 then lines[1] = "No postcards yet. Type /postcard somewhere beautiful." end
   album.body:SetText(table.concat(lines, "\n"))
   album:Show()
@@ -246,6 +259,7 @@ end
 
 -- Events ----------------------------------------------------------------------------------------------
 local ev = CreateFrame("Frame")
+PC.events = ev
 ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")

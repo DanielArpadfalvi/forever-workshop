@@ -4,13 +4,13 @@
 -- Alerts are only for you (chat line and sound), never sent to anyone.
 Rarelore = {}
 local R = Rarelore
-R.VERSION = "0.1.0"
+R.VERSION = "0.2.0"
 R.ALERT_GAP = 120        -- seconds before the same rare alerts again
 R.NEW_SIGHTING = 300     -- a sighting this long after the last one counts as new
 R.MAX_SIGHTINGS = 10
 R.MAX_RESPAWNS = 6
 
-local defaults = { alert = true, sound = true, rares = {} }
+local defaults = { alert = true, sound = true, pin = true, rares = {} }
 local lastAlert = {}
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffc080ffRarelore|r " .. msg) end
@@ -26,13 +26,23 @@ function R.NpcId(guid)
 end
 
 local function where()
-  local x, y
+  local x, y, map
   if C_Map and C_Map.GetBestMapForUnit then
-    local map = C_Map.GetBestMapForUnit("player")
+    map = C_Map.GetBestMapForUnit("player")
     local pos = map and C_Map.GetPlayerMapPosition(map, "player")
     if pos then x, y = math.floor(pos.x * 1000 + 0.5) / 10, math.floor(pos.y * 1000 + 0.5) / 10 end
   end
-  return GetZoneText() or "?", GetSubZoneText and GetSubZoneText() or nil, x, y
+  return GetZoneText() or "?", GetSubZoneText and GetSubZoneText() or nil, x, y, map
+end
+
+-- Put the game's own map waypoint on a rare's last known spot.
+function R.Pin(r)
+  if not R.db.pin or not (r.map and r.x) then return false end
+  if not (C_Map and C_Map.SetUserWaypoint and UiMapPoint and UiMapPoint.CreateFromCoordinates) then return false end
+  if C_Map.CanSetUserWaypointOnMap and not C_Map.CanSetUserWaypointOnMap(r.map) then return false end
+  C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(r.map, r.x / 100, r.y / 100))
+  if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then C_SuperTrack.SetSuperTrackedUserWaypoint(true) end
+  return true
 end
 
 function R.Ago(sec)
@@ -87,7 +97,7 @@ function R.Seen(unit)
   if UnitIsDead(unit) then
     if r.deathGuid ~= guid then r.deathGuid = guid; r.lastDeath = now end
     r.lastGuid = guid
-    if not r.zone then r.zone, r.sub, r.x, r.y = where() end
+    if not r.zone then r.zone, r.sub, r.x, r.y, r.map = where() end
     return r
   end
   local fresh = guid ~= r.lastGuid or not r.lastSeen or now - r.lastSeen > R.NEW_SIGHTING
@@ -99,7 +109,7 @@ function R.Seen(unit)
   r.lastSeen, r.lastGuid = now, guid
   if fresh then
     r.seen = r.seen + 1
-    r.zone, r.sub, r.x, r.y = where()
+    r.zone, r.sub, r.x, r.y, r.map = where()
     table.insert(r.sightings, { t = now, zone = r.zone, x = r.x, y = r.y })
     while #r.sightings > R.MAX_SIGHTINGS do table.remove(r.sightings, 1) end
     R.Alert(npc, r)
@@ -146,7 +156,7 @@ local function find(text)
 end
 
 local function help()
-  print_("/rare  list  ·  /rare <name>  details  ·  /rare zone  rares in this zone  ·  /rare alert on|off  ·  /rare sound on|off  ·  /rare forget <name|all>")
+  print_("/rare  list  ·  /rare <name>  details  ·  /rare zone  rares in this zone  ·  /rare alert on|off  ·  /rare sound on|off  ·  /rare pin on|off  ·  /rare forget <name|all>")
 end
 
 function R.Slash(msg)
@@ -165,6 +175,7 @@ function R.Slash(msg)
     if n == 0 then print_(zone and ("No rares known in " .. zone .. ".") or "No rares seen yet. They are remembered when you see them.") end
     if n > 12 then print_(string.format("+%d more", n - 12)) end
   elseif cmd == "alert" then R.db.alert = arg ~= "off"; print_("Alerts " .. (R.db.alert and "on" or "off"))
+  elseif cmd == "pin" then R.db.pin = arg ~= "off"; print_("Map pins " .. (R.db.pin and "on" or "off"))
   elseif cmd == "sound" then R.db.sound = arg ~= "off"; print_("Sound " .. (R.db.sound and "on" or "off"))
   elseif cmd == "forget" then
     if arg == "all" then R.db.rares = {}; print_("Forgot all rares.")
@@ -176,7 +187,8 @@ function R.Slash(msg)
     local e = find(text)
     if not e then print_("No rare called \"" .. text .. "\" seen yet."); return end
     local r = e.r
-    print_(string.format("|cffffffff%s|r level %s%s, seen %d times. %s", r.name, r.level or "?", r.elite and " elite" or "", r.seen, R.Status(r)))
+    local pinned = R.Pin(r)
+    print_(string.format("|cffffffff%s|r level %s%s, seen %d times. %s%s", r.name, r.level or "?", r.elite and " elite" or "", r.seen, R.Status(r), pinned and " (last spot pinned on the map)" or ""))
     for i = #r.sightings, math.max(1, #r.sightings - 4), -1 do
       local s = r.sightings[i]
       print_(string.format("   %s  %s", R.Ago(time() - s.t), s.x and string.format("%s (%d, %d)", s.zone, math.floor(s.x + 0.5), math.floor(s.y + 0.5)) or s.zone))

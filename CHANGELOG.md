@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Rarelore 0.2.0 (2026-12-08)
+- /rare <name> pins the rare's last known spot with the game's own map waypoint (/rare pin off to turn it off).
+
 ## New: Repwise 0.1.0 (2026-12-08)
 Kills and quests left to the next reputation standing.
 - Credits each reputation gain to the quest just turned in or the creature just killed; works in every client language.

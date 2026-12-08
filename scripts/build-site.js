@@ -458,12 +458,12 @@ const ADDONS = [
     why: "Rare scanners use a list of rares from the original game, and Forever reworked its zones. Rarelore ships no list: it learns the rares you meet on Forever, and seeing one dead and then alive again gives a real respawn time.",
     features: [
       ["Alert", "A chat line and a sound when a rare appears on a nameplate, as a target or under the mouse. Only you see it."],
-      ["Where and when", "Zone and coordinates of the last ten sightings, account-wide."],
+      ["Where and when", "Zone and coordinates of the last ten sightings, account-wide; /rare <name> pins the last spot on the map."],
       ["Respawn times", "Killed, then seen alive again: Rarelore measures it and says when to expect the next one."],
       ["Tooltip", "Rare units show how often you saw them and when they are due."],
       ["Zone list", "/rare zone lists the rares known where you stand."],
     ],
-    commands: [["/rare", "Rares you have seen, latest first"], ["/rare <name>", "Details and last sightings"], ["/rare zone", "Rares in this zone"], ["/rare alert off", "No alerts"], ["/rare sound off", "Alerts without sound"], ["/rare forget <name|all>", "Forget"]],
+    commands: [["/rare", "Rares you have seen, latest first"], ["/rare <name>", "Details and last sightings"], ["/rare zone", "Rares in this zone"], ["/rare alert off", "No alerts"], ["/rare sound off", "Alerts without sound"], ["/rare pin off", "No map pins"], ["/rare forget <name|all>", "Forget"]],
     faq: [["Does it scan for rares I cannot see?", "No. It only notices what the game shows you: nameplates, your target and your mouseover."], ["Does it tell others?", "No. Alerts are only for you; nothing is sent anywhere."]],
   },
   {

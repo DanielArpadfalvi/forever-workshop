@@ -2,7 +2,7 @@
 ## Title: Muster
 ## Notes: Pick-up raid builder for Forever: whisper-to-invite by role, waitlist that fills freed spots, a live LFM line, Onyxia amulet check and group arranging.
 ## Author: Forever Workshop
-## Version: 0.1.1
+## Version: 0.1.2
 ## SavedVariables: MusterDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/muster

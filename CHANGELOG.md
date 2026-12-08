@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Muster 0.1.2 (2026-12-08)
+- Muster 0.1.2: "Arrange groups" no longer stops with an error when the raid has more people than the size set for the run (13 people in a Barrow Deeps run, for example); it uses as many groups as needed.
+- The composition announcement goes only to party or raid chat. Outside a group it stays in your own chat window (it used to go to /say, and it can name players without an amulet).
+- The announcement stays within one chat line in a 40-player raid: at most eight names are listed, the rest are counted.
+- `/muster comp` accepts 1 to 40 players. Hidden roster values (level, group, class) are skipped.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (the suite now has 95 checks, plus the smoke test).
+
 ## Update: Watchers Ledger 0.1.1 (2026-12-08)
 - Watchers Ledger 0.1.1: the short command is now `/watchers` (`/wl` belongs to Wanderlust; `/ledger` is unchanged).
 - Per-run reputation counts a Barrow Deeps run that goes past midnight once (it used to count as two runs and halve the average).

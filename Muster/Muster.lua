@@ -11,7 +11,7 @@ local function hasSecret(...)
 end
 local M = {}
 _G.Muster = M
-M.VERSION = "0.1.1"
+M.VERSION = "0.1.2"
 M.PREFIX = "MUSTER"
 M.AMULET_ID = 16309 -- Drakefire Amulet
 M.AMULET_NAME = "Drakefire Amulet"
@@ -51,6 +51,7 @@ local asked = {}       -- [name] = GetTime() we asked for a role
 local amuletAsked = {} -- [name] = true, whispered about the amulet
 
 local function now() return GetTime() end
+local function plain(v) if v == nil or (issecretvalue and issecretvalue(v)) then return nil end return v end
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffe0b050Muster:|r " .. msg) end
 M.say = say
 
@@ -396,13 +397,13 @@ function M.ScanRoster()
       present[name] = u
       local m = member(name)
       local _, class = UnitClass(u.unit)
-      m.class = class or m.class
-      m.level = UnitLevel(u.unit)
+      m.class = plain(class) or m.class
+      m.level = plain(UnitLevel(u.unit)) or m.level
       m.role = m.role or guessRole(u.unit, m.class)
       m.unit = u.unit; m.index = u.index
       if u.index and GetRaidRosterInfo then
         local _, _, subgroup, _, _, _, _, online = GetRaidRosterInfo(u.index)
-        m.group = subgroup; m.online = online
+        m.group = plain(subgroup); m.online = plain(online)
       else
         m.group = 1; m.online = true
       end
@@ -506,9 +507,17 @@ function M.AnnounceComp()
   if #missing > 0 then text = text .. " Still looking for " .. table.concat(missing, ", ") .. "." end
   if r.amulet then
     local without = M.AmuletMissing()
-    if #without > 0 then text = text .. " No amulet confirmed: " .. table.concat(without, ", ") .. "." end
+    if #without > 0 then
+      local shown = {}
+      for i = 1, math.min(8, #without) do shown[i] = without[i] end
+      text = text .. " No amulet confirmed: " .. table.concat(shown, ", ") .. (#without > 8 and (" +" .. (#without - 8)) or "") .. "."
+    end
   end
-  Send(text, InRaid() and "RAID" or (InGroup() and "PARTY" or "SAY"))
+  if #text > 255 then text = text:sub(1, 252) .. "..." end
+  -- only to the group: outside a group the line stays in your own chat (it can name players)
+  if not InGroup() then say(text); return text end
+  Send(text, InRaid() and "RAID" or "PARTY")
+  return text
 end
 
 -- Onyxia amulet check ---------------------------------------------------------------------------
@@ -584,7 +593,7 @@ end
 function M.PlanGroups(list, numGroups)
   local target, load = {}, {}
   for g = 1, numGroups do load[g] = 0 end
-  local function place(m, g) target[m.name] = g; load[g] = load[g] + 1 end
+  local function place(m, g) if not g then return end target[m.name] = g; load[g] = load[g] + 1 end
   local byRole = { tank = {}, heal = {}, dps = {}, other = {} }
   for _, m in ipairs(list) do local t = byRole[m.role or "other"] or byRole.other; t[#t + 1] = m end
   for _, t in pairs(byRole) do table.sort(t, function(a, b) return a.name < b.name end) end
@@ -643,7 +652,8 @@ function M.Arrange(start)
     local m = session.members[name]
     if m.status == "joined" and m.index and m.group then list[#list + 1] = m end
   end
-  local numGroups = math.max(1, math.ceil(M.Raid().size / 5))
+  -- enough groups for everyone even if the raid is bigger than the size set for this run (8 groups at most)
+  local numGroups = math.min(8, math.max(1, math.ceil(M.Raid().size / 5), math.ceil(#list / 5)))
   local kind, a, b = M.NextMove(list, M.PlanGroups(list, numGroups))
   if kind == "move" then SetRaidSubgroup(a.index, b)
   elseif kind == "swap" then SwapRaidSubgroup(a.index, b.index)
@@ -786,8 +796,10 @@ SlashCmdList.MUSTER = function(input)
   elseif cmd == "comp" then
     local t, h, d = rest:match("^(%d+)%s+(%d+)%s+(%d+)")
     if not t then say("usage: /muster comp <tank> <heal> <dps>"); return end
-    db.custom.tank, db.custom.heal, db.custom.dps = tonumber(t), tonumber(h), tonumber(d)
-    db.custom.size = db.custom.tank + db.custom.heal + db.custom.dps
+    t, h, d = tonumber(t), tonumber(h), tonumber(d)
+    if t + h + d < 1 or t + h + d > 40 then say("a raid has 1 to 40 players."); return end
+    db.custom.tank, db.custom.heal, db.custom.dps = t, h, d
+    db.custom.size = t + h + d
     say(("custom raid: %d tank, %d heal, %d dps (%d)."):format(db.custom.tank, db.custom.heal, db.custom.dps, db.custom.size))
     M.Changed()
   elseif cmd == "add" then

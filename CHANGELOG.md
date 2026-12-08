@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Shardwise 0.1.0 (2026-12-08)
+Soul shard reminders.
+- Counts Soul Shards and free room in soul bags and other bags; out-of-combat notes below the minimum (from level 10), when full, and above an optional maximum.
+- /shards status, min, max, warn; inactive on other classes.
+
 ## New: Ilvlwise 0.1.0 (2026-12-08)
 Item level on tooltips.
 - Tooltip line with item level and difference to the equipped item in that slot (weaker ring/trinket; main hand for weapons).

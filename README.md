@@ -75,6 +75,7 @@ Website: https://forever-workshop.pages.dev
 | **Openwise** | What is still unopened in my bags? Note when an openable item arrives; /open opens them one by one. | `/open` |
 | **Zonewise** | Is this zone right for my level? Note when a zone is too high or too low; /zones lists zones that fit. | `/zones` |
 | **Ilvlwise** | What item level is this? Item level on tooltips compared with what you wear; /ilvl average and weakest slots. | `/ilvl` |
+| **Shardwise** | For warlocks: out-of-combat note when soul shards run low or there is no room for new ones. | `/shards` |
 
 ### For Hungarian players (magyar játékosoknak)
 

@@ -1,0 +1,109 @@
+-- Shardwise: how many soul shards do I have, and is there room for more?
+-- For warlocks. Out of combat, one line when your soul shards drop below your minimum (3 by default), and one when there
+-- is no room left for new shards (your soul bag and your other bags are full). /shards shows the count and the room.
+-- Optional: a maximum, to remind you to drop shards that only take space.
+Shardwise = {}
+local S = Shardwise
+S.VERSION = "0.1.0"
+S.SHARD = 6265
+S.SOUL_BAG = 4       -- bag family bit for soul shard bags
+
+local defaults = { min = 3, max = 0, warn = true }
+local state = {}     -- low, full, over: already told
+local queue = {}
+
+local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffb070ffShardwise|r " .. msg) end
+S.print = print_
+
+local function numSlots(bag)
+  if C_Container and C_Container.GetContainerNumSlots then return C_Container.GetContainerNumSlots(bag) end
+  return GetContainerNumSlots(bag)
+end
+local function freeSlots(bag)
+  if C_Container and C_Container.GetContainerNumFreeSlots then return C_Container.GetContainerNumFreeSlots(bag) end
+  return GetContainerNumFreeSlots(bag)
+end
+local function itemAt(bag, slot)
+  if C_Container and C_Container.GetContainerItemID then return C_Container.GetContainerItemID(bag, slot) end
+  return GetContainerItemID(bag, slot)
+end
+
+-- count, room in soul bags, room in other bags
+function S.Count()
+  local n, soulRoom, room = 0, 0, 0
+  for bag = 0, 4 do
+    for slot = 1, numSlots(bag) or 0 do
+      if itemAt(bag, slot) == S.SHARD then n = n + 1 end
+    end
+    local free, family = freeSlots(bag)
+    free, family = free or 0, family or 0
+    if family == 0 then room = room + free
+    elseif bit and bit.band and bit.band(family, S.SOUL_BAG) ~= 0 or family == S.SOUL_BAG then soulRoom = soulRoom + free end
+  end
+  return n, soulRoom, room
+end
+
+function S.Check()
+  local n, soulRoom, room = S.Count()
+  if n >= S.db.min then state.low = nil end
+  if soulRoom + room > 0 then state.full = nil end
+  if S.db.max == 0 or n <= S.db.max then state.over = nil end
+  if n < S.db.min and not state.low and (UnitLevel("player") or 0) >= 10 then   -- Drain Soul comes at 10
+    state.low = true
+    queue[#queue + 1] = string.format("|cffffd060Only %d soul shard%s|r (you want %d).", n, n == 1 and "" or "s", S.db.min)
+  end
+  if soulRoom + room == 0 and not state.full then
+    state.full = true
+    queue[#queue + 1] = "|cffff6040No room for new soul shards|r: your bags are full."
+  end
+  if S.db.max > 0 and n > S.db.max and not state.over then
+    state.over = true
+    queue[#queue + 1] = string.format("%d soul shards, more than your %d; some could go.", n, S.db.max)
+  end
+  return S.Flush()
+end
+
+function S.Flush()
+  if #queue == 0 or (InCombatLockdown and InCombatLockdown()) then return 0 end
+  local k = #queue
+  if S.db.warn then for _, m in ipairs(queue) do print_(m) end end
+  queue = {}
+  return k
+end
+
+local function help() print_("/shards  count and room  ·  /shards min <n>  ·  /shards max <n> (0 = off)  ·  /shards warn on|off") end
+
+function S.Slash(msg)
+  local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
+  if cmd == "help" then help()
+  elseif cmd == "min" and tonumber(arg) then S.db.min = tonumber(arg); state.low = nil; print_("Minimum " .. S.db.min .. " shards."); S.Check()
+  elseif cmd == "max" and tonumber(arg) then S.db.max = tonumber(arg); state.over = nil; print_(S.db.max > 0 and ("Maximum " .. S.db.max .. " shards.") or "No maximum."); S.Check()
+  elseif cmd == "warn" then S.db.warn = arg ~= "off"; print_("Warnings " .. (S.db.warn and "on" or "off"))
+  elseif cmd == "" then
+    local n, soulRoom, room = S.Count()
+    print_(string.format("%d soul shard%s. Room: %d in soul bags, %d in other bags.", n, n == 1 and "" or "s", soulRoom, room))
+  else help() end
+end
+
+function S.OnEvent(_, e)
+  if e == "PLAYER_LOGIN" then S.Init()
+  elseif e == "BAG_UPDATE_DELAYED" then S.Check()
+  elseif e == "PLAYER_REGEN_ENABLED" then S.Flush()
+  end
+end
+
+function S.Init()
+  local _, class = UnitClass("player")
+  if class ~= "WARLOCK" then S.frame:UnregisterAllEvents(); return end
+  ShardwiseDB = ShardwiseDB or {}
+  for k, v in pairs(defaults) do if ShardwiseDB[k] == nil then ShardwiseDB[k] = v end end
+  S.db = ShardwiseDB
+  S.frame:RegisterEvent("BAG_UPDATE_DELAYED"); S.frame:RegisterEvent("PLAYER_REGEN_ENABLED")
+  SLASH_SHARDWISE1 = "/shards"; SLASH_SHARDWISE2 = "/shardwise"
+  SlashCmdList.SHARDWISE = S.Slash
+  S.Check()
+end
+
+S.frame = CreateFrame("Frame")
+S.frame:RegisterEvent("PLAYER_LOGIN")
+S.frame:SetScript("OnEvent", S.OnEvent)

@@ -2,6 +2,10 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Doorcheck 0.2.0 (2026-12-08)
+- The board flags who has an item under 30% durability and who has fewer than 4 free bag slots; also in the posted line. These are reminders and do not block entry.
+- Replies from Doorcheck 0.1.0 are still read.
+
 ## New: Questscribe 0.1.0 (2026-12-08)
 Quest chain recorder.
 - Records every accepted and turned-in quest with NPC, zone, subzone, coordinates and level.

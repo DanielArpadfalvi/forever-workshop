@@ -320,7 +320,7 @@ const ADDONS = [
   },
   {
     slug: "doorcheck", name: "Doorcheck", color: "#f0743a", tag: "For raid leaders",
-    short: "Who in the group can enter tonight's raid: Drakefire Amulet in the bags for Onyxia, level 60, and a reminder when your amulet is in the bank.",
+    short: "Who in the group can enter tonight's raid: Drakefire Amulet in the bags for Onyxia, level 60, repairs and bag space, and a reminder when your amulet is in the bank.",
     title: "Doorcheck – Drakefire Amulet and raid entry check for your group | WoW: Forever",
     lead: "Forty people at the Onyxia portal, and one of them left the Drakefire Amulet in the bank. Onyxia's Lair only lets you in with the amulet in your bags, and every Forever raid needs level 60. Doorcheck asks the whole group before you walk there, and tells the raid leader who is ready, who has to visit the bank and who cannot come in.",
     why: "The game only tells you at the portal, one player at a time. Doorcheck asks everyone at once while you are still in town, and reminds the player whose amulet is in the bank before anyone has to wait.",
@@ -329,6 +329,7 @@ const ADDONS = [
       ["Pick the raid", "Onyxia's Lair (amulet and level 60), Hyjal Summit and The Barrow Deeps (level 60). Members follow the leader's choice."],
       ["Bank reminder", "When the leader checks Onyxia and your amulet is in the bank, a warning shows on your screen. Opening the bank in a group reminds you too, once a day."],
       ["Your characters", "Every character you log in is remembered: amulet in the bags, in the bank, attuned without it, or not attuned."],
+      ["Repairs and bag space", "New in 0.2: the board also flags who is under 30% durability on an item and who has fewer than 4 free bag slots, before the first pull."],
       ["Post to group", "One line for the raid, like \"Onyxia: 37/40 ready. Amulet in the bank: Bob\". Only when you click it."],
     ],
     commands: [["/dc", "Open the window"], ["/dc check", "Ask the group (or /dc check hyjal)"], ["/dc post", "Post the result to group chat"], ["/dc alts", "Your characters and their amulets"], ["/dc raid ony", "Pick the raid: ony, hyjal, barrow"], ["/dc bankwarn off", "Turn off the bank reminder"]],

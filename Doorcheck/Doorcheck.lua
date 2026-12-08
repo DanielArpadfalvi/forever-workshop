@@ -3,7 +3,9 @@
 -- Group data travels as hidden addon messages. Chat is written only on /dc post or the Post button.
 Doorcheck = {}
 local D = Doorcheck
-D.VERSION = "0.1.0"
+D.VERSION = "0.2.0"
+D.REPAIR = 30  -- lowest item durability (%) that still counts as fine
+D.BAGS = 4     -- free bag slots below this: "bags almost full"
 D.PREFIX = "DOORC"
 D.AMULET = 16309                 -- Drakefire Amulet
 D.ATTUNE_QUESTS = { 6502, 6602 } -- final attunement quests (Alliance, Horde); a fallback, the amulet is the main signal
@@ -46,7 +48,30 @@ function D.MyState()
   if not attuned then
     for _, q in ipairs(D.ATTUNE_QUESTS) do if questDone(q) then attuned = true end end
   end
-  return { level = UnitLevel("player") or 0, amulet = amulet, attuned = attuned }
+  return { level = UnitLevel("player") or 0, amulet = amulet, attuned = attuned, dur = D.LowestDurability(), free = D.FreeSlots() }
+end
+
+-- Lowest durability of the equipped items, in percent (100 when nothing wears).
+function D.LowestDurability()
+  local low = 100
+  if not GetInventoryItemDurability then return low end
+  for slot = 1, 18 do
+    local c, m = GetInventoryItemDurability(slot)
+    if c and m and m > 0 then low = math.min(low, math.floor(c / m * 100)) end
+  end
+  return low
+end
+
+-- Free slots in the backpack and bags.
+function D.FreeSlots()
+  local free = 0
+  local fn = (C_Container and C_Container.GetContainerNumFreeSlots) or GetContainerNumFreeSlots
+  if not fn then return 99 end
+  for bag = 0, 4 do
+    local n, family = fn(bag)
+    if n and (family == nil or family == 0) then free = free + n end
+  end
+  return free
 end
 
 -- Remember this character for the alts view.
@@ -79,11 +104,13 @@ D.lastCheck = nil
 local AMU = { bags = "b", bank = "k", none = "n" }
 local UMA = { b = "bags", k = "bank", n = "none" }
 
-function D.Encode(s) return string.format("R:%d:%s:%d:%s", s.level, AMU[s.amulet] or "n", s.attuned and 1 or 0, D.VERSION) end
+function D.Encode(s) return string.format("R:%d:%s:%d:%s:%d:%d", s.level, AMU[s.amulet] or "n", s.attuned and 1 or 0, D.VERSION, s.dur or 100, math.min(s.free or 99, 99)) end
 function D.Decode(msg)
-  local lvl, a, att, ver = msg:match("^R:(%d+):(%a):(%d):?(.*)$")
+  local lvl, a, att, rest = msg:match("^R:(%d+):(%a):(%d):?(.*)$")
   if not lvl then return nil end
-  return { level = tonumber(lvl), amulet = UMA[a] or "none", attuned = att == "1", ver = ver }
+  local ver, dur, free = rest:match("^([^:]*):(%d+):(%d+)$")
+  if not ver then ver = rest end
+  return { level = tonumber(lvl), amulet = UMA[a] or "none", attuned = att == "1", ver = ver, dur = tonumber(dur), free = tonumber(free) }
 end
 
 -- Ask the group. My own state goes into the table directly.
@@ -117,12 +144,16 @@ end
 -- Board: one row per member, and counts per status.
 function D.Board(raidKey)
   local raid = D.RAIDS[raidKey or D.db.raid] or D.RAIDS.ony
-  local rows, counts, groups = {}, {}, {}
+  local rows, counts, groups, notes = {}, {}, {}, {}
   for _, u in ipairs(D.Units()) do
     local name = UnitName(u)
     if name then
       local st, lvl = D.Status(u, raid)
-      rows[#rows + 1] = { name = name, status = st, level = lvl }
+      local r = D.replies[name]
+      local row = { name = name, status = st, level = lvl, dur = r and r.dur, free = r and r.free }
+      rows[#rows + 1] = row
+      if row.dur and row.dur < D.REPAIR then notes.repair = notes.repair or {}; table.insert(notes.repair, name) end
+      if row.free and row.free < D.BAGS then notes.bags = notes.bags or {}; table.insert(notes.bags, name) end
       counts[st] = (counts[st] or 0) + 1
       groups[st] = groups[st] or {}
       table.insert(groups[st], name)
@@ -132,7 +163,7 @@ function D.Board(raidKey)
     if (a.status == "ready") ~= (b.status == "ready") then return b.status == "ready" end
     return a.name < b.name
   end)
-  return { raid = raid, rows = rows, counts = counts, groups = groups, total = #rows }
+  return { raid = raid, rows = rows, counts = counts, groups = groups, notes = notes, total = #rows }
 end
 
 local LABEL = {
@@ -152,6 +183,8 @@ function D.SummaryLine(raidKey)
       parts[#parts + 1] = LABEL[st] .. ": " .. table.concat(g, ", ")
     end
   end
+  if b.notes.repair then table.sort(b.notes.repair); parts[#parts + 1] = "Needs repair: " .. table.concat(b.notes.repair, ", ") end
+  if b.notes.bags then table.sort(b.notes.bags); parts[#parts + 1] = "Bags almost full: " .. table.concat(b.notes.bags, ", ") end
   return table.concat(parts, ". ")
 end
 

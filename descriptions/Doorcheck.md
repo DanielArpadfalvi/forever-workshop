@@ -7,6 +7,7 @@
 - **Pick the raid:** Onyxia's Lair (amulet and level 60), Hyjal Summit and The Barrow Deeps (level 60). Members follow the leader's choice.
 - **Bank reminder:** when the leader checks Onyxia and your amulet is in the bank, you get a warning on screen. Opening the bank while in a group reminds you too, once a day.
 - **Your characters:** every character you log in is remembered with its level and amulet: in the bags, in the bank, attuned without the amulet, or not attuned.
+- **Repairs and bag space (new in 0.2):** the board also flags who has an item under 30% durability and who has fewer than 4 free bag slots. These do not block entry; they are reminders before the first pull.
 - **Post to group:** one line for the raid, for example "Onyxia: 37/40 ready. Amulet in the bank: Bob". Only when you click it.
 
 ## Commands

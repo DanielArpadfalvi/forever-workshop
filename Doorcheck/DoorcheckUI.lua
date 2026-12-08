@@ -22,7 +22,10 @@ function D.Lines()
     lines[#lines + 1] = " "
     for _, r in ipairs(b.rows) do
       local lvl = (r.level and r.level > 0) and ("  |cff808080" .. r.level .. "|r") or ""
-      lines[#lines + 1] = string.format("%s%s|r  %s%s|r%s", COLOR[r.status] or "", r.name, COLOR[r.status] or "", SHORT[r.status] or r.status, lvl)
+      local note = ""
+      if r.dur and r.dur < D.REPAIR then note = note .. "  |cffff9060repair " .. r.dur .. "%|r" end
+      if r.free and r.free < D.BAGS then note = note .. "  |cffff9060" .. r.free .. " free slots|r" end
+      lines[#lines + 1] = string.format("%s%s|r  %s%s|r%s%s", COLOR[r.status] or "", r.name, COLOR[r.status] or "", SHORT[r.status] or r.status, lvl, note)
     end
   else
     lines[#lines + 1] = "|cff808080Join a group, then press Check.|r"

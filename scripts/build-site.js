@@ -1271,6 +1271,23 @@ const ADDONS = [
     commands: [["/fr", "Open the window"], ["/fr rule main", "Set the rule (use, main, boe, ffa)"], ["/fr tell", "Post the rule in group chat"], ["/fr last", "Last rolls of this run"], ["/fr player Bob", "What you saw from a player"], ["/fr forget Bob", "Delete a record"]],
     faq: [["Does it roll or block rolls?", "No. It only reads the game's roll messages and tells you."], ["Does it shame people in chat?", "No. Notes about players are private; /fr tell posts only the rule."], ["What if Forever changes a class?", "The game's own Need button wins. Open an issue and the class table gets updated."]],
   },
+  {
+    slug: "weekwise", name: "Weekwise", color: "#8fd0a0", tag: "Weekly chores",
+    short: "Weekly and daily chores of every character on one board: In Demand and this week's dungeons, Craftsman's Writs, raid lockouts, timed events and a warning before the reset.",
+    title: "Weekwise – weekly chores for all your characters | WoW: Forever",
+    lead: "Which character still owes this week's In Demand, which dungeons does it need, who did today's Craftsman's Writ, and who is still free for Onyxia? One board for all of them.",
+    why: "In Demand pays up to 100 gold a week per character, and it disappears with its items at the reset. With Field of Honor, daily writs and weekly raid lockouts on top, keeping track across alts is the hard part. Weekwise does it from the quest log and the game's own reset clock.",
+    features: [
+      ["One board", "Every character: done, open, in the log with progress, or level too low, for every chore."],
+      ["In Demand this week", "Which variant is up and its dungeons and keys, shown on every character once one has picked it up."],
+      ["Before the reset", "In the last 12 hours, a warning that In Demand and its items will be gone, with the objectives still missing."],
+      ["Raid lockouts", "Who is saved where with boss progress, and who is still free for Barrow Deeps, Hyjal Summit and Onyxia's Lair."],
+      ["Learns new chores", "Any quest the game marks daily or weekly is tracked on every character after one turn-in."],
+      ["Timed events", "Fishing Extravaganza and the Gurubashi Arena chest, with time until they start in realm time."],
+    ],
+    commands: [["/week", "Open the board"], ["/week status", "What is still open"], ["/week this", "This week's dungeons, raids and events"], ["/week skip honor", "Skip a chore on this character"], ["/week hide Bankalt", "Hide a character"], ["/week remove <chore>", "Stop tracking a chore"]],
+    faq: [["Does it accept or turn in quests?", "No. It only reads the quest log and saved instances."], ["How does it know the reset time?", "From the game itself, so it works in every region."], ["What about profession cooldowns?", "Cooldowner covers Mooncloth and transmutes."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -1499,7 +1516,7 @@ function addonPage(a) {
 // Homepage grouping: readers browse by what they want to do; the featured list is the most-downloaded addons.
 const GROUPS = [
   { id: "g-groups", title: "Groups & raids", slugs: ["escortcheck", "rollcall", "questmates", "muster", "pacekeeper", "doorcheck", "keyward", "watchers-ledger", "slotwatch", "stonewise", "rezwise", "guildwise", "goodcompany", "talkkeys", "pugbook", "rollbook", "fairroll"] },
-  { id: "g-leveling", title: "Leveling & questing", slugs: ["hearthglow", "trainwise", "secondwind", "dingdiary", "packwise", "breather", "roomwise", "logkeeper", "edgewise", "rewardwise", "pointwise", "rankwise", "zonewise", "campwise", "alarmwise", "questscribe", "hearthbook", "runlog", "backlog", "altwise", "boonwise", "selfcheck", "pathwise"] },
+  { id: "g-leveling", title: "Leveling & questing", slugs: ["hearthglow", "trainwise", "secondwind", "dingdiary", "packwise", "breather", "roomwise", "logkeeper", "edgewise", "rewardwise", "pointwise", "rankwise", "zonewise", "campwise", "alarmwise", "questscribe", "hearthbook", "runlog", "backlog", "altwise", "boonwise", "selfcheck", "pathwise", "weekwise"] },
   { id: "g-gear", title: "Gear & professions", slugs: ["halftier", "clownsuit", "gearwise", "ilvlwise", "wearwise", "coatwise", "recipepocket", "cooldowner", "skillcap", "craftlore", "haul", "catchbook", "petwise", "shardwise"] },
   { id: "g-economy", title: "Economy & inventory", slugs: ["cratewise", "vendorwise", "lootlore", "rarelore", "townlore", "repwise", "grindwise", "dustbag", "supplywise", "goldflow", "stashbook", "tradebook", "mailroom", "mailclock", "restock", "flightbook"] },
   { id: "g-social", title: "Social & fun", slugs: ["wanderlust", "epitaph", "accents", "voicebox", "postcards", "reallifebuffs", "friendwise", "spotwise", "savewise", "openwise", "duelwise", "podium", "honorwise"] },

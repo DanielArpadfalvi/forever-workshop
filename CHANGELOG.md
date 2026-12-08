@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Weekwise 0.1.0 (2026-12-08)
+Weekly chores for every character.
+- One board: In Demand, Field of Honor and Craftsman's Writ per character (done, open, in the log with progress, or level too low); any daily or weekly quest is learned after one turn-in.
+- This week's In Demand variant with its dungeons and keys; a warning in the last 12 hours before the reset takes an unfinished In Demand and its items away.
+- Raid lockouts with boss progress and who is free for Barrow Deeps, Hyjal Summit and Onyxia's Lair; Fishing Extravaganza and Gurubashi Arena chest timers in realm time.
+- Reset times from the game itself; read-only, pauses in combat. 269 automated checks.
+
 ## New: Fairroll 0.1.0 (2026-12-08)
 Fair Need and Greed rolls.
 - Four loot rules (Need what you can use, Need for your main gear, Greed on BoE, free for all); the leader's rule is shared with group members running Fairroll, and /fr tell posts it in chat.

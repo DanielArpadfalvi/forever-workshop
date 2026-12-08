@@ -89,6 +89,7 @@ Website: https://forever-workshop.pages.dev
 | **Keyward** | Dungeon keys and attunements for every character and your group: who carries the key, chain progress, zone-in line, abandon warning. | `/kw` |
 | **Cratewise** | Waylaid Supply Crates: the bundle you can fill now from bags, bank or alts, new-crate notice, material tooltips, Merchant's Favor goal. | `/crate` |
 | **Fairroll** | Fair loot rolls: a shared group loot rule, a hint on every roll window, a private note when someone Needs against the rule, and a run log of who won what. | `/fr` |
+| **Weekwise** | Weekly and daily chores of every character on one board: In Demand and this week's dungeons, Craftsman's Writs, raid lockouts, timed events, a warning before the reset. | `/week` |
 
 ### For Hungarian players (magyar játékosoknak)
 

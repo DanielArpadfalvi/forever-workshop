@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Duelwise 0.1.0 (2026-12-08)
+Duel records.
+- Reads the game's duel result lines that name you (patterns built from DUEL_WINNER_KNOCKOUT and DUEL_WINNER_RETREAT) and keeps wins, losses, flights, class, level and last duel per opponent.
+- One line after each duel, out of combat; /duels total, top five, by name, notify, reset.
+
 ## New: Shardwise 0.1.0 (2026-12-08)
 Soul shard reminders.
 - Counts Soul Shards and free room in soul bags and other bags; out-of-combat notes below the minimum (from level 10), when full, and above an optional maximum.

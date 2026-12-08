@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Mailclock 0.1.0 (2026-12-08)
+Expiring mail on your characters.
+- Remembers each character's mailbox (expiry, items, gold) when you open a mailbox.
+- Login note for items or gold expiring within 3 days; /mailclock lists every mailbox.
+
 ## New: Stashbook 0.1.0 (2026-12-08)
 Item counts across your characters.
 - Bags counted on every change, bank each time it is opened; per character, per realm.

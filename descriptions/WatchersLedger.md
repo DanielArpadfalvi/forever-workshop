@@ -14,7 +14,7 @@ Blizzard has not said which standing the brooch needs, how fast the reputation c
 - **Learns the door:** when a reforged Brooch first shows up in your bags, it notes the standing you had, so you know what was enough.
 
 ## Commands
-`/ledger` window · `/ledger group` · `/ledger alts` · `/ledger target revered` (door target: neutral, friendly, honored, revered, exalted) · `/ledger role tank` (ring type: melee, caster, healer, tank) · `/ledger report` · `/ledger sync` · `/ledger tooltip` · `/ledger help` (also `/wl`)
+`/ledger` window · `/ledger group` · `/ledger alts` · `/ledger target revered` (door target: neutral, friendly, honored, revered, exalted) · `/ledger role tank` (ring type: melee, caster, healer, tank) · `/ledger report` · `/ledger sync` · `/ledger tooltip` · `/ledger help` (also `/watchers`)
 
 ## Notes
 - Item and faction IDs come from pre-release data for the December 9 raids. Names are matched as a fallback, but if something does not show up, please report it.

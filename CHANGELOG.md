@@ -2,6 +2,15 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Watchers Ledger 0.1.1 (2026-12-08)
+- Watchers Ledger 0.1.1: the short command is now `/watchers` (`/wl` belongs to Wanderlust; `/ledger` is unchanged).
+- Per-run reputation counts a Barrow Deeps run that goes past midnight once (it used to count as two runs and halve the average).
+- "Saved to a different lockout than the leader" only appears when the leader's lockout is known; with a leader who has no Watchers Ledger, nobody is flagged by mistake.
+- Putting Owl Statuettes in the bank is no longer taken for a turn-in (which could teach a wrong reputation-per-owl value).
+- Group data held back by the 5-second limit is sent as soon as the limit is over, instead of waiting for the next change.
+- The group report stays within one chat line in a full raid. Standings below Neutral and values the game keeps hidden no longer break the window.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (the suite now has 101 checks, plus the smoke test).
+
 ## Update: Real-Life Buffs knows when you are away (2026-12-08)
 - Real-Life Buffs 0.1.2: no reminders while you are AFK. Coming back after 5 minutes or more counts as having stood up, so posture, eyes and stretch start fresh (water still reminds you).
 - Closing a reminder with the X or Escape now snoozes it for 10 minutes; before, that buff stayed faded and never reminded you again.

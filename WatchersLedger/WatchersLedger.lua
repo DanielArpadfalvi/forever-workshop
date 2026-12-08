@@ -6,7 +6,7 @@
 
 local L = {}
 _G.WatchersLedger = L
-L.VERSION = "0.1.0"
+L.VERSION = "0.1.1"
 L.PREFIX = "WLEDGER"
 
 -- Data from pre-release game data (December 2026). Names are matched too, so a changed ID still works.
@@ -45,6 +45,7 @@ L.ROLES = { "melee", "caster", "healer", "tank" }
 L.WEEK = 7 * 24 * 3600
 L.LOG_MAX = 400
 L.BROADCAST_GAP = 5
+L.RUN_GAP = 3 * 3600   -- raid gains further apart than this belong to different runs
 
 local DEFAULTS = {
   target = 6,        -- standing the door is assumed to need until the game tells us otherwise
@@ -64,6 +65,11 @@ local pendingOwl          -- { n, at } owls that just left the bags
 local lastOwls
 
 local function now() return GetTime() end
+-- Values the game may hide (secret values): treated as unknown.
+local function secret(v) return issecretvalue and issecretvalue(v) end
+local function num(v) if v == nil or secret(v) or type(v) ~= "number" then return nil end return v end
+local function str(v) if v == nil or secret(v) or type(v) ~= "string" then return nil end return v end
+L.num, L.str = num, str
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff7fb2e6Watchers Ledger:|r " .. msg) end
 L.say = say
 
@@ -113,7 +119,7 @@ end
 
 -- Reputation -------------------------------------------------------------------------------
 -- Returns { name, reaction, value, min, max } or nil.
-function L.ReadFaction()
+local function readFaction()
   if C_Reputation and C_Reputation.GetFactionDataByID then
     local d = C_Reputation.GetFactionDataByID(L.FACTION_ID)
     if d and d.name then
@@ -141,6 +147,16 @@ function L.ReadFaction()
   end
 end
 
+function L.ReadFaction()
+  local ok, f = pcall(readFaction)
+  if not ok or type(f) ~= "table" then return nil end
+  local value = num(f.value)
+  if not value or not str(f.name) then return nil end
+  local reaction = num(f.reaction)
+  if reaction and (reaction < 1 or reaction > 8) then reaction = nil end
+  return { name = f.name, reaction = reaction, value = value, min = num(f.min), max = num(f.max) }
+end
+
 -- Sum of gains in the window (seconds) ending at t.
 function L.GainSince(log, t, window)
   local sum = 0
@@ -152,14 +168,14 @@ function L.GainSince(log, t, window)
   return sum
 end
 
--- Average gain per Barrow Deeps run: gains made inside the raid, grouped per calendar day.
+-- Average gain per Barrow Deeps run: gains made inside the raid; a gap of 3+ hours starts a new run
+-- (so a run that goes past midnight still counts once).
 function L.PerRun(log)
-  local days, n, sum = {}, 0, 0
+  local n, sum, lastT = 0, 0, nil
   for _, e in ipairs(log) do
     if e.raid then
-      local day = math.floor(e.t / 86400)
-      if not days[day] then days[day] = 0; n = n + 1 end
-      days[day] = days[day] + e.d
+      if not lastT or e.t - lastT > L.RUN_GAP then n = n + 1 end
+      lastT = e.t
       sum = sum + e.d
     end
   end
@@ -212,8 +228,10 @@ local function newChar()
 end
 
 local function inBarrow()
-  local name = GetInstanceInfo and GetInstanceInfo()
-  return name and name:lower():find(L.RAID_MATCH, 1, true) ~= nil
+  if not GetInstanceInfo then return false end
+  local ok, name = pcall(GetInstanceInfo)
+  name = ok and str(name)
+  return name and name:lower():find(L.RAID_MATCH, 1, true) ~= nil or false
 end
 L.inBarrow = inBarrow
 
@@ -234,7 +252,9 @@ function L.UpdateRep()
     char.log[#char.log + 1] = e
     while #char.log > L.LOG_MAX do table.remove(char.log, 1) end
   end
-  char.rep = { reaction = f.reaction or L.ReactionFor(value), value = value }
+  local reaction = f.reaction or L.ReactionFor(value)
+  if value >= 0 and reaction < 4 then reaction = L.ReactionFor(value) end
+  char.rep = { reaction = reaction, value = value }
   L.Changed()
 end
 
@@ -284,7 +304,7 @@ function L.ScanItems()
     db.reforgedAt = { reaction = char.rep.reaction, value = char.rep.value }
     say(string.format("Brooch of the Wardens in your bags. Your Watchers standing now: %s. The door's requirement is at most this.", L.StandingName(char.rep.reaction)))
   end
-  local owls = math.max(ItemCount(L.OWL_ID, false), owlsN)
+  local owls = math.max(ItemCount(L.OWL_ID, true), owlsN)
   if lastOwls and owls < lastOwls then pendingOwl = { n = lastOwls - owls, at = now() } end
   lastOwls = owls
   char.owls = owls
@@ -307,13 +327,15 @@ end
 function L.ScanLockouts()
   if not char or not GetNumSavedInstances then return end
   local found
-  for i = 1, GetNumSavedInstances() do
-    local name, id, reset, _, locked, _, _, isRaid, _, _, numEnc, progress = GetSavedInstanceInfo(i)
-    if name and locked and name:lower():find(L.RAID_MATCH, 1, true) then
+  local okn, count = pcall(GetNumSavedInstances)
+  for i = 1, (okn and num(count) or 0) do
+    local ok, name, id, reset, _, locked, _, _, isRaid, _, _, numEnc, progress = pcall(GetSavedInstanceInfo, i)
+    name, id, reset, numEnc, progress = ok and str(name), ok and num(id), ok and num(reset), ok and num(numEnc), ok and num(progress)
+    if name and locked and not secret(locked) and name:lower():find(L.RAID_MATCH, 1, true) then
       local bosses = {}
       for j = 1, (numEnc or 0) do
-        local bname, _, killed = GetSavedInstanceEncounterInfo(i, j)
-        bosses[j] = { name = bname, killed = killed and true or false }
+        local okb, bname, _, killed = pcall(GetSavedInstanceEncounterInfo, i, j)
+        bosses[j] = { name = okb and str(bname) or nil, killed = okb and not secret(killed) and killed and true or false }
       end
       found = { id = id, resetAt = time() + (reset or 0), killed = progress or 0, total = numEnc or 0, bosses = bosses }
     end
@@ -354,9 +376,9 @@ function L.Board(members, target, leaderName)
   local b = { have = {}, missing = {}, holders = {}, brooch = {}, behind = {}, atTarget = 0, unknown = {},
               lockouts = {}, conflicts = {}, owls = 0, n = 0 }
   for i in ipairs(L.SHARDS) do b.holders[i] = {} end
-  local leaderLock
+  local leaderLock, leaderKnown
   for _, m in ipairs(members) do
-    if m.name == leaderName and not m.unknown then leaderLock = m.lockId end
+    if m.name == leaderName and not m.unknown then leaderLock = m.lockId; leaderKnown = true end
   end
   for _, m in ipairs(members) do
     b.n = b.n + 1
@@ -372,8 +394,9 @@ function L.Board(members, target, leaderName)
       else b.behind[#b.behind + 1] = { name = m.name, missing = L.Remaining(m.value, target) } end
       if (m.lockId or 0) ~= 0 then
         b.lockouts[#b.lockouts + 1] = { name = m.name, id = m.lockId, killed = m.killed, total = m.total }
-        if leaderLock and leaderLock ~= 0 and m.lockId ~= leaderLock then b.conflicts[#b.conflicts + 1] = m.name end
-        if (not leaderLock or leaderLock == 0) and m.name ~= leaderName then b.conflicts[#b.conflicts + 1] = m.name end
+        -- (a leader without the addon: unknown lockout, so nobody is flagged)
+        if leaderKnown and leaderLock ~= 0 and m.lockId ~= leaderLock then b.conflicts[#b.conflicts + 1] = m.name end
+        if leaderKnown and leaderLock == 0 and m.name ~= leaderName then b.conflicts[#b.conflicts + 1] = m.name end
       end
     end
   end
@@ -425,7 +448,15 @@ end
 function L.Broadcast(force)
   if not InGroup() or not char then return end
   if InCombat() then pendingBroadcast = true; return end
-  if not force and now() - lastBroadcast < L.BROADCAST_GAP then pendingBroadcast = true; return end
+  if not force and now() - lastBroadcast < L.BROADCAST_GAP then
+    if not pendingBroadcast and C_Timer and C_Timer.After then
+      C_Timer.After(L.BROADCAST_GAP - (now() - lastBroadcast) + 0.1, function()
+        if pendingBroadcast then L.Broadcast() end
+      end)
+    end
+    pendingBroadcast = true
+    return
+  end
   lastBroadcast = now()
   pendingBroadcast = false
   SendAddon(L.Encode(char), InRaid() and "RAID" or "PARTY")
@@ -437,7 +468,8 @@ function L.Query()
 end
 
 function L.OnAddonMessage(prefix, msg, channel, sender)
-  if prefix ~= L.PREFIX then return end
+  prefix, msg, sender = str(prefix), str(msg), str(sender)
+  if prefix ~= L.PREFIX or not msg or not sender then return end
   local name = shortName(sender)
   if name == UnitName("player") then return end
   if msg == "Q" then L.Broadcast(true); return end
@@ -479,17 +511,21 @@ function L.YouLines(t)
   if not rep then
     lines[1] = "The Watchers: not met yet. They are a level 60 faction (" .. L.QUARTERMASTER .. ")."
   else
-    local b = L.BANDS[rep.reaction] or L.BANDS[4]
-    lines[#lines + 1] = string.format("|cffffd100The Watchers|r  %s  %d / %d", L.StandingName(rep.reaction), rep.value - b.min, b.max - b.min)
-    lines[#lines + 1] = bar(rep.value, b.min, b.max, 30)
+    local b = L.BANDS[rep.reaction]
+    if b then
+      lines[#lines + 1] = string.format("|cffffd100The Watchers|r  %s  %d / %d", L.StandingName(rep.reaction), rep.value - b.min, b.max - b.min)
+      lines[#lines + 1] = bar(rep.value, b.min, b.max, 30)
+    else
+      lines[#lines + 1] = string.format("|cffffd100The Watchers|r  %s  %d to Neutral", L.StandingName(rep.reaction), math.max(0, -rep.value))
+    end
     local weekly, last7 = L.WeeklyRate(char.log, t)
     local perRun, runs = L.PerRun(char.log)
     lines[#lines + 1] = string.format("Last 7 days: +%d%s", last7 or 0, perRun and string.format("   Per Barrow run: +%d (%d run%s)", perRun, runs, runs == 1 and "" or "s") or "")
     local remaining = L.Remaining(rep.value, db.target)
     lines[#lines + 1] = string.format("Door target %s: %s", L.StandingName(db.target),
       remaining <= 0 and "|cff66dd66reached|r" or string.format("%d to go, %s", remaining, L.EtaText(remaining, weekly, perRun)))
-    if rep.reaction < 8 then
-      local nextRem = L.BANDS[rep.reaction].max - rep.value
+    if b and rep.reaction < 8 then
+      local nextRem = b.max - rep.value
       lines[#lines + 1] = string.format("Next standing %s: %d to go, %s", L.StandingName(rep.reaction + 1), nextRem, L.EtaText(nextRem, weekly, perRun))
     end
     local role = db.role or L.RoleGuess(char.class)
@@ -581,7 +617,12 @@ function L.ReportText()
     b.atTarget, b.n - #b.unknown, L.StandingName(db.target),
     #behind > 0 and (", behind: " .. table.concat(behind, ", ")) or "")
   if #b.brooch > 0 then text = text .. " Brooch: " .. table.concat(b.brooch, ", ") .. "." end
-  if #b.conflicts > 0 then text = text .. " Other lockout: " .. table.concat(b.conflicts, ", ") .. "." end
+  if #b.conflicts > 0 then
+    local list = {}
+    for i = 1, math.min(4, #b.conflicts) do list[i] = b.conflicts[i] end
+    text = text .. " Other lockout: " .. table.concat(list, ", ") .. (#b.conflicts > 4 and (" +" .. (#b.conflicts - 4)) or "") .. "."
+  end
+  if #text > 255 then text = text:sub(1, 252) .. "..." end
   return text
 end
 
@@ -741,5 +782,5 @@ function L.Slash(input)
 end
 
 SLASH_WATCHERSLEDGER1 = "/ledger"
-SLASH_WATCHERSLEDGER2 = "/wl"
+SLASH_WATCHERSLEDGER2 = "/watchers"
 SlashCmdList.WATCHERSLEDGER = L.Slash

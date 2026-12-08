@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Backlog 0.1.0 (2026-12-08)
+Whispers you missed.
+- Saves whispers that arrive while AFK or in combat (last 50 per character).
+- One line when you are back (AFK off or combat over); /backlog unread, /backlog all.
+
 ## New: Cooldowner 0.1.0 (2026-12-08)
 Crafting cooldowns on every character.
 - Learns cooldown recipes and ready times from profession windows (GetTradeSkillCooldown).

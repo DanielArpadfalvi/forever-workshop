@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: Backlog
+## Notes: Whispers you missed while AFK or in combat: one line when you are back, and /backlog to read them.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: BacklogDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/backlog
+
+Backlog.lua

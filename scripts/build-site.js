@@ -736,6 +736,21 @@ const ADDONS = [
     commands: [["/cds", "All cooldowns"], ["/cds login off", "No login line"], ["/cds forget <name>", "Remove a character or recipe"]],
     faq: [["Why is my alt missing?", "Open that character's profession window once."], ["Which recipes?", "Any recipe that showed a cooldown in its profession window."]],
   },
+  {
+    slug: "backlog", name: "Backlog", color: "#ff80ff", tag: "For everyone",
+    short: "Whispers you missed while AFK or in combat: one line when you are back, and /backlog to read them.",
+    title: "Backlog – whispers you missed while AFK or in combat | WoW: Forever",
+    lead: "Someone asked you something while you were making tea, and the chat moved on? Backlog keeps the whispers that arrive while you are AFK or in combat and tells you about them when you are back.",
+    why: "Whispers scroll away fast, and the person who asked for a group or a trade never gets an answer. Backlog makes sure you see them, without changing your chat.",
+    features: [
+      ["Put aside", "Whispers that arrive while you are AFK or in combat are saved."],
+      ["When you are back", "One line with how many whispers came in and from whom."],
+      ["Read them", "/backlog shows the unread ones with the time; /backlog all the last 20."],
+      ["Private", "Nothing is answered or sent; whispers stay on your computer."],
+    ],
+    commands: [["/backlog", "Unread whispers"], ["/backlog all", "The last 20"], ["/backlog clear", "Delete all"], ["/backlog notify off", "No back message"]],
+    faq: [["Does it auto-reply?", "No. It never sends anything."], ["Does it change my chat?", "No. Whispers still show in chat as usual."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -943,7 +958,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Fifty-one free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, a weapon skill checker, crafting cooldowns on every character, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Fifty-two free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, a weapon skill checker, crafting cooldowns on every character, a missed-whispers keeper, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

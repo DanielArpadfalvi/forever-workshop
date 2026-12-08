@@ -19,17 +19,33 @@ end)
 local GetSpellSubtext = GetSpellSubtext or (C_Spell and C_Spell.GetSpellSubtext)
 Rankwise = {}
 local R = Rankwise
-R.VERSION = "0.1.2"
-R.SLOTS = 120
+R.VERSION = "0.1.3"
+R.SLOTS = 180   -- the 12.x client has up to 180 action slots (extra bars)
 
 local defaults = { chars = {}, notify = true }
-local pending, lastNote
+local pending
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffb0a0ffRankwise|r " .. msg) end
 R.print = print_
 
 local function rankOf(sub) return sub and tonumber(sub:match("(%d+)")) end
 R.RankOf = rankOf
+
+-- Only learned spells count: the spellbook also lists ranks you can learn later ("future spells").
+local function learned(kind, id)
+  if kind == "FUTURESPELL" or kind == "PETACTION" or kind == "FLYOUT" then return false end
+  local T = Enum and Enum.SpellBookItemType
+  if type(kind) == "number" then
+    if T then return kind == T.Spell end
+    return kind == 1
+  end
+  if IsSpellKnown and id then
+    local ok, known = pcall(IsSpellKnown, id)
+    if ok and known == false then return false end
+  end
+  return true
+end
+R.Learned = learned
 
 -- Highest known rank per spell name: name -> { rank, id }
 function R.Known()
@@ -38,9 +54,9 @@ function R.Known()
     local _, _, offset, num = GetSpellTabInfo(t)
     for i = offset + 1, offset + (num or 0) do
       local name, sub = GetSpellBookItemName(i, BOOKTYPE_SPELL or "spell")
-      local _, id = GetSpellBookItemInfo(i, BOOKTYPE_SPELL or "spell")
+      local kind, id = GetSpellBookItemInfo(i, BOOKTYPE_SPELL or "spell")
       local r = rankOf(sub)
-      if name and r and id and (not out[name] or r > out[name].rank) then out[name] = { rank = r, id = id } end
+      if name and r and id and learned(kind, id) and (not out[name] or r > out[name].rank) then out[name] = { rank = r, id = id } end
     end
   end
   return out
@@ -49,6 +65,7 @@ end
 -- Buttons with a lower rank: { slot, name, rank, best, id }
 function R.Outdated()
   local known, out = R.Known(), {}
+  if not GetActionInfo then return out end
   for slot = 1, R.SLOTS do
     local kind, id = GetActionInfo(slot)
     if kind == "spell" and id then
@@ -71,14 +88,15 @@ local function describe(list)
   return table.concat(parts, ", ")
 end
 
+-- The last note is saved per character, so a /reload or the next login does not repeat it.
 function R.Notify()
   pending = nil
-  if not R.db.notify then return 0 end
+  if not R.db or not R.char or not R.db.notify then return 0 end
   if InCombatLockdown and InCombatLockdown() then pending = true; return 0 end
   local list = R.Outdated()
   local text = describe(list)
-  if #list == 0 or text == lastNote then lastNote = (#list == 0) and nil or lastNote; return 0 end
-  lastNote = text
+  if #list == 0 or text == R.char.lastNote then R.char.lastNote = (#list == 0) and nil or R.char.lastNote; return 0 end
+  R.char.lastNote = text
   print_(string.format("|cffffd060%d button%s use an old rank|r: %s. Type /ranks fix to update.", #list, #list == 1 and "" or "s", text))
   return #list
 end
@@ -92,7 +110,7 @@ function R.Fix()
     PlaceAction(e.slot)
     ClearCursor()
   end
-  lastNote = nil
+  R.char.lastNote = nil
   print_(#list > 0 and string.format("Updated %d button%s.", #list, #list == 1 and "" or "s") or "All buttons use your highest ranks.")
   return #list
 end
@@ -136,6 +154,7 @@ function R.Init()
   local key = (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
   R.db.chars[key] = R.db.chars[key] or { keep = {} }
   R.char = R.db.chars[key]
+  R.char.keep = R.char.keep or {}
   SLASH_RANKWISE1 = "/ranks"; SLASH_RANKWISE2 = "/rankwise"
   SlashCmdList.RANKWISE = R.Slash
 end

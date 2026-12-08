@@ -2,6 +2,27 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Petwise 0.1.3 (2026-12-08)
+- Foods are learned from the pet's happiness points, which rise as soon as it eats, not only when its mood changes (foods were rarely learned before).
+- Food lists are kept per hunter and pet, so two hunters with a pet of the same name no longer share one; old lists are moved over.
+- `/petwise forget` forgets the current pet, `/petwise forget all` everything. No errors before login.
+
+## Update: Runlog 0.1.2 (2026-12-08)
+- "<Dungeon> has been reset." ends the run, so going back in right away starts a new one instead of adding to the old.
+- No summary when you leave as a ghost: the run goes on after the corpse run, and the summary comes when you really leave.
+
+## Update: Skillcap 0.1.3 (2026-12-08)
+- What was already said is saved per character, so a /reload or a skill list that loads late no longer repeats every cap warning.
+- Professions are found on clients in any language (skill line IDs, the client's own headers).
+- No error when skills change before login.
+
+## Update: Pointwise 0.2.2 (2026-12-08)
+- `/points next` no longer says "your talents match" when the saved talents cannot be found in the trees the client shows now; builds are matched by talent name too.
+
+## Update: Rankwise 0.1.3 (2026-12-08)
+- Ranks you can only learn later (shown greyed out in the spellbook) no longer count as known, so buttons are not flagged too early.
+- The last note is saved per character and not repeated after /reload; all 180 action slots are checked; no error before login.
+
 ## Update: Lootlore 0.2.2 (2026-12-08)
 - Skinning and Pick Pocket no longer count as corpse drops (leather and pocket loot were added to the creature's drop rates).
 - Corpses already counted are remembered for 10 minutes across /reload, so looting again after a reload does not count twice.

@@ -7,7 +7,7 @@ local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 local GetPetHappiness = GetPetHappiness or (C_PetInfo and C_PetInfo.GetPetHappiness)
 Petwise = {}
 local P = Petwise
-P.VERSION = "0.1.2"
+P.VERSION = "0.1.3"
 P.WINDOW = 30            -- seconds between using a food and the happiness rise
 P.STATE = { "unhappy", "content", "happy" }
 
@@ -15,6 +15,7 @@ local defaults = { warn = true, pets = {} }
 local last = {}          -- id -> bag count
 local used = {}          -- id -> { t, name }
 local lastHappy
+local lastRaw            -- raw happiness points (0 - 1050000): they rise while the pet eats, long before the face changes
 local pending
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffc0a070Petwise|r " .. msg) end
@@ -22,7 +23,7 @@ P.print = print_
 
 local function numSlots(bag)
   if C_Container and C_Container.GetContainerNumSlots then return C_Container.GetContainerNumSlots(bag) end
-  return GetContainerNumSlots(bag)
+  return GetContainerNumSlots and GetContainerNumSlots(bag) or 0
 end
 local function slotItem(bag, slot)
   if C_Container and C_Container.GetContainerItemInfo then
@@ -30,6 +31,7 @@ local function slotItem(bag, slot)
     if info then return info.itemID, info.stackCount, info.hyperlink end
     return nil
   end
+  if not GetContainerItemInfo then return nil end
   local _, count, _, _, _, _, link, _, _, id = GetContainerItemInfo(bag, slot)
   return id, count, link
 end
@@ -60,18 +62,38 @@ function P.Bags(now)
   for id, n in pairs(names) do P.names[id] = n end
 end
 
+local function secret(v) return issecretvalue and issecretvalue(v) end
+
+-- Foods are kept per hunter and pet ("Me-Realm|Wolf"): two hunters with pets of the same name no longer share a list.
+function P.Key(name)
+  return (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?") .. "|" .. name
+end
+
 function P.Pet()
-  if not (UnitExists and UnitExists("pet")) then return nil end
+  if not P.db or not (UnitExists and UnitExists("pet")) then return nil end
   local name = UnitName("pet")
-  if not name then return nil end
-  P.db.pets[name] = P.db.pets[name] or { foods = {} }
-  return name, P.db.pets[name]
+  if type(name) ~= "string" or secret(name) then return nil end
+  local key = P.Key(name)
+  if not P.db.pets[key] then
+    local old = P.db.pets[name]   -- 0.1.2 and older: by pet name only
+    if type(old) == "table" and old.foods then P.db.pets[key] = { foods = old.foods }; P.db.pets[name] = nil
+    else P.db.pets[key] = { foods = {} } end
+  end
+  return name, P.db.pets[key]
+end
+
+function P.Raw()
+  if not UnitPower then return nil end
+  local kind = (Enum and Enum.PowerType and Enum.PowerType.Happiness) or 4
+  local ok, v = pcall(UnitPower, "pet", kind)
+  if ok and type(v) == "number" and not secret(v) and v > 0 then return v end
+  return nil
 end
 
 function P.Happiness()
   if not GetPetHappiness then return nil end
   local ok, h = pcall(GetPetHappiness)
-  if ok and type(h) == "number" and h >= 1 and h <= 3 then return h end
+  if ok and type(h) == "number" and not secret(h) and h >= 1 and h <= 3 then return h end
   return nil
 end
 
@@ -86,11 +108,15 @@ function P.CanEat(id)
 end
 
 function P.OnHappiness(now)
+  if not P.db then return end
   now = now or GetTime()
   local h = P.Happiness()
-  if not h then lastHappy = nil; return end
+  if not h then lastHappy, lastRaw = nil, nil; return end
+  local raw = P.Raw()
+  local rose = (lastHappy and h > lastHappy) or (raw and lastRaw and raw > lastRaw)
+  lastRaw = raw
   local name, pet = P.Pet()
-  if lastHappy and h > lastHappy and pet then
+  if rose and pet then
     local best, bt
     for id, u in pairs(used) do if now - u.t <= P.WINDOW and (not bt or u.t > bt) then best, bt = id, u.t end end
     if best then pet.foods[best] = used[best].name or (P.names and P.names[best]) or ("Item " .. best); used[best] = nil end
@@ -101,23 +127,30 @@ function P.OnHappiness(now)
 end
 
 function P.Warn()
+  if not P.db then return false end
   if not pending or not P.db.warn then pending = nil; return false end
   if InCombatLockdown and InCombatLockdown() then return false end
   local h = pending
   pending = nil
-  local name = UnitName("pet") or "Your pet"
+  local name = UnitName("pet")
+  if type(name) ~= "string" or secret(name) then name = "Your pet" end
   if h == 1 then print_(string.format("|cffff6040%s is unhappy|r: it deals less damage and may run away. Feed it.", name))
   else print_(string.format("|cffffd060%s is only content|r: feed it soon.", name)) end
   return true
 end
 
-local function help() print_("/petwise  pet status and foods it accepts  ·  /petwise warn on|off  ·  /petwise forget") end
+local function help() print_("/petwise  pet status and foods it accepts  ·  /petwise warn on|off  ·  /petwise forget [all]") end
 
 function P.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
   if cmd == "help" then help()
   elseif cmd == "warn" then P.db.warn = arg ~= "off"; print_("Warnings " .. (P.db.warn and "on" or "off"))
-  elseif cmd == "forget" then P.db.pets = {}; print_("Forgot all pets' foods.")
+  elseif cmd == "forget" and arg == "all" then P.db.pets = {}; print_("Forgot all pets' foods.")
+  elseif cmd == "forget" then
+    local name = P.Pet()
+    if not name then print_("Call the pet whose foods to forget, or /petwise forget all."); return end
+    P.db.pets[P.Key(name)] = nil
+    print_("Forgot " .. name .. "'s foods.")
   elseif cmd == "" then
     local name, pet = P.Pet()
     if not name then print_("No pet out."); return end
@@ -144,9 +177,10 @@ end
 
 function P.OnEvent(_, e, unit)
   if e == "PLAYER_LOGIN" then P.Init()
+  elseif not P.db then return
   elseif e == "BAG_UPDATE_DELAYED" then P.Bags()
   elseif e == "UNIT_HAPPINESS" or (e == "UNIT_POWER_UPDATE" and unit == "pet") then P.OnHappiness()
-  elseif e == "UNIT_PET" and unit == "player" then lastHappy = P.Happiness()
+  elseif e == "UNIT_PET" and unit == "player" then lastHappy, lastRaw = P.Happiness(), P.Raw()
   elseif e == "PLAYER_REGEN_ENABLED" then P.Warn()
   end
 end
@@ -156,7 +190,7 @@ function P.Init()
   for k, v in pairs(defaults) do if PetwiseDB[k] == nil then PetwiseDB[k] = (type(v) == "table") and {} or v end end
   P.db = PetwiseDB
   last = P.Counts()
-  lastHappy = P.Happiness()
+  lastHappy, lastRaw = P.Happiness(), P.Raw()
   SLASH_PETWISE1 = "/petwise"
   SlashCmdList.PETWISE = P.Slash
 end

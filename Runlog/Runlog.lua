@@ -4,7 +4,7 @@
 -- sums it up. /runs lists your recent runs and, per dungeon, the average time and experience per hour. Per character.
 Runlog = {}
 local R = Runlog
-R.VERSION = "0.1.1"
+R.VERSION = "0.1.2"
 R.RESUME = 30 * 60
 R.MAX_RUNS = 60
 
@@ -79,7 +79,10 @@ function R.Zone(now)
   if inside and run then
     inside = false
     run.last = now
-    if R.db.announce and not (InCombatLockdown and InCombatLockdown()) then print_(string.format("%s: %s.", run.name, R.Summary(run))) end
+    -- Released as a ghost: the run goes on after the corpse run, so no summary yet.
+    local ghost = UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")
+    if issecretvalue and issecretvalue(ghost) then ghost = false end
+    if R.db.announce and not ghost and not (InCombatLockdown and InCombatLockdown()) then print_(string.format("%s: %s.", run.name, R.Summary(run))) end
     return "out", run
   end
   inside = false
@@ -108,7 +111,25 @@ function R.Keepalive()
   if inside and R.char and R.char.run then R.char.run.last = time() end
 end
 
-function R.OnDead() if inside and R.char.run then R.char.run.deaths = R.char.run.deaths + 1 end end
+function R.OnDead() if inside and R.char and R.char.run then R.char.run.deaths = R.char.run.deaths + 1 end end
+
+-- "The Deadmines has been reset.": the next time you go in is a new run, even within 30 minutes.
+function R.Pattern()
+  local fmt = INSTANCE_RESET_SUCCESS or "%s has been reset."
+  local p = fmt:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%%%s", "(.+)")
+  return "^" .. p .. "$"
+end
+function R.OnSystem(msg)
+  if type(msg) ~= "string" or (issecretvalue and issecretvalue(msg)) or not R.char then return false end
+  local name = msg:match(R.Pattern())
+  local run = R.char.run
+  if name and run and not inside and name == run.name then
+    local done = R.Finish()
+    if done and R.db.announce then print_(string.format("%s reset: %s.", done.name, R.Summary({ start = 0, last = done.secs, xp = done.xp, money = done.money, deaths = done.deaths }))) end
+    return true
+  end
+  return false
+end
 
 -- Per dungeon: runs, average seconds, average XP per hour.
 function R.Stats()
@@ -147,8 +168,10 @@ function R.Slash(msg)
   else help() end
 end
 
-function R.OnEvent(_, e)
+function R.OnEvent(_, e, a1)
   if e == "PLAYER_LOGIN" then R.Init()
+  elseif not R.char then return
+  elseif e == "CHAT_MSG_SYSTEM" then R.OnSystem(a1)
   elseif e == "PLAYER_ENTERING_WORLD" or e == "ZONE_CHANGED_NEW_AREA" then R.Zone()
   elseif e == "PLAYER_XP_UPDATE" then R.OnXP()
   elseif e == "PLAYER_MONEY" then R.OnMoney()
@@ -172,5 +195,5 @@ function R.Init()
 end
 
 R.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_XP_UPDATE", "PLAYER_MONEY", "PLAYER_DEAD" }) do R.frame:RegisterEvent(e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_XP_UPDATE", "PLAYER_MONEY", "PLAYER_DEAD", "CHAT_MSG_SYSTEM" }) do R.frame:RegisterEvent(e) end
 R.frame:SetScript("OnEvent", R.OnEvent)

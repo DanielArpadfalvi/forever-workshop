@@ -5,7 +5,7 @@
 -- still missing from it, top tier first. Nothing is learned for you. Per character.
 Pointwise = {}
 local P = Pointwise
-P.VERSION = "0.2.1"
+P.VERSION = "0.2.2"
 P.MIN_LEVEL = 10
 
 local defaults = { chars = {}, remind = true }
@@ -151,34 +151,43 @@ end
 
 function P.Save(name, force)
   local b = P.Build()
-  local plan, total = {}, 0
+  local plan, names, total = {}, {}, 0
   for _, list in pairs(b) do
-    for _, tl in pairs(list) do if tl.rank > 0 then plan[tl.key] = tl.rank; total = total + tl.rank end end
+    for _, tl in pairs(list) do if tl.rank > 0 then plan[tl.key] = tl.rank; names[tl.key] = tl.name; total = total + tl.rank end end
   end
   -- right after a respec nothing is spent: never overwrite a saved build with an empty one by accident
   local old = P.char.builds[name]
   if total == 0 and old and (old.total or 0) > 0 and not force then return nil, old.total end
-  P.char.builds[name] = { ranks = plan, total = total }
+  P.char.builds[name] = { ranks = plan, names = names, total = total }
   return total
 end
 
 -- Talents where the current rank is below the saved one: { tab, index, name, tier, rank, want }, by tier then tab.
+-- Second value: how many saved talents could not be found in the trees the client shows now (a build saved while the
+-- client read talents another way, or one that changed). They are matched by name where possible.
 function P.Next(name)
   local plan = P.char.builds[name]
   if not plan then return nil end
-  local b, out, byKey = P.Build(), {}, {}
-  for t, list in pairs(b) do for i, tl in pairs(list) do byKey[tl.key] = { t, i, tl } end end
+  local b, out, byKey, byName = P.Build(), {}, {}, {}
+  for t, list in pairs(b) do
+    for i, tl in pairs(list) do
+      byKey[tl.key] = { t, i, tl }
+      if tl.name then byName[tl.name] = byName[tl.name] or { t, i, tl } end
+    end
+  end
+  local missing = 0
   for key, want in pairs(plan.ranks) do
-    local hit = byKey[key]
+    local hit = byKey[key] or (plan.names and plan.names[key] and byName[plan.names[key]])
     local tl = hit and hit[3]
-    if tl and tl.rank < want then out[#out + 1] = { tab = hit[1], index = hit[2], name = tl.name, tier = tl.tier, rank = tl.rank, want = want } end
+    if not tl then missing = missing + 1
+    elseif tl.rank < want then out[#out + 1] = { tab = hit[1], index = hit[2], name = tl.name, tier = tl.tier, rank = tl.rank, want = want } end
   end
   table.sort(out, function(a, c)
     if a.tier ~= c.tier then return a.tier < c.tier end
     if a.tab ~= c.tab then return a.tab < c.tab end
     return a.index < c.index
   end)
-  return out
+  return out, missing
 end
 
 function P.Remind()
@@ -220,9 +229,13 @@ function P.Slash(msg)
   elseif cmd == "forget" then
     if P.char.builds[bname] then P.char.builds[bname] = nil; print_("Forgot \"" .. bname .. "\".") else print_("No build \"" .. bname .. "\".") end
   elseif cmd == "next" then
-    local list = P.Next(bname)
+    local list, missing = P.Next(bname)
     if not list then print_("No build \"" .. bname .. "\". /points builds lists them."); return end
-    if #list == 0 then print_("Your talents match \"" .. bname .. "\"."); return end
+    local note = missing > 0 and string.format(" |cffff8040%d saved talent%s not found in your trees now|r: save the build again after spending.", missing, missing == 1 and " was" or "s were") or ""
+    if #list == 0 then
+      if missing > 0 then print_("Cannot tell if your talents match \"" .. bname .. "\":" .. note) else print_("Your talents match \"" .. bname .. "\".") end
+      return
+    end
     local parts = {}
     for i, e in ipairs(list) do
       if i > 6 then break end
@@ -230,7 +243,7 @@ function P.Slash(msg)
     end
     local left = 0
     for _, e in ipairs(list) do left = left + (e.want - e.rank) end
-    print_(string.format("To match \"%s\" (%d point%s): %s%s", bname, left, left == 1 and "" or "s", table.concat(parts, ", "), #list > 6 and ", ..." or ""))
+    print_(string.format("To match \"%s\" (%d point%s): %s%s", bname, left, left == 1 and "" or "s", table.concat(parts, ", "), #list > 6 and ", ..." or "") .. note)
   elseif cmd == "" then
     local parts = {}
     for _, tr in ipairs(P.Trees()) do parts[#parts + 1] = string.format("%s %d", tr.name, tr.spent) end

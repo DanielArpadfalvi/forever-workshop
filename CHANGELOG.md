@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Stonewise 0.1.0 (2026-12-08)
+Soulstone tracker.
+- Finds Soulstone Resurrection on you and your party or raid by spell id; /stones lists holder, warlock and minutes left.
+- Warlocks: out-of-combat note when a stone they placed ran out or was used.
+
 ## New: Duelwise 0.1.0 (2026-12-08)
 Duel records.
 - Reads the game's duel result lines that name you (patterns built from DUEL_WINNER_KNOCKOUT and DUEL_WINNER_RETREAT) and keeps wins, losses, flights, class, level and last duel per opponent.

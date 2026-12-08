@@ -1349,7 +1349,7 @@ const rxpMini = `<aside class="rxp-mini is-hidden" data-rxp-slot>
 
 // Reserved ad space. Until a network approves the site it holds a house ad for another Forever Workshop addon;
 // the network code replaces the house ad once it is approved.
-const adSlot = (h) => `<aside class="ad-slot" data-ad aria-label="From Forever Workshop"><a class="house-ad" href="${h.slug}.html"><img src="assets/logos/${h.slug}.svg" alt="" width="72" height="72"><span><span class="ad-label">From Forever Workshop</span><strong>${esc(h.name)}</strong><span class="mut">${esc(h.short)}</span></span></a></aside>`;
+const adSlot = (h, variant = "inline") => `<aside class="ad-slot ad-${variant}" data-ad aria-label="From Forever Workshop"><a class="house-ad" href="${h.slug}.html"><img src="assets/logos/${h.slug}.svg" alt="" width="72" height="72"><span><span class="ad-label">From Forever Workshop</span><strong>${esc(h.name)}</strong><span class="mut">${esc(h.short)}</span></span></a></aside>`;
 
 // Fills config links, the RestedXP block, and counts outbound clicks (site, page and link only; no personal data).
 const siteScript = `<script>{const c=window.FW_CONFIG||{};for(const a of document.querySelectorAll("[data-link]")){const u=c[a.dataset.link];if(u){a.href=u;a.classList.remove("is-hidden");}}for(const a of document.querySelectorAll("[data-cf]")){const u=c.curseforge&&c.curseforge[a.dataset.cf];if(u){a.href=u;a.classList.remove("is-hidden");const s=document.getElementById("soon-"+a.dataset.cf);if(s)s.classList.add("is-hidden");}}
@@ -1428,13 +1428,14 @@ function addonPage(a) {
 }
 
 function indexPage() {
-  const cards = ADDONS.map((a) => `<a class="card addon-card" style="--c:${a.color}" href="${a.slug}.html">
+  const cards = ADDONS.map((a, i) => `<a class="card addon-card" style="--c:${a.color}" href="${a.slug}.html">
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
-      </a>`).join("\n      ");
+      </a>` + (i === 5 ? `\n      ${adSlot(ADDONS[ADDONS.length - 1], "inline")}` : "")).join("\n      ");
   return `${head("Forever Workshop – small, free addons for WoW: Forever", "Eighty-four free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, a weapon skill checker, crafting cooldowns on every character, a missed-whispers keeper, hearthstone binds for all characters, income and spending by source, flight times on the flight map, a vendor shopping list, durability and repair costs, hunter pet happiness, rested XP across your alts, poison and weapon oil timers, item counts across your alts and bank, expiring mail on your alts, dungeon run times and XP per hour, profession cap reminders, quest reward vendor prices, who is missing your class buff, unspent talent points and saved builds, old spell ranks on your action bars, when your friends were last online, coordinates and saved map spots, a gold goal for your mount, unopened clams and satchels, zone level ranges, item level on tooltips, soul shard reminders, duel records, soulstone tracking, trade logs, guild news, honor per player, personal timers, logout rested checks, gear sets, resurrection lists, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
+  ${adSlot(ADDONS[ADDONS.length - 1], "side")}
   <main class="wrap">
     <section class="hero">
       <div>
@@ -1449,7 +1450,6 @@ function indexPage() {
     <div class="grid">
       ${cards}
     </div>
-    ${adSlot(ADDONS[ADDONS.length - 1])}
     <h2>Our promise</h2>
     <div class="grid">
       <div class="card"><h3>Free, always</h3><p class="mut">Every feature is free. Nothing is ever locked behind a payment.</p></div>

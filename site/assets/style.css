@@ -111,3 +111,13 @@ code { background: var(--surface-2); border: 1px solid var(--line); border-radiu
 .rxp-mini.is-hidden { display: none; }
 .rxp-mini p { margin: 0; flex: 1 1 260px; }
 .rxp-mini [data-rxp-banner] { display: none; }
+
+/* Homepage ad placement: a side column on wide screens, after the sixth addon card on smaller ones */
+.ad-side { display: none; }
+.ad-inline { grid-column: 1 / -1; min-height: 120px; margin: 8px 0; }
+@media (min-width: 1400px) {
+  .ad-side { display: flex; position: fixed; top: 120px; right: 24px; width: 180px; min-height: 600px; margin: 0; flex-direction: column; }
+  .ad-side .house-ad { flex-direction: column; text-align: center; max-width: none; padding: 16px; }
+  .ad-side .house-ad img { width: 100%; height: auto; }
+  .ad-inline { display: none; }
+}

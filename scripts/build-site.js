@@ -579,6 +579,22 @@ const ADDONS = [
     commands: [["/path <place>", "Quickest known route from here"], ["/path places", "Known places in this zone"], ["/path forget", "Clear everything"]],
     faq: [["Why no route?", "A route needs stretches you have travelled; the more you explore, the more it knows."], ["Does it draw on the map?", "No, it prints the route and the time in your chat frame."]],
   },
+  {
+    slug: "pugbook", name: "Pugbook", color: "#9fd0a0", tag: "For everyone",
+    short: "Have I grouped with this player before? Remembers groups and instances per player, with your own notes; tells only you when someone you met joins.",
+    title: "Pugbook – remember the players you grouped with | WoW: Forever",
+    lead: "That name looks familiar. Was it the great tank from Deadmines or the one who left after the first wipe? Pugbook remembers everyone you group with, where you went together and the note you wrote.",
+    why: "Forever runs on pick-up groups. Player-note addons only know what you type in; Pugbook records the groups and instances by itself, so the history is there even if you never wrote a word.",
+    features: [
+      ["Automatic history", "Every group you are in is counted for each member, with the dungeons and raids you entered together."],
+      ["Your notes", "/pugbook note tankadin great tank: your own words, shown with the history."],
+      ["Met before", "When someone you know joins, one line in your chat, only for you, never in combat."],
+      ["Tooltip", "Player tooltips show how often you grouped and where you went last."],
+      ["Account-wide", "Every character shares the same book."],
+    ],
+    commands: [["/pugbook", "Recent players"], ["/pugbook <name>", "History"], ["/pugbook note <name> <text>", "Your note"], ["/pugbook greet off", "No join messages"], ["/pugbook forget <name>", "Remove a player"]],
+    faq: [["Does anyone see my notes?", "No. Notes and history stay in your own saved variables; nothing is sent."], ["Does it count world groups?", "Yes, every group counts; only dungeons and raids are listed as places."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -786,7 +802,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Forty-one free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Forty-two free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

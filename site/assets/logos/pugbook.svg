@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#1c3a26"/><stop offset="1" stop-color="#07120b"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- open book -->
+  <path d="M200 110 C160 90 100 90 60 104 L60 320 C100 306 160 306 200 326 Z" fill="#e8dcc0" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M200 110 C240 90 300 90 340 104 L340 320 C300 306 240 306 200 326 Z" fill="#f2e8d0" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M200 110 L200 326" stroke="#b98a2e" stroke-width="6"/>
+  <!-- faces on left page -->
+  <g fill="#3a6a4a"><circle cx="105" cy="160" r="18"/><path d="M80 210 C80 188 130 188 130 210 Z"/></g>
+  <g fill="#6a4a8a"><circle cx="160" cy="160" r="18"/><path d="M135 210 C135 188 185 188 185 210 Z"/></g>
+  <g stroke="#8a7a60" stroke-width="6" stroke-linecap="round"><path d="M86 250 L180 250"/><path d="M86 276 L160 276"/></g>
+  <!-- lines + check on right page -->
+  <g stroke="#8a7a60" stroke-width="6" stroke-linecap="round"><path d="M226 160 L314 160"/><path d="M226 188 L300 188"/><path d="M226 216 L314 216"/></g>
+  <path d="M232 262 L256 286 L306 236" fill="none" stroke="#3a8a4a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

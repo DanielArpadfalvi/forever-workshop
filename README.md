@@ -42,6 +42,7 @@ Website: https://forever-workshop.pages.dev
 | **Dustbag** | What has been sitting in your bags untouched for days, with vendor value; sells only dusty grays, only when asked. | `/dusty` |
 | **Supplywise** | How long will your arrows, food, water and reagents last? Learns your rate per hour of play. | `/supply` |
 | **Pathwise** | How long does it take to get there? Learns travel times between places and finds the quickest known route. | `/path` |
+| **Pugbook** | Have I grouped with this player before? Groups and instances per player, with your notes. | `/pugbook` |
 
 ### For Hungarian players (magyar játékosoknak)
 

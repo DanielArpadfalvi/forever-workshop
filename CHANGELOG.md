@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Pugbook 0.1.0 (2026-12-08)
+A book of the players you grouped with.
+- Counts every group per member and records the dungeons and raids you entered together; realm names kept.
+- Your own notes; a "met before" line only for you, never in combat; player tooltips show the history.
+- Account-wide. Nothing is sent.
+
 ## New: Pathwise 0.1.0 (2026-12-08)
 Travel times learned from your journeys.
 - Stores the time between places, on foot and mounted; flights, portals, hearthstones, ghost runs and loading screens are left out.

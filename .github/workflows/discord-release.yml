@@ -5,9 +5,17 @@ name: discord-release
 on:
   release:
     types: [published]
+  # Manual run: posts every release that already exists, oldest first (for the channel's history).
+  workflow_dispatch:
+    inputs:
+      backfill:
+        description: "Post all existing releases (type yes)"
+        required: true
+        default: "no"
 
 jobs:
   announce:
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -25,10 +33,41 @@ jobs:
           fi
           # Keep the message short: first 600 characters of the release notes.
           BODY=$(printf '%s' "$REL_BODY" | head -c 600)
-          PAYLOAD=$(jq -n \
-            --arg content "**New release: ${REL_NAME:-$REL_TAG}** (${REL_TAG})
-${BODY}
-
-Download: ${REL_URL}" \
-            '{content: $content, allowed_mentions: {parse: []}}')
+          CONTENT=$(printf '**New release: %s** (%s)\n%s\n\nDownload: %s' "${REL_NAME:-$REL_TAG}" "$REL_TAG" "$BODY" "$REL_URL")
+          PAYLOAD=$(jq -n --arg content "$CONTENT" '{content: $content, allowed_mentions: {parse: []}}')
           curl -sS -X POST -H "Content-Type: application/json" -d "$PAYLOAD" "$DISCORD_WEBHOOK"
+
+  backfill:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.backfill == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Post all existing releases to Discord, oldest first
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK" ]; then echo "::error::DISCORD_WEBHOOK secret is not set"; exit 1; fi
+          gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | select(.draft == false) | [.created_at, .tag_name] | @tsv' | sort > releases.tsv
+          echo "$(wc -l < releases.tsv) releases to post"
+          posted=0
+          while IFS=$'\t' read -r created tag; do
+            gh api "repos/$REPO/releases/tags/$tag" > rel.json < /dev/null
+            NAME=$(jq -r '.name // .tag_name' rel.json)
+            URL=$(jq -r '.html_url' rel.json)
+            BODY=$(jq -r '.body // ""' rel.json | head -c 600)
+            CONTENT=$(printf '**New release: %s** (%s)\n%s\n\nDownload: %s' "$NAME" "$tag" "$BODY" "$URL")
+            PAYLOAD=$(jq -n --arg content "$CONTENT" '{content: $content, allowed_mentions: {parse: []}}')
+            for try in 1 2 3 4 5; do
+              code=$(curl -sS -o resp.json -w '%{http_code}' -X POST -H "Content-Type: application/json" -d "$PAYLOAD" "$DISCORD_WEBHOOK" < /dev/null)
+              if [ "$code" = "429" ]; then
+                wait=$(jq -r '.retry_after // 5' resp.json); sleep "$(printf '%.0f' "$wait")"; sleep 1
+              else break; fi
+            done
+            if [ "${code:-0}" -lt 200 ] || [ "${code:-0}" -ge 300 ]; then echo "::warning::$tag: HTTP $code $(cat resp.json)"; else posted=$((posted+1)); fi
+            sleep 2.5
+          done < releases.tsv
+          echo "posted $posted"

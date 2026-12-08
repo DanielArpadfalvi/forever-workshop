@@ -4,25 +4,36 @@
 -- Per character; nothing is sent.
 Goldflow = {}
 local G = Goldflow
-G.VERSION = "0.1.0"
+G.VERSION = "0.1.1"
 G.LABELS = { loot = "Loot", quest = "Quests", vendor = "Vendor", repair = "Repairs", trainer = "Training", flight = "Flights",
   mail = "Mail", auction = "Auction house", trade = "Trade", other = "Other" }
+
+G.GRACE = 2              -- seconds after a window closes in which a money change still belongs to it
+G.RESUME = 600           -- a /reload or relog within 10 minutes goes on with the same session
 
 local defaults = { chars = {} }
 local open = {}           -- context -> true while a window is open
 local recent = {}         -- context -> GetTime() of a short-lived cause (quest, loot, repair)
-local session, sessionStart, lastMoney
+local session, lastMoney     -- session: { start = time(), seen = time(), src = { ... } } (saved per character)
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffffd700Goldflow|r " .. msg) end
 G.print = print_
 
 function G.Context(now)
   now = now or GetTime()
-  if recent.repair and now - recent.repair < 2 then return "repair" end
-  if open.quest or (recent.quest and now - recent.quest < 2) then return "quest" end
+  if recent.repair and now - recent.repair < G.GRACE then return "repair" end
+  -- a single item repaired with the anvil cursor at a vendor
+  if open.vendor and InRepairMode and InRepairMode() then return "repair" end
+  if open.quest or (recent.quest and now - recent.quest < G.GRACE) then return "quest" end
   if open.loot or (recent.loot and now - recent.loot < 1) then return "loot" end
   for _, k in ipairs({ "trade", "auction", "mail", "flight", "trainer", "vendor" }) do if open[k] then return k end end
-  return "other"
+  -- the window just closed: taking a flight closes the map before the fare is paid, a trade closes before the gold moves
+  local best, bt
+  for _, k in ipairs({ "trade", "flight", "auction", "mail", "trainer", "vendor" }) do
+    local t = recent[k]
+    if t and now - t < G.GRACE and (not bt or t > bt) then best, bt = k, t end
+  end
+  return best or "other"
 end
 
 local function add(t, src, delta)
@@ -31,14 +42,23 @@ local function add(t, src, delta)
   if delta > 0 then e.inc = e.inc + delta else e.out = e.out - delta end
 end
 
+local function money_()
+  local m = GetMoney and GetMoney()
+  if type(m) ~= "number" or (issecretvalue and issecretvalue(m)) then return nil end
+  return m
+end
+
 function G.OnMoney(money, now)
-  money = money or GetMoney()
+  if not G.char then return nil end
+  money = money or money_()
+  if not money then return nil end
   if not lastMoney then lastMoney = money; return nil end
   local delta = money - lastMoney
   lastMoney = money
   if delta == 0 then return nil end
   local src = G.Context(now)
-  add(session, src, delta)
+  add(session.src, src, delta)
+  session.seen = time()
   local day = date("%Y-%m-%d")
   if G.char.day ~= day then G.char.day = day; G.char.today = {} end
   add(G.char.today, src, delta)
@@ -81,15 +101,21 @@ local function help() print_("/gf  this session  ·  /gf today  ·  /gf reset  s
 function G.Slash(msg)
   local cmd = ((msg or ""):match("^%s*(.-)%s*$")):lower()
   if cmd == "help" then help()
-  elseif cmd == "reset" then session = {}; sessionStart = GetTime(); print_("New session started.")
+  elseif cmd == "reset" then G.NewSession(); print_("New session started.")
   elseif cmd == "today" then
     if G.char.day ~= date("%Y-%m-%d") then G.char.day = date("%Y-%m-%d"); G.char.today = {} end
     report("Today", G.char.today)
-  elseif cmd == "" then report("This session", session, (GetTime() - sessionStart) / 60)
+  elseif cmd == "" then report("This session", session.src, (time() - session.start) / 60)
   else help() end
 end
 
-function G.Session() return session end
+function G.Session() return session.src end
+
+function G.NewSession()
+  session = { start = time(), seen = time(), src = {} }
+  if G.char then G.char.session = session end
+  return session
+end
 
 local OPEN = { MERCHANT_SHOW = "vendor", TRAINER_SHOW = "trainer", TAXIMAP_OPENED = "flight", MAIL_SHOW = "mail",
   AUCTION_HOUSE_SHOW = "auction", TRADE_SHOW = "trade", LOOT_OPENED = "loot" }
@@ -98,11 +124,13 @@ local CLOSE = { MERCHANT_CLOSED = "vendor", TRAINER_CLOSED = "trainer", TAXIMAP_
 
 function G.OnEvent(_, e)
   if e == "PLAYER_LOGIN" then G.Init()
+  elseif not G.char then return
+  elseif e == "PLAYER_LOGOUT" then if session then session.seen = time() end
   elseif e == "PLAYER_MONEY" then G.OnMoney()
   elseif OPEN[e] then open[OPEN[e]] = true
   elseif CLOSE[e] then
     open[CLOSE[e]] = nil
-    if e == "LOOT_CLOSED" then recent.loot = GetTime() end
+    recent[CLOSE[e]] = GetTime()
   elseif e == "QUEST_COMPLETE" then open.quest = true
   elseif e == "QUEST_FINISHED" then open.quest = nil; recent.quest = GetTime()
   elseif e == "QUEST_TURNED_IN" then recent.quest = GetTime()
@@ -118,14 +146,20 @@ function G.Init()
   local key = (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
   G.db.chars[key] = G.db.chars[key] or { today = {} }
   G.char = G.db.chars[key]
-  session, sessionStart, lastMoney = {}, GetTime(), GetMoney()
+  local s = G.char.session
+  if type(s) == "table" and type(s.src) == "table" and type(s.start) == "number" and time() - (s.seen or 0) <= G.RESUME then
+    session = s
+  else
+    G.NewSession()
+  end
+  lastMoney = money_()
   if hooksecurefunc and RepairAllItems then hooksecurefunc("RepairAllItems", G.MarkRepair) end
   SLASH_GOLDFLOW1 = "/gf"; SLASH_GOLDFLOW2 = "/goldflow"
   SlashCmdList.GOLDFLOW = G.Slash
 end
 
 G.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_MONEY", "QUEST_TURNED_IN", "QUEST_COMPLETE", "QUEST_FINISHED" }) do G.frame:RegisterEvent(e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_LOGOUT", "PLAYER_MONEY", "QUEST_TURNED_IN", "QUEST_COMPLETE", "QUEST_FINISHED" }) do G.frame:RegisterEvent(e) end
 for e in pairs(OPEN) do G.frame:RegisterEvent(e) end
 for e in pairs(CLOSE) do G.frame:RegisterEvent(e) end
 G.frame:SetScript("OnEvent", G.OnEvent)

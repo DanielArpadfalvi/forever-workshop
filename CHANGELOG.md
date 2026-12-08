@@ -2,6 +2,20 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Wearwise 0.1.1 (2026-12-08)
+- Repair costs are read the 12.x way (tooltip data), so /wear shows them again on the current client.
+- Swapping gear is no longer counted as wear; only the same item losing durability is.
+- The once-a-minute check no longer reads item tooltips; a warning already given is not repeated after /reload.
+
+## Update: Pathwise 0.1.1 (2026-12-08)
+- A leg where you were mounted for only part of the way (mounted up near the end, got off on the way, changed form) is no longer stored: it made both foot and mounted times wrong.
+- A hidden or restricted player position (instances, secret values) no longer causes errors.
+
+## Update: Goldflow 0.1.1 (2026-12-08)
+- Flight fares and trade gold that land a moment after the window closes now count as Flights and Trade, not Other.
+- Repairing a single item with the repair cursor counts as Repairs.
+- A /reload no longer starts a new session; a break of 10+ minutes does.
+
 ## Update: Mailclock 0.1.1 (2026-12-08)
 - The expiring-mail note comes once when you log in, not after every /reload or loading screen.
 - The mailbox shows at most 50 letters; /mailclock now says how many more wait on the server.

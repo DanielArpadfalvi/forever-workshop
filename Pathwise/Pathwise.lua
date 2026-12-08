@@ -4,28 +4,35 @@
 -- where you are and estimates the time. Learned from your own travel, account-wide.
 Pathwise = {}
 local P = Pathwise
-P.VERSION = "0.1.0"
+P.VERSION = "0.1.1"
 P.MIN_SECS, P.MAX_SECS = 3, 900
 P.MAX_SPEED = 40        -- yards per second; faster than this was a teleport
 P.MOUNT_FACTOR = 1.6    -- mounted is this much faster when only the other mode is known
 
 local defaults = { edges = {}, places = {} }
-local cur              -- { place, t, x, y, inst }
+local cur              -- { place, t, x, y, inst, mode, mixed }
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff80c0e0Pathwise|r " .. msg) end
 P.print = print_
 
+local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
+local function str(v) if type(v) == "string" and not secret(v) then return v end end
+
 function P.Place()
-  local zone = GetZoneText() or "?"
-  local sub = GetSubZoneText and GetSubZoneText() or ""
+  local zone = str(GetZoneText()) or "?"
+  local sub = GetSubZoneText and str(GetSubZoneText()) or ""
   if sub == "" or sub == zone then return zone, zone end
   return zone .. " / " .. sub, zone
 end
 
 local function pos()
   if UnitPosition then
-    local y, x, _, inst = UnitPosition("player")
-    if y then return x, y, inst end
+    local ok, y, x, _, inst = pcall(UnitPosition, "player")
+    -- in instances and some areas the position is hidden (nil or a secret value)
+    if ok and type(y) == "number" and type(x) == "number" and not secret(y) and not secret(x) then
+      if secret(inst) then inst = nil end
+      return x, y, inst
+    end
   end
 end
 
@@ -47,8 +54,11 @@ function P.Arrive(now)
   local skip = P.skip
   P.skip = nil
   if prev and prev.place == place and not skip then return false end
-  cur = { place = place, t = now, x = x, y = y, inst = inst, tainted = skip or blocked() }
+  local mode = P.Mode()
+  cur = { place = place, t = now, x = x, y = y, inst = inst, tainted = skip or blocked(), mode = mode }
   if not prev or skip or prev.tainted or blocked() then return false end
+  -- mounted for part of the leg only (mounted up, got off, changed form): neither time is right
+  if prev.mixed or (prev.mode and prev.mode ~= mode) then return false end
   local secs = now - prev.t
   if secs < P.MIN_SECS or secs > P.MAX_SECS then return false end
   if prev.x and x then
@@ -56,7 +66,6 @@ function P.Arrive(now)
     local d = math.sqrt((x - prev.x) ^ 2 + (y - prev.y) ^ 2)
     if d / secs > P.MAX_SPEED then return false end
   end
-  local mode = P.Mode()
   P.db.edges[prev.place] = P.db.edges[prev.place] or {}
   local e = P.db.edges[prev.place][place] or {}
   P.db.edges[prev.place][place] = e
@@ -126,7 +135,7 @@ function P.Slash(msg)
   if cmd == "" or cmd == "help" then help()
   elseif cmd == "forget" then P.db.edges, P.db.places = {}, {}; print_("Forgot all routes.")
   elseif cmd == "places" then
-    local zone = GetZoneText()
+    local zone = str(GetZoneText()) or "?"
     local list = {}
     for place, z in pairs(P.db.places) do if z == zone then list[#list + 1] = short(place) end end
     table.sort(list)
@@ -148,6 +157,9 @@ end
 
 function P.OnEvent(_, e)
   if e == "PLAYER_LOGIN" then P.Init()
+  elseif not P.db then return
+  elseif e == "PLAYER_MOUNT_DISPLAY_CHANGED" or e == "UPDATE_SHAPESHIFT_FORM" then
+    if cur and cur.mode ~= P.Mode() then cur.mixed = true end
   elseif e == "ZONE_CHANGED" or e == "ZONE_CHANGED_INDOORS" or e == "ZONE_CHANGED_NEW_AREA" then P.Arrive()
   elseif e == "PLAYER_ENTERING_WORLD" then P.skip = true; P.Arrive()
   end
@@ -163,4 +175,6 @@ end
 
 P.frame = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD" }) do P.frame:RegisterEvent(e) end
+-- not every client has these; a missing one must not stop the addon
+for _, e in ipairs({ "PLAYER_MOUNT_DISPLAY_CHANGED", "UPDATE_SHAPESHIFT_FORM" }) do pcall(P.frame.RegisterEvent, P.frame, e) end
 P.frame:SetScript("OnEvent", P.OnEvent)

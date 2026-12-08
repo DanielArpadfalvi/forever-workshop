@@ -4,13 +4,13 @@
 -- play, roughly how much play time is left before something breaks. Per character; nothing is sent.
 Wearwise = {}
 local W = Wearwise
-W.VERSION = "0.1.0"
+W.VERSION = "0.1.1"
 W.LEVELS = { 30, 10 }
 W.MIN_TRACK = 1800      -- seconds of play before a time estimate is shown
 
 local defaults = { warn = true, chars = {} }
-local warned = {}
-local lastLowest, lastTick
+local warned = {}       -- level -> true, saved per character so a /reload does not repeat a warning
+local lastSlots, lastTick
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffd09060Wearwise|r " .. msg) end
 W.print = print_
@@ -18,7 +18,14 @@ W.print = print_
 local SLOTS = { 1, 3, 5, 6, 7, 8, 9, 10, 16, 17, 18 }
 local scanTip
 
+local function num(v) if type(v) == "number" and not (issecretvalue and issecretvalue(v)) then return v end end
+
 function W.RepairCost(slot)
+  if C_TooltipInfo and C_TooltipInfo.GetInventoryItem then
+    local ok, data = pcall(C_TooltipInfo.GetInventoryItem, "player", slot)
+    if ok and type(data) == "table" then return num(data.repairCost) or 0 end
+    return 0
+  end
   if not scanTip then
     if not CreateFrame then return 0 end
     scanTip = CreateFrame("GameTooltip", "WearwiseScanTooltip", nil, "GameTooltipTemplate")
@@ -26,36 +33,53 @@ function W.RepairCost(slot)
   end
   if not scanTip.SetInventoryItem then return 0 end
   local _, _, cost = scanTip:SetInventoryItem("player", slot)
-  return cost or 0
+  return num(cost) or 0
+end
+
+-- Durability of each equipped item: slot -> { id, pct }, and the lowest percentage. No tooltips: cheap.
+function W.Slots()
+  local out, lowest = {}, 100
+  for _, slot in ipairs(SLOTS) do
+    local cur, max = GetInventoryItemDurability(slot)
+    cur, max = num(cur), num(max)
+    if cur and max and max > 0 then
+      local pct = cur * 100 / max
+      lowest = math.min(lowest, pct)
+      out[slot] = { id = GetInventoryItemID and GetInventoryItemID("player", slot), pct = pct }
+    end
+  end
+  return out, lowest
 end
 
 -- Worn items: { slot, link, pct, cost }, most worn first; and the lowest percentage.
 function W.Items()
-  local out, lowest = {}, 100
-  for _, slot in ipairs(SLOTS) do
-    local cur, max = GetInventoryItemDurability(slot)
-    if cur and max and max > 0 then
-      local pct = cur * 100 / max
-      lowest = math.min(lowest, pct)
-      if cur < max then out[#out + 1] = { slot = slot, link = GetInventoryItemLink("player", slot), pct = pct, cost = W.RepairCost(slot) } end
-    end
+  local slots, lowest = W.Slots()
+  local out = {}
+  for slot, e in pairs(slots) do
+    if e.pct < 100 then out[#out + 1] = { slot = slot, link = GetInventoryItemLink("player", slot), pct = e.pct, cost = W.RepairCost(slot) } end
   end
   table.sort(out, function(a, b) return a.pct < b.pct end)
   return out, lowest
 end
 
--- Track wear per play time (repairs are not counted).
+-- Track wear per play time. Only the same item losing durability counts: repairs and gear swaps do not.
 function W.Track(now)
+  if not W.char then return 100 end
   now = now or GetTime()
-  local _, lowest = W.Items()
-  if lastLowest and lastTick then
+  local slots, lowest = W.Slots()
+  if lastSlots and lastTick then
     local dt = now - lastTick
     if dt > 0 and dt <= 600 then
       W.char.played = W.char.played + dt
-      if lowest < lastLowest then W.char.worn = W.char.worn + (lastLowest - lowest) end
+      local loss = 0
+      for slot, e in pairs(slots) do
+        local b = lastSlots[slot]
+        if b and b.id == e.id and e.pct < b.pct then loss = math.max(loss, b.pct - e.pct) end
+      end
+      W.char.worn = W.char.worn + loss
     end
   end
-  lastLowest, lastTick = lowest, now
+  lastSlots, lastTick = slots, now
   return lowest
 end
 
@@ -66,8 +90,8 @@ function W.HoursLeft(lowest)
 end
 
 function W.Check()
-  if not W.db.warn or (InCombatLockdown and InCombatLockdown()) then return 0 end
-  local items, lowest = W.Items()
+  if not W.db or not W.db.warn or (InCombatLockdown and InCombatLockdown()) then return 0 end
+  local _, lowest = W.Slots()
   for _, lvl in ipairs(W.LEVELS) do
     if lowest >= lvl then warned[lvl] = nil end
   end
@@ -75,7 +99,7 @@ function W.Check()
     local lvl = W.LEVELS[i]
     if lowest < lvl and not warned[lvl] then
       for _, l in ipairs(W.LEVELS) do if l >= lvl then warned[l] = true end end
-      local first = items[1]
+      local first = W.Items()[1]
       print_(string.format("|cffff8040%s is at %d%%|r. Time to visit a repair vendor.", first and first.link or "Your gear", math.floor(lowest)))
       return lvl
     end
@@ -113,6 +137,7 @@ end
 
 function W.OnEvent(_, e)
   if e == "PLAYER_LOGIN" then W.Init()
+  elseif not W.char then return
   elseif e == "UPDATE_INVENTORY_DURABILITY" then W.Track(); W.Check()
   elseif e == "PLAYER_REGEN_ENABLED" then W.Check()
   end
@@ -125,6 +150,9 @@ function W.Init()
   local key = (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
   W.db.chars[key] = W.db.chars[key] or { played = 0, worn = 0 }
   W.char = W.db.chars[key]
+  W.char.played, W.char.worn = tonumber(W.char.played) or 0, tonumber(W.char.worn) or 0
+  if type(W.char.warned) ~= "table" then W.char.warned = {} end
+  warned = W.char.warned
   W.Track()
   if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(60, function() W.Track() end) end
   SLASH_WEARWISE1 = "/wear"; SLASH_WEARWISE2 = "/wearwise"

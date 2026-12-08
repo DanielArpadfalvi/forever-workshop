@@ -2,6 +2,14 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Halftier 0.1.0 (2026-12-08)
+Tier 0.5 (Dungeon Set 2) planner.
+- All 29 steps in four stages; the current step comes from the quest log (quest IDs are learned, turn-ins and completed flags are noticed) and from Tier 0.5 pieces in bags, bank and gear.
+- While a step is in the quest log, the game's own objectives are shown; steps where guides disagree carry a Check note.
+- Shopping list merged across bags and bank, remaining fees (minus a bought Fel Elemental Rod or Hallowed Brazier), readiness checks (level, Tier 0 pieces, Argent Dawn Honored, Crescent Key, Seal of Ascension, Ghost Revealer, Goblin Rocket Fuel, gold).
+- Class relics and summon bosses; silent party sync with a Party tab sorted by how many members a dungeon helps; tooltips; alts.
+- Scans pause in combat. 1,570 automated checks.
+
 ## New: Rezwise 0.1.0 (2026-12-08)
 Resurrection list.
 - After combat, for priests, paladins, shamans and druids: dead group or raid members still lying there, then the released ones; not repeated for the same list.

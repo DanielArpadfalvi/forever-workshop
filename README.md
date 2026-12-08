@@ -85,6 +85,7 @@ Website: https://forever-workshop.pages.dev
 | **Campwise** | When you log out, one line: are you in an inn or city, and how long until your rested experience is full. | `/rested` |
 | **Gearwise** | Gear sets for the classic client: /gear save tank, then /gear tank puts it back on from your bags, out of combat. | `/gear` |
 | **Rezwise** | After a fight, one line for healers: who in the group is dead and can be resurrected, and who released. | `/rez` |
+| **Halftier** | Tier 0.5 (Dungeon Set 2) planner: your step from the quest log, shopping list from bags and bank, gold left, keys, reputation, class bosses and which dungeon helps your group. | `/half` |
 
 ### For Hungarian players (magyar játékosoknak)
 

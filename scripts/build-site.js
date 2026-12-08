@@ -1203,6 +1203,23 @@ const ADDONS = [
     commands: [["/rez", "Who is dead"], ["/rez notify off", "No line after fights"]],
     faq: [["Does it resurrect for me?", "No, it only tells you who to target."], ["Which classes get the line?", "Priests, paladins, shamans and druids; anyone can use /rez."]],
   },
+  {
+    slug: "halftier", name: "Halftier", color: "#f5d27a", tag: "Tier 0.5 chain",
+    short: "Planner for the 29-step Tier 0.5 chain: your step from the quest log, a shopping list from bags and bank, gold left, keys and reputation, and which dungeon helps your group.",
+    title: "Halftier – Tier 0.5 (Dungeon Set 2) planner | WoW: Forever",
+    lead: "The Tier 0.5 chain is 29 quests, about 220 gold, a long auction house list and two class bosses you summon yourself. Halftier keeps the whole chain in the game: it reads your quest log and your Tier 0.5 pieces to know where you are, and tells you what is left.",
+    why: "Most players do the Dungeon Set 2 chain with a guide open in a browser and still lose track of materials, keys and which relic their class needs. Halftier counts what you have across bags and bank and shows the game's own quest objectives while a step is active.",
+    features: [
+      ["Knows your step", "Reads the quest log, learns quest IDs, notices turn-ins and Tier 0.5 pieces in bags, bank and gear."],
+      ["Shopping list", "Every remaining material, merged and counted across bags and bank, plus the gold you still need for fees."],
+      ["Checks", "Level, Tier 0 pieces, Argent Dawn Honored, Crescent Key, Seal of Ascension, Ghost Revealer and gold."],
+      ["Class bosses", "Your two relics and summons: Jarien and Sothos, Kormok, Mor Grayhoof or Isalien."],
+      ["Group planning", "Group members with Halftier share their step; the Party tab sorts dungeons by how many people they help."],
+      ["Tooltips and alts", "Materials show how many the chain still needs; every character's step in one list."],
+    ],
+    commands: [["/half", "Open the window"], ["/half status", "Where you are"], ["/half list", "What is left to collect"], ["/half check", "Keys, reputation, pieces, gold"], ["/half party", "Dungeons for your group"], ["/half done 8", "Mark earlier steps done"]],
+    faq: [["Does it buy or click anything?", "No. It reads your quest log, bags and bank, and only sends silent addon messages to your group (turn off with /half sync)."], ["What if the guide data is wrong?", "While a step is in your quest log Halftier shows the game's own objectives. Steps where guides disagree carry a Check note. Please report anything that differs."], ["I did part of the chain before installing.", "Halftier usually works it out from your quest log and pieces. If not, use /half done with the last step you finished."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -1432,7 +1449,7 @@ function addonPage(a) {
 const GROUPS = [
   { id: "g-groups", title: "Groups & raids", slugs: ["escortcheck", "rollcall", "questmates", "muster", "pacekeeper", "doorcheck", "watchers-ledger", "slotwatch", "stonewise", "rezwise", "guildwise", "goodcompany", "talkkeys", "pugbook", "rollbook"] },
   { id: "g-leveling", title: "Leveling & questing", slugs: ["hearthglow", "trainwise", "secondwind", "dingdiary", "packwise", "breather", "roomwise", "logkeeper", "edgewise", "rewardwise", "pointwise", "rankwise", "zonewise", "campwise", "alarmwise", "questscribe", "hearthbook", "runlog", "backlog", "altwise", "boonwise", "selfcheck", "pathwise"] },
-  { id: "g-gear", title: "Gear & professions", slugs: ["clownsuit", "gearwise", "ilvlwise", "wearwise", "coatwise", "recipepocket", "cooldowner", "skillcap", "craftlore", "haul", "catchbook", "petwise", "shardwise"] },
+  { id: "g-gear", title: "Gear & professions", slugs: ["halftier", "clownsuit", "gearwise", "ilvlwise", "wearwise", "coatwise", "recipepocket", "cooldowner", "skillcap", "craftlore", "haul", "catchbook", "petwise", "shardwise"] },
   { id: "g-economy", title: "Economy & inventory", slugs: ["vendorwise", "lootlore", "rarelore", "townlore", "repwise", "grindwise", "dustbag", "supplywise", "goldflow", "stashbook", "tradebook", "mailroom", "mailclock", "restock", "flightbook"] },
   { id: "g-social", title: "Social & fun", slugs: ["wanderlust", "epitaph", "accents", "voicebox", "postcards", "reallifebuffs", "friendwise", "spotwise", "savewise", "openwise", "duelwise", "podium", "honorwise"] },
   { id: "g-hu", title: "Magyar játékosoknak", slugs: ["ekezetfix", "magyarlfg", "pugszotar", "gyorsmondat", "magyarora"] },

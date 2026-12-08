@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Gearwise 0.1.0 (2026-12-08)
+Gear sets.
+- /gear save <name> stores the item id of every slot (per character, up to twenty sets).
+- /gear <name> puts the set on from your bags out of combat; twin slots swap; missing items are named; /gear list shows differences.
+
 ## New: Campwise 0.1.0 (2026-12-08)
 Logout rested check.
 - On PLAYER_CAMPING and PLAYER_QUITING: resting or not, rested percent of the 150% cap, time to full in an inn and outside.

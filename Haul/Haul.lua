@@ -5,9 +5,10 @@
 
 local HL = {}
 _G.Haul = HL
-HL.VERSION = "0.1.0"
+HL.VERSION = "0.1.1"
 local DEFAULTS = { shown = true, best = {}, history = {} }
 local IDLE_END = 600    -- a session pauses after 10 minutes without loot
+local BEST_MIN = 5      -- a run must last 5 minutes to count as a zone best
 local db
 local session
 
@@ -24,9 +25,19 @@ end
 -- elemental (7/10), meat/fish (7/8), enchanting (7/12), parts (7/1), jewelcrafting (7/4).
 HL.SUBCLASS = { [1] = true, [4] = true, [5] = true, [6] = true, [7] = true, [8] = true, [9] = true, [10] = true, [12] = true }
 
+-- Name, vendor price, class and subclass. The class comes from GetItemInfoInstant, which works
+-- even for an item the client has not seen yet (the first herb of a new kind used to be missed).
 local function info(link)
   local getInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
-  local name, _, quality, _, _, _, _, _, _, _, sellPrice, classID, subclassID = getInfo(link)
+  local name, _, _, _, _, _, _, _, _, _, sellPrice, classID, subclassID = getInfo(link)
+  if not classID then
+    local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    if instant then
+      local _, _, _, _, _, c, sc = instant(link)
+      classID, subclassID = c, sc
+    end
+  end
+  name = name or (type(link) == "string" and link:match("%[(.-)%]")) or "?"
   return name, sellPrice or 0, classID, subclassID
 end
 
@@ -92,7 +103,7 @@ function HL.End()
     db.history[#db.history + 1] = { at = time(), zone = s.zone, nodes = s.nodes, value = s.value, mins = mins }
     while #db.history > 30 do table.remove(db.history, 1) end
     local best = db.best[s.zone]
-    if not best or gph > best.gph then
+    if mins >= BEST_MIN and (not best or gph > best.gph) then
       db.best[s.zone] = { gph = gph, nph = nph }
       if best then say(("new best in %s: %s per hour!"):format(s.zone, HL.Money(gph))) end
     end
@@ -135,6 +146,7 @@ function HL.Report(s)
 end
 
 local ev = CreateFrame("Frame")
+HL.events = ev
 ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("CHAT_MSG_LOOT")
 ev:SetScript("OnEvent", function(_, event, a1)
@@ -160,9 +172,14 @@ SlashCmdList.HAUL = function(input)
     local s = HL.End()
     if s then HL.Report(s) else say("no run to end.") end
   elseif cmd == "best" then
-    local any = false
-    for zone, b in pairs(db.best) do any = true; say(("%s: %s per hour, %.0f nodes per hour"):format(zone, HL.Money(b.gph), b.nph)) end
-    if not any then say("no finished runs yet.") end
+    local zones = {}
+    for zone in pairs(db.best) do zones[#zones + 1] = zone end
+    table.sort(zones, function(a, b) return db.best[a].gph > db.best[b].gph end)
+    for _, zone in ipairs(zones) do
+      local b = db.best[zone]
+      say(("%s: %s per hour, %.0f nodes per hour"):format(zone, HL.Money(b.gph), b.nph))
+    end
+    if #zones == 0 then say("no finished runs of 5 minutes or more yet.") end
   elseif cmd == "hide" or cmd == "show" then
     db.shown = cmd == "show"; HL.Refresh(); say("readout " .. (db.shown and "shown" or "hidden"))
   elseif cmd == "help" then say("v" .. HL.VERSION .. ": /haul (this run) | end | best | show | hide")

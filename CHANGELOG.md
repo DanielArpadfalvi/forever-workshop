@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Haul counts the first herb too (2026-12-08)
+- Haul Tracker 0.1.1: the first herb, ore or skin of a kind your client had not seen yet is counted. Before, the item lookup came back empty for it and the loot was skipped; the type now comes from GetItemInfoInstant, which always answers.
+- A zone's best gold per hour only counts runs of 5 minutes or more, so one lucky minute no longer sets an unbeatable record.
+- `/haul best` lists your zones from the best rate down.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (a new 26-check suite, plus the smoke test).
+
 ## Update: Mailroom receipts add up (2026-12-08)
 - Mailroom 0.1.1: Stop and then Collect all again no longer runs two collecting loops at once.
 - The receipt counts an item only once it has left the mail, so a retry after "Internal mail error" no longer counts it twice.

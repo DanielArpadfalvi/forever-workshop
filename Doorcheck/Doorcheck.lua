@@ -1,9 +1,14 @@
 -- Doorcheck: who in the group can enter tonight's raid?
 -- Onyxia's Lair needs the Drakefire Amulet in the bags of every player who zones in; every Forever raid needs level 60.
 -- Group data travels as hidden addon messages. Chat is written only on /dc post or the Post button.
+-- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
+local function SendChatMessage(...)
+  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  if f then return f(...) end
+end
 Doorcheck = {}
 local D = Doorcheck
-D.VERSION = "0.2.0"
+D.VERSION = "0.2.1"
 D.REPAIR = 30  -- lowest item durability (%) that still counts as fine
 D.BAGS = 4     -- free bag slots below this: "bags almost full"
 D.PREFIX = "DOORC"

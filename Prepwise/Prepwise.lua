@@ -3,6 +3,11 @@
 -- to run out and what was lost since the last check (elixirs and food fall off on death), and reminds you
 -- yourself after a resurrection which consumables to take again, with how many you still carry.
 -- Writes to raid chat only on /prep post (counts, never names) and whispers only on /prep whisper.
+-- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
+local function SendChatMessage(...)
+  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  if f then return f(...) end
+end
 
 -- The Forever client hides some values from addons during combat ("secret" values): they cannot be
 -- compared, joined or used in arithmetic. Events carrying one are skipped instead of raising errors.
@@ -13,7 +18,7 @@ local function hasSecret(...)
   return false
 end
 local P = _G.Prepwise
-P.VERSION = "0.1.1"
+P.VERSION = "0.1.2"
 P.PREFIX = "PREPWISE"
 P.WHISPER_GAP = 0.3
 

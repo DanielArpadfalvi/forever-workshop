@@ -2,9 +2,15 @@
 -- Every time you open a merchant, Vendorwise remembers what it sells, the price, limited stock and where the
 -- merchant stands. Item tooltips then show who sells the item, cheapest first, and /vw finds items by name.
 -- No shipped vendor list: it is learned from Forever as it is, on all your characters.
+-- Forever client (12.x engine): these functions moved into C_ namespaces; the old globals are used where they still exist.
+local GetMerchantItemInfo = GetMerchantItemInfo or function(i)
+  local m = C_MerchantFrame and C_MerchantFrame.GetItemInfo and C_MerchantFrame.GetItemInfo(i)
+  if not m then return nil end
+  return m.name, m.texture, m.price, m.stackCount, m.numAvailable, m.isPurchasable, m.isUsable, m.hasExtendedCost
+end
 Vendorwise = {}
 local V = Vendorwise
-V.VERSION = "0.1.0"
+V.VERSION = "0.1.1"
 V.TOOLTIP_MAX = 3
 
 local defaults = { tooltip = true, vendors = {}, items = {} }

@@ -2,6 +2,18 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: second round of Forever client API fixes, 30 addons (2026-12-08)
+A check of every function the addons call against the current WoW API list found more classic functions that moved on the 12.x engine. Each one is now looked up in its new place first, with the old one kept as a fallback:
+- Accents, Assignwise, Attendwise, Clown Suit, DingDiary, Doorcheck, Epitaph, EscortCheck, Fairroll, Good Company, Gyorsmondat, Keyward, Magyar LFG, Pacekeeper, Podium MVP, Prepwise, Reservewise, RollCall, Rollbook, Slotwatch and Spotwise: chat output goes through C_ChatInfo.SendChatMessage. Before, a command that posts to chat could stop with a Lua error where the old SendChatMessage is gone.
+- Repwise 0.1.2: reads reputations through C_Reputation (it found no factions before).
+- Restock 0.1.2 and Vendorwise 0.1.1: read vendor items through C_MerchantFrame.
+- Ilvlwise 0.1.2: item levels through C_Item.GetDetailedItemLevelInfo.
+- Cooldowner 0.1.2: profession cooldowns through C_TradeSkillUI.
+- Craftlore 0.2.2: the open profession through C_TradeSkillUI.
+- Rankwise 0.1.2 (C_Spell.PickupSpell), Coatwise 0.1.1 (weapon enchant info), Rollbook 0.1.2 (item quality) and Honorwise 0.1.2 (daily reset from C_DateAndTime).
+Versions: Accents, Assignwise, Attendwise, DingDiary, Epitaph, EscortCheck, Fairroll, Good Company, Keyward, Prepwise, Reservewise, RollCall 0.1.2; Clown Suit 0.1.3; Doorcheck 0.2.1; Gyorsmondat, Magyar LFG, Pacekeeper, Podium MVP, Slotwatch, Spotwise 0.1.1.
+The 72 addons with test suites pass in all four test modes (classic, modern, secret values, both); the nine without one (Accents, Clown Suit, Epitaph, EscortCheck, Good Company, Gyorsmondat, Magyar LFG, Podium MVP, RollCall) got a new smoke test that loads them, fires the login events and runs every slash command, with the classic and with the modern functions.
+
 ## Update: Forever client API fixes for 27 addons (2026-12-08)
 The Forever client runs on the modern (12.x) engine, where several classic functions moved into C_ namespaces (C_Item, C_Spell, C_UnitAuras, C_QuestLog, C_SpellBook) or are gone. A new test layer removes the old functions and checks every addon against the modern ones; these addons failed it and are fixed:
 - Boonwise, Dustbag, Ilvlwise, Logkeeper, Lootlore, Petwise, Restock, Rewardwise, Roomwise, Selfcheck, Stonewise 0.1.1 and Craftlore 0.2.1: item, spell, aura and quest-log lookups now use the C_ functions (the old ones are still used where they exist). Before this, some raised a Lua error at login or on every tooltip, and some silently found nothing.

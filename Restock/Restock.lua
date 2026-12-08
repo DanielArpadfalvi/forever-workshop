@@ -3,10 +3,15 @@
 -- you are short of, one line says what is missing and what it costs. /restock buy buys exactly that, only when you type
 -- it. Per character.
 -- Forever client (12.x engine): these functions moved into C_ namespaces; the old globals are used where they still exist.
+local GetMerchantItemInfo = GetMerchantItemInfo or function(i)
+  local m = C_MerchantFrame and C_MerchantFrame.GetItemInfo and C_MerchantFrame.GetItemInfo(i)
+  if not m then return nil end
+  return m.name, m.texture, m.price, m.stackCount, m.numAvailable, m.isPurchasable, m.isUsable, m.hasExtendedCost
+end
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Restock = {}
 local R = Restock
-R.VERSION = "0.1.1"
+R.VERSION = "0.1.2"
 
 local defaults = { chars = {} }
 local merchantOpen = false

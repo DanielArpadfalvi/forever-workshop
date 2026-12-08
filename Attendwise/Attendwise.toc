@@ -2,7 +2,7 @@
 ## Title: Attendwise
 ## Notes: Raid attendance for Forever guilds: records the roster through the night and at every boss kill, keeps the bench, flags late arrivals and early leavers, and shows attendance per player over the weeks, with CSV export.
 ## Author: Forever Workshop
-## Version: 0.1.1
+## Version: 0.1.2
 ## SavedVariables: AttendwiseDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/attendwise

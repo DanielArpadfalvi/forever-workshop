@@ -2,7 +2,7 @@
 ## Title: Good Company
 ## Notes: Thank your group after a dungeon with one click, and keep the kudos you receive.
 ## Author: Forever Workshop
-## Version: 0.1.1
+## Version: 0.1.2
 ## SavedVariables: GoodCompanyDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/goodcompany

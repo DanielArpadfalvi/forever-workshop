@@ -8,9 +8,17 @@ local function hasSecret(...)
   for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
   return false
 end
+-- Forever client (12.x engine): these functions moved into C_ namespaces; the old globals are used where they still exist.
+local GetNumFactions = GetNumFactions or (C_Reputation and C_Reputation.GetNumFactions)
+local GetFactionInfo = GetFactionInfo or function(i)
+  local d = C_Reputation and C_Reputation.GetFactionDataByIndex and C_Reputation.GetFactionDataByIndex(i)
+  if not d then return nil end
+  return d.name, d.description, d.reaction, d.currentReactionThreshold, d.nextReactionThreshold, d.currentStanding,
+    d.atWarWith, d.canToggleAtWar, d.isHeader, d.isCollapsed, d.isHeaderWithRep, d.isWatched, d.isChild, d.factionID
+end
 Repwise = {}
 local R = Repwise
-R.VERSION = "0.1.1"
+R.VERSION = "0.1.2"
 R.QUEST_WINDOW = 3    -- seconds after a turn-in that a gain counts as from the quest
 R.KILL_WINDOW = 10    -- seconds after a kill that a gain counts as from that creature
 

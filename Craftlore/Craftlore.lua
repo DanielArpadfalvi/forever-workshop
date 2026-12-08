@@ -12,7 +12,7 @@ local function hasSecret(...)
 end
 Craftlore = {}
 local C = Craftlore
-C.VERSION = "0.2.1"
+C.VERSION = "0.2.2"
 C.POINT_WINDOW = 3   -- seconds after a craft that a skill-up counts for it
 C.NEAR = 5           -- skill levels around yours used for the estimate
 
@@ -41,7 +41,15 @@ function C.CurrentSkill()
     local name, rank, max = GetCraftDisplaySkillLine()
     if name and name ~= "UNKNOWN" then return name, rank, max end
   end
-  if not GetTradeSkillLine then return nil end
+  if not GetTradeSkillLine then
+    -- Forever client: the open profession comes from C_TradeSkillUI.
+    local U = C_TradeSkillUI
+    if not (U and U.GetBaseProfessionInfo) then return nil end
+    local p = U.GetChildProfessionInfo and U.GetChildProfessionInfo()
+    if not (p and p.professionName and p.professionName ~= "") then p = U.GetBaseProfessionInfo() end
+    if not (p and p.professionName and p.professionName ~= "") then return nil end
+    return p.professionName, p.skillLevel or 0, p.maxSkillLevel or 0
+  end
   local name, rank, max = GetTradeSkillLine()
   if not name or name == "UNKNOWN" then return nil end
   return name, rank, max

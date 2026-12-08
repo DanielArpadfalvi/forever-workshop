@@ -2,7 +2,7 @@
 ## Title: Ding Diary
 ## Notes: A short story of every level: time, quest and kill XP, deaths, gold, zones and dungeons, as a card at every level up, with your fastest and slowest levels.
 ## Author: Forever Workshop
-## Version: 0.1.1
+## Version: 0.1.2
 ## SavedVariables: DingDiaryDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/dingdiary

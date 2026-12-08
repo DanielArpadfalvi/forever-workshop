@@ -3,10 +3,15 @@
 -- shows how many you have left this hour and when the next slot frees up, learns from the
 -- server's own "too many instances" message, and lets the group see everybody's count before
 -- the leader resets. Nothing is posted to any chat without a command or a click.
+-- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
+local function SendChatMessage(...)
+  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  if f then return f(...) end
+end
 
 local S = {}
 _G.Slotwatch = S
-S.VERSION = "0.1.0"
+S.VERSION = "0.1.1"
 S.PREFIX = "SLOTW"
 S.HOUR = 3600
 S.DAY = 24 * 3600

@@ -1,6 +1,11 @@
 -- Keyward: dungeon keys and attunements for WoW: Forever, for every character and for your group.
 -- Reads bags, keyring, bank and quests; shows chain progress; tells the group who carries which key;
 -- warns before you abandon a quest that holds a key. It never posts to chat unless you type /kw tell.
+-- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
+local function SendChatMessage(...)
+  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  if f then return f(...) end
+end
 
 -- The Forever client hides some values from addons during combat ("secret" values): they cannot be
 -- compared, joined or used in arithmetic. Events carrying one are skipped instead of raising errors.
@@ -11,7 +16,7 @@ local function hasSecret(...)
   return false
 end
 local K = _G.Keyward
-K.VERSION = "0.1.1"
+K.VERSION = "0.1.2"
 K.PREFIX = "KEYWARD"
 K.PROTO = 1
 K.SEND_GAP = 5

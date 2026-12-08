@@ -1,5 +1,10 @@
 -- Assignwise: raid assignments written as plain lines ("{skull}: Tankone"), checked against the roster,
 -- sent to the raid by addon message, and shown to every player as "your job". Posts to chat or whispers only on click.
+-- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
+local function SendChatMessage(...)
+  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  if f then return f(...) end
+end
 
 -- The Forever client hides some values from addons during combat ("secret" values): they cannot be
 -- compared, joined or used in arithmetic. Events carrying one are skipped instead of raising errors.
@@ -10,7 +15,7 @@ local function hasSecret(...)
   return false
 end
 local A = _G.Assignwise
-A.VERSION = "0.1.1"
+A.VERSION = "0.1.2"
 
 local db
 local state = { incoming = {}, acks = {}, sentId = nil, sentTo = {}, queue = {}, pumping = false, lastAnswer = {}, wasInGroup = false, myIds = {} }

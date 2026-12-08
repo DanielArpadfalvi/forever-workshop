@@ -2,6 +2,11 @@
 -- While you level, Ding Diary keeps a page for the current level: time played, XP from quests and from everything
 -- else, quests, deaths, gold earned, zones and dungeons. At every level up you get the page as a card, with records.
 -- The Forever client hides some event payloads ("secret" values); events carrying one are skipped.
+-- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
+local function SendChatMessage(...)
+  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  if f then return f(...) end
+end
 local function hasSecret(...)
   if issecretvalue == nil then return false end
   for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
@@ -9,7 +14,7 @@ local function hasSecret(...)
 end
 DingDiary = {}
 local D = DingDiary
-D.VERSION = "0.1.1"
+D.VERSION = "0.1.2"
 
 local defaults = { card = true, chars = {} }
 

@@ -1,6 +1,11 @@
 -- Fairroll: a shared loot rule for your group, a check of every Need against it, and a log of who rolled what.
 -- Reads the game's own loot roll messages and item data. It only tells you; it posts to group chat
 -- only when you type /fr tell (the rule itself, never a name).
+-- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
+local function SendChatMessage(...)
+  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  if f then return f(...) end
+end
 
 -- The Forever client hides some values from addons during combat ("secret" values): they cannot be
 -- compared, joined or used in arithmetic. Events carrying one are skipped instead of raising errors.
@@ -11,7 +16,7 @@ local function hasSecret(...)
   return false
 end
 local F = _G.Fairroll
-F.VERSION = "0.1.1"
+F.VERSION = "0.1.2"
 F.PREFIX = "FAIRROLL"
 F.PROTO = 1
 F.SEND_GAP = 5

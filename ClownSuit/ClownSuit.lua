@@ -2,10 +2,15 @@
 -- Scores your equipped gear (0 = runway, 100 = full clown) for armor below your
 -- class's best type, clashing "of the ..." suffixes, ancient items, empty slots
 -- and broken gear, then tells you what to swap. Out of combat only.
+-- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
+local function SendChatMessage(...)
+  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  if f then return f(...) end
+end
 
 local CS = {}
 _G.ClownSuit = CS
-CS.VERSION = "0.1.2"
+CS.VERSION = "0.1.3"
 local DEFAULTS = { autoCheck = true, lastScore = nil }
 local db
 

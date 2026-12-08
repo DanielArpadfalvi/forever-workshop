@@ -3,10 +3,15 @@
 -- combat log), works out the average time per boss without breaks, and projects when you will
 -- finish: on pace, or how far over. A shared break timer reaches everyone with the addon.
 -- Nothing is posted to any chat without a command or a click.
+-- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
+local function SendChatMessage(...)
+  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  if f then return f(...) end
+end
 
 local P = {}
 _G.Pacekeeper = P
-P.VERSION = "0.1.0"
+P.VERSION = "0.1.1"
 P.PREFIX = "PACEK"
 P.IDLE_END = 20 * 60        -- a night ends after this long outside the raid
 P.HISTORY_MAX = 20

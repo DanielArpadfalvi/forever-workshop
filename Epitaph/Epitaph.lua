@@ -1,10 +1,15 @@
 -- Epitaph: every death gets a tombstone and a fitting epitaph.
 -- Reads only what is on screen when you die (zone, level, your target, falling or
 -- swimming), so it works with Forever's combat restrictions.
+-- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
+local function SendChatMessage(...)
+  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  if f then return f(...) end
+end
 
 local EP = {}
 _G.Epitaph = EP
-EP.VERSION = "0.1.1"
+EP.VERSION = "0.1.2"
 local MAX_GRAVES = 300
 local DEFAULTS = { enabled = true, sound = true, graves = {} }
 

@@ -4,7 +4,7 @@
 -- lists them all. Account-wide; only recipes that have shown a cooldown are tracked.
 Cooldowner = {}
 local C = Cooldowner
-C.VERSION = "0.1.1"
+C.VERSION = "0.1.2"
 
 local defaults = { login = true, chars = {} }
 
@@ -28,6 +28,20 @@ function C.Scan(now)
           me[name] = now + math.floor(cd); n = n + 1
         elseif me[name] then
           me[name] = math.min(me[name], now)   -- known cooldown recipe, ready now
+        end
+      end
+    end
+  elseif C_TradeSkillUI and C_TradeSkillUI.GetAllRecipeIDs and C_TradeSkillUI.GetRecipeInfo then
+    -- Forever client: recipes by ID, cooldown in seconds from C_TradeSkillUI.
+    for _, id in ipairs(C_TradeSkillUI.GetAllRecipeIDs() or {}) do
+      local info = C_TradeSkillUI.GetRecipeInfo(id)
+      local name = info and info.learned and info.name
+      if name then
+        local cd = C_TradeSkillUI.GetRecipeCooldown and C_TradeSkillUI.GetRecipeCooldown(id)
+        if type(cd) == "number" and cd > 0 then
+          me[name] = now + math.floor(cd); n = n + 1
+        elseif me[name] then
+          me[name] = math.min(me[name], now)
         end
       end
     end

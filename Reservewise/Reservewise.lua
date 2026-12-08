@@ -3,6 +3,11 @@
 -- can be imported from a softres.it CSV. When an item drops, everyone running Reservewise sees who
 -- reserved it, and the leader can start a roll that only counts the reservers' /rolls.
 -- Posts to raid chat and answers whispers only while you run a session you started.
+-- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
+local function SendChatMessage(...)
+  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  if f then return f(...) end
+end
 
 -- The Forever client hides some values from addons during combat ("secret" values): they cannot be
 -- compared, joined or used in arithmetic. Events carrying one are skipped instead of raising errors.
@@ -13,7 +18,7 @@ local function hasSecret(...)
   return false
 end
 local R = _G.Reservewise
-R.VERSION = "0.1.1"
+R.VERSION = "0.1.2"
 R.PREFIX = "RESERVEWISE"
 R.PROTO = 1
 R.MAX_LOG = 200

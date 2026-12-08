@@ -2,7 +2,7 @@
 ## Title: Epitaph
 ## Notes: Every death gets a tombstone with a fitting (and usually rude) epitaph you can share. Keeps a graveyard of your finest moments.
 ## Author: Forever Workshop
-## Version: 0.1.1
+## Version: 0.1.2
 ## SavedVariables: EpitaphDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/epitaph

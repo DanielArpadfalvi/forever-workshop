@@ -2,7 +2,7 @@
 ## Title: Rollbook
 ## Notes: Who won what in this run? Keeps the group's loot rolls per run and per player, from the game's own messages.
 ## Author: Forever Workshop
-## Version: 0.1.1
+## Version: 0.1.2
 ## SavedVariables: RollbookDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/rollbook

@@ -2,7 +2,7 @@
 ## Title: Podium
 ## Notes: An MVP screen after every battleground: awards for both teams from the final scoreboard, and your own trophy shelf.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: PodiumDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/podium

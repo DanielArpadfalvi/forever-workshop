@@ -1,10 +1,15 @@
 -- Good Company: after a dungeon, thank the people who made it a good run.
 -- One click whispers a kind line; if they also use Good Company, the kudos are
 -- counted in their collection. Uses only out-of-combat group and chat APIs.
+-- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
+local function SendChatMessage(...)
+  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  if f then return f(...) end
+end
 
 local GC = {}
 _G.GoodCompany = GC
-GC.VERSION = "0.1.1"
+GC.VERSION = "0.1.2"
 
 local PREFIX = "GoodCompany"
 local MIN_RUN = 8 * 60      -- seconds inside together before we offer the card

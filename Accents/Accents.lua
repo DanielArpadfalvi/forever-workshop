@@ -2,10 +2,15 @@
 -- /pirate Hello friend, is this your gold?  ->  "Ahoy matey, be this yer doubloons? Arr!"
 -- The message goes to the channel your chat box is set to (or name one: /pirate p Hi).
 -- English only. Nothing is sent unless you type the command yourself.
+-- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
+local function SendChatMessage(...)
+  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  if f then return f(...) end
+end
 
 local AC = {}
 _G.Accents = AC
-AC.VERSION = "0.1.1"
+AC.VERSION = "0.1.2"
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff7ee0d4Accents:|r " .. msg) end
 

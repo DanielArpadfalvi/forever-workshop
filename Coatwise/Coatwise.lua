@@ -4,7 +4,7 @@
 -- off. /coat shows both hands and the coatings in your bags. Nothing is applied for you; quiet until you use a coating.
 Coatwise = {}
 local C = Coatwise
-C.VERSION = "0.1.0"
+C.VERSION = "0.1.1"
 C.SOON = 180             -- seconds
 C.LOW_CHARGES = 5
 C.ITEMS = { " Poison", "Sharpening Stone", "Weightstone", "Wizard Oil", "Mana Oil", "Shadow Oil", "Frost Oil" }
@@ -19,7 +19,7 @@ C.print = print_
 local HAND = { main = "Main hand", off = "Off hand" }
 
 function C.Read()
-  local hasMain, mainMs, mainCharges, _, hasOff, offMs, offCharges = GetWeaponEnchantInfo()
+  local hasMain, mainMs, mainCharges, _, hasOff, offMs, offCharges = (GetWeaponEnchantInfo or (C_Item and C_Item.GetWeaponEnchantInfo))()
   return {
     main = { has = hasMain and true or false, left = (mainMs or 0) / 1000, charges = mainCharges or 0 },
     off = { has = hasOff and true or false, left = (offMs or 0) / 1000, charges = offCharges or 0 },

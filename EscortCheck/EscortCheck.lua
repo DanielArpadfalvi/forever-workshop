@@ -2,10 +2,15 @@
 -- Before you accept an escort, see which party members already have the quest,
 -- ask them to pick it up, and get a loud alert when someone else starts one.
 -- Uses only out-of-combat quest and group APIs.
+-- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
+local function SendChatMessage(...)
+  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  if f then return f(...) end
+end
 
 local EC = {}
 _G.EscortCheck = EC
-EC.VERSION = "0.1.1"
+EC.VERSION = "0.1.2"
 
 local PREFIX = "EscortCheck"
 local DEFAULTS = { enabled = true, sound = true, known = {}, ignored = {} }

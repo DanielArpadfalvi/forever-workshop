@@ -3,6 +3,11 @@
 -- instance visit, or per group outdoors. /won shows the current run by player; /won <name> shows everything a player
 -- won while you were there. Nothing is posted; /won share prints a summary only when you ask, to your group.
 -- The Forever client hides some event payloads ("secret" values); events carrying one are skipped.
+-- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
+local function SendChatMessage(...)
+  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  if f then return f(...) end
+end
 local function hasSecret(...)
   if issecretvalue == nil then return false end
   for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
@@ -10,7 +15,7 @@ local function hasSecret(...)
 end
 Rollbook = {}
 local R = Rollbook
-R.VERSION = "0.1.1"
+R.VERSION = "0.1.2"
 R.MAX_RUNS = 30
 R.MIN_QUALITY = 2   -- uncommon and better
 
@@ -35,7 +40,8 @@ function R.Parse(msg)
 end
 
 local function quality(link)
-  local q = GetItemInfo and select(3, GetItemInfo(link))
+  local info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+  local q = info and select(3, info(link))
   if q then return q end
   local color = link:match("|c(%x%x%x%x%x%x%x%x)")
   local map = { ff9d9d9d = 0, ffffffff = 1, ff1eff00 = 2, ff0070dd = 3, ffa335ee = 4, ffff8000 = 5 }

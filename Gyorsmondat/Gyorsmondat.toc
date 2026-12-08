@@ -2,7 +2,7 @@
 ## Title: Gyorsmondat
 ## Notes: Magyarul választod ki, angolul megy ki: kész mondatok a pugokhoz (köszönés, harc, zsákmány, távozás). /gy
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: GyorsmondatDB
 ## OptionalDeps: Ekezetfix
 ## X-License: MIT

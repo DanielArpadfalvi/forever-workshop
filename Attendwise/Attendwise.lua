@@ -2,6 +2,11 @@
 -- Records the raid roster every few minutes and at every boss kill while you are in a raid instance, keeps the
 -- bench, and turns the nights into attendance per player: attended, late, left early, bosses seen, % over weeks.
 -- Sends nothing to chat except answers to "bench" whispers while you record.
+-- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
+local function SendChatMessage(...)
+  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  if f then return f(...) end
+end
 
 -- The Forever client hides some values from addons during combat ("secret" values): they cannot be
 -- compared, joined or used in arithmetic. Events carrying one are skipped instead of raising errors.
@@ -12,7 +17,7 @@ local function hasSecret(...)
   return false
 end
 local A = _G.Attendwise
-A.VERSION = "0.1.1"
+A.VERSION = "0.1.2"
 
 local db
 local state = { current = nil, outsideSince = nil, gen = 0, lastBoss = {} }

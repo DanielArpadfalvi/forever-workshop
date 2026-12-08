@@ -2,7 +2,7 @@
 ## Title: Vendorwise
 ## Notes: Where can I buy this? Remembers every merchant you visit, with prices, limited stock and location, and shows who sells an item in its tooltip.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: VendorwiseDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/vendorwise

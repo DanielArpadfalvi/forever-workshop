@@ -2,10 +2,15 @@
 -- Egy közös csatornán (MagyarLFG) a hirdetések szabott formában mennek ki, így az addon
 -- rendezett listába teszi őket: mit, milyen szerepre, milyen szinten, hány fővel, mióta.
 -- Addon nélkül is olvasható, mert sima chatüzenet. Csak kattintásra vagy parancsra küld.
+-- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
+local function SendChatMessage(...)
+  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  if f then return f(...) end
+end
 
 local L = {}
 _G.MagyarLFG = L
-L.VERSION = "0.1.0"
+L.VERSION = "0.1.1"
 L.CHANNEL = "MagyarLFG"
 L.TAG = "[MLFG]"
 local DEFAULTS = { autojoin = true, hide = true, notify = true, sound = true, roles = {}, ttl = 1800, ekezet = false }

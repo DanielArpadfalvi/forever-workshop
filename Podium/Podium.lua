@@ -1,10 +1,15 @@
 -- Podium: an MVP screen after every battleground.
 -- Reads only the final scoreboard once the match is over (no combat log), names an
 -- MVP and hands out awards to players on both teams, and keeps your own trophy shelf.
+-- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
+local function SendChatMessage(...)
+  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  if f then return f(...) end
+end
 
 local PD = {}
 _G.Podium = PD
-PD.VERSION = "0.1.0"
+PD.VERSION = "0.1.1"
 local DEFAULTS = { auto = true, shelf = {}, matches = 0, wins = 0, mvps = 0 }
 local db
 

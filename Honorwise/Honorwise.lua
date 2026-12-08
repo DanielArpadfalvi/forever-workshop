@@ -11,7 +11,7 @@ local function hasSecret(...)
 end
 Honorwise = {}
 local H = Honorwise
-H.VERSION = "0.1.1"
+H.VERSION = "0.1.2"
 
 local defaults = { notify = true, tooltip = true, day = { kills = {}, honor = 0, n = 0, ends = 0 } }
 local queue = {}
@@ -54,7 +54,7 @@ function H.Day()
   local d = H.db.day
   local now = time()
   if now >= (d.ends or 0) then
-    local left = GetQuestResetTime and GetQuestResetTime() or 0
+    local left = (C_DateAndTime and C_DateAndTime.GetSecondsUntilDailyReset and C_DateAndTime.GetSecondsUntilDailyReset()) or (GetQuestResetTime and GetQuestResetTime()) or 0
     if left <= 0 then left = 86400 - (now % 86400) end
     H.db.day = { kills = {}, honor = 0, n = 0, ends = now + left }
     d = H.db.day

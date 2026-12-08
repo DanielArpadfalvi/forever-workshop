@@ -19,7 +19,7 @@ end)
 local GetSpellSubtext = GetSpellSubtext or (C_Spell and C_Spell.GetSpellSubtext)
 Rankwise = {}
 local R = Rankwise
-R.VERSION = "0.1.1"
+R.VERSION = "0.1.2"
 R.SLOTS = 120
 
 local defaults = { chars = {}, notify = true }
@@ -88,7 +88,7 @@ function R.Fix()
   local list = R.Outdated()
   if CursorHasItem and CursorHasItem() or (GetCursorInfo and GetCursorInfo()) then print_("Your cursor is holding something; put it down first."); return 0 end
   for _, e in ipairs(list) do
-    PickupSpell(e.id)
+    ((C_Spell and C_Spell.PickupSpell) or PickupSpell)(e.id)
     PlaceAction(e.slot)
     ClearCursor()
   end

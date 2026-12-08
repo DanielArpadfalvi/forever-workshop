@@ -2,10 +2,15 @@
 -- Egy panel gombokkal ("Bocs, mennem kell", "Várjatok, iszom"), kattintásra a helyes angol
 -- mondat megy a csoportnak (kazamatában az instance chatbe, raidben a raidnek, egyébként say).
 -- Jobb klikk: beírja a chatbe szerkesztésre, nem küldi el. Saját mondatok: /gy add.
+-- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
+local function SendChatMessage(...)
+  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  if f then return f(...) end
+end
 
 local G = {}
 _G.Gyorsmondat = G
-G.VERSION = "0.1.0"
+G.VERSION = "0.1.1"
 local DEFAULTS = { custom = {}, ekezet = false, sent = 0 }
 local db
 

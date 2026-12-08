@@ -2,7 +2,7 @@
 ## Title: Ilvlwise
 ## Notes: Item level on item tooltips, compared with what you wear in that slot; /ilvl shows your average and weakest slots.
 ## Author: Forever Workshop
-## Version: 0.1.1
+## Version: 0.1.2
 ## SavedVariables: IlvlwiseDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/ilvlwise

@@ -2,9 +2,14 @@
 -- Shows your map coordinates under the minimap. /spot add <note> saves the place you stand on (a herb node, a rare
 -- spawn, a quest item); /spot lists the saved spots in your zone with distance and direction from you. /spot party <n>
 -- posts one spot to your group, only when you type it. Account-wide.
+-- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
+local function SendChatMessage(...)
+  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  if f then return f(...) end
+end
 Spotwise = {}
 local S = Spotwise
-S.VERSION = "0.1.0"
+S.VERSION = "0.1.1"
 S.DIRS = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
 
 local defaults = { spots = {}, coords = true }

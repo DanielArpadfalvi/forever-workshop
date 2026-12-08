@@ -1,10 +1,15 @@
 -- RollCall: a /roll referee.
 -- Reads the game's own "X rolls N (1-100)" system messages, keeps the first roll of
 -- each player, flags rerolls and wrong ranges, and announces the winner on a click.
+-- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
+local function SendChatMessage(...)
+  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+  if f then return f(...) end
+end
 
 local RC = {}
 _G.RollCall = RC
-RC.VERSION = "0.1.1"
+RC.VERSION = "0.1.2"
 local DEFAULTS = { window = 30, commentary = true, me = { n = 0, sum = 0, hundreds = 0, ones = 0 }, log = {} }
 local MAX_LOG = 100
 local db

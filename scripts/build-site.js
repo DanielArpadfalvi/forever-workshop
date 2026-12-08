@@ -1349,7 +1349,7 @@ const rxpMini = `<aside class="rxp-mini is-hidden" data-rxp-slot>
 
 // Reserved ad space. Until a network approves the site it holds a house ad for another Forever Workshop addon;
 // the network code replaces the house ad once it is approved.
-const adSlot = (h, variant = "inline") => `<aside class="ad-slot ad-${variant}" data-ad aria-label="From Forever Workshop"><a class="house-ad" href="${h.slug}.html"><img src="assets/logos/${h.slug}.svg" alt="" width="72" height="72"><span><span class="ad-label">From Forever Workshop</span><strong>${esc(h.name)}</strong><span class="mut">${esc(h.short)}</span></span></a></aside>`;
+const adSlot = (h, variant = "inline") => ""; // ad slots switched off for now; RestedXP stays
 
 // Fills config links, the RestedXP block, and counts outbound clicks (site, page and link only; no personal data).
 const siteScript = `<script>{const c=window.FW_CONFIG||{};for(const a of document.querySelectorAll("[data-link]")){const u=c[a.dataset.link];if(u){a.href=u;a.classList.remove("is-hidden");}}for(const a of document.querySelectorAll("[data-cf]")){const u=c.curseforge&&c.curseforge[a.dataset.cf];if(u){a.href=u;a.classList.remove("is-hidden");const s=document.getElementById("soon-"+a.dataset.cf);if(s)s.classList.add("is-hidden");}}

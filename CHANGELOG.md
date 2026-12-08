@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Tradebook 0.1.1 (2026-12-08)
+- What both sides accepted is what gets written down: a late update as the trade goes through (slots emptying) no longer wipes the record, and a change made after accepting is recorded correctly.
+- If the game hides the partner's name (secret value), the trade is still written down, with the name seen earlier in that trade or "?".
+- Dates go by calendar day: a trade at 23:00 seen next morning shows "yesterday 23:00"; older ones show the date.
+- /trades <name> also finds players from other realms by their name alone.
+
 ## Update: Openwise 0.1.1 (2026-12-08)
 - Locked boxes are now found by the "Locked" line of their tooltip (any game language): a lockbox a rogue has already picked is opened, and a locked footlocker no longer blocks /open.
 - If the item tried last time did not open (needs a key, too high level), the next /open moves on to the next item instead of trying the same one again.

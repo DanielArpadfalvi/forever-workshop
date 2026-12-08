@@ -4,11 +4,12 @@
 -- Useful when someone asks "did I already pay you?". Nothing is sent to anyone.
 Tradebook = {}
 local B = Tradebook
-B.VERSION = "0.1.0"
+B.VERSION = "0.1.1"
 B.KEEP = 200
 
 local defaults = { notify = true, log = {} }
 local snap            -- current trade snapshot
+local accepted        -- copy of the snapshot at the moment both sides accepted
 local queue = {}
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff60d0b0Tradebook|r " .. msg) end
@@ -25,24 +26,49 @@ function B.Money(c)
   return table.concat(parts, " ")
 end
 
+local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
+local function str(v) if type(v) == "string" and not secret(v) and v ~= "" then return v end end
+local function num(v) if type(v) == "number" and not secret(v) then return v end end
+
 local function items(info, linkf)
   local out = {}
+  if not info then return out end
   for i = 1, 6 do
-    local name, _, count = info(i)
-    if name then out[#out + 1] = { name = (linkf and linkf(i)) or name, count = count or 1 } end
+    local ok, name, _, count = pcall(info, i)
+    name = ok and str(name)
+    if name then
+      local okl, link = false, nil
+      if linkf then okl, link = pcall(linkf, i) end
+      if not okl then link = nil end
+      out[#out + 1] = { name = str(link) or name, count = num(count) or 1 }
+    end
   end
   return out
 end
 
+local function money(f) if f then local ok, v = pcall(f); return ok and num(v) or 0 end return 0 end
+
+function B.Empty(x) return #x.gave == 0 and #x.got == 0 and x.gaveMoney <= 0 and x.gotMoney <= 0 end
+
 function B.Snapshot()
-  local who = UnitName("NPC")
-  if not who or (snap and snap.locked) then return snap end
+  local who = str(UnitName("NPC"))
+  if not who then
+    -- the game can hide the name (secret value); keep the one already known for this trade
+    if snap then who = snap.who elseif UnitName("NPC") ~= nil then who = "?" else return snap end
+  end
   snap = {
     who = who, t = time(),
     gave = items(GetTradePlayerItemInfo, GetTradePlayerItemLink), got = items(GetTradeTargetItemInfo, GetTradeTargetItemLink),
-    gaveMoney = GetPlayerTradeMoney and GetPlayerTradeMoney() or 0, gotMoney = GetTargetTradeMoney and GetTargetTradeMoney() or 0,
+    gaveMoney = money(GetPlayerTradeMoney), gotMoney = money(GetTargetTradeMoney),
   }
   return snap
+end
+
+-- Both sides accepted: this is what is traded. A late update (the slots empty as the trade goes through)
+-- must not overwrite it; a real change of items or money before the trade ends drops it.
+function B.Changed()
+  B.Snapshot()
+  if accepted and snap and not B.Empty(snap) then accepted = nil end
 end
 
 local function side(list, money)
@@ -57,10 +83,10 @@ B.Side = side
 function B.Text(e) return string.format("%s: gave %s; got %s", e.who, side(e.gave, e.gaveMoney), side(e.got, e.gotMoney)) end
 
 function B.Complete()
-  if not snap then return nil end
-  local e = snap
-  snap = nil
-  e.locked = nil
+  local e = accepted or snap
+  if not e then return nil end
+  snap, accepted = nil, nil
+  e.t = time()
   table.insert(B.db.log, 1, e)
   while #B.db.log > B.KEEP do table.remove(B.db.log) end
   if B.db.notify then queue[#queue + 1] = "Trade with " .. B.Text(e) .. "." end
@@ -76,11 +102,16 @@ function B.Flush()
   return k
 end
 
+-- by calendar day: a trade at 23:00 seen at 08:00 is "yesterday 23:00", not "23:00"
 local function when(t)
-  local d = math.floor((time() - (t or 0)) / 86400)
-  if d <= 0 then return date("%H:%M", t) end
-  return d == 1 and "yesterday" or (d .. " days ago")
+  t = t or 0
+  local now = time()
+  if date("%Y%m%d", t) == date("%Y%m%d", now) then return date("%H:%M", t) end
+  if date("%Y%m%d", t) == date("%Y%m%d", now - 86400) then return "yesterday " .. date("%H:%M", t) end
+  local d = math.floor((now - t) / 86400)
+  return d < 7 and (math.max(d, 2) .. " days ago") or date("%Y-%m-%d", t)
 end
+B.When = when
 
 local function help() print_("/trades  last trades  ·  /trades <name>  ·  /trades notify on|off  ·  /trades clear") end
 
@@ -93,7 +124,8 @@ function B.Slash(msg)
   else
     local shown = 0
     for _, e in ipairs(B.db.log) do
-      if cmd == "" or e.who:lower() == cmd then
+      local who = (e.who or "?"):lower()
+      if cmd == "" or who == cmd or who:match("^([^%-]+)") == cmd then
         print_(string.format("%s  %s", when(e.t), B.Text(e)))
         shown = shown + 1
         if shown >= (cmd == "" and 5 or 10) then break end
@@ -105,16 +137,16 @@ end
 
 function B.OnEvent(_, e, a, b)
   if e == "PLAYER_LOGIN" then B.Init()
-  elseif e == "TRADE_SHOW" then snap = nil; B.Snapshot()
+  elseif e == "TRADE_SHOW" then snap, accepted = nil, nil; B.Snapshot()
   elseif e == "TRADE_ACCEPT_UPDATE" then
-    -- once both sides accepted, keep that picture: the slots may empty before "Trade complete" arrives
-    if snap then snap.locked = nil end
-    B.Snapshot()
-    if snap and a == 1 and b == 1 then snap.locked = true end
-  elseif e == "TRADE_PLAYER_ITEM_CHANGED" or e == "TRADE_TARGET_ITEM_CHANGED" or e == "TRADE_MONEY_CHANGED" then B.Snapshot()
+    if a == 1 and b == 1 then
+      B.Snapshot()
+      if snap and not B.Empty(snap) then accepted = snap end
+    end
+  elseif e == "TRADE_PLAYER_ITEM_CHANGED" or e == "TRADE_TARGET_ITEM_CHANGED" or e == "TRADE_MONEY_CHANGED" then B.Changed()
   elseif e == "UI_INFO_MESSAGE" then
     local done = ERR_TRADE_COMPLETE or "Trade complete."
-    if a == done or b == done then B.Complete() end
+    if (not secret(a) and a == done) or (not secret(b) and b == done) then B.Complete() end
   elseif e == "PLAYER_REGEN_ENABLED" then B.Flush()
   end
 end
@@ -123,6 +155,7 @@ function B.Init()
   TradebookDB = TradebookDB or {}
   for k, v in pairs(defaults) do if TradebookDB[k] == nil then TradebookDB[k] = (type(v) == "table") and {} or v end end
   B.db = TradebookDB
+  if type(B.db.log) ~= "table" then B.db.log = {} end
   for _, ev in ipairs({ "TRADE_SHOW", "TRADE_PLAYER_ITEM_CHANGED", "TRADE_TARGET_ITEM_CHANGED", "TRADE_MONEY_CHANGED",
                         "TRADE_ACCEPT_UPDATE", "UI_INFO_MESSAGE", "PLAYER_REGEN_ENABLED" }) do B.frame:RegisterEvent(ev) end
   SLASH_TRADEBOOK1 = "/trades"; SLASH_TRADEBOOK2 = "/tradebook"

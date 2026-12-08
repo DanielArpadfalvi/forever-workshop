@@ -2,7 +2,7 @@
 ## Title: Mailclock
 ## Notes: A note at login when mail with items or gold is about to expire on any of your characters; /mailclock lists every mailbox.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: MailclockDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/mailclock

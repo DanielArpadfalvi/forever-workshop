@@ -4,12 +4,13 @@
 -- Optional: a maximum, to remind you to drop shards that only take space.
 Shardwise = {}
 local S = Shardwise
-S.VERSION = "0.1.0"
+S.VERSION = "0.1.1"
 S.SHARD = 6265
 S.SOUL_BAG = 4       -- bag family bit for soul shard bags
+S.AGAIN = 2 * 3600   -- a warning that still holds is repeated after this long, not at every /reload
 
 local defaults = { min = 3, max = 0, warn = true }
-local state = {}     -- low, full, over: already told
+local state = {}     -- low, full, over: time told (saved per character)
 local queue = {}
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffb070ffShardwise|r " .. msg) end
@@ -17,47 +18,55 @@ S.print = print_
 
 local function numSlots(bag)
   if C_Container and C_Container.GetContainerNumSlots then return C_Container.GetContainerNumSlots(bag) end
-  return GetContainerNumSlots(bag)
+  return GetContainerNumSlots and GetContainerNumSlots(bag) or 0
 end
 local function freeSlots(bag)
   if C_Container and C_Container.GetContainerNumFreeSlots then return C_Container.GetContainerNumFreeSlots(bag) end
-  return GetContainerNumFreeSlots(bag)
+  if GetContainerNumFreeSlots then return GetContainerNumFreeSlots(bag) end
+  return 0, 0
 end
 local function itemAt(bag, slot)
   if C_Container and C_Container.GetContainerItemID then return C_Container.GetContainerItemID(bag, slot) end
-  return GetContainerItemID(bag, slot)
+  return GetContainerItemID and GetContainerItemID(bag, slot)
 end
+local function num(v) if type(v) == "number" and not (issecretvalue and issecretvalue(v)) then return v end end
 
--- count, room in soul bags, room in other bags
+-- count, room in soul bags, room in other bags, slots seen (0 = the bags are not loaded yet)
 function S.Count()
-  local n, soulRoom, room = 0, 0, 0
+  local n, soulRoom, room, slots = 0, 0, 0, 0
   for bag = 0, 4 do
-    for slot = 1, numSlots(bag) or 0 do
+    local ns = num(numSlots(bag)) or 0
+    slots = slots + ns
+    for slot = 1, ns do
       if itemAt(bag, slot) == S.SHARD then n = n + 1 end
     end
     local free, family = freeSlots(bag)
-    free, family = free or 0, family or 0
+    free, family = num(free) or 0, num(family) or 0
     if family == 0 then room = room + free
     elseif bit and bit.band and bit.band(family, S.SOUL_BAG) ~= 0 or family == S.SOUL_BAG then soulRoom = soulRoom + free end
   end
-  return n, soulRoom, room
+  return n, soulRoom, room, slots
 end
 
+local function told(k) return state[k] and time() - state[k] < S.AGAIN end
+
 function S.Check()
-  local n, soulRoom, room = S.Count()
+  if not S.db then return 0 end
+  local n, soulRoom, room, slots = S.Count()
+  if slots == 0 then return 0 end   -- right after login the bags can read empty
   if n >= S.db.min then state.low = nil end
   if soulRoom + room > 0 then state.full = nil end
   if S.db.max == 0 or n <= S.db.max then state.over = nil end
-  if n < S.db.min and not state.low and (UnitLevel("player") or 0) >= 10 then   -- Drain Soul comes at 10
-    state.low = true
+  if n < S.db.min and not told("low") and (UnitLevel("player") or 0) >= 10 then   -- Drain Soul comes at 10
+    state.low = time()
     queue[#queue + 1] = string.format("|cffffd060Only %d soul shard%s|r (you want %d).", n, n == 1 and "" or "s", S.db.min)
   end
-  if soulRoom + room == 0 and not state.full then
-    state.full = true
+  if soulRoom + room == 0 and not told("full") then
+    state.full = time()
     queue[#queue + 1] = "|cffff6040No room for new soul shards|r: your bags are full."
   end
-  if S.db.max > 0 and n > S.db.max and not state.over then
-    state.over = true
+  if S.db.max > 0 and n > S.db.max and not told("over") then
+    state.over = time()
     queue[#queue + 1] = string.format("%d soul shards, more than your %d; some could go.", n, S.db.max)
   end
   return S.Flush()
@@ -98,6 +107,11 @@ function S.Init()
   ShardwiseDB = ShardwiseDB or {}
   for k, v in pairs(defaults) do if ShardwiseDB[k] == nil then ShardwiseDB[k] = v end end
   S.db = ShardwiseDB
+  if type(S.db.state) ~= "table" then S.db.state = {} end
+  local key = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
+  S.db.state[key] = S.db.state[key] or {}
+  state = S.db.state[key]
+  for k, v in pairs(state) do if type(v) ~= "number" then state[k] = nil end end
   S.frame:RegisterEvent("BAG_UPDATE_DELAYED"); S.frame:RegisterEvent("PLAYER_REGEN_ENABLED")
   SLASH_SHARDWISE1 = "/shards"; SLASH_SHARDWISE2 = "/shardwise"
   SlashCmdList.SHARDWISE = S.Slash

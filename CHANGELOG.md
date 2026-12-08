@@ -2,6 +2,18 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Mailclock 0.1.1 (2026-12-08)
+- The expiring-mail note comes once when you log in, not after every /reload or loading screen.
+- The mailbox shows at most 50 letters; /mailclock now says how many more wait on the server.
+- Hidden (secret) values and erroring mail headers no longer break the scan.
+
+## Update: Zonewise 0.1.1 (2026-12-08)
+- A zone note is no longer repeated after /reload or relog: the same zone is mentioned again only after 2 hours.
+
+## Update: Shardwise 0.1.1 (2026-12-08)
+- A low-shard or full-bags warning is no longer repeated after every /reload; if it still holds, it comes back after 2 hours.
+- No false "Only 0 soul shards" right after login, when the bags are not loaded yet.
+
 ## Update: Tradebook 0.1.1 (2026-12-08)
 - What both sides accepted is what gets written down: a late update as the trade goes through (slots emptying) no longer wipes the record, and a change made after accepting is recorded correctly.
 - If the game hides the partner's name (secret value), the trade is still written down, with the name seen earlier in that trade or "?".

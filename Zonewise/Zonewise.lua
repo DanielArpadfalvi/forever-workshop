@@ -4,8 +4,9 @@
 -- zones for your level, without the other faction's home zones. If Forever changed a range, /zones still gives a guide.
 Zonewise = {}
 local Z = Zonewise
-Z.VERSION = "0.1.0"
+Z.VERSION = "0.1.1"
 Z.MARGIN = 3
+Z.AGAIN = 2 * 3600   -- the same zone is mentioned again after this long (also across /reload and relog)
 
 -- name = { min, max, home faction ("Alliance"/"Horde"/nil for contested) }
 Z.ZONES = {
@@ -24,8 +25,8 @@ Z.ZONES = {
   ["Eastern Plaguelands"] = { 53, 60 }, ["Winterspring"] = { 55, 60 }, ["Silithus"] = { 55, 60 }, ["Deadwind Pass"] = { 55, 60 },
 }
 
-local defaults = { notify = true }
-local told = {}
+local defaults = { notify = true, told = {} }
+local told = {}      -- zone -> time told, for this character (saved)
 local pending
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffa0e070Zonewise|r " .. msg) end
@@ -46,12 +47,13 @@ function Z.Enter()
   pending = nil
   if not Z.db.notify then return nil end
   local name, level = GetRealZoneText(), UnitLevel("player")
-  if not name or told[name] then return nil end
+  if type(name) ~= "string" or (issecretvalue and issecretvalue(name)) or type(level) ~= "number" then return nil end
+  if told[name] and time() - told[name] < Z.AGAIN then return nil end
   local fit = Z.Fit(name, level)
   if fit ~= "high" and fit ~= "low" then return fit end
   if fit == "low" and level >= 60 then return fit end          -- at max level every zone is "low"; no news
   if InCombatLockdown and InCombatLockdown() then pending = true; return nil end
-  told[name] = true
+  told[name] = time()
   local z = Z.ZONES[name]
   if fit == "high" then print_(string.format("|cffff8040%s (%s)|r is dangerous at level %d. /zones lists better places.", name, range(z), level))
   else print_(string.format("%s (%s) gives little experience at level %d. /zones lists better places.", name, range(z), level)) end
@@ -93,6 +95,7 @@ end
 
 function Z.OnEvent(_, e)
   if e == "PLAYER_LOGIN" then Z.Init()
+  elseif not Z.db then return
   elseif e == "ZONE_CHANGED_NEW_AREA" or e == "PLAYER_ENTERING_WORLD" then Z.Enter()
   elseif e == "PLAYER_REGEN_ENABLED" then if pending then Z.Enter() end
   end
@@ -102,6 +105,11 @@ function Z.Init()
   ZonewiseDB = ZonewiseDB or {}
   for k, v in pairs(defaults) do if ZonewiseDB[k] == nil then ZonewiseDB[k] = v end end
   Z.db = ZonewiseDB
+  if type(Z.db.told) ~= "table" then Z.db.told = {} end
+  local key = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
+  Z.db.told[key] = Z.db.told[key] or {}
+  told = Z.db.told[key]
+  for zone, t in pairs(told) do if type(t) ~= "number" or time() - t >= Z.AGAIN then told[zone] = nil end end
   SLASH_ZONEWISE1 = "/zones"; SLASH_ZONEWISE2 = "/zonewise"
   SlashCmdList.ZONEWISE = Z.Slash
 end

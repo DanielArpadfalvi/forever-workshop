@@ -4,7 +4,7 @@
 -- within 3 days. /mailclock lists every character's mailbox. Account-wide, nothing is sent.
 Mailclock = {}
 local M = Mailclock
-M.VERSION = "0.1.0"
+M.VERSION = "0.1.1"
 M.SOON = 3 * 86400
 
 local defaults = { chars = {}, login = true }
@@ -13,19 +13,28 @@ local key
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffa0c8ffMailclock|r " .. msg) end
 M.print = print_
 
+local function num(v) if type(v) == "number" and not (issecretvalue and issecretvalue(v)) then return v end end
+
 function M.Scan(now)
+  if not M.char then return {} end
   now = now or time()
-  local n = GetInboxNumItems and GetInboxNumItems() or 0
+  local n, total = 0, 0
+  if GetInboxNumItems then n, total = GetInboxNumItems() end
+  n = num(n) or 0
+  total = num(total) or n
   local mail = {}
   for i = 1, n do
-    local _, _, _, _, money, cod, daysLeft, hasItem = GetInboxHeaderInfo(i)
+    local ok, _, _, _, _, money, cod, daysLeft, hasItem = pcall(GetInboxHeaderInfo, i)
+    daysLeft = ok and num(daysLeft)
     if daysLeft then
-      mail[#mail + 1] = { exp = now + math.floor(daysLeft * 86400), items = hasItem and (tonumber(hasItem) or 1) or 0,
-        money = money or 0, cod = cod or 0 }
+      local items = 0
+      if hasItem and not (issecretvalue and issecretvalue(hasItem)) then items = tonumber(hasItem) or 1 end
+      mail[#mail + 1] = { exp = now + math.floor(daysLeft * 86400), items = items, money = num(money) or 0, cod = num(cod) or 0 }
     end
   end
   table.sort(mail, function(a, b) return a.exp < b.exp end)
-  M.char.mail, M.char.checked = mail, now
+  -- the mailbox shows at most 50 letters; the rest wait on the server and their expiry is not known yet
+  M.char.mail, M.char.checked, M.char.more = mail, now, math.max(0, total - n)
   return mail
 end
 
@@ -122,15 +131,22 @@ function M.Slash(msg)
       elseif s.valuable == 0 then line = string.format("%d letter%s, nothing attached", s.count, s.count == 1 and "" or "s")
       else line = string.format("%d letter%s, %s, first expires in %s", s.count, s.count == 1 and "" or "s", what(s), span(s.first - now)) end
       if s.gone > 0 then line = line .. string.format(" (%d expired since)", s.gone) end
+      local more = M.db.chars[e.key].more or 0
+      if more > 0 then line = line .. string.format("; %d more waiting on the server (take some letters to see them)", more) end
       local d = math.floor((now - e.checked) / 86400)
       print_(string.format("   %s: %s  |cff888888checked %s|r", e.key, line, d == 0 and "today" or (d .. "d ago")))
     end
   else help() end
 end
 
-function M.OnEvent(_, e)
+function M.OnEvent(_, e, initial, reloading)
   if e == "PLAYER_LOGIN" then M.Init()
   elseif e == "MAIL_INBOX_UPDATE" then M.Scan()
+  elseif e == "PLAYER_ENTERING_WORLD" then
+    -- the note is for logging in, not for every /reload or loading screen
+    if M.noted or reloading == true or initial == false then return end
+    M.noted = true
+    if C_Timer and C_Timer.After then C_Timer.After(5, function() M.LoginNote() end) else M.LoginNote() end
   end
 end
 
@@ -143,9 +159,8 @@ function M.Init()
   M.char = M.db.chars[key]
   SLASH_MAILCLOCK1 = "/mailclock"; SLASH_MAILCLOCK2 = "/mclock"
   SlashCmdList.MAILCLOCK = M.Slash
-  if C_Timer and C_Timer.After then C_Timer.After(5, function() M.LoginNote() end) else M.LoginNote() end
 end
 
 M.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "MAIL_INBOX_UPDATE" }) do M.frame:RegisterEvent(e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "MAIL_INBOX_UPDATE", "PLAYER_ENTERING_WORLD" }) do M.frame:RegisterEvent(e) end
 M.frame:SetScript("OnEvent", M.OnEvent)

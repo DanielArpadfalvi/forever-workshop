@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Stonewise 0.1.2 (2026-12-08)
+- A stone on someone who is far away or offline is kept on the list instead of being reported as "gone" (the game cannot show their buffs from there).
+- When the holder leaves the group, no "your soulstone is gone" note.
+- Raids fire many aura events: Stonewise now scans at most twice a second, so it stays light in 40-player raids.
+
 ## Update: Guildwise 0.1.1 (2026-12-08)
 - A /reload or a quick relog with no new changes no longer wipes the news from your login: /gnews still lists who joined, left, was promoted or levelled up.
 - /gnews now says when the changes were found ("3 hours ago").

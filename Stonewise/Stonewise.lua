@@ -18,12 +18,14 @@ local function hasSecret(...)
 end
 Stonewise = {}
 local S = Stonewise
-S.VERSION = "0.1.1"
+S.VERSION = "0.1.2"
 S.IDS = { [20707] = true, [20762] = true, [20763] = true, [20764] = true, [20765] = true }
 
 local defaults = { notify = true }
 local stones = {}      -- holder name -> { by, expires }
 local queue = {}
+S.SCAN_GAP = 0.5       -- a raid fires many aura events: at most two full scans a second
+local lastScan, dirty = -1, false
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffc080ffStonewise|r " .. msg) end
 S.print = print_
@@ -52,18 +54,33 @@ function S.Stone(unit)
   return nil
 end
 
+-- Buffs of a group member who is far away or offline cannot be read: their stone is kept as it was.
+local function readable(u)
+  if UnitIsConnected and not UnitIsConnected(u) then return false end
+  if UnitIsVisible and not UnitIsVisible(u) then return false end
+  return true
+end
+
 function S.Scan()
-  local seen, me, now = {}, UnitName("player"), GetTime()
+  lastScan, dirty = GetTime(), false
+  S.frame:SetScript("OnUpdate", nil)
+  local seen, present, me, now = {}, {}, UnitName("player"), GetTime()
   for _, u in ipairs(S.Units()) do
     local name = UnitExists(u) and UnitName(u)
     if issecretvalue and issecretvalue(name) then name = nil end   -- hidden names are skipped
-    if name and not seen[name] then
-      local by, expires = S.Stone(u)
-      if by then seen[name] = { by = by, expires = expires } end
+    if name and not present[name] then
+      present[name] = true
+      if readable(u) then
+        local by, expires = S.Stone(u)
+        if by then seen[name] = { by = by, expires = expires } end
+      elseif stones[name] and not (stones[name].expires and stones[name].expires > 0 and stones[name].expires < now) then
+        seen[name] = stones[name]
+      end
     end
   end
   for name, old in pairs(stones) do
-    if not seen[name] and old.by == me and S.warlock and S.db.notify then
+    -- someone who left the group took the stone along: nothing to report
+    if not seen[name] and present[name] and old.by == me and S.warlock and S.db.notify then
       local left = (old.expires or 0) - now
       if old.expires and old.expires > 0 and left <= 15 then
         queue[#queue + 1] = string.format("Your soulstone on %s ran out.", name)
@@ -112,11 +129,22 @@ function S.Slash(msg)
   else help() end
 end
 
+-- Scan now, or a moment later when the last scan was very recent.
+function S.Request()
+  if GetTime() - lastScan >= S.SCAN_GAP then return S.Scan() end
+  if not dirty then
+    dirty = true
+    S.frame:SetScript("OnUpdate", function()
+      if GetTime() - lastScan >= S.SCAN_GAP then S.Scan() end
+    end)
+  end
+end
+
 function S.OnEvent(_, e, unit)
   if hasSecret(unit) then return end
   if e == "PLAYER_LOGIN" then S.Init()
   elseif e == "UNIT_AURA" then
-    if unit == "player" or (unit and (unit:find("^party") or unit:find("^raid"))) then S.Scan() end
+    if unit == "player" or (type(unit) == "string" and (unit:find("^party%d") or unit:find("^raid%d"))) then S.Request() end
   elseif e == "GROUP_ROSTER_UPDATE" then S.Scan()
   elseif e == "PLAYER_REGEN_ENABLED" then S.Flush()
   end

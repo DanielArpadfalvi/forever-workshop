@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Fieldbook |cff9aa0b4Battleground History|r
+## Notes: Every battleground you finish: win or loss, honor, and the full end-of-match scoreboard. /fb
+## Author: Forever Workshop
+## Version: 0.1.0
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/fieldbook
+## SavedVariables: FieldbookDB
+## IconTexture: Interface\Icons\INV_Misc_Book_09
+
+Fieldbook.lua
+FieldbookUI.lua

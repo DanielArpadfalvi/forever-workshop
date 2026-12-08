@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Fieldbook 0.1.0 (2026-12-09)
+- First release: battleground history with result, honor and the full scoreboard of every match, sortable; stats per battleground; filters; survives /reload.
+
 ## Update: Altwise 0.1.2 (2026-12-09)
 - Characters you played in the last hour show "12 min ago" instead of "just now".
 - A loading-screen moment can no longer turn a low-level alt into "max level".

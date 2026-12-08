@@ -18,6 +18,7 @@ Website: https://forever-workshop.pages.dev
 | **Real-Life Buffs** | Four buffs for the player: water, posture, eyes, stretch. Never in combat. | `/rlb` |
 | **Voicebox** | Plays the game's own voice lines for chat (hi, ty, lol, gg, oom...), in each speaker's race and gender. | `/vb` |
 | **Podium** | An MVP screen after every battleground: awards for both teams and your trophy shelf. | `/podium` |
+| **Fieldbook** | Battleground history: every result, honor and the full end-of-match scoreboard, with win rates per map. | `/fb` |
 | **Recipe Pocket** | Recipe tooltips say which of your characters knows it, can learn it now, or needs more skill. | `/rp` |
 | **Mailroom** | Empties the mailbox in one click, rides out "Internal mail error", and gives you a receipt. | `/mr` |
 | **Haul** | Live nodes per hour and gold per hour while gathering, priced by Auctionator if you have it. | `/haul` |

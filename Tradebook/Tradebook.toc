@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: Tradebook
+## Notes: A log of your trades: with whom, what you gave and what you got, items and money (/trades).
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: TradebookDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/tradebook
+
+Tradebook.lua

@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Tradebook 0.1.0 (2026-12-08)
+Trade log.
+- Records completed trades (partner, time, items with counts, money both ways); the picture is frozen once both sides accept.
+- One line after each trade, out of combat; /trades last five, by name, notify, clear; keeps 200.
+
 ## New: Stonewise 0.1.0 (2026-12-08)
 Soulstone tracker.
 - Finds Soulstone Resurrection on you and your party or raid by spell id; /stones lists holder, warlock and minutes left.

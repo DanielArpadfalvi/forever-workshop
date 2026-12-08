@@ -78,6 +78,7 @@ Website: https://forever-workshop.pages.dev
 | **Shardwise** | For warlocks: out-of-combat note when soul shards run low or there is no room for new ones. | `/shards` |
 | **Duelwise** | Your duel record per opponent: wins, losses, flights and last duel. | `/duels` |
 | **Stonewise** | Who in the group has a soulstone, from whom and for how long; warlocks get a note when their stone is gone. | `/stones` |
+| **Tradebook** | A log of your trades: with whom, what you gave and what you got, items and money. | `/trades` |
 
 ### For Hungarian players (magyar játékosoknak)
 

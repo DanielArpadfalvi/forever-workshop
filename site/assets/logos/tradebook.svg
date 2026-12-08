@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#0f3a32"/><stop offset="1" stop-color="#04120f"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4ead0"/><stop offset="1" stop-color="#cdbb8e"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <rect x="80" y="70" width="240" height="250" rx="12" fill="url(#page)" stroke="url(#gold)" stroke-width="6"/>
+  <path d="M120 140 L250 140 M230 120 L255 140 L230 160" stroke="#2a7a60" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M280 220 L150 220 M170 200 L145 220 L170 240" stroke="#a04020" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M120 275 L280 275" stroke="#8a7a5a" stroke-width="5" stroke-linecap="round"/>
+  <text x="200" y="375" text-anchor="middle" font-family="Georgia" font-weight="bold" font-size="40" fill="url(#gold)">gave · got</text>
+</svg>

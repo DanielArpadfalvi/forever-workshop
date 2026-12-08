@@ -10,7 +10,7 @@
 - `/hg stats`: total rested XP gathered and campfires enjoyed.
 
 ## Commands
-`/hg stats` · `/hg afk` · `/hg fade` · `/hg welcome` · `/hg widget` · `/hg sound` · `/hg toggle` · `/hg keyword <word>` (also watch buffs with this word)
+`/hg stats` · `/hg afk` · `/hg fade` · `/hg welcome` · `/hg widget` · `/hg sound` · `/hg toggle` · `/hg keyword <word>` (also watch buffs with a word starting like this) · `/hg keyword remove <word>` · `/hg keywords` (show the list)
 
 ## Notes
 - Buffs are read only out of combat, following Forever's addon rules.

@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Hearthglow counts campfires correctly (2026-12-08)
+- Hearthglow 0.1.2: a campfire is counted once when you sit down at it. Before, every refresh of the Cozy Fire buff could count as a new campfire in `/hg stats`.
+- The fade warning works even when the widget is hidden (it used to stop with the widget).
+- Buff keywords match the start of a word, so "tent" finds "Tent" but no longer "Potent Elixir" or "Contentment". New: `/hg keyword remove <word>` and `/hg keywords`; adding the same word twice is refused.
+- Buff names, timers and rested XP the 12.x client hides are treated as unknown instead of raising an error.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (a new 39-check suite, plus the smoke test).
+
 ## Update: Voicebox picks the right line more often (2026-12-08)
 - Voicebox 0.2.1: when two phrases start at the same word, the longer one wins, so "hey there" plays the flirt line instead of a plain hello, and "no problem" stays "you're welcome".
 - If the 12.x client hides the speaker's race, gender or GUID, Voicebox uses the human voice instead of raising an error. Empty or hidden chat text is skipped.

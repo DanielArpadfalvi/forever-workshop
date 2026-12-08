@@ -6,7 +6,7 @@
 
 local HG = {}
 _G.Hearthglow = HG
-HG.VERSION = "0.1.1"
+HG.VERSION = "0.1.2"
 
 local DEFAULTS = {
   enabled = true, afkReminder = true, fadeWarning = true, welcome = true, widget = true, sound = true,
@@ -18,7 +18,12 @@ local CHAR_DEFAULTS = { logoutRest = nil, logoutTime = nil, logoutLevel = nil, l
 local db, cdb
 local afkStartRest
 local warned = {}
-local fireSeen = {}
+local hadFire = false
+
+-- Values the 12.x client hides ("secret") are treated as unknown.
+local function secret(v) return issecretvalue and issecretvalue(v) end
+local function str(v) if not secret(v) and type(v) == "string" and v ~= "" then return v end end
+local function num(v) if not secret(v) and type(v) == "number" then return v end end
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffffa860Hearthglow:|r " .. msg) end
 
@@ -27,7 +32,8 @@ local function maxLevel()
   return 60
 end
 local function levelling() return UnitLevel("player") < maxLevel() end
-local function rest() return GetXPExhaustion() or 0 end
+local function isResting() return IsResting and IsResting() and true or false end
+local function rest() return num(GetXPExhaustion and GetXPExhaustion()) or 0 end
 local function bubble() return math.max(1, (UnitXPMax("player") or 1) / 20) end
 
 function HG.Bubbles(amount) return amount / bubble() end
@@ -67,6 +73,15 @@ function HG.Toast(text)
   if db.sound and PlaySound and SOUNDKIT then PlaySound(SOUNDKIT.IG_QUEST_LOG_OPEN or 875, "Master") end
 end
 
+-- Does a buff name contain a keyword at the start of a word? ("tent" matches "Tent", not "Potent")
+function HG.MatchesKeyword(name)
+  local lower = " " .. name:lower():gsub("[^%w%s]", " ")
+  for _, kw in ipairs(db.keywords) do
+    if lower:find(" " .. kw, 1, true) then return true end
+  end
+  return false
+end
+
 -- Aura scanning (out of combat only) -------------------------------------------------------
 local function auraAt(i)
   if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
@@ -85,15 +100,10 @@ function HG.CozyAuras()
   if InCombatLockdown and InCombatLockdown() then return out end
   for i = 1, 40 do
     local ok, name, expires, spellId = pcall(auraAt, i)
-    if not ok or not name then break end
-    if type(name) == "string" then
-      local lower = name:lower()
-      for _, kw in ipairs(db.keywords) do
-        if lower:find(kw, 1, true) then
-          out[#out + 1] = { name = name, expires = expires or 0, id = spellId or name }
-          break
-        end
-      end
+    if not ok or name == nil then break end
+    name = str(name)
+    if name and HG.MatchesKeyword(name) then
+      out[#out + 1] = { name = name, expires = num(expires) or 0, id = num(spellId) or name }
     end
   end
   return out
@@ -102,12 +112,14 @@ end
 function HG.CheckFades()
   local now = GetTime()
   local auras = HG.CozyAuras()
+  if InCombatLockdown and InCombatLockdown() then return auras end
+  -- a campfire counts once when you sit down at it, not every time its buff refreshes
+  local fire = false
+  for _, a in ipairs(auras) do if a.name:lower():find("fire", 1, true) then fire = true end end
+  if fire and not hadFire then cdb.campfires = (cdb.campfires or 0) + 1 end
+  hadFire = fire
   for _, a in ipairs(auras) do
     local key = tostring(a.id) .. ":" .. tostring(math.floor(a.expires))
-    if not fireSeen[key] then
-      fireSeen[key] = true
-      if a.name:lower():find("campfire", 1, true) then cdb.campfires = (cdb.campfires or 0) + 1 end
-    end
     if db.fadeWarning and a.expires > 0 then
       local left = a.expires - now
       if left > 0 and left <= db.warnSeconds and not warned[key] then
@@ -132,7 +144,7 @@ function HG.UpdateWidget()
   else
     lines[1] = "Max level: enjoy the fire"
   end
-  lines[2] = IsResting() and "|cff90e090Resting|r" or "|cffb0a090Out in the wild|r"
+  lines[2] = isResting() and "|cff90e090Resting|r" or "|cffb0a090Out in the wild|r"
   local auras = HG.CozyAuras()
   if auras[1] then
     local left = auras[1].expires > 0 and math.max(0, auras[1].expires - GetTime()) or 0
@@ -159,10 +171,6 @@ local function buildWidget()
   widget.text = widget:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   widget.text:SetPoint("LEFT", widget, "LEFT", 10, 0)
   widget.text:SetJustifyH("LEFT")
-  widget:SetScript("OnUpdate", function(self, e)
-    self.t = (self.t or 0) + e
-    if self.t >= 5 then self.t = 0; HG.UpdateWidget(); HG.CheckFades() end
-  end)
 end
 
 -- AFK and welcome back -----------------------------------------------------------------------------
@@ -170,7 +178,7 @@ function HG.OnAFKChanged()
   local afk = UnitIsAFK("player")
   if afk then
     afkStartRest = rest()
-    if db.afkReminder and levelling() and not IsResting() and not UnitAffectingCombat("player") then
+    if db.afkReminder and levelling() and not isResting() and not UnitAffectingCombat("player") then
       local cozy = HG.CozyAuras()
       if not cozy[1] then
         HG.Toast("Stepping away? Light a |cffffa860campfire|r or rest in an inn first: you'll come back to rested XP.")
@@ -208,6 +216,7 @@ end
 
 -- Events --------------------------------------------------------------------------------------------
 local ev = CreateFrame("Frame")
+HG.events = ev
 ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")
 ev:RegisterEvent("PLAYER_FLAGS_CHANGED")
@@ -219,9 +228,22 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2)
     HearthglowDB = HearthglowDB or {}
     HearthglowCharDB = HearthglowCharDB or {}
     db, cdb = HearthglowDB, HearthglowCharDB
-    for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = v end end
+    for k, v in pairs(DEFAULTS) do
+      if db[k] == nil then
+        if type(v) == "table" then db[k] = {}; for i, x in ipairs(v) do db[k][i] = x end else db[k] = v end
+      end
+    end
     for k, v in pairs(CHAR_DEFAULTS) do if cdb[k] == nil then cdb[k] = v end end
     buildWidget()
+    -- runs even while the widget is hidden, so fade warnings keep working
+    local elapsed = 0
+    ev:SetScript("OnUpdate", function(_, e)
+      elapsed = elapsed + e
+      if elapsed < 5 then return end
+      elapsed = 0
+      if not db.enabled then return end
+      HG.UpdateWidget(); HG.CheckFades()
+    end)
     return
   end
   if not db then return end
@@ -250,7 +272,18 @@ SlashCmdList.HEARTHGLOW = function(input)
     say(key .. " " .. (db[key] and "on" or "off"))
     HG.UpdateWidget()
   elseif cmd == "keyword" and rest_ ~= "" then
-    table.insert(db.keywords, rest_:lower()); say("watching buffs containing \"" .. rest_:lower() .. "\"")
+    local remove, word = rest_:match("^(remove)%s+(.+)$")
+    word = (word or rest_):lower()
+    for i, kw in ipairs(db.keywords) do
+      if kw == word then
+        if remove then table.remove(db.keywords, i); say("no longer watching \"" .. word .. "\"") else say("already watching \"" .. word .. "\"") end
+        return
+      end
+    end
+    if remove then say("\"" .. word .. "\" was not on the list"); return end
+    table.insert(db.keywords, word); say("watching buffs with a word starting \"" .. word .. "\"")
+  elseif cmd == "keywords" then
+    say("watching buffs with: " .. table.concat(db.keywords, ", "))
   elseif cmd == "stats" then
     say(("rested XP gathered with Hearthglow: %s. Campfires enjoyed: %d."):format(HG.FormatRest(cdb.lifetimeRest or 0), cdb.campfires or 0))
   elseif cmd == "test" then
@@ -259,6 +292,6 @@ SlashCmdList.HEARTHGLOW = function(input)
     say("v" .. HG.VERSION .. " commands:")
     say("/hg stats: rested XP and campfires so far")
     say("/hg afk | fade | welcome | widget | sound | toggle: switch features")
-    say("/hg keyword <word>: also watch buffs with this word")
+    say("/hg keyword <word> | keyword remove <word> | keywords: which buffs count as cozy")
   end
 end

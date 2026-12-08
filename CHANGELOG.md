@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Prepwise 0.1.0 (2026-12-08)
+Raid consumable check for Forever, where world buffs end at the raid door and elixirs end on death.
+- Checks everyone's flask, elixirs and food buff against a light, standard or full profile, also for raiders without the addon; buffs ending within 10 minutes are flagged.
+- Lost since the last check: whose elixirs and food fell off after a wipe and were not taken again.
+- Personal reminders at the ready check and after a resurrection, with how many you carry; bag stock from raiders running the addon.
+- Post sends counts only (no names); whispers only on the leader's click. 168 automated checks.
+
 ## New: Reservewise 0.1.0 (2026-12-08)
 Soft reserves for Onyxia's Lair, Hyjal Summit and Barrow Deeps, run inside the game.
 - Raiders whisper the leader 'sr [item]', 'sr list' or 'sr clear' and get an answer, with or without the addon; per-player limit, lock, missing list.

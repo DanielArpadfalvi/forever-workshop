@@ -91,6 +91,7 @@ Website: https://forever-workshop.pages.dev
 | **Fairroll** | Fair loot rolls: a shared group loot rule, a hint on every roll window, a private note when someone Needs against the rule, and a run log of who won what. | `/fr` |
 | **Weekwise** | Weekly and daily chores of every character on one board: In Demand and this week's dungeons, Craftsman's Writs, raid lockouts, timed events, a warning before the reset. | `/week` |
 | **Reservewise** | Soft reserves for Forever raids, run in game: reserve by whisper ('sr [item]'), softres.it import, reserves on tooltips and loot rolls, a roll referee that only counts the reservers. | `/sr` |
+| **Prepwise** | Raid consumable check: who lacks a flask, elixir or food buff, whose buffs run out soon, what fell off since the last check, and your own reminder after a resurrection. | `/prep` |
 
 ### For Hungarian players (magyar játékosoknak)
 

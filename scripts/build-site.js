@@ -1305,6 +1305,23 @@ const ADDONS = [
     commands: [["/sr", "Open the window"], ["/sr start ony 1", "Open a session: raid and reserves per player"], ["/sr announce", "Tell the raid how to reserve"], ["/sr lock", "Stop new reserves"], ["/sr roll [item]", "Roll among the reservers"], ["/sr import", "Paste a softres.it CSV"], ["/sr export", "Copy the list"]],
     faq: [["Do raiders need the addon?", "No. Whispering 'sr [item]' works for everyone; the addon adds tooltips and loot-roll notes."], ["Does it hand out loot?", "No. It works with any loot method and only names the winner."], ["Can a random player push a fake list?", "No. Other addons accept the list only from the raid leader or an assistant."]],
   },
+  {
+    slug: "prepwise", name: "Prepwise", color: "#70c0a0", tag: "Raid prep",
+    short: "Raid consumable check: who lacks a flask, elixir or food buff, whose buffs run out soon, what fell off since the last check, and your own reminder after a resurrection.",
+    title: "Prepwise – raid consumable check for Onyxia, Hyjal and Barrow Deeps | WoW: Forever",
+    lead: "Who came without food, whose elixir runs out in four minutes, and who never drank a new one after the last wipe? Prepwise checks the whole raid, and the others do not need the addon.",
+    why: "In Forever, world buffs end when you enter a raid, so flasks, elixirs and food carry the night. Elixirs and food also end on death, and after a wipe nobody remembers to take them again. Prepwise reads everyone's buffs and tells the leader, and each raider, what is missing.",
+    features: [
+      ["Raid check", "Everyone's flask, elixirs and food buff against the raid's profile, problems first, also for raiders without the addon."],
+      ["Ending soon", "Buffs that run out within 10 minutes (or your own limit) are flagged before the pull."],
+      ["Lost since last check", "After a wipe, whose elixirs and food fell off and were not taken again."],
+      ["Your reminder", "At the ready check and after a resurrection: what you are missing and how many you carry."],
+      ["Bag stock", "Raiders with the addon report their flasks, elixirs and raid food, so the leader sees who has none left."],
+      ["No public names", "Post sends counts only; whispers go out only when the leader clicks."],
+    ],
+    commands: [["/prep", "Open the window"], ["/prep check", "Check the raid"], ["/prep me", "Check yourself"], ["/prep profile full", "Flask, food and two elixirs"], ["/prep post", "Counts to raid chat"], ["/prep whisper", "Tell raiders what they miss"], ["/prep add elixir <buff>", "Teach a new consumable"]],
+    faq: [["Do other raiders need it?", "No. Buffs are read from everyone; the addon adds bag stock and the personal reminders."], ["Why no world buffs?", "Forever removes them when you enter a raid."], ["Does it name people in raid chat?", "No. Only counts. Whispers go to each raider privately, only on your click."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -1532,7 +1549,7 @@ function addonPage(a) {
 
 // Homepage grouping: readers browse by what they want to do; the featured list is the most-downloaded addons.
 const GROUPS = [
-  { id: "g-groups", title: "Groups & raids", slugs: ["escortcheck", "rollcall", "questmates", "muster", "pacekeeper", "doorcheck", "keyward", "watchers-ledger", "slotwatch", "stonewise", "rezwise", "guildwise", "goodcompany", "talkkeys", "pugbook", "rollbook", "fairroll", "reservewise"] },
+  { id: "g-groups", title: "Groups & raids", slugs: ["escortcheck", "rollcall", "questmates", "muster", "pacekeeper", "doorcheck", "keyward", "watchers-ledger", "slotwatch", "stonewise", "rezwise", "guildwise", "goodcompany", "talkkeys", "pugbook", "rollbook", "fairroll", "reservewise", "prepwise"] },
   { id: "g-leveling", title: "Leveling & questing", slugs: ["hearthglow", "trainwise", "secondwind", "dingdiary", "packwise", "breather", "roomwise", "logkeeper", "edgewise", "rewardwise", "pointwise", "rankwise", "zonewise", "campwise", "alarmwise", "questscribe", "hearthbook", "runlog", "backlog", "altwise", "boonwise", "selfcheck", "pathwise", "weekwise"] },
   { id: "g-gear", title: "Gear & professions", slugs: ["halftier", "clownsuit", "gearwise", "ilvlwise", "wearwise", "coatwise", "recipepocket", "cooldowner", "skillcap", "craftlore", "haul", "catchbook", "petwise", "shardwise"] },
   { id: "g-economy", title: "Economy & inventory", slugs: ["cratewise", "vendorwise", "lootlore", "rarelore", "townlore", "repwise", "grindwise", "dustbag", "supplywise", "goldflow", "stashbook", "tradebook", "mailroom", "mailclock", "restock", "flightbook"] },

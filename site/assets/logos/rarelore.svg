@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#2c1a40"/><stop offset="1" stop-color="#0c0614"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4dca0"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- silver rare dragon frame -->
+  <circle cx="200" cy="200" r="118" fill="none" stroke="#c9cdd6" stroke-width="10"/>
+  <path d="M200 64 L222 40 L232 78 Z M318 150 L352 140 L330 172 Z M82 150 L48 140 L70 172 Z" fill="#c9cdd6"/>
+  <path d="M110 300 C130 330 160 340 200 342 C240 340 270 330 290 300" fill="none" stroke="#c9cdd6" stroke-width="8" stroke-linecap="round"/>
+  <!-- skull-ish creature face -->
+  <path d="M150 140 C130 110 132 86 146 70 C150 100 162 118 178 128 Z M250 140 C270 110 268 86 254 70 C250 100 238 118 222 128 Z" fill="#c9cdd6"/>
+  <circle cx="200" cy="196" r="78" fill="#4a2f66" stroke="#c080ff" stroke-width="6"/>
+  <path d="M156 166 L190 180 M244 166 L210 180" stroke="#120a1c" stroke-width="9" stroke-linecap="round"/>
+  <ellipse cx="174" cy="192" rx="13" ry="10" fill="#f4dca0"/><ellipse cx="226" cy="192" rx="13" ry="10" fill="#f4dca0"/>
+  <path d="M168 230 Q200 246 232 230" fill="none" stroke="#120a1c" stroke-width="7" stroke-linecap="round"/>
+  <path d="M178 233 L184 252 L190 237 Z M222 233 L216 252 L210 237 Z" fill="#f4dca0"/>
+  <!-- clock hands -->
+  <circle cx="300" cy="300" r="52" fill="#120a1c" stroke="url(#gold)" stroke-width="9"/>
+  <path d="M300 300 L300 268 M300 300 L324 312" stroke="url(#gold)" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="300" cy="300" r="6" fill="url(#gold)"/>
+</svg>

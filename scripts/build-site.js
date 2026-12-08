@@ -449,6 +449,22 @@ const ADDONS = [
     commands: [["/ll <creature>", "What it dropped for you"], ["/ll <item>", "Who dropped it"], ["/ll stats", "How much is recorded"], ["/ll tooltip off", "Hide tooltip lines"], ["/ll forget", "Clear the counts"]],
     faq: [["Why only a few kills?", "It only knows what you looted since installing it. Small numbers are shown with the counts so you can judge them."], ["Does it share data?", "No. Everything stays in your own saved variables."]],
   },
+  {
+    slug: "rarelore", name: "Rarelore", color: "#c080ff", tag: "For everyone",
+    short: "Rare creatures learned from the game: an alert when one shows up, where and when you saw it, and respawn times measured from kills.",
+    title: "Rarelore – rare spawn alerts and respawn times, learned from the game | WoW: Forever",
+    lead: "A silver dragon on a nameplate, and you almost missed it. Rarelore notices every rare and rare elite you see, alerts you, remembers where and when, and measures how long it takes to come back.",
+    why: "Rare scanners use a list of rares from the original game, and Forever reworked its zones. Rarelore ships no list: it learns the rares you meet on Forever, and seeing one dead and then alive again gives a real respawn time.",
+    features: [
+      ["Alert", "A chat line and a sound when a rare appears on a nameplate, as a target or under the mouse. Only you see it."],
+      ["Where and when", "Zone and coordinates of the last ten sightings, account-wide."],
+      ["Respawn times", "Killed, then seen alive again: Rarelore measures it and says when to expect the next one."],
+      ["Tooltip", "Rare units show how often you saw them and when they are due."],
+      ["Zone list", "/rare zone lists the rares known where you stand."],
+    ],
+    commands: [["/rare", "Rares you have seen, latest first"], ["/rare <name>", "Details and last sightings"], ["/rare zone", "Rares in this zone"], ["/rare alert off", "No alerts"], ["/rare sound off", "Alerts without sound"], ["/rare forget <name|all>", "Forget"]],
+    faq: [["Does it scan for rares I cannot see?", "No. It only notices what the game shows you: nameplates, your target and your mouseover."], ["Does it tell others?", "No. Alerts are only for you; nothing is sent anywhere."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -656,7 +672,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Thirty-three free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Thirty-four free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

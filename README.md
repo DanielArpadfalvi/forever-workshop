@@ -34,6 +34,7 @@ Website: https://forever-workshop.pages.dev
 | **Questmates** | Who in the group has which quest, who finished it and who is missing it, with one-click sharing. No quest database. | `/qm` |
 | **Vendorwise** | Where can I buy this? Remembers every merchant you visit and shows who sells an item in its tooltip. | `/vw` |
 | **Lootlore** | Your own drop rates: which creatures dropped an item for you and how often, in its tooltip. | `/ll` |
+| **Rarelore** | Rare spawn alerts learned from the game: where and when you saw each rare, and respawn times measured from kills. | `/rare` |
 
 ### For Hungarian players (magyar játékosoknak)
 

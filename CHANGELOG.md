@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Rarelore 0.1.0 (2026-12-08)
+Rare spawns learned from the game.
+- Notices rares and rare elites on nameplates, target and mouseover; alerts only you with a chat line and a sound.
+- Remembers zone and coordinates of the last ten sightings; measures respawn times from kills and estimates the next one.
+- Unit tooltips and /rare zone. No shipped rare list.
+
 ## New: Lootlore 0.1.0 (2026-12-08)
 Personal drop rates learned from your loot.
 - Counts each looted corpse once per creature type and each item once per corpse; area loot handled, fishing and chests left out.

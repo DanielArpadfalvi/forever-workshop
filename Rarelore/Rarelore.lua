@@ -1,0 +1,218 @@
+-- Rarelore: rare creatures, learned from the game.
+-- Ships no rare list. Any rare or rare elite you see on a nameplate, as a target or under the mouse is remembered:
+-- where, when, its level. Seeing it dead and then alive again gives a respawn time, so the next one can be estimated.
+-- Alerts are only for you (chat line and sound), never sent to anyone.
+Rarelore = {}
+local R = Rarelore
+R.VERSION = "0.1.0"
+R.ALERT_GAP = 120        -- seconds before the same rare alerts again
+R.NEW_SIGHTING = 300     -- a sighting this long after the last one counts as new
+R.MAX_SIGHTINGS = 10
+R.MAX_RESPAWNS = 6
+
+local defaults = { alert = true, sound = true, rares = {} }
+local lastAlert = {}
+
+local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffc080ffRarelore|r " .. msg) end
+R.print = print_
+
+local RARE = { rare = true, rareelite = true }
+
+function R.NpcId(guid)
+  if not guid then return nil end
+  local kind, _, _, _, _, id = strsplit("-", guid)
+  if kind ~= "Creature" then return nil end
+  return tonumber(id)
+end
+
+local function where()
+  local x, y
+  if C_Map and C_Map.GetBestMapForUnit then
+    local map = C_Map.GetBestMapForUnit("player")
+    local pos = map and C_Map.GetPlayerMapPosition(map, "player")
+    if pos then x, y = math.floor(pos.x * 1000 + 0.5) / 10, math.floor(pos.y * 1000 + 0.5) / 10 end
+  end
+  return GetZoneText() or "?", GetSubZoneText and GetSubZoneText() or nil, x, y
+end
+
+function R.Ago(sec)
+  if sec < 90 then return "just now" end
+  if sec < 3600 then return string.format("%d min ago", math.floor(sec / 60 + 0.5)) end
+  if sec < 86400 * 2 then return string.format("%.1f h ago", sec / 3600) end
+  return string.format("%d days ago", math.floor(sec / 86400))
+end
+
+function R.Dur(sec)
+  if sec < 3600 then return string.format("%d min", math.floor(sec / 60 + 0.5)) end
+  return string.format("%.1f h", sec / 3600)
+end
+
+local function addRespawn(r, sec)
+  r.respawns = r.respawns or {}
+  table.insert(r.respawns, sec)
+  while #r.respawns > R.MAX_RESPAWNS do table.remove(r.respawns, 1) end
+end
+
+-- Shortest and longest respawn seen. The shortest is the best guess: we only notice spawns when we are there.
+function R.RespawnRange(r)
+  if not r.respawns or #r.respawns == 0 then return nil end
+  local lo, hi = math.huge, 0
+  for _, s in ipairs(r.respawns) do lo = math.min(lo, s); hi = math.max(hi, s) end
+  return lo, hi
+end
+
+function R.Alert(npc, r)
+  if not R.db.alert then return end
+  local now = time()
+  if lastAlert[npc] and now - lastAlert[npc] < R.ALERT_GAP then return end
+  lastAlert[npc] = now
+  local place = r.x and string.format(" at %s (%d, %d)", r.zone, math.floor(r.x + 0.5), math.floor(r.y + 0.5)) or (" in " .. r.zone)
+  print_(string.format("|cffffd200Rare: %s|r (level %s)%s. Seen %d times.", r.name, r.level or "?", place, r.seen))
+  if R.db.sound and PlaySound then PlaySound(SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959, "Master") end
+end
+
+-- Look at a unit; returns the record if it is a rare.
+function R.Seen(unit)
+  if not UnitExists(unit) then return nil end
+  local guid = UnitGUID(unit)
+  local npc = R.NpcId(guid)
+  if not npc or not RARE[UnitClassification(unit) or ""] then return nil end
+  local now = time()
+  local r = R.db.rares[npc]
+  if not r then r = { seen = 0, sightings = {} }; R.db.rares[npc] = r end
+  r.name = UnitName(unit) or r.name
+  r.level = UnitLevel(unit) or r.level
+  if r.level and r.level < 0 then r.level = "??" end
+  r.elite = UnitClassification(unit) == "rareelite"
+  if UnitIsDead(unit) then
+    if r.deathGuid ~= guid then r.deathGuid = guid; r.lastDeath = now end
+    r.lastGuid = guid
+    if not r.zone then r.zone, r.sub, r.x, r.y = where() end
+    return r
+  end
+  local fresh = guid ~= r.lastGuid or not r.lastSeen or now - r.lastSeen > R.NEW_SIGHTING
+  -- Alive again with a new GUID after a death we saw: one respawn measurement per death.
+  if r.lastDeath and r.deathGuid ~= guid and r.respawnFrom ~= r.deathGuid then
+    addRespawn(r, now - r.lastDeath)
+    r.respawnFrom = r.deathGuid
+  end
+  r.lastSeen, r.lastGuid = now, guid
+  if fresh then
+    r.seen = r.seen + 1
+    r.zone, r.sub, r.x, r.y = where()
+    table.insert(r.sightings, { t = now, zone = r.zone, x = r.x, y = r.y })
+    while #r.sightings > R.MAX_SIGHTINGS do table.remove(r.sightings, 1) end
+    R.Alert(npc, r)
+  end
+  return r
+end
+
+-- Status line for a rare.
+function R.Status(r, now)
+  now = now or time()
+  local parts = {}
+  if r.lastDeath and r.lastGuid == r.deathGuid then
+    parts[#parts + 1] = "killed " .. R.Ago(now - r.lastDeath)
+    local lo = R.RespawnRange(r)
+    if lo then
+      local left = r.lastDeath + lo - now
+      parts[#parts + 1] = left > 0 and ("back in about " .. R.Dur(left)) or "may be up again"
+    end
+  elseif r.lastSeen then
+    parts[#parts + 1] = "seen alive " .. R.Ago(now - r.lastSeen)
+  end
+  local lo, hi = R.RespawnRange(r)
+  if lo then parts[#parts + 1] = (lo == hi or hi - lo < 60) and ("respawn " .. R.Dur(lo)) or ("respawn " .. R.Dur(lo) .. "-" .. R.Dur(hi)) end
+  return table.concat(parts, ", ")
+end
+
+function R.List()
+  local out = {}
+  for npc, r in pairs(R.db.rares) do out[#out + 1] = { npc = npc, r = r } end
+  table.sort(out, function(a, b) return (a.r.lastSeen or 0) > (b.r.lastSeen or 0) end)
+  return out
+end
+
+local function place(r)
+  if r.x then return string.format("%s (%d, %d)", r.zone or "?", math.floor(r.x + 0.5), math.floor(r.y + 0.5)) end
+  return r.zone or "?"
+end
+
+local function find(text)
+  text = text:lower()
+  for _, e in ipairs(R.List()) do
+    if e.r.name and e.r.name:lower():find(text, 1, true) then return e end
+  end
+end
+
+local function help()
+  print_("/rare  list  ·  /rare <name>  details  ·  /rare zone  rares in this zone  ·  /rare alert on|off  ·  /rare sound on|off  ·  /rare forget <name|all>")
+end
+
+function R.Slash(msg)
+  local text = (msg or ""):match("^%s*(.-)%s*$")
+  local cmd, arg = text:lower():match("^(%S*)%s*(.-)$")
+  if cmd == "help" then help()
+  elseif text == "" or cmd == "zone" then
+    local zone = cmd == "zone" and GetZoneText() or nil
+    local n = 0
+    for _, e in ipairs(R.List()) do
+      if not zone or e.r.zone == zone then
+        n = n + 1
+        if n <= 12 then print_(string.format("|cffffffff%s|r%s, %s: %s", e.r.name or "?", e.r.elite and " (elite)" or "", place(e.r), R.Status(e.r))) end
+      end
+    end
+    if n == 0 then print_(zone and ("No rares known in " .. zone .. ".") or "No rares seen yet. They are remembered when you see them.") end
+    if n > 12 then print_(string.format("+%d more", n - 12)) end
+  elseif cmd == "alert" then R.db.alert = arg ~= "off"; print_("Alerts " .. (R.db.alert and "on" or "off"))
+  elseif cmd == "sound" then R.db.sound = arg ~= "off"; print_("Sound " .. (R.db.sound and "on" or "off"))
+  elseif cmd == "forget" then
+    if arg == "all" then R.db.rares = {}; print_("Forgot all rares.")
+    else
+      local e = arg ~= "" and find(arg)
+      if e then R.db.rares[e.npc] = nil; print_("Forgot " .. (e.r.name or "?") .. ".") else print_("Not found: " .. arg) end
+    end
+  else
+    local e = find(text)
+    if not e then print_("No rare called \"" .. text .. "\" seen yet."); return end
+    local r = e.r
+    print_(string.format("|cffffffff%s|r level %s%s, seen %d times. %s", r.name, r.level or "?", r.elite and " elite" or "", r.seen, R.Status(r)))
+    for i = #r.sightings, math.max(1, #r.sightings - 4), -1 do
+      local s = r.sightings[i]
+      print_(string.format("   %s  %s", R.Ago(time() - s.t), s.x and string.format("%s (%d, %d)", s.zone, math.floor(s.x + 0.5), math.floor(s.y + 0.5)) or s.zone))
+    end
+  end
+end
+
+-- Extra tooltip line on rare units.
+function R.TooltipUnit(tt)
+  local _, unit = tt:GetUnit()
+  local npc = unit and R.NpcId(UnitGUID(unit))
+  local r = npc and R.db.rares[npc]
+  if r and r.seen > 0 then
+    local s = R.Status(r)
+    tt:AddLine(string.format("Rarelore: seen %d times%s", r.seen, s ~= "" and (", " .. s) or ""), 0.75, 0.5, 1)
+  end
+end
+
+function R.OnEvent(_, e, unit)
+  if e == "PLAYER_LOGIN" then R.Init()
+  elseif e == "PLAYER_TARGET_CHANGED" then R.Seen("target")
+  elseif e == "UPDATE_MOUSEOVER_UNIT" then R.Seen("mouseover")
+  elseif e == "NAME_PLATE_UNIT_ADDED" then R.Seen(unit)
+  elseif e == "UNIT_HEALTH" and unit == "target" and UnitIsDead("target") then R.Seen("target")
+  end
+end
+
+function R.Init()
+  RareloreDB = RareloreDB or {}
+  for k, v in pairs(defaults) do if RareloreDB[k] == nil then RareloreDB[k] = (type(v) == "table") and {} or v end end
+  R.db = RareloreDB
+  if GameTooltip and GameTooltip.HookScript then GameTooltip:HookScript("OnTooltipSetUnit", R.TooltipUnit) end
+  SLASH_RARELORE1 = "/rare"; SLASH_RARELORE2 = "/rarelore"
+  SlashCmdList.RARELORE = R.Slash
+end
+
+R.frame = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED", "UNIT_HEALTH" }) do R.frame:RegisterEvent(e) end
+R.frame:SetScript("OnEvent", R.OnEvent)

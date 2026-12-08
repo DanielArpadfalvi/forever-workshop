@@ -1,7 +1,7 @@
 # Builds dist\<Addon>-<version>.zip for every addon (or the ones named).
 # Usage:  .\scripts\package.ps1            (all)
 #         .\scripts\package.ps1 Postcards  (one)
-param([string[]]$Addons = @("EscortCheck", "GoodCompany", "Hearthglow", "Postcards", "Wanderlust", "Epitaph", "ClownSuit", "RollCall", "Accents", "RealLifeBuffs", "Voicebox", "Podium", "RecipePocket", "Mailroom", "Haul", "TalkKeys", "Muster", "WatchersLedger", "Slotwatch", "Pacekeeper", "Doorcheck", "Trainwise", "SecondWind", "DingDiary", "Questscribe", "Questmates", "Vendorwise", "Lootlore"))
+param([string[]]$Addons = @("EscortCheck", "GoodCompany", "Hearthglow", "Postcards", "Wanderlust", "Epitaph", "ClownSuit", "RollCall", "Accents", "RealLifeBuffs", "Voicebox", "Podium", "RecipePocket", "Mailroom", "Haul", "TalkKeys", "Muster", "WatchersLedger", "Slotwatch", "Pacekeeper", "Doorcheck", "Trainwise", "SecondWind", "DingDiary", "Questscribe", "Questmates", "Vendorwise", "Lootlore", "Rarelore"))
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $dist = Join-Path $root "dist"

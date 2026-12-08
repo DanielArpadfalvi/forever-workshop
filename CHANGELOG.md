@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Craftlore 0.1.0 (2026-12-08)
+Skill-up chance per recipe, learned from your crafting.
+- Records each craft with your skill at that moment and whether a point followed; works in every client language.
+- /craft ranks recipes by chance near your skill with crafts per point; /craft <recipe> shows its history.
+- Account-wide. No shipped leveling guide.
+
 ## Rarelore 0.2.0 (2026-12-08)
 - /rare <name> pins the rare's last known spot with the game's own map waypoint (/rare pin off to turn it off).
 

@@ -498,6 +498,22 @@ const ADDONS = [
     commands: [["/rep", "Factions and the best source"], ["/rep <faction>", "Sources and how many are left"], ["/rep forget", "Clear everything"]],
     faq: [["Why is a gain listed as Other?", "Nothing was turned in or killed just before it, for example a reputation item or a group kill without a target."], ["Does it share data?", "No. Everything stays in your own saved variables."]],
   },
+  {
+    slug: "craftlore", name: "Craftlore", color: "#d9a066", tag: "For everyone",
+    short: "Chance of a skill point per recipe at your skill, measured from your own crafting. /craft ranks your recipes.",
+    title: "Craftlore – profession skill-up chance per recipe, learned from your crafting | WoW: Forever",
+    lead: "Yellow recipe, green recipe: how many crafts per point, really? Craftlore records every craft with your skill at that moment and every point it gave, and ranks your recipes by their chance near your skill.",
+    why: "Recipe colors and leveling guides are estimates from the original game, and Forever reworked recipes. Craftlore measures the real chance from your own crafts, so you spend materials where the points are.",
+    features: [
+      ["Measures each craft", "Recipe, your skill at that moment, and whether a point followed."],
+      ["Ranking", "/craft: your recipes by chance of a point within five levels of your skill, with crafts per point."],
+      ["Recipe history", "/craft linen bandage: crafts and points by skill level, and where the last point came."],
+      ["Any language", "Reads the game's own skill-up message, so it works in every client language."],
+      ["Account-wide", "All your crafters add to the same numbers."],
+    ],
+    commands: [["/craft", "Best recipes near your skill"], ["/craft <recipe>", "Its history by skill level"], ["/craft forget", "Clear everything"]],
+    faq: [["Does it count using a bandage?", "No. Only casts while a profession window is open count as crafts."], ["Enchanting?", "Not yet: enchanting uses a different window in this client."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -705,7 +721,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Thirty-six free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Thirty-seven free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

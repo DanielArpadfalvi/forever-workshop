@@ -64,6 +64,7 @@ Website: https://forever-workshop.pages.dev
 | **Stashbook** | Which of my characters has this item? Tooltip counts for every character's bags and bank, and /stash search. | `/stash` |
 | **Mailclock** | Is mail about to expire on one of my characters? Login note for items or gold expiring soon, every mailbox listed. | `/mailclock` |
 | **Runlog** | How long did that dungeon take? Every run timed with XP per hour, money and deaths; per-dungeon averages. | `/runs` |
+| **Skillcap** | Is my profession about to hit its cap? A note before 75/150/225 with the rank to learn and its level. | `/skillcap` |
 
 ### For Hungarian players (magyar játékosoknak)
 

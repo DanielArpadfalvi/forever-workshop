@@ -93,6 +93,7 @@ Website: https://forever-workshop.pages.dev
 | **Reservewise** | Soft reserves for Forever raids, run in game: reserve by whisper ('sr [item]'), softres.it import, reserves on tooltips and loot rolls, a roll referee that only counts the reservers. | `/sr` |
 | **Prepwise** | Raid consumable check: who lacks a flask, elixir or food buff, whose buffs run out soon, what fell off since the last check, and your own reminder after a resurrection. | `/prep` |
 | **Attendwise** | Raid attendance for guilds: roster snapshots through the night and at boss kills, the bench, late and early flags, attendance % over the weeks, CSV export. | `/attend` |
+| **Cuewise** | Accessibility cues for players who see the screen poorly: large markers on quest mobs, big text, sound and optional speech for quest items, herbs, ores and pools, spoken quest progress. | `/cue` |
 
 ### For Hungarian players (magyar játékosoknak)
 

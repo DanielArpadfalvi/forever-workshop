@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Cuewise
+## Notes: Big, loud cues for players who see the screen poorly: large markers on quest mobs, a cue with sound and optional speech when the cursor touches a quest item, herb, ore or fishing pool, and spoken quest progress.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: CuewiseDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/cuewise
+
+Data.lua
+Cuewise.lua
+CuewiseUI.lua

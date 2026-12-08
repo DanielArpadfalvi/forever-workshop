@@ -1339,6 +1339,23 @@ const ADDONS = [
     commands: [["/attend", "Open the window"], ["/attend stats", "Attendance per player"], ["/attend bench Name", "Put someone on the bench"], ["/attend start [name]", "Record a night by hand"], ["/attend end", "Stop recording"], ["/attend export", "CSV to copy"], ["/attend credit 75", "Share of the night that counts"]],
     faq: [["Does every raider need it?", "No. Only the person who records."], ["What if I disconnect?", "Back in the raid, the same night goes on."], ["Does it post anything?", "Only replies to 'bench' whispers while it records."]],
   },
+  {
+    slug: "cuewise", name: "Cuewise", color: "#ffe81a", tag: "Accessibility",
+    short: "Big, loud cues for players who see the screen poorly: large markers on quest mobs, a cue with sound and optional speech for quest items, herbs, ores and fishing pools, and spoken quest progress.",
+    title: "Cuewise – accessibility cues for quest targets and gathering | WoW: Forever",
+    lead: "For players who see the screen poorly: the things you need are marked in large text, announced with a sound, and can be read aloud.",
+    why: "A Forever forum thread asked for a toggleable highlight of quest items and gathering nodes for players with low vision. Addons cannot draw on world objects, but they can make every quest target and node you touch impossible to miss.",
+    features: [
+      ["Quest mobs marked", "A large '! 4/10' above the nameplate of every mob your quests still need; it goes away when the mob dies or the objective is done."],
+      ["Cursor cues", "Quest items and objects you need, and herbs, ores and fishing pools you can gather: big text in the middle of the screen and a sound."],
+      ["Read aloud", "Optional: the game's text-to-speech says what you touched and your quest progress."],
+      ["Quest progress", "'Wool Cloth, 3 of 4' in big text, and a clear cue when a quest is ready to turn in."],
+      ["Watch anything", "Add a rare, a herb or any name; it is marked and cued like a quest target."],
+      ["Made to be seen", "Text and marker sizes 20 to 80; yellow, cyan or white on a thick outline; large buttons in the settings."],
+    ],
+    commands: [["/cue", "Settings window"], ["/cue speech", "Read cues aloud"], ["/cue size 60", "Bigger text"], ["/cue marker 60", "Bigger nameplate marker"], ["/cue color cyan", "Change the color"], ["/cue watch Black Lotus", "Cue anything by name"], ["/cue test", "Try a cue"]],
+    faq: [["Can it highlight herbs in the world?", "No addon can draw on world objects. Cuewise cues the moment your cursor touches one, and marks mobs on their nameplates."], ["What if my client has no speech?", "Then it uses big text and sound only."], ["Does it need Questie?", "No. It reads your own quest log."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -1567,7 +1584,7 @@ function addonPage(a) {
 // Homepage grouping: readers browse by what they want to do; the featured list is the most-downloaded addons.
 const GROUPS = [
   { id: "g-groups", title: "Groups & raids", slugs: ["escortcheck", "rollcall", "questmates", "muster", "pacekeeper", "doorcheck", "keyward", "watchers-ledger", "slotwatch", "stonewise", "rezwise", "guildwise", "goodcompany", "talkkeys", "pugbook", "rollbook", "fairroll", "reservewise", "prepwise", "attendwise"] },
-  { id: "g-leveling", title: "Leveling & questing", slugs: ["hearthglow", "trainwise", "secondwind", "dingdiary", "packwise", "breather", "roomwise", "logkeeper", "edgewise", "rewardwise", "pointwise", "rankwise", "zonewise", "campwise", "alarmwise", "questscribe", "hearthbook", "runlog", "backlog", "altwise", "boonwise", "selfcheck", "pathwise", "weekwise"] },
+  { id: "g-leveling", title: "Leveling & questing", slugs: ["hearthglow", "trainwise", "secondwind", "dingdiary", "packwise", "breather", "roomwise", "logkeeper", "edgewise", "rewardwise", "pointwise", "rankwise", "zonewise", "campwise", "alarmwise", "questscribe", "hearthbook", "runlog", "backlog", "altwise", "boonwise", "selfcheck", "pathwise", "weekwise", "cuewise"] },
   { id: "g-gear", title: "Gear & professions", slugs: ["halftier", "clownsuit", "gearwise", "ilvlwise", "wearwise", "coatwise", "recipepocket", "cooldowner", "skillcap", "craftlore", "haul", "catchbook", "petwise", "shardwise"] },
   { id: "g-economy", title: "Economy & inventory", slugs: ["cratewise", "vendorwise", "lootlore", "rarelore", "townlore", "repwise", "grindwise", "dustbag", "supplywise", "goldflow", "stashbook", "tradebook", "mailroom", "mailclock", "restock", "flightbook"] },
   { id: "g-social", title: "Social & fun", slugs: ["wanderlust", "epitaph", "accents", "voicebox", "postcards", "reallifebuffs", "friendwise", "spotwise", "savewise", "openwise", "duelwise", "podium", "honorwise"] },

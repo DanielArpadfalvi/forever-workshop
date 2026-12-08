@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Cuewise 0.1.0 (2026-12-08)
+Big, loud cues for players who see the screen poorly (asked for on the Forever forums).
+- Large '! 4/10' markers above the nameplates of mobs your quests still need; hidden when they die or the objective is done.
+- Quest items and objects you need, and herbs, ores and fishing pools you can gather: big center text and a sound when the cursor touches them, optional text-to-speech; bag items do not cue.
+- Quest progress and 'ready to turn in' in big text, sound and speech; a watch list for any name.
+- Text and marker sizes 20-80, yellow/cyan/white on a thick outline, large settings buttons. 122 automated checks.
+
 ## New: Attendwise 0.1.0 (2026-12-08)
 Raid attendance for Forever guilds.
 - Records by itself in a raid instance: roster snapshots every 5 minutes, at every boss kill and when someone joins; the walk out does not count, a reload continues the night.

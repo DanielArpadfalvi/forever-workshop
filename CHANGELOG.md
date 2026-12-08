@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Savewise 0.1.0 (2026-12-08)
+Gold goal.
+- /goal <amount> [name] (90g, 12g 50s, 75s); progress with percent and remaining.
+- Net earning rate per hour of play (breaks and offline changes left out) for an estimate; out-of-combat line when reached.
+
 ## New: Spotwise 0.1.0 (2026-12-08)
 Coordinates and saved spots.
 - Coordinates label under the minimap (C_Map), updated four times a second.

@@ -1449,12 +1449,14 @@ function indexPage() {
     <div class="grid">
       ${cards}
     </div>
+    ${adSlot(ADDONS[ADDONS.length - 1])}
     <h2>Our promise</h2>
     <div class="grid">
       <div class="card"><h3>Free, always</h3><p class="mut">Every feature is free. Nothing is ever locked behind a payment.</p></div>
       <div class="card"><h3>Open source</h3><p class="mut">Readable code under the MIT licence, as Blizzard's addon policy requires.</p></div>
       <div class="card"><h3>No data collection</h3><p class="mut">The addons keep their notes on your own computer. Nothing is sent anywhere.</p></div>
     </div>
+    ${rxpMini}
   </main>
   ${footer}
 </body>

@@ -1,0 +1,37 @@
+name: Addon request
+description: Suggest an addon you would like to see in WoW Forever.
+title: "[Request] "
+labels: ["addon-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea! Requests are read by Forever Workshop. Add a 👍 to requests you would use too: the most wanted ones get built first.
+        Please do not post personal data, and keep it to one addon idea per request.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should the addon do?
+      description: The problem it solves in game, and roughly how you would use it.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Classes & combat
+        - Professions
+        - Raids & dungeons
+        - Leveling & questing
+        - PvP
+        - Reputation
+        - Gold & economy
+        - Hardcore
+        - Interface & quality of life
+        - Other
+  - type: textarea
+    id: existing
+    attributes:
+      label: Existing addons that come close (optional)
+      description: From other versions of WoW, and what is missing from them.

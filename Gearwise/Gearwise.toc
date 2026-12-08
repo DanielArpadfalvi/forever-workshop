@@ -2,7 +2,7 @@
 ## Title: Gearwise
 ## Notes: Gear sets for the classic client: /gear save tank, then /gear tank puts it back on from your bags, out of combat.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariablesPerCharacter: GearwiseDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/gearwise

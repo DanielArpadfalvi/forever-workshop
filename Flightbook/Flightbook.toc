@@ -2,7 +2,7 @@
 ## Title: Flightbook
 ## Notes: How long is this flight? Flight times learned from your own flights, on the flight map and at take-off.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: FlightbookDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/flightbook

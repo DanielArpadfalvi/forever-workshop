@@ -4,7 +4,7 @@
 -- where you are. Learned from your own flights, account-wide.
 Flightbook = {}
 local F = Flightbook
-F.VERSION = "0.1.0"
+F.VERSION = "0.1.1"
 F.MAX_TIMES = 3
 
 local defaults = { announce = true, routes = {} }
@@ -21,6 +21,9 @@ local function mmss(s)
 end
 F.Time = mmss
 
+local function str(v) if type(v) == "string" and v ~= "" and not (issecretvalue and issecretvalue(v)) then return v end end
+local function nodeName(i) if TaxiNodeName then local ok, n = pcall(TaxiNodeName, i); return ok and str(n) or nil end end
+
 function F.Known(from, to)
   local r = F.db.routes[from] and F.db.routes[from][to]
   if not r or #r == 0 then return nil end
@@ -32,20 +35,23 @@ end
 function F.MapOpened()
   origin = nil
   for i = 1, (NumTaxiNodes and NumTaxiNodes() or 0) do
-    if TaxiNodeGetType(i) == "CURRENT" then origin = TaxiNodeName(i); F.db.last = origin end
+    if TaxiNodeGetType(i) == "CURRENT" then origin = nodeName(i); if origin then F.db.last = origin end end
   end
   return origin
 end
 
 function F.Chosen(index)
   if not origin then return end
-  pending = { from = origin, to = TaxiNodeName(index), at = GetTime() }
+  local to = nodeName(index)
+  if not to then return end
+  pending = { from = origin, to = to, at = GetTime() }
 end
 
 function F.TakeOff(now)
   now = now or GetTime()
   if not pending or now - pending.at > 10 then pending = nil; return nil end
   flight = { from = pending.from, to = pending.to, t = now }
+  F.db.flight = flight          -- a /reload in the air goes on timing the same flight
   pending = nil
   local known = F.Known(flight.from, flight.to)
   if known and F.db.announce then
@@ -59,7 +65,7 @@ function F.Land(now)
   now = now or GetTime()
   local secs = now - flight.t
   local f = flight
-  flight = nil
+  flight, F.db.flight = nil, nil
   if secs < 10 or secs > 1800 then return nil end
   F.db.routes[f.from] = F.db.routes[f.from] or {}
   local r = F.db.routes[f.from][f.to] or {}
@@ -71,7 +77,12 @@ end
 
 function F.NodeEnter(button)
   if not origin or not button or not button.GetID then return end
-  local to = TaxiNodeName(button:GetID())
+  F.ShowNode(button:GetID())
+end
+
+function F.ShowNode(index)
+  local to = index and nodeName(index)
+  if not to or not origin then return end
   local known, n = F.Known(origin, to)
   if known and GameTooltip then
     GameTooltip:AddLine(string.format("Flight time: %s%s", mmss(known), n > 1 and string.format(" (%d flights)", n) or ""), 0.56, 0.75, 1)
@@ -100,13 +111,33 @@ end
 
 local function onTaxi() return UnitOnTaxi and UnitOnTaxi("player") end
 
-function F.OnEvent(_, e)
+-- The flight map code can load after us (and the 12.x client has a different map): hook whatever is there when the
+-- map opens, once each.
+local hooked = {}
+function F.HookMap()
+  if not hooksecurefunc then return end
+  if not hooked.take and TakeTaxiNode then hooked.take = pcall(hooksecurefunc, "TakeTaxiNode", F.Chosen) end
+  if not hooked.button and TaxiNodeOnButtonEnter then hooked.button = pcall(hooksecurefunc, "TaxiNodeOnButtonEnter", F.NodeEnter) end
+  local pin = FlightMap_FlightPointPinMixin
+  if not hooked.pin and type(pin) == "table" and pin.OnMouseEnter then
+    hooked.pin = pcall(hooksecurefunc, pin, "OnMouseEnter", function(self)
+      local d = self and self.taxiNodeData
+      if d and d.slotIndex then F.ShowNode(d.slotIndex) end
+    end)
+  end
+end
+
+function F.OnEvent(_, e, initial, reloading)
   if e == "PLAYER_LOGIN" then F.Init()
-  elseif e == "TAXIMAP_OPENED" then F.MapOpened()
+  elseif not F.db then return
+  elseif e == "TAXIMAP_OPENED" then F.HookMap(); F.MapOpened()
   elseif e == "PLAYER_CONTROL_LOST" then
     if C_Timer and C_Timer.After then C_Timer.After(0.5, function() if onTaxi() then F.TakeOff() end end) elseif onTaxi() then F.TakeOff() end
   elseif e == "PLAYER_CONTROL_GAINED" then if flight and not onTaxi() then F.Land() end
-  elseif e == "PLAYER_ENTERING_WORLD" then flight = nil
+  elseif e == "PLAYER_ENTERING_WORLD" then
+    local saved = F.db.flight
+    if reloading == true and type(saved) == "table" and saved.t and onTaxi() then flight = saved
+    else flight, F.db.flight = nil, nil end
   end
 end
 
@@ -114,10 +145,7 @@ function F.Init()
   FlightbookDB = FlightbookDB or {}
   for k, v in pairs(defaults) do if FlightbookDB[k] == nil then FlightbookDB[k] = (type(v) == "table") and {} or v end end
   F.db = FlightbookDB
-  if hooksecurefunc then
-    if TakeTaxiNode then hooksecurefunc("TakeTaxiNode", F.Chosen) end
-    if TaxiNodeOnButtonEnter then hooksecurefunc("TaxiNodeOnButtonEnter", F.NodeEnter) end
-  end
+  F.HookMap()
   SLASH_FLIGHTBOOK1 = "/fly"; SLASH_FLIGHTBOOK2 = "/flightbook"
   SlashCmdList.FLIGHTBOOK = F.Slash
 end

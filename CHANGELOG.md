@@ -2,6 +2,16 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Gearwise 0.1.1 (2026-12-08)
+- Rings, trinkets and weapons worn in each other's slots are swapped back cleanly; nothing is left on the cursor.
+- An item the game refuses to put on (level, class) goes back to your bag and is named in the result, instead of being counted as put on.
+- With an item already on the cursor, /gear <set> waits instead of mixing it into the swap.
+
+## Update: Flightbook 0.1.1 (2026-12-08)
+- The flight map is hooked when it opens, so the flight time on hover also works when the map code loads late, and on the 12.x flight map.
+- A /reload in the air no longer loses the flight: it is still timed and stored when you land.
+- Hidden (secret) flight point names no longer cause errors.
+
 ## Update: Stashbook 0.1.1 (2026-12-08)
 - Bag and bank numbers come from the client (Enum.BagIndex) when it has them: on the 12.x layout the reagent bag counts as bags and the bank tabs as bank, instead of being mixed up.
 - An empty read right after login no longer wipes the counted bags; hidden (secret) values are skipped.

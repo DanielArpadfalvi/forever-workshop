@@ -4,7 +4,7 @@
 -- Only items you named are moved; empty slots in a set are left as they are. Nothing happens in combat.
 Gearwise = {}
 local G = Gearwise
-G.VERSION = "0.1.0"
+G.VERSION = "0.1.1"
 G.SLOTS = { 1, 2, 3, 15, 5, 4, 19, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }
 G.MAX = 20
 
@@ -13,18 +13,22 @@ G.print = print_
 
 local function numSlots(bag)
   if C_Container and C_Container.GetContainerNumSlots then return C_Container.GetContainerNumSlots(bag) end
-  return GetContainerNumSlots(bag)
+  return GetContainerNumSlots and GetContainerNumSlots(bag) or 0
 end
 local function bagItem(bag, slot)
   if C_Container and C_Container.GetContainerItemID then return C_Container.GetContainerItemID(bag, slot) end
-  return GetContainerItemID(bag, slot)
+  return GetContainerItemID and GetContainerItemID(bag, slot)
 end
+local function cursorFull() return CursorHasItem and CursorHasItem() end
 local function pickup(bag, slot)
   if C_Container and C_Container.PickupContainerItem then return C_Container.PickupContainerItem(bag, slot) end
   return PickupContainerItem(bag, slot)
 end
 
-local function idOf(link) return link and tonumber(link:match("item:(%d+)")) end
+local function idOf(link)
+  if type(link) ~= "string" or (issecretvalue and issecretvalue(link)) then return nil end
+  return tonumber(link:match("item:(%d+)"))
+end
 
 function G.Capture()
   local set = {}
@@ -44,9 +48,10 @@ local function find(id, used)
   end
 end
 
--- Puts a set on; returns moved count and the list of missing links.
+-- Puts a set on; returns moved count, the list of missing links and the list of links that could not be put on
+-- (level too low, wrong class...: the game refuses and leaves the item on the cursor, which goes back to the bag).
 function G.Equip(set)
-  local moved, missing, used = 0, {}, {}
+  local moved, missing, used, failed = 0, {}, {}, {}
   for _, s in ipairs(G.SLOTS) do
     local want = set[s]
     if want then
@@ -57,21 +62,21 @@ function G.Equip(set)
           used[bag * 100 + slot] = true
           pickup(bag, slot)
           PickupInventoryItem(s)
-          if CursorHasItem and CursorHasItem() then ClearCursor() end
-          moved = moved + 1
+          if cursorFull() then ClearCursor(); failed[#failed + 1] = want.link else moved = moved + 1 end
         else
           -- a ring or trinket may sit in the twin slot: swap the two
           local twin = ({ [11] = 12, [12] = 11, [13] = 14, [14] = 13, [16] = 17, [17] = 16 })[s]
           if twin and idOf(GetInventoryItemLink("player", twin)) == want.id then
+            -- picking up the twin and dropping it here leaves this slot's item on the cursor: it goes into the twin slot
             PickupInventoryItem(twin); PickupInventoryItem(s)
-            if CursorHasItem and CursorHasItem() then ClearCursor() end
-            moved = moved + 1
+            if cursorFull() then PickupInventoryItem(twin) end
+            if cursorFull() then ClearCursor(); failed[#failed + 1] = want.link else moved = moved + 1 end
           else missing[#missing + 1] = want.link end
         end
       end
     end
   end
-  return moved, missing
+  return moved, missing, failed
 end
 
 function G.Diff(set)
@@ -88,6 +93,7 @@ local function count(set) local n = 0; for _, v in pairs(set) do if v then n = n
 local function help() print_("/gear <name>  put a set on  ·  /gear save <name>  ·  /gear delete <name>  ·  /gear list") end
 
 function G.Slash(msg)
+  if not G.db then return end
   local raw = (msg or ""):match("^%s*(.-)%s*$")
   local cmd, arg = raw:match("^(%S*)%s*(.-)$")
   local lc, name = cmd:lower(), arg:lower()
@@ -109,9 +115,11 @@ function G.Slash(msg)
     if not set then print_("No set \"" .. raw .. "\". /gear list shows your sets."); return end
     if InCombatLockdown and InCombatLockdown() then print_("Not in combat."); return end
     if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then print_("Not while dead."); return end
-    local moved, missing = G.Equip(set)
-    local out = moved == 0 and #missing == 0 and ("Already wearing \"" .. raw:lower() .. "\".") or string.format("\"%s\": %d item%s put on.", raw:lower(), moved, moved == 1 and "" or "s")
+    if cursorFull() then print_("Put down the item on your cursor first."); return end
+    local moved, missing, failed = G.Equip(set)
+    local out = moved == 0 and #missing == 0 and #failed == 0 and ("Already wearing \"" .. raw:lower() .. "\".") or string.format("\"%s\": %d item%s put on.", raw:lower(), moved, moved == 1 and "" or "s")
     if #missing > 0 then out = out .. " Not in your bags: " .. table.concat(missing, ", ") end
+    if #failed > 0 then out = out .. " Could not put on: " .. table.concat(failed, ", ") end
     print_(out)
   end
 end

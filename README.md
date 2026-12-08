@@ -57,6 +57,7 @@ Website: https://forever-workshop.pages.dev
 | **Goldflow** | Where does your money come from and go? Income and spending by source, per session and day. | `/gf` |
 | **Flightbook** | How long is this flight? Flight times learned from your flights, on the map and at take-off. | `/fly` |
 | **Restock** | A vendor shopping list: targets per character, what is missing at a vendor, buy on request. | `/restock` |
+| **Wearwise** | How long until your gear breaks? Durability warnings, repair cost, play time left. | `/wear` |
 
 ### For Hungarian players (magyar játékosoknak)
 

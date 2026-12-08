@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#3a2614"/><stop offset="1" stop-color="#120a04"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- breastplate -->
+  <path d="M120 90 L170 80 Q200 110 230 80 L280 90 L300 150 L270 170 L270 300 Q200 330 130 300 L130 170 L100 150 Z" fill="#c0c0c8" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M130 170 L270 170" stroke="#8a8a96" stroke-width="6"/>
+  <!-- cracks -->
+  <path d="M200 190 L185 220 L205 240 L190 275" stroke="#ff8040" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- durability bar -->
+  <rect x="80" y="330" width="240" height="30" rx="8" fill="#1a1008" stroke="url(#gold)" stroke-width="5"/>
+  <rect x="86" y="336" width="60" height="18" rx="4" fill="#ff4030"/>
+</svg>

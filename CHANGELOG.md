@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Wearwise 0.1.0 (2026-12-08)
+Durability, repair cost and time left.
+- Out-of-combat warnings below 30% and 10% (reset after repair).
+- /wear worn items with repair cost (tooltip scan) and play time left from the wear rate.
+
 ## New: Restock 0.1.0 (2026-12-08)
 A vendor shopping list.
 - Targets per character; at a vendor one line with what is short and the cost.

@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Pointwise 0.1.0 (2026-12-08)
+Unspent talent points and saved builds.
+- Out-of-combat reminder after level up and at login when talent points are unspent (level 10+).
+- /points trees; /points save and /points next list the talents missing from a saved build, top tier first.
+
 ## New: Boonwise 0.1.0 (2026-12-08)
 Who is missing your class buff.
 - /boon lists group members in range missing your Fortitude, Mark of the Wild, Arcane Intellect or own blessing, and those under 3 minutes.

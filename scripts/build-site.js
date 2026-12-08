@@ -951,6 +951,20 @@ const ADDONS = [
     commands: [["/boon", "Who needs your buff"]],
     faq: [["Does it cast the buff?", "No. It only tells you who needs it."], ["Paladin blessings?", "Any blessing from you counts; blessings from other paladins do not."]],
   },
+  {
+    slug: "pointwise", name: "Pointwise", color: "#60d0a0", tag: "For levelers",
+    short: "Unspent talent points? A reminder out of combat, and saved builds that tell you what to fill after a respec.",
+    title: "Pointwise – unspent talent points and saved builds | WoW: Forever",
+    lead: "Leveled three times and forgot your talents? Pointwise reminds you, out of combat. And when you respec, it tells you which talents to fill to get your saved build back.",
+    why: "An unspent point is lost power until you notice it, and rebuilding a spec from memory after a respec is fiddly. Both take seconds with Pointwise.",
+    features: [
+      ["Reminder", "One line out of combat after a level up and at login when points are unspent."],
+      ["Trees at a glance", "/points: points per tree and unspent."],
+      ["Saved builds", "/points save, then /points next lists the missing talents, top tier first."],
+    ],
+    commands: [["/points", "Points per tree"], ["/points save pve", "Save the current build"], ["/points next pve", "What to fill to match it"]],
+    faq: [["Does it spend points for me?", "No. It only reminds you and lists what to fill."], ["Can I plan a build I don't have yet?", "Save it on a character that has it; builds are stored per character for now."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -1158,7 +1172,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Sixty-six free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, a weapon skill checker, crafting cooldowns on every character, a missed-whispers keeper, hearthstone binds for all characters, income and spending by source, flight times on the flight map, a vendor shopping list, durability and repair costs, hunter pet happiness, rested XP across your alts, poison and weapon oil timers, item counts across your alts and bank, expiring mail on your alts, dungeon run times and XP per hour, profession cap reminders, quest reward vendor prices, who is missing your class buff, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Sixty-seven free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, a weapon skill checker, crafting cooldowns on every character, a missed-whispers keeper, hearthstone binds for all characters, income and spending by source, flight times on the flight map, a vendor shopping list, durability and repair costs, hunter pet happiness, rested XP across your alts, poison and weapon oil timers, item counts across your alts and bank, expiring mail on your alts, dungeon run times and XP per hour, profession cap reminders, quest reward vendor prices, who is missing your class buff, unspent talent points and saved builds, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

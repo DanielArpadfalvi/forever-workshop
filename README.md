@@ -67,6 +67,7 @@ Website: https://forever-workshop.pages.dev
 | **Skillcap** | Is my profession about to hit its cap? A note before 75/150/225 with the rank to learn and its level. | `/skillcap` |
 | **Rewardwise** | Which quest reward is worth the most? Vendor price on each choice button, best one marked. | `/reward` |
 | **Boonwise** | Who in my group is missing my buff? Priests, druids, mages, paladins: /boon lists who needs it or is running out. | `/boon` |
+| **Pointwise** | Unspent talent points reminder out of combat, and saved builds to follow after a respec. | `/points` |
 
 ### For Hungarian players (magyar játékosoknak)
 

@@ -5,7 +5,7 @@
 -- Account-wide, nothing is sent.
 Altwise = {}
 local A = Altwise
-A.VERSION = "0.1.0"
+A.VERSION = "0.1.1"
 A.RATE_TIME = 8 * 3600   -- seconds for 5% of a level while resting
 A.CAP = 1.5              -- rested XP cap, in levels
 A.MAX_LEVEL = 60
@@ -104,8 +104,19 @@ function A.Slash(msg)
   cmd = cmd:lower()
   if cmd == "help" then help()
   elseif cmd == "forget" then
-    local found
-    for k in pairs(A.db.chars) do if k:lower() == rest:lower() or k:lower():match("^" .. rest:lower():gsub("%p", "%%%0") .. "%-") then found = k end end
+    if rest == "" then print_("Which character? /alts forget <Name> or <Name-Realm>"); return end
+    local want, found, matches = rest:lower(), nil, {}
+    for k in pairs(A.db.chars) do
+      if k:lower() == want then found = k end
+      if k ~= key and k:lower():sub(1, #want + 1) == want .. "-" then matches[#matches + 1] = k end
+    end
+    if not found then
+      if #matches > 1 then
+        table.sort(matches)
+        print_("More than one " .. rest .. ": " .. table.concat(matches, ", ") .. ". Type the full Name-Realm."); return
+      end
+      found = matches[1]
+    end
     if not found or found == key then print_("No other character called " .. rest .. "."); return end
     A.db.chars[found] = nil; print_("Forgot " .. found .. ".")
   elseif cmd == "" then

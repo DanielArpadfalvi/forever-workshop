@@ -2,7 +2,7 @@
 ## Title: Altwise
 ## Notes: All your characters at a glance: level, money, and the rested XP each one has built up since you last played it.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: AltwiseDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/altwise

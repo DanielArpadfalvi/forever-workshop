@@ -2,6 +2,16 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Stashbook 0.1.1 (2026-12-08)
+- Bag and bank numbers come from the client (Enum.BagIndex) when it has them: on the 12.x layout the reagent bag counts as bags and the bank tabs as bank, instead of being mixed up.
+- An empty read right after login no longer wipes the counted bags; hidden (secret) values are skipped.
+
+## Update: Campwise 0.1.1 (2026-12-08)
+- At level 60 nothing is shown any more, even when the 12.x client reports a higher level cap.
+
+## Update: Altwise 0.1.1 (2026-12-08)
+- /alts forget <Name> with the same name on two realms no longer picks one at random: it lists both and asks for Name-Realm. An empty /alts forget asks which character.
+
 ## Update: Wearwise 0.1.1 (2026-12-08)
 - Repair costs are read the 12.x way (tooltip data), so /wear shows them again on the current client.
 - Swapping gear is no longer counted as wear; only the same item losing durability is.

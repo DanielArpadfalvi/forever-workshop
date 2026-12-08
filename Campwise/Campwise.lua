@@ -4,7 +4,7 @@
 -- If you are outside, there is still time to cancel and walk to the inn. Nothing is cancelled or sent for you.
 Campwise = {}
 local C = Campwise
-C.VERSION = "0.1.0"
+C.VERSION = "0.1.1"
 C.RATE = 0.05 / (8 * 3600)    -- share of a level per second while resting
 C.CAP = 1.5                   -- rested experience caps at one and a half levels
 
@@ -26,9 +26,15 @@ C.Span = span
 -- percent of the cap now, seconds to full when resting, seconds to full outside; nil at max level.
 function C.Rested()
   local max = UnitXPMax("player") or 0
+  local level = UnitLevel("player") or 0
+  -- the 12.x client can report the expansion's level cap, not the 60 of this realm: ask whether XP still counts
+  if IsPlayerAtEffectiveMaxLevel and IsPlayerAtEffectiveMaxLevel() then return nil end
+  if IsXPUserDisabled and IsXPUserDisabled() then return nil end
   local maxLevel = (GetMaxPlayerLevel and GetMaxPlayerLevel()) or 60
-  if max <= 0 or (UnitLevel("player") or 0) >= maxLevel then return nil end
-  local rested = GetXPExhaustion() or 0
+  if type(max) ~= "number" or (issecretvalue and issecretvalue(max)) or max <= 0 or level >= maxLevel then return nil end
+  if level >= 60 and (UnitXP and UnitXP("player") or 0) == 0 and not (GetXPExhaustion and GetXPExhaustion()) then return nil end
+  local rested = GetXPExhaustion and GetXPExhaustion() or 0
+  if issecretvalue and issecretvalue(rested) then return nil end
   local cap = max * C.CAP
   local missing = math.max(0, cap - rested)
   local inside = missing / (max * C.RATE)
@@ -39,7 +45,7 @@ function C.Text()
   local pct, inside, outside = C.Rested()
   if not pct then return nil end
   if pct >= 100 then return "Rested experience is already full." end
-  if IsResting() then
+  if IsResting and IsResting() then
     return string.format("Resting here (inn or city): rested %d%% of full, full in about %s.", pct, span(inside))
   end
   return string.format("|cffff9040Not in an inn or city|r: rested %d%%, full in about %s here, %s in an inn. Cancel the logout to walk there.", pct, span(outside), span(inside))

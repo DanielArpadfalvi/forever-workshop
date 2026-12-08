@@ -4,8 +4,26 @@
 -- nothing is sent.
 Stashbook = {}
 local S = Stashbook
-S.VERSION = "0.1.0"
-S.BANK = { -1, 5, 6, 7, 8, 9, 10 }
+S.VERSION = "0.1.1"
+-- Bag numbers. The 12.x client names them in Enum.BagIndex (and has a reagent bag and bank tabs); older clients
+-- use 0-4 for bags and -1 plus 5-10 for the bank.
+function S.BagLists()
+  local B = Enum and Enum.BagIndex
+  if type(B) == "table" and B.Backpack then
+    local bags, bank = {}, {}
+    for name, v in pairs(B) do
+      if type(v) == "number" and type(name) == "string" then
+        if name == "Backpack" or name:match("^Bag_%d+$") or name == "ReagentBag" then bags[#bags + 1] = v
+        elseif name == "Bank" or name == "Reagentbank" or name:match("^BankBag_%d+$") or name:match("^CharacterBankTab_%d+$") then bank[#bank + 1] = v end
+      end
+    end
+    table.sort(bags); table.sort(bank)
+    return bags, bank
+  end
+  local bank = { -1 }
+  for i = 1, (NUM_BANKBAGSLOTS or 6) do bank[#bank + 1] = 4 + i end
+  return { 0, 1, 2, 3, 4 }, bank
+end
 
 local defaults = { chars = {}, names = {}, tooltip = true }
 local key, realm
@@ -16,22 +34,33 @@ S.print = print_
 
 local function numSlots(bag)
   if C_Container and C_Container.GetContainerNumSlots then return C_Container.GetContainerNumSlots(bag) end
-  return GetContainerNumSlots(bag)
+  return GetContainerNumSlots and GetContainerNumSlots(bag) or 0
 end
+local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
 local function slotItem(bag, slot)
   if C_Container and C_Container.GetContainerItemInfo then
     local info = C_Container.GetContainerItemInfo(bag, slot)
-    if info then return info.itemID, info.stackCount, info.hyperlink end
+    if info and not secret(info.itemID) then
+      local count, link = info.stackCount, info.hyperlink
+      if secret(count) then count = 1 end
+      if secret(link) then link = nil end
+      return info.itemID, count, link
+    end
     return nil
   end
+  if not GetContainerItemInfo then return nil end
   local _, count, _, _, _, _, link, _, _, id = GetContainerItemInfo(bag, slot)
   return id, count, link
 end
 
+-- item counts, and the number of slots seen (0: the bags could not be read yet)
 local function scan(bags)
-  local out = {}
+  local out, slots = {}, 0
   for _, bag in ipairs(bags) do
-    for slot = 1, numSlots(bag) or 0 do
+    local n = numSlots(bag)
+    n = (type(n) == "number" and not secret(n)) and n or 0
+    slots = slots + n
+    for slot = 1, n do
       local id, count, link = slotItem(bag, slot)
       if id then
         out[id] = (out[id] or 0) + (count or 1)
@@ -40,11 +69,26 @@ local function scan(bags)
       end
     end
   end
-  return out
+  return out, slots
 end
 
-function S.ScanBags() S.char.bags = scan({ 0, 1, 2, 3, 4 }); return S.char.bags end
-function S.ScanBank() if bankOpen then S.char.bank = scan(S.BANK); S.char.bankSeen = time() end; return S.char.bank end
+-- An empty read (right after login, or a bank that is not really open) must not wipe what was counted before.
+function S.ScanBags()
+  if not S.char then return nil end
+  local bags = S.BagLists()
+  local out, slots = scan(bags)
+  if slots > 0 then S.char.bags = out end
+  return S.char.bags
+end
+function S.ScanBank()
+  if not S.char then return nil end
+  if bankOpen then
+    local _, bank = S.BagLists()
+    local out, slots = scan(bank)
+    if slots > 0 then S.char.bank = out; S.char.bankSeen = time() end
+  end
+  return S.char.bank
+end
 
 -- Holders of an item on this realm: { name, bags, bank, here }, current character first, then most first.
 function S.Holders(id)
@@ -133,9 +177,10 @@ end
 
 function S.OnEvent(_, e)
   if e == "PLAYER_LOGIN" then S.Init()
+  elseif not S.char then return
   elseif e == "BAG_UPDATE_DELAYED" then S.ScanBags(); S.ScanBank()
   elseif e == "BANKFRAME_OPENED" then bankOpen = true; S.ScanBank()
-  elseif e == "PLAYERBANKSLOTS_CHANGED" then S.ScanBank()
+  elseif e == "PLAYERBANKSLOTS_CHANGED" or e == "PLAYERREAGENTBANKSLOTS_CHANGED" then S.ScanBank()
   elseif e == "BANKFRAME_CLOSED" then bankOpen = false
   end
 end
@@ -155,7 +200,7 @@ function S.Init()
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, onTooltip)
   else
     for _, tip in ipairs({ GameTooltip, ItemRefTooltip }) do
-      if tip and tip.HookScript then tip:HookScript("OnTooltipSetItem", onTooltip) end
+      if tip and tip.HookScript then pcall(tip.HookScript, tip, "OnTooltipSetItem", onTooltip) end
     end
   end
   SLASH_STASHBOOK1 = "/stash"; SLASH_STASHBOOK2 = "/stashbook"
@@ -164,4 +209,5 @@ end
 
 S.frame = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED" }) do S.frame:RegisterEvent(e) end
+pcall(S.frame.RegisterEvent, S.frame, "PLAYERREAGENTBANKSLOTS_CHANGED")
 S.frame:SetScript("OnEvent", S.OnEvent)

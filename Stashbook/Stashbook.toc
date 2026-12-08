@@ -2,7 +2,7 @@
 ## Title: Stashbook
 ## Notes: Item tooltips show how many of it each of your characters holds, in bags and bank; /stash searches them all.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: StashbookDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/stashbook

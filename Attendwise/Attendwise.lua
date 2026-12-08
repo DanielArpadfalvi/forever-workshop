@@ -17,7 +17,7 @@ local function hasSecret(...)
   return false
 end
 local A = _G.Attendwise
-A.VERSION = "0.1.2"
+A.VERSION = "0.1.3"
 
 local db
 local state = { current = nil, outsideSince = nil, gen = 0, lastBoss = {} }
@@ -167,12 +167,32 @@ function A.Unbench(name)
   return "notfound"
 end
 
+-- Who may put themselves on the bench by whisper: raiders now, anyone seen in an earlier night,
+-- and guild members. A stranger's "bench" is ignored.
+function A.MayBench(name)
+  if not name then return false end
+  local low = name:lower()
+  for _, r in ipairs(A.Roster()) do if r.name:lower() == low then return true end end
+  for _, rec in ipairs(db.raids) do
+    for n in pairs(rec.members or {}) do if n:lower() == low then return true end end
+    for n in pairs(rec.bench or {}) do if n:lower() == low then return true end end
+  end
+  if IsInGuild and IsInGuild() and GetNumGuildMembers and GetGuildRosterInfo then
+    for i = 1, (GetNumGuildMembers() or 0) do
+      local n = GetGuildRosterInfo(i)
+      if n and not isSecret(n) and shortName(n):lower() == low then return true end
+    end
+  end
+  return false
+end
+
 function A.OnWhisper(msg, sender)
   local rec = state.current
   if not rec or not db.opts.whisper or type(msg) ~= "string" then return false end
   local word = msg:lower():match("^%s*(%a+)%s*$")
   if word ~= "bench" and word ~= "standby" and word ~= "unbench" then return false end
   local who = shortName(sender)
+  if word ~= "unbench" and not A.MayBench(who) then return false end
   local reply
   if word == "unbench" then
     reply = A.Unbench(who) == "removed" and "You are off the bench." or "You were not on the bench."
@@ -181,7 +201,8 @@ function A.OnWhisper(msg, sender)
     reply = st == "already" and ("You are already on the bench for " .. rec.name .. ".")
       or ("You are on the bench for " .. rec.name .. " tonight. Whisper 'unbench' to leave it.")
   end
-  SendChatMessage("[Attendwise] " .. reply, "WHISPER", nil, who)
+  -- Reply to the full sender name: a raider from a connected realm needs the realm part.
+  SendChatMessage("[Attendwise] " .. reply, "WHISPER", nil, sender)
   return true
 end
 
@@ -478,7 +499,8 @@ f:SetScript("OnEvent", function(_, event, ...)
         for _, r in ipairs(A.Roster()) do if not rec.members[r.name] then known = false end end
         if not known then A.Snapshot("roster"); A.Changed("roster") end
       end
-    elseif not A.InRaidGroup() then
+    else
+      -- Not recording yet and the raid group just formed (or came back after a disconnect): check the zone.
       A.OnZone()
     end
   elseif event == "ENCOUNTER_END" then

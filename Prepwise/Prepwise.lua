@@ -18,7 +18,7 @@ local function hasSecret(...)
   return false
 end
 local P = _G.Prepwise
-P.VERSION = "0.1.2"
+P.VERSION = "0.1.3"
 P.PREFIX = "PREPWISE"
 P.WHISPER_GAP = 0.3
 
@@ -167,8 +167,17 @@ function P.Check(profile)
     if name and not isSecret(name) then
       name = shortName(name)
       local row = { name = name, unit = unit, class = select(2, UnitClass(unit)) }
+      -- Out of range (another zone, far away in the instance): auras cannot be read, so no verdict.
+      local visible = true
+      if unit ~= "player" and UnitIsVisible then
+        local v = UnitIsVisible(unit)
+        if not isSecret(v) and not v then visible = false end
+      end
       if UnitIsConnected and not UnitIsConnected(unit) then
         row.offline = true
+        row.miss, row.soon, row.lost = {}, {}, {}
+      elseif not visible then
+        row.offline, row.far = true, true
         row.miss, row.soon, row.lost = {}, {}, {}
       else
         row.scan = P.ScanUnit(unit)
@@ -180,7 +189,8 @@ function P.Check(profile)
           for _, b in ipairs(old.scan.list) do
             local still = false
             for _, c in ipairs(row.scan.list) do if c.name == b.name then still = true end end
-            if not still then row.lost[#row.lost + 1] = b.name end
+            -- A buff that simply ran out since the last check is not "lost".
+            if not still and (not b.ends or b.ends > now()) then row.lost[#row.lost + 1] = b.name end
           end
         end
       end
@@ -236,7 +246,7 @@ function P.SummaryLine(res)
 end
 
 function P.RowLine(r)
-  if r.offline then return r.name .. ": offline" end
+  if r.offline then return r.name .. (r.far and ": out of range" or ": offline") end
   local parts = {}
   if #r.miss > 0 then parts[#parts + 1] = "missing " .. P.MissingText(r.miss) end
   if #r.lost > 0 then parts[#parts + 1] = "lost " .. table.concat(r.lost, ", ") end
@@ -331,16 +341,19 @@ function P.Remember()
   if hp ~= nil and not isSecret(hp) and hp <= 0 then return end
   local scan = P.ScanUnit("player")
   session.mine = scan.list
+  db.mine = { who = UnitName("player"), list = scan.list }
 end
 
 function P.OnDeathChange()
   local dead = UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")
   if dead then
     session.wasDead = true
+    db.wasDead = UnitName("player")
     return nil
   end
   if not session.wasDead then P.Remember(); return nil end
   session.wasDead = false
+  db.wasDead = nil
   local before = session.mine or {}
   local scan = P.ScanUnit("player")
   local lost = {}
@@ -503,7 +516,17 @@ f:SetScript("OnEvent", function(_, event, ...)
   elseif not db then
     return
   elseif event == "PLAYER_LOGIN" then
-    P.Remember()
+    -- A /reload while dead: carry the buffs and the death over, so "Fell off" still shows after the rez.
+    local dead = UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")
+    if isSecret(dead) then dead = false end
+    local who = UnitName("player")
+    if dead or (db.wasDead and db.wasDead == who) then
+      session.wasDead = true
+      session.mine = session.mine or (type(db.mine) == "table" and db.mine.who == who and db.mine.list) or nil
+      if not dead then P.OnDeathChange() end
+    else
+      P.Remember()
+    end
   elseif event == "CHAT_MSG_ADDON" then
     P.OnAddonMessage(...)
   elseif event == "READY_CHECK" then

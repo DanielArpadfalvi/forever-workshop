@@ -73,8 +73,10 @@ function A.Refresh()
   A.RefreshJob()
   if not ui or not ui:IsShown() then return end
   local names = A.PlanNames()
+  local maxOff = math.max(0, #names - #ui.planButtons)
+  ui.planOffset = math.min(math.max(ui.planOffset or 0, 0), maxOff)
   for i, b in ipairs(ui.planButtons) do
-    local n = names[i]
+    local n = names[i + ui.planOffset]
     if n then b:SetText(n); b.plan = n; b:Show(); if n == A.db.active then b:LockHighlight() else b:UnlockHighlight() end
     else b:Hide() end
   end
@@ -127,6 +129,11 @@ function A.BuildUI()
   for i = 1, 10 do
     local b = button(ui, "", 120, function(self) A.db.active = self.plan; A.Refresh() end)
     b:SetPoint("TOPLEFT", 12, -40 - (i - 1) * 24)
+    -- More than 10 plans: scroll the list with the mouse wheel.
+    if b.EnableMouseWheel then
+      b:EnableMouseWheel(true)
+      b:SetScript("OnMouseWheel", function(_, delta) A.ScrollPlans(-delta) end)
+    end
     ui.planButtons[i] = b
   end
   local ty = -290
@@ -140,7 +147,18 @@ function A.BuildUI()
     b:SetPoint("TOPLEFT", 12, ty); ty = ty - 24
     ui.planWidgets[#ui.planWidgets + 1] = b
   end
-  ui.delete = button(ui, "Delete plan", 120, function() if A.db.active then A.DeletePlan(A.db.active); A.Refresh() end end)
+  -- Deleting takes a second click within 3 seconds.
+  ui.delete = button(ui, "Delete plan", 120, function(self)
+    if not A.db.active then return end
+    local t = GetTime and GetTime() or 0
+    if self.armed and t - self.armed <= 3 then
+      self.armed = nil; self:SetText("Delete plan")
+      A.DeletePlan(A.db.active); A.Refresh()
+    else
+      self.armed = t; self:SetText("Click to confirm")
+      if C_Timer and C_Timer.After then C_Timer.After(3, function() if self.armed == t then self.armed = nil; self:SetText("Delete plan") end end) end
+    end
+  end)
   ui.delete:SetPoint("TOPLEFT", 12, ty - 6)
   ui.planWidgets[#ui.planWidgets + 1] = ui.delete
   for _, b in ipairs(ui.planButtons) do ui.planWidgets[#ui.planWidgets + 1] = b end
@@ -203,7 +221,14 @@ function A.BuildJob()
   end
   job.text = job:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   job.text:SetPoint("TOPLEFT", 8, -8); job.text:SetWidth(244); job.text:SetJustifyH("LEFT")
-  job:SetScript("OnMouseUp", function(_, btn) if btn == "RightButton" then job:Hide() elseif A.Show then A.Show("Current") end end)
+  job:SetScript("OnMouseUp", function(_, btn)
+    if btn == "RightButton" then
+      -- Stays hidden until a new plan arrives.
+      local r = A.db.received
+      job.dismissed = r and (r.id or r.at or r.name) or true
+      job:Hide()
+    elseif A.Show then A.Show("Current") end
+  end)
   job:Hide()
 end
 
@@ -217,10 +242,23 @@ function A.JobText()
   return table.concat(t, "\n")
 end
 
+function A.ScrollPlans(step)
+  if not ui then return end
+  ui.planOffset = (ui.planOffset or 0) + step
+  A.Refresh()
+end
+
 function A.RefreshJob(force)
   local text = A.db and A.db.showFrame and A.GroupKind() and A.JobText()
   if not text then if job then job:Hide() end return end
   if not job then A.BuildJob() end
+  local r = A.db.received
+  local current = r and (r.id or r.at or r.name) or true
+  if job.dismissed ~= nil and not force then
+    if job.dismissed == current then job:Hide() return end
+    job.dismissed = nil
+  end
+  if force then job.dismissed = nil end
   job.text:SetText(text)
   local h = job.text.GetStringHeight and job.text:GetStringHeight() or 40
   job:SetHeight(math.max(30, (h or 40) + 16))

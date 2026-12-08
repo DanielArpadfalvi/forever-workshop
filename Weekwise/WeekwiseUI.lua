@@ -38,7 +38,7 @@ local function charText(key)
   local other = {}
   for _, l in ipairs(W.Locks(rec)) do
     local known = false
-    for _, r in ipairs(W.RAIDS) do if W.Norm(r.name) == W.Norm(l.name) then known = true end end
+    for _, r in ipairs(W.RAIDS) do if W.SameRaid(r.name, l.name) then known = true end end
     if not known then other[#other + 1] = l.name .. " (" .. W.Duration(l.resetAt - stamp()) .. ")" end
   end
   if #other > 0 then out[#out + 1] = "Also saved: " .. table.concat(other, ", ") end

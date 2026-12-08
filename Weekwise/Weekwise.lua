@@ -12,7 +12,7 @@ local function hasSecret(...)
   return false
 end
 local W = _G.Weekwise
-W.VERSION = "0.1.2"
+W.VERSION = "0.1.3"
 W.WARN_BEFORE = 12 * 3600   -- warn about losing In Demand this long before the weekly reset
 W.WARN_EVERY = 3 * 3600
 W.DAY, W.WEEK = 86400, 7 * 86400
@@ -136,11 +136,28 @@ end
 -- Characters ---------------------------------------------------------------------------------------------------
 local function charKey()
   local name = UnitName("player") or "?"
+  -- GetNormalizedRealmName can still be empty right after a fresh login: fall back to the realm name.
   local realm = (GetNormalizedRealmName and GetNormalizedRealmName()) or ""
-  realm = realm:gsub("%s", "")
-  return realm ~= "" and (name .. "-" .. realm) or name
+  if realm == "" and GetRealmName then realm = GetRealmName() or "" end
+  realm = realm:gsub("[%s%-]", "")
+  return realm ~= "" and (name .. "-" .. realm) or name, name
 end
 W.charKey = charKey
+
+-- A record saved under the bare name (realm not known yet) joins the Name-Realm record.
+local function mergeBare(key, name)
+  if key == name or not db.chars[name] then return end
+  local bare, rec = db.chars[name], db.chars[key] or {}
+  for _, field in ipairs({ "done", "log", "skip" }) do
+    rec[field] = rec[field] or {}
+    for k, v in pairs(bare[field] or {}) do if rec[field][k] == nil then rec[field][k] = v end end
+  end
+  if (not rec.locks or #rec.locks == 0) and bare.locks then rec.locks = bare.locks end
+  for k, v in pairs(bare) do if rec[k] == nil then rec[k] = v end end
+  db.chars[key] = rec
+  db.chars[name] = nil
+  if db.hiddenChars[name] then db.hiddenChars[key] = true; db.hiddenChars[name] = nil end
+end
 
 local function fresh(rec)
   rec.done = rec.done or {}    -- [choreKey] = { t, resetAt }
@@ -167,7 +184,10 @@ function W.Init()
     c.ids = c.ids or {}
     for id in pairs(db.choreIDs[c.key] or {}) do c.ids[id] = true end
   end
-  local key = charKey()
+  db.warned = db.warned or {}
+  for k, t in pairs(db.warned) do if stamp() - t > W.WEEK then db.warned[k] = nil end end
+  local key, name = charKey()
+  mergeBare(key, name)
   db.chars[key] = fresh(db.chars[key] or {})
   me = db.chars[key]
   local _, class = UnitClass("player")
@@ -323,8 +343,14 @@ function W.Locks(rec)
   return out
 end
 
+function W.SameRaid(a, b)
+  local function plain(n) return (W.Norm(n):gsub("^the ", "")) end
+  return plain(a) == plain(b)
+end
+
 function W.LockFor(rec, raidName)
-  for _, l in ipairs(W.Locks(rec)) do if W.Norm(l.name) == W.Norm(raidName) then return l end end
+  -- "The Barrow Deeps" and "Barrow Deeps" are the same raid.
+  for _, l in ipairs(W.Locks(rec)) do if W.SameRaid(l.name, raidName) then return l end end
 end
 
 -- Events --------------------------------------------------------------------------------------------------------------
@@ -431,9 +457,10 @@ function W.ResetWarning(force)
   for _, c in ipairs(W.VisibleChores()) do
     local l = c.lost and me.log[c.key]
     if l and not l.complete then
-      local key = c.key .. ":" .. at
-      if force or not session.warned[key] or stamp() - session.warned[key] > W.WARN_EVERY then
-        session.warned[key] = stamp()
+      -- Saved, and keyed by the hour of the reset (the computed time can drift by a second).
+      local key = W.charKey() .. ":" .. c.key .. ":" .. math.floor(at / 3600)
+      if force or not db.warned[key] or stamp() - db.warned[key] > W.WARN_EVERY then
+        db.warned[key] = stamp()
         local missing = #l.missing > 0 and (" Still to do: " .. table.concat(l.missing, ", ") .. ".") or ""
         msgs[#msgs + 1] = string.format("%s leaves your log at the weekly reset in %s, with its items.%s", c.name, W.Duration(left), missing)
       end
@@ -512,15 +539,21 @@ function W.Slash(input)
     W.Changed("chores")
   elseif cmd == "hide" then
     local t = W.Norm(rest)
+    local hit, matches = nil, {}
     for key in pairs(db.chars) do
-      if W.Norm(key) == t or W.Norm(key:match("^[^-]+")) == t then
-        db.hiddenChars[key] = not db.hiddenChars[key] or nil
-        say(key .. (db.hiddenChars[key] and " hidden." or " shown."))
-        W.Changed("chars")
-        return
-      end
+      if W.Norm(key) == t then hit = key end
+      if W.Norm(key:match("^[^-]+")) == t then matches[#matches + 1] = key end
     end
-    say("No character called " .. rest .. ".")
+    if not hit and #matches == 1 then hit = matches[1] end
+    if not hit and #matches > 1 then
+      table.sort(matches)
+      say("More than one character is called " .. rest .. ": " .. table.concat(matches, ", ") .. ". Use /week hide Name-Realm.")
+      return
+    end
+    if not hit then say("No character called " .. rest .. ".") return end
+    db.hiddenChars[hit] = not db.hiddenChars[hit] or nil
+    say(hit .. (db.hiddenChars[hit] and " hidden." or " shown."))
+    W.Changed("chars")
   elseif cmd == "login" or cmd == "warn" then
     db.opts[cmd] = not db.opts[cmd]
     say(cmd .. " " .. (db.opts[cmd] and "on" or "off") .. ".")

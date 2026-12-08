@@ -16,7 +16,7 @@ local function hasSecret(...)
   return false
 end
 local K = _G.Keyward
-K.VERSION = "0.1.3"
+K.VERSION = "0.1.4"
 K.PREFIX = "KEYWARD"
 K.PROTO = 1
 K.SEND_GAP = 5
@@ -121,6 +121,30 @@ local function bagItem(bag, slot)
   if GetContainerItemInfo then return select(7, GetContainerItemInfo(bag, slot)) end
 end
 
+-- Bag numbers: the 12.x client lists them in Enum.BagIndex (reagent bag, bank tabs); older clients use
+-- 0-4 for bags and -1 plus 5-10 for the bank.
+local function enumLists()
+  local B = Enum and Enum.BagIndex
+  if type(B) ~= "table" or not B.Backpack then return nil end
+  local bags, bank = {}, {}
+  for name, v in pairs(B) do
+    if type(v) == "number" and type(name) == "string" then
+      if name == "Backpack" or name:match("^Bag_%d+$") or name == "ReagentBag" or name == "Keyring" then bags[#bags + 1] = v
+      elseif name == "Bank" or name == "Reagentbank" or name:match("^BankBag_%d+$") or name:match("^CharacterBankTab_%d+$") then bank[#bank + 1] = v end
+    end
+  end
+  table.sort(bags); table.sort(bank)
+  return bags, bank
+end
+local function bankList()
+  local _, bank = enumLists()
+  if bank and #bank > 0 then return bank end
+  local list = { BANK_CONTAINER or -1 }
+  local first = (NUM_BAG_SLOTS or 4) + 1
+  for b = first, first + (NUM_BANKBAGSLOTS or 6) - 1 do list[#list + 1] = b end
+  return list
+end
+
 local function scan(bags, onItem)
   for _, bag in ipairs(bags) do
     for slot = 1, bagSlots(bag) do
@@ -132,9 +156,14 @@ end
 
 function K.ScanBags()
   local have, ring = {}, {}
-  local bags = { 0, 1, 2, 3, 4 }
-  local KR = KEYRING_CONTAINER
-  if KR then bags[#bags + 1] = KR end
+  local bags = enumLists() or { 0, 1, 2, 3, 4 }
+  local KR = KEYRING_CONTAINER or (Enum and Enum.BagIndex and Enum.BagIndex.Keyring)
+  if not KR and bagSlots(-2) > 0 then KR = -2 end
+  if KR then
+    local found = false
+    for _, b in ipairs(bags) do if b == KR then found = true end end
+    if not found then bags[#bags + 1] = KR end
+  end
   scan(bags, function(name, bag)
     if K.ACCESS[name] then have[name] = true end
     if KR and bag == KR then ring[name] = true end
@@ -145,10 +174,7 @@ end
 
 function K.ScanBank()
   local have = {}
-  local list = { BANK_CONTAINER or -1 }
-  local first = (NUM_BAG_SLOTS or 4) + 1
-  for b = first, first + (NUM_BANKBAGSLOTS or 6) - 1 do list[#list + 1] = b end
-  scan(list, function(name) if K.ACCESS[name] then have[name] = true end end)
+  scan(bankList(), function(name) if K.ACCESS[name] then have[name] = true end end)
   me.bank = have
   me.bankSeen = true
 end
@@ -319,6 +345,24 @@ function K.OnAddonMessage(prefix, msg, _, sender)
   K.Changed("party")
 end
 
+-- Chat lines are capped at 255 characters: split a long line at spaces (at most 4 parts, the rest cut).
+function K.Chunks(text, max)
+  max = max or 250
+  local out, cur = {}, ""
+  for word in text:gmatch("%S+") do
+    if #word > max then word = word:sub(1, max) end
+    if cur == "" then cur = word
+    elseif #cur + 1 + #word <= max then cur = cur .. " " .. word
+    else out[#out + 1] = cur; cur = word end
+  end
+  if cur ~= "" then out[#out + 1] = cur end
+  if #out > 4 then
+    for i = #out, 5, -1 do out[i] = nil end
+    out[4] = out[4]:sub(1, max - 4) .. " ..."
+  end
+  return out
+end
+
 -- Everyone in the group right now: { name, class, me = bool }.
 function K.Members()
   local list = { { name = UnitName("player") or "you", class = me.class, me = true } }
@@ -328,7 +372,7 @@ function K.Members()
   for i = 1, n do
     local unit = (kind == "RAID") and ("raid" .. i) or ("party" .. i)
     local name = UnitName(unit)
-    if name and name ~= list[1].name then
+    if name and not isSecret(name) and name ~= list[1].name then
       local _, class = UnitClass(unit)
       list[#list + 1] = { name = name, class = class }
     end
@@ -426,6 +470,13 @@ end
 function K.OnAbandon()
   if not db.opts.abandon then return end
   local name = GetAbandonQuestName and GetAbandonQuestName()
+  -- Newer clients: C_QuestLog.GetAbandonQuest gives the quest ID.
+  if (not name or name == "") and C_QuestLog and C_QuestLog.GetAbandonQuest then
+    local id = C_QuestLog.GetAbandonQuest()
+    local title = id and C_QuestLog.GetTitleForQuestID and C_QuestLog.GetTitleForQuestID(id)
+    if title and not isSecret(title) then name = title end
+  end
+  if isSecret(name) then return end
   local w = K.AbandonWarning(name)
   if w then say("|cffff6060Careful:|r " .. w) end
 end
@@ -567,7 +618,8 @@ function K.Slash(input)
     if not inst then say("Which dungeon? e.g. /kw tell scholo") return end
     local kind = groupKind()
     if not kind then say("You are not in a group.") return end
-    SendChatMessage("[Keyward] " .. K.GroupLine(inst):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:|]*:", ""):gsub("|r", ""), kind)
+    local line = K.GroupLine(inst):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:|]*:", ""):gsub("|r", "")
+    for _, part in ipairs(K.Chunks("[Keyward] " .. line, 250)) do SendChatMessage(part, kind) end
   elseif cmd == "alts" then
     for _, a in ipairs(K.Alts()) do
       local have = {}
@@ -607,7 +659,8 @@ f:SetScript("OnEvent", function(_, event, ...)
       if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(K.PREFIX) end
       SLASH_KEYWARD1 = "/kw"; SLASH_KEYWARD2 = "/keyward"
       SlashCmdList.KEYWARD = K.Slash
-      if hooksecurefunc and SetAbandonQuest then hooksecurefunc("SetAbandonQuest", K.OnAbandon) end
+      if hooksecurefunc and SetAbandonQuest then hooksecurefunc("SetAbandonQuest", K.OnAbandon)
+      elseif hooksecurefunc and C_QuestLog and C_QuestLog.SetAbandonQuest then hooksecurefunc(C_QuestLog, "SetAbandonQuest", K.OnAbandon) end
       if K.HookTooltip then K.HookTooltip() end
     end
   elseif not me then

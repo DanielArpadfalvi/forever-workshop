@@ -20,7 +20,7 @@ local function hasSecret(...)
   return false
 end
 local C = _G.Cuewise
-C.VERSION = "0.1.3"
+C.VERSION = "0.1.4"
 
 local db
 local state = { targets = {}, lastCue = {}, done = {}, marked = {}, skills = {} }
@@ -152,6 +152,15 @@ function C.Match(name)
   end
 end
 
+-- UnitIsDead can be a secret value: then treat the unit as alive (show the cue rather than error).
+local function isDead(unit)
+  if not UnitIsDead then return false end
+  local d = UnitIsDead(unit)
+  if isSecret(d) then return false end
+  return d and true or false
+end
+C.IsDead = isDead
+
 -- Cues -----------------------------------------------------------------------------------------------------------------------
 local function speak(text)
   if not db.speech or not text then return false end
@@ -160,8 +169,14 @@ local function speak(text)
     if C_TTSSettings and C_TTSSettings.GetVoiceOptionID and Enum and Enum.TtsVoiceType then
       voice = C_TTSSettings.GetVoiceOptionID(Enum.TtsVoiceType.Standard) or 0
     end
-    local dest = (Enum and Enum.VoiceTtsDestination and Enum.VoiceTtsDestination.LocalPlayback) or 1
-    pcall(C_VoiceChat.SpeakText, voice, text, dest, 0, 100)
+    -- Older clients take (voice, text, destination, rate, volume); newer ones dropped the destination
+    -- (and its enum) and take (voice, text, rate, volume).
+    if Enum and Enum.VoiceTtsDestination then
+      local dest = Enum.VoiceTtsDestination.LocalPlayback or 1
+      pcall(C_VoiceChat.SpeakText, voice, text, dest, 0, 100)
+    else
+      pcall(C_VoiceChat.SpeakText, voice, text, 0, 100)
+    end
     return true
   end
   return false
@@ -207,7 +222,7 @@ function C.OnTooltip(tt)
   if not name or isSecret(name) then return nil end
   local hit = C.Match(name)
   if not hit then return nil end
-  if hit.kind == "mob" and UnitIsDead and UnitIsDead("mouseover") then return nil end
+  if hit.kind == "mob" and isDead("mouseover") then return nil end
   C.CueFor(hit)
   return hit
 end
@@ -224,9 +239,26 @@ function C.OnInfoMessage(msg)
 end
 
 -- After the quest log changes: rebuild targets, refresh nameplates, cue quests that just became ready.
+local function charKey()
+  local name = UnitName and UnitName("player")
+  if not name or isSecret(name) then return nil end
+  local realm = (GetNormalizedRealmName and GetNormalizedRealmName()) or (GetRealmName and GetRealmName()) or ""
+  if isSecret(realm) then realm = "" end
+  realm = realm:gsub("[%s%-]", "")
+  return realm ~= "" and (name .. "-" .. realm) or name
+end
+
 function C.OnQuestLog()
   local _, objs = C.Rebuild()
   local ready = C.ReadyQuests(objs)
+  local key = charKey()
+  if not state.primed then
+    -- Right after login the quest log can still read empty: that is not the starting point.
+    if #objs == 0 then C.RefreshPlates(); return ready end
+    -- Quests that were ready before a /reload or relog are not announced again.
+    local saved = key and db.ready and db.ready[key]
+    if saved then state.done, state.primed = saved, true end
+  end
   local readySet = {}
   for _, q in ipairs(ready) do
     readySet[q] = true
@@ -236,6 +268,7 @@ function C.OnQuestLog()
   end
   state.done = readySet
   state.primed = true
+  if key then db.ready = db.ready or {}; db.ready[key] = readySet end
   C.RefreshPlates()
   return ready
 end
@@ -260,7 +293,7 @@ function C.MarkUnit(unit)
   local name = UnitName(unit)
   if isSecret(name) then name = nil end
   local hit = db.plates and name and state.targets[C.Norm(name)]
-  local show = hit and (hit.kind == "mob" or hit.kind == "watch") and not (UnitIsDead and UnitIsDead(unit))
+  local show = hit and (hit.kind == "mob" or hit.kind == "watch") and not isDead(unit)
   if show then
     local m = marker(plate)
     local col = C.COLORS[db.colors] or C.COLORS.yellow
@@ -429,6 +462,6 @@ f:SetScript("OnEvent", function(_, event, ...)
     C.ScanSkills()
   elseif event == "UNIT_HEALTH" then
     local unit = ...
-    if state.marked[unit] and UnitIsDead and UnitIsDead(unit) then C.MarkUnit(unit) end
+    if state.marked[unit] and isDead(unit) then C.MarkUnit(unit) end
   end
 end)

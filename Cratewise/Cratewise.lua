@@ -12,7 +12,7 @@ local function hasSecret(...)
   return false
 end
 local C = _G.Cratewise
-C.VERSION = "0.1.1"
+C.VERSION = "0.1.2"
 local db, me
 local session = { dirty = {}, scanned = false }
 C.session = session
@@ -92,16 +92,42 @@ local function bagItem(bag, slot)
     return link, count or 1
   end
 end
+-- Bag numbers: the 12.x client lists them in Enum.BagIndex (reagent bag, bank tabs); older clients use
+-- 0-4 for bags and -1 plus 5-10 for the bank.
+local function enumLists()
+  local B = Enum and Enum.BagIndex
+  if type(B) ~= "table" or not B.Backpack then return nil end
+  local bags, bank = {}, {}
+  for name, v in pairs(B) do
+    if type(v) == "number" and type(name) == "string" then
+      if name == "Backpack" or name:match("^Bag_%d+$") or name == "ReagentBag" or name == "Keyring" then bags[#bags + 1] = v
+      elseif name == "Bank" or name == "Reagentbank" or name:match("^BankBag_%d+$") or name:match("^CharacterBankTab_%d+$") then bank[#bank + 1] = v end
+    end
+  end
+  table.sort(bags); table.sort(bank)
+  return bags, bank
+end
+local function bankList()
+  local _, bank = enumLists()
+  if bank and #bank > 0 then return bank end
+  local list = { BANK_CONTAINER or -1 }
+  local first = (NUM_BAG_SLOTS or 4) + 1
+  for b = first, first + (NUM_BANKBAGSLOTS or 6) - 1 do list[#list + 1] = b end
+  return list
+end
+
+-- Counts of the relevant items, and how many item links were read at all.
 local function count(bags)
-  local out = {}
+  local out, seen = {}, 0
   for _, bag in ipairs(bags) do
     for slot = 1, bagSlots(bag) do
       local link, n = bagItem(bag, slot)
       local name = linkName(link)
+      if name then seen = seen + 1 end
       if name and relevant(name) then out[name] = (out[name] or 0) + (n or 1) end
     end
   end
-  return out
+  return out, seen
 end
 
 local function cratesIn(t)
@@ -112,11 +138,15 @@ end
 
 function C.ScanBags()
   local before = cratesIn(me.bags)
-  me.bags = count({ 0, 1, 2, 3, 4 })
-  me.updated = nowTime()
+  local bags, seen = count(enumLists() or { 0, 1, 2, 3, 4 })
+  -- Right after login the client may not have the bags yet: an empty read is not a real baseline.
   C.RecordFavor()
+  if seen == 0 and not session.scanned then return {} end
+  me.bags = bags
+  me.updated = nowTime()
   local new = {}
-  if session.scanned then
+  -- Crates taken out of the bank or the mailbox are not new.
+  if session.scanned and not session.bankOpen and not session.mailOpen then
     for name, n in pairs(cratesIn(me.bags)) do
       if n > (before[name] or 0) then new[#new + 1] = C.BY_NAME[name] end
     end
@@ -127,10 +157,7 @@ function C.ScanBags()
 end
 
 function C.ScanBank()
-  local list = { BANK_CONTAINER or -1 }
-  local first = (NUM_BAG_SLOTS or 4) + 1
-  for b = first, first + (NUM_BANKBAGSLOTS or 6) - 1 do list[#list + 1] = b end
-  me.bank = count(list)
+  me.bank = count(bankList())
   me.bankSeen = true
 end
 
@@ -451,7 +478,7 @@ end
 local f = CreateFrame("Frame")
 C.eventFrame = f
 for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "PLAYERBANKSLOTS_CHANGED",
-  "CURRENCY_DISPLAY_UPDATE", "PLAYER_REGEN_ENABLED", "PLAYER_LEVEL_UP" }) do f:RegisterEvent(e) end
+  "BANKFRAME_CLOSED", "MAIL_SHOW", "MAIL_CLOSED", "CURRENCY_DISPLAY_UPDATE", "PLAYER_REGEN_ENABLED", "PLAYER_LEVEL_UP" }) do f:RegisterEvent(e) end
 
 f:SetScript("OnEvent", function(_, event, ...)
   if hasSecret(...) then return end
@@ -471,8 +498,17 @@ f:SetScript("OnEvent", function(_, event, ...)
     end
   elseif event == "BAG_UPDATE_DELAYED" then
     C.MarkDirty("bags")
+    -- Items moved into or out of a bank bag change the bank too.
+    if session.bankOpen then C.MarkDirty("bank") end
   elseif event == "BANKFRAME_OPENED" or event == "PLAYERBANKSLOTS_CHANGED" then
+    if event == "BANKFRAME_OPENED" then session.bankOpen = true end
     C.MarkDirty("bank")
+  elseif event == "BANKFRAME_CLOSED" then
+    session.bankOpen = nil
+  elseif event == "MAIL_SHOW" then
+    session.mailOpen = true
+  elseif event == "MAIL_CLOSED" then
+    session.mailOpen = nil
   elseif event == "CURRENCY_DISPLAY_UPDATE" then
     C.MarkDirty("favor")
   elseif event == "PLAYER_REGEN_ENABLED" then

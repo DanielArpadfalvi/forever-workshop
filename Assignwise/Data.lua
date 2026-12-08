@@ -3,6 +3,7 @@ Assignwise = {}
 local A = Assignwise
 
 A.PREFIX = "Assignwise"
+A.LOGIN_GRACE = 10
 
 -- {skull} style raid icons, as the chat accepts them; index = raid target icon number.
 A.ICONS = { star = 1, circle = 2, diamond = 3, triangle = 4, moon = 5, square = 6, cross = 7, x = 7, skull = 8,

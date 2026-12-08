@@ -192,6 +192,7 @@ C.OnChange(function() C.Refresh() end)
 
 local function addLines(tt)
   if not C.db or not C.db.opts.tooltip or not tt or not tt.GetItem then return end
+  if (GameTooltip or ItemRefTooltip) and tt ~= GameTooltip and tt ~= ItemRefTooltip then return end
   local name, link = tt:GetItem()
   if not name and link then name = link:match("%[(.-)%]") end
   for _, line in ipairs(C.TooltipLines(name)) do tt:AddLine(line, 0.78, 0.63, 0.38) end

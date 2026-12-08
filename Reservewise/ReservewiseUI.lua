@@ -223,6 +223,7 @@ R.OnChange(function() R.Refresh() end)
 -- Tooltip ----------------------------------------------------------------------------------------------------------------
 local function addLines(tt)
   if not R.db or not tt or not tt.GetItem then return end
+  if (GameTooltip or ItemRefTooltip) and tt ~= GameTooltip and tt ~= ItemRefTooltip then return end
   local name, link = tt:GetItem()
   if not name and link then name = link:match("%[(.-)%]") end
   if not name and not link then return end

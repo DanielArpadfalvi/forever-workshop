@@ -16,7 +16,7 @@ local function hasSecret(...)
   return false
 end
 local F = _G.Fairroll
-F.VERSION = "0.1.3"
+F.VERSION = "0.1.4"
 F.PREFIX = "FAIRROLL"
 F.PROTO = 1
 F.SEND_GAP = 5
@@ -46,11 +46,22 @@ local function plain(s) return ((s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|
 F.plain = plain
 
 -- Messages ------------------------------------------------------------------------------------------------
+-- Newer clients start loot-roll lines with a loot-history link ("|HlootHistory:12|h[Loot]|h: ...").
+local HISTORY = "^|HlootHistory:[^|]*|h.-|h:%s*"
+function F.StripHistory(s) return (s:gsub(HISTORY, "")) end
+
+-- Pattern for a format string, plus which argument each capture is ("%2$s" formats reorder them).
 function F.ToPattern(fmt)
+  fmt = F.StripHistory(fmt)
+  local order, n = {}, 0
+  for pos in fmt:gmatch("%%(%d?)%$?[sd]") do
+    n = n + 1
+    order[n] = tonumber(pos) or n
+  end
   fmt = fmt:gsub("%%%d%$", "%%")
   local p = fmt:gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1")
   p = p:gsub("%%s", "(.+)"):gsub("%%d", "(%%d+)")
-  return "^" .. p .. "$"
+  return "^" .. p .. "$", order
 end
 
 local patterns
@@ -59,7 +70,8 @@ local function buildPatterns()
   for _, row in ipairs(F.MESSAGE_ORDER) do
     local fmt = _G[row[1]] or F.MESSAGES[row[1]]
     if type(fmt) == "string" then
-      patterns[#patterns + 1] = { pat = F.ToPattern(fmt), kind = row[2], fields = row[3] }
+      local pat, order = F.ToPattern(fmt)
+      patterns[#patterns + 1] = { pat = pat, order = order, kind = row[2], fields = row[3] }
     end
   end
 end
@@ -68,10 +80,14 @@ F.BuildPatterns = buildPatterns
 -- Parse one CHAT_MSG_LOOT line: { kind = need|greed|pass|auto|won|allpass|roll, who, item, num } or nil.
 function F.Parse(msg)
   if not patterns then buildPatterns() end
-  if type(msg) ~= "string" then return nil end
+  if type(msg) ~= "string" or isSecret(msg) then return nil end
+  msg = F.StripHistory(msg)
   for _, p in ipairs(patterns) do
-    local a, b, c = msg:match(p.pat)
-    if a then
+    local cap = { msg:match(p.pat) }
+    if cap[1] then
+      local arg = {}
+      for i, v in ipairs(cap) do arg[p.order[i] or i] = v end
+      local a, b, c = arg[1], arg[2], arg[3]
       local out = { kind = p.kind }
       if p.fields == "self" then out.who, out.item, out.self = UnitName("player"), a, true
       elseif p.fields == "item" then out.item = a
@@ -188,7 +204,7 @@ function F.ScanRoster()
     for i = 1, n do
       local unit = (kind == "RAID") and ("raid" .. i) or ("party" .. i)
       local name = UnitName(unit)
-      if name and name ~= myName then
+      if name and not isSecret(name) and name ~= myName then
         local _, class = UnitClass(unit)
         roster[shortName(name)] = { class = class, level = UnitLevel(unit), unit = unit }
       end
@@ -295,6 +311,11 @@ end
 
 function F.CurrentRun(create)
   local run = session.run
+  -- After a /reload the run in progress is still the newest saved one: carry on with it.
+  if not run and me and me.runs[1] then
+    local r = me.runs[1]
+    if r.inside and r.zone == zoneName() and stamp() - (r.last or r.start) <= F.RUN_IDLE then run = r end
+  end
   if run and stamp() - (run.last or run.start) > F.RUN_IDLE then run = nil end
   if run or not create then session.run = run; return run end
   local zone = zoneName()
@@ -308,13 +329,14 @@ end
 -- Entering an instance starts a run there; leaving it ends the run.
 function F.OnZone()
   local zone, inside = zoneName()
-  local run = session.run
+  local run = session.run or (inside and F.CurrentRun(false))
   if inside then
     if not run or run.zone ~= zone or stamp() - (run.last or run.start) > F.RUN_IDLE then
       session.run = nil
       run = F.CurrentRun(true)
     end
   elseif run and run.inside then
+    run.inside = nil
     session.run = nil
   end
   if session.run then session.run.inside = inside or nil end

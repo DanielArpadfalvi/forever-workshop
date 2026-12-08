@@ -2,6 +2,56 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Fairroll 0.1.4 (2026-12-08)
+- Loot rolls are read correctly on clients that start each roll line with a loot-history link. Before, every Need was judged against the wrong player.
+- A /reload inside a dungeon keeps the same run, so wins on rolls opened before the reload are still recorded.
+- Group members whose names the game hides no longer cause a Lua error.
+
+## Update: Keyward 0.1.4 (2026-12-08)
+- `/kw tell` in a big raid splits the line under the 255-character chat limit instead of failing.
+- Keys on the keyring and in every bank bag are found on newer clients.
+- Group members with hidden names no longer break the group list.
+- The abandon warning also works with the newer quest API.
+
+## Update: Cratewise 0.1.2 (2026-12-08)
+- No more "New crate" for every crate you already had when the bags read empty right after login.
+- Crates taken from the bank or the mailbox are not announced as new.
+- Bank bags are counted on newer clients, and the bank count updates while the bank is open.
+- Lines are only added to the main item tooltips.
+
+## Update: Reservewise 0.1.4 (2026-12-08)
+- Reserves imported before a player joined ("jaina") move to their real name ("Jaina") once they are in the raid, so their rolls count.
+- A "Player,Item" header line is no longer imported as a reserve.
+- Long roll announcements are split under the 255-character chat limit.
+- A session left open for more than 12 hours is closed at login and kept as the last session.
+- Lines are only added to the main item tooltips.
+
+## Update: Cuewise 0.1.4 (2026-12-08)
+- Finished quests are no longer announced again at every login and /reload.
+- Speech uses the newer text-to-speech call when the client has it, so it is not silent there.
+- No Lua error when the game hides whether a unit is dead.
+
+## Update: Assignwise 0.1.3 (2026-12-08)
+- The sent plan and the list of who has it survive a /reload. Late joiners still get the plan, and "Whisper missing" skips players who already have it.
+- The received plan is no longer cleared at login before the group is known.
+- Right-clicking "Your job" hides it until a new plan arrives. "Delete plan" asks for a second click. More than 10 plans can be scrolled with the mouse wheel.
+
+## Update: Prepwise 0.1.3 (2026-12-08)
+- Raiders out of range are shown as "out of range", not as missing everything.
+- Buffs that simply ran out between two checks are no longer listed as "lost".
+- "Fell off when you died" still works after a /reload while dead.
+
+## Update: Weekwise 0.1.3 (2026-12-08)
+- No duplicate character when the realm name is not known yet at login; the old record is merged.
+- "The Barrow Deeps" lockouts are recognized.
+- The In Demand reset warning does not repeat after every /reload.
+- `/week hide <name>` asks which one when two characters share a name.
+
+## Update: Attendwise 0.1.3 (2026-12-08)
+- Only raiders, past raiders and guild members can put themselves on the bench by whisper.
+- The bench reply reaches players from connected realms.
+- Recording starts when the raid group forms after you are already inside the instance.
+
 ## Update: Edgewise 0.1.3 (2026-12-08)
 - One-handed axes, maces and swords are found again on clients where the weapon spell is named "One-Handed Swords" but the skill line "Swords".
 - Warnings are saved per character, so a /reload does not repeat them; no error before login.

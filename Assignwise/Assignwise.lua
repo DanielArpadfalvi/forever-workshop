@@ -15,7 +15,7 @@ local function hasSecret(...)
   return false
 end
 local A = _G.Assignwise
-A.VERSION = "0.1.2"
+A.VERSION = "0.1.3"
 
 local db
 local state = { incoming = {}, acks = {}, sentId = nil, sentTo = {}, queue = {}, pumping = false, lastAnswer = {}, wasInGroup = false, myIds = {} }
@@ -292,6 +292,8 @@ function A.Send(name)
   local id = sendPlan(name, text, kind)
   state.sentId, state.acks, state.sentAt, state.sentName = id, {}, now(), name
   state.acks[key(UnitName("player"))] = true
+  -- Kept in the saved variables so a /reload does not forget what was sent and who has it.
+  db.sent = { id = id, name = name, acks = state.acks }
   A.Receive(name, text, UnitName("player"), id)
   say(string.format("Sent \"%s\" to the %s.", name, kind == "RAID" and "raid" or "party"))
   A.Changed("sent")
@@ -471,6 +473,14 @@ function A.Init()
   db.plans = db.plans or {}
   for k, v in pairs(A.DEFAULTS) do if db[k] == nil then db[k] = v end end
   A.db = db
+  local sent = db.sent
+  if type(sent) == "table" and sent.id and sent.name and db.plans[sent.name] then
+    sent.acks = sent.acks or {}
+    state.sentId, state.sentName, state.acks = sent.id, sent.name, sent.acks
+    state.myIds[sent.id] = true
+  else
+    db.sent = nil
+  end
   if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(A.PREFIX) end
 end
 
@@ -526,14 +536,19 @@ local f = CreateFrame("Frame")
 A.eventFrame = f
 for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "CHAT_MSG_ADDON", "GROUP_ROSTER_UPDATE", "READY_CHECK" }) do f:RegisterEvent(e) end
 
+function A.ClearGroupPlan()
+  db.received, db.sent = nil, nil
+  state.sentId, state.sentName, state.acks = nil, nil, {}
+end
+
 function A.OnRoster()
   local inGroup = A.GroupKind() ~= nil
   if inGroup and not state.wasInGroup then
     -- just joined: ask whoever sent the current plan
     rawSend("Q", A.GroupKind())
-  elseif not inGroup then
-    db.received = nil
-    state.sentId, state.sentName, state.acks = nil, nil, {}
+  elseif not inGroup and state.wasInGroup then
+    -- Only a real leave clears the plan: right after login the group may not be known yet.
+    A.ClearGroupPlan()
   end
   state.wasInGroup = inGroup
   A.Changed("roster")
@@ -552,7 +567,12 @@ f:SetScript("OnEvent", function(_, event, ...)
   elseif event == "PLAYER_LOGIN" then
     state.wasInGroup = A.GroupKind() ~= nil
     if state.wasInGroup and not db.received then rawSend("Q", A.GroupKind()) end
-    if not state.wasInGroup then db.received = nil end
+    -- Not in a group a while after login: the plan from the last group is over.
+    if not state.wasInGroup and C_Timer and C_Timer.After then
+      C_Timer.After(A.LOGIN_GRACE, function() if not A.GroupKind() then A.ClearGroupPlan(); A.Changed("roster") end end)
+    elseif not state.wasInGroup then
+      A.ClearGroupPlan()
+    end
     A.Changed("login")
   elseif event == "CHAT_MSG_ADDON" then
     A.OnAddonMessage(...)

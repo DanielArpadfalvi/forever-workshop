@@ -18,12 +18,13 @@ local function hasSecret(...)
   return false
 end
 local R = _G.Reservewise
-R.VERSION = "0.1.3"
+R.VERSION = "0.1.4"
 R.PREFIX = "RESERVEWISE"
 R.PROTO = 1
 R.MAX_LOG = 200
 R.SEND_BATCH, R.SEND_GAP = 6, 0.6
 R.SYNC_DELAY = 3
+R.STALE_AFTER = 12 * 3600
 
 local db
 local session = { view = nil, queue = {}, sending = false, roll = nil, lastReply = {}, incoming = nil }
@@ -164,6 +165,33 @@ function R.MatchPlayer(name)
     if nf == first then return n end
   end
   return name
+end
+
+-- Reserves imported or typed before a player joined are keyed by the name as written ("jaina").
+-- Once that player is in the group, move them to the real name, merging with any list already there.
+function R.Rekey(s)
+  s = s or db.session
+  if not s or not s.reserves then return 0 end
+  local roster, moved = R.Roster(), 0
+  local keys = {}
+  for name in pairs(s.reserves) do if not roster[name] then keys[#keys + 1] = name end end
+  table.sort(keys)
+  for _, name in ipairs(keys) do
+    local real = R.MatchPlayer(name)
+    if real ~= name and roster[real] then
+      local into = s.reserves[real] or {}
+      s.reserves[real] = into
+      for _, it in ipairs(s.reserves[name]) do
+        local dupe = false
+        for _, have in ipairs(into) do if R.SameItem(have, it) then dupe = true end end
+        if not dupe then into[#into + 1] = it end
+      end
+      s.reserves[name] = nil
+      moved = moved + 1
+    end
+  end
+  if moved > 0 then R.Changed("reserves") end
+  return moved
 end
 
 -- Add a reserve. Returns status, item: added | changed | dupe | limit | locked | closed | noitem | nosession.
@@ -330,6 +358,7 @@ function R.ImportCSV(text)
   local col = {}
   for i, h in ipairs(head) do col[R.Norm(h)] = i end
   local first = 2
+  if not col.name and col.player then col.name = col.player end
   if not col.name then
     -- No header: "Player,Item" per line.
     col = { name = 1, item = 2 }
@@ -476,9 +505,24 @@ function R.OnAddonMessage(prefix, msg, _, sender)
 end
 
 -- Announcements -----------------------------------------------------------------------------------------------------------
+-- Chat lines are capped at 255 characters: long lists go out in several lines, split at spaces.
+function R.Chunks(text, max)
+  max = max or 245
+  local out, cur = {}, ""
+  for word in text:gmatch("%S+") do
+    if #word > max then word = word:sub(1, max) end
+    if cur == "" then cur = word
+    elseif #cur + 1 + #word <= max then cur = cur .. " " .. word
+    else out[#out + 1] = cur; cur = word end
+  end
+  if cur ~= "" then out[#out + 1] = cur end
+  return out
+end
+
 function R.Announce(text)
   local kind = R.GroupKind()
-  if kind then SendChatMessage("[SR] " .. text, kind) else say(text) end
+  if not kind then say(text) return end
+  for _, part in ipairs(R.Chunks(text, 245)) do SendChatMessage("[SR] " .. part, kind) end
 end
 
 -- Rolls -------------------------------------------------------------------------------------------------------------------
@@ -499,6 +543,7 @@ function R.StartRoll(itemText)
   if session.roll then return "busy" end
   local item = R.ParseItem(itemText)
   if not item then return "noitem" end
+  R.Rekey()
   local holders = R.Holders(item, db.session)
   local open = {}
   for _, p in ipairs(holders) do if not R.HasWon(p, item) then open[#open + 1] = p end end
@@ -531,6 +576,10 @@ function R.OnSystem(msg)
   if not who then return end
   who = shortName(who)
   value, low, high = tonumber(value), tonumber(low), tonumber(high)
+  if not roll.eligible[who] then
+    local low_ = who:lower()
+    for p in pairs(roll.eligible) do if p:lower() == low_ then who = p end end
+  end
   if not roll.eligible[who] then return "ignored" end
   if low ~= 1 or high ~= 100 then
     roll.bad = roll.bad or {}
@@ -673,6 +722,13 @@ function R.Init()
   for k, v in pairs(R.DEFAULTS) do if db.opts[k] == nil then db.opts[k] = v end end
   -- A session survives a reload, but only for the character that started it.
   if db.session and db.session.owner ~= me() then db.session = nil end
+  -- A session left open for more than 12 hours is last week's raid: keep it as the last session only.
+  if db.session and stamp() - (db.session.started or 0) > R.STALE_AFTER then
+    db.session.open = false
+    db.last = db.session
+    db.session = nil
+    session.staleNote = true
+  end
   R.db = db
 end
 
@@ -784,7 +840,11 @@ f:SetScript("OnEvent", function(_, event, ...)
   elseif event == "START_LOOT_ROLL" then
     R.OnStartRoll(...)
   elseif event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_LOGIN" then
-    if R.IsOwner() then R.QueueSync()
+    if event == "PLAYER_LOGIN" and session.staleNote then
+      session.staleNote = nil
+      say("Your reserve session was more than 12 hours old and has been closed. /sr list still shows it.")
+    end
+    if R.IsOwner() then R.Rekey(); R.QueueSync()
     elseif R.GroupKind() and not session.view then
       if not session.lastQuery or now() - session.lastQuery > 30 then session.lastQuery = now(); R.SendAddon("Q") end
     end

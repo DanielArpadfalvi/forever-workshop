@@ -40,6 +40,7 @@ Website: https://forever-workshop.pages.dev
 | **Craftlore** | Chance of a skill point per recipe at your skill, measured from your own crafting. | `/craft` |
 | **Grindwise** | Which creature gives the most experience per minute at your level? Measured from your own kills. | `/grind` |
 | **Dustbag** | What has been sitting in your bags untouched for days, with vendor value; sells only dusty grays, only when asked. | `/dusty` |
+| **Supplywise** | How long will your arrows, food, water and reagents last? Learns your rate per hour of play. | `/supply` |
 
 ### For Hungarian players (magyar játékosoknak)
 

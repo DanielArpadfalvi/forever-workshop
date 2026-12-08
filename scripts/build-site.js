@@ -546,6 +546,22 @@ const ADDONS = [
     commands: [["/dusty", "Untouched items"], ["/dusty 3", "Untouched for 3+ days"], ["/dusty sell", "Sell dusty grays at a merchant"], ["/dusty keep <item>", "Never list it"], ["/dusty days <n>", "Default age"]],
     faq: [["Why is nothing listed?", "Ages start when you install it, so the first items show up after a week (or use /dusty 1)."], ["Will it sell my good items?", "No. Only poor (gray) items are sold, and only when you type /dusty sell."]],
   },
+  {
+    slug: "supplywise", name: "Supplywise", color: "#e0c070", tag: "For everyone",
+    short: "How long will your arrows, food, water and reagents last? Learns your rate per hour of play and warns you out of combat.",
+    title: "Supplywise – how many hours your arrows, water and reagents last | WoW: Forever",
+    lead: "250 arrows sounds like a lot until they run out halfway through the camp. Supplywise learns how fast you use each supply and tells you how many hours of play your stock lasts.",
+    why: "Ammo and reagent counters show how many you have, not how long that is. Supplywise measures your own rate per hour of play, so you know before you leave town whether to buy more.",
+    features: [
+      ["Learns your rate", "A count going down counts as use, unless a merchant, mailbox, bank, trade or auction window is open."],
+      ["Hours left", "/supply: every supply you use, with your rate per hour and how long it lasts."],
+      ["Warning", "Out of combat, once per session, when something will run out within the hour."],
+      ["Real play time", "Long pauses do not count, so the rate is per hour of actually playing."],
+      ["Per character", "A hunter and a mage use different things; each character has its own numbers."],
+    ],
+    commands: [["/supply", "How long your supplies last"], ["/supply warn off", "No warnings"], ["/supply forget <item|all>", "Stop tracking"]],
+    faq: [["Why is my item not listed?", "It is listed after a couple of uses and 15 minutes of play since the first one."], ["Does it buy anything?", "No. It only tells you; buying is up to you."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -753,7 +769,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Thirty-nine free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Forty free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

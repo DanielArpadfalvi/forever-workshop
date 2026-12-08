@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Supplywise 0.1.0 (2026-12-08)
+How many hours your supplies last.
+- Counts use when bag counts go down outside merchant, mail, bank, trade and auction windows; play time without long pauses.
+- /supply lists rate per hour and hours left; warns once per session, out of combat, when something runs out within the hour.
+- Per character.
+
 ## New: Dustbag 0.1.0 (2026-12-08)
 Find what has been sitting in your bags for days.
 - Tracks when each item's count last changed, per character.

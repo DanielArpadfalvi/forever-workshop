@@ -46,6 +46,7 @@ Website: https://forever-workshop.pages.dev
 | **Rollbook** | Who won what in this run? The group's loot rolls per run and per player. | `/won` |
 | **Packwise** | How many come along when you pull this one? Pull sizes learned from your fights, on tooltips. | `/pack` |
 | **Breather** | How much of your play time goes to resting? Fighting, recovering and other time per session. | `/breather` |
+| **Catchbook** | What bites where? Fishing catches per zone, with the best zone on item tooltips. | `/catch` |
 
 ### For Hungarian players (magyar játékosoknak)
 

@@ -643,6 +643,22 @@ const ADDONS = [
     commands: [["/breather", "This session"], ["/breather history", "Last sessions"], ["/breather reset", "Start a new session"]],
     faq: [["Does AFK count as resting?", "No. AFK, loading screens and time as a ghost are left out."], ["Does it print anything by itself?", "No. Text appears only when you type a command."]],
   },
+  {
+    slug: "catchbook", name: "Catchbook", color: "#60b0f0", tag: "For fishers",
+    short: "What bites where? Your fishing catches per zone, with percentages and the best zone on item tooltips.",
+    title: "Catchbook – fishing catch tables per zone | WoW: Forever",
+    lead: "Which lake actually gives the fish you need? Catchbook writes down every catch you loot while fishing, zone by zone, and turns it into a catch table.",
+    why: "Fishing tables online are for the original zones, and Forever changed a lot of them. Catchbook learns from your own catches, so the percentages match the game you play.",
+    features: [
+      ["Every catch", "Each fishing loot is counted for your zone, with everything that came up."],
+      ["This zone", "/catch shows the zone's catch table, most common first."],
+      ["Where to fish", "/catch mackerel lists the zones where you caught it, best rate first."],
+      ["Tooltip", "Item tooltips show the best zone you know for that catch."],
+      ["Zones", "/catch zones lists every zone you fished in."],
+    ],
+    commands: [["/catch", "This zone's catches"], ["/catch <item>", "Where it bites best"], ["/catch zones", "Zones you fished"], ["/catch tooltip off", "No tooltip line"], ["/catch forget", "Forget everything"]],
+    faq: [["Does it count normal loot?", "No. Only loot the game marks as fishing loot."], ["Is it shared between characters?", "Yes, all characters add to the same book."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -850,7 +866,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Forty-five free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Forty-six free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

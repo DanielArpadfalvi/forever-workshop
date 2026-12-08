@@ -1,0 +1,143 @@
+-- Catchbook: what bites where?
+-- Every time you loot a catch while fishing, Catchbook notes the zone and what came up. /catch shows this zone's
+-- catch table with percentages; /catch <item> lists the zones where you caught it most often. Item tooltips show
+-- the best zone you know for that catch. Learned from your own fishing, account-wide.
+Catchbook = {}
+local C = Catchbook
+C.VERSION = "0.1.0"
+C.MIN_CATCHES = 5      -- catches in a zone before its percentages are shown on tooltips
+
+local defaults = { tooltip = true, zones = {} }
+
+local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff60b0f0Catchbook|r " .. msg) end
+C.print = print_
+
+local function zoneName()
+  local z = GetZoneText and GetZoneText() or "?"
+  local sub = GetSubZoneText and GetSubZoneText() or ""
+  return z, sub
+end
+
+local function itemId(link) return link and tonumber(link:match("item:(%d+)")) end
+local function linkName(link) return link and link:match("%[(.-)%]") or link end
+
+-- Record one fishing loot window. Returns the zone record, or nil if it was not fishing loot.
+function C.OnLoot()
+  if not (IsFishingLoot and IsFishingLoot()) then return nil end
+  local zone = zoneName()
+  local z = C.db.zones[zone] or { catches = 0, items = {} }
+  C.db.zones[zone] = z
+  z.catches = z.catches + 1
+  for slot = 1, (GetNumLootItems and GetNumLootItems() or 0) do
+    local link = GetLootSlotLink and GetLootSlotLink(slot)
+    local id = itemId(link)
+    if id then
+      local _, _, qty = GetLootSlotInfo(slot)
+      local it = z.items[id] or { n = 0, count = 0 }
+      z.items[id] = it
+      it.n, it.count = it.n + 1, it.count + (qty or 1)
+      it.name = linkName(link)
+      it.link = link
+    end
+  end
+  return z
+end
+
+-- Items of a zone, most frequent first: { id, name, link, pct }.
+function C.Table(zone)
+  local z = C.db.zones[zone]
+  if not z or z.catches == 0 then return nil end
+  local list = {}
+  for id, it in pairs(z.items) do list[#list + 1] = { id = id, name = it.name, link = it.link, pct = it.n / z.catches * 100 } end
+  table.sort(list, function(a, b) if a.pct ~= b.pct then return a.pct > b.pct end return (a.name or "") < (b.name or "") end)
+  return list, z.catches
+end
+
+-- Zones where an item was caught, best rate first.
+function C.Where(id, minCatches)
+  local out = {}
+  for zone, z in pairs(C.db.zones) do
+    local it = z.items[id]
+    if it and z.catches >= (minCatches or 1) then out[#out + 1] = { zone = zone, pct = it.n / z.catches * 100, catches = z.catches } end
+  end
+  table.sort(out, function(a, b) if a.pct ~= b.pct then return a.pct > b.pct end return a.zone < b.zone end)
+  return out
+end
+
+function C.FindItem(text)
+  text = text:lower()
+  for _, z in pairs(C.db.zones) do
+    for id, it in pairs(z.items) do if it.name and it.name:lower() == text then return id, it.name end end
+  end
+  for _, z in pairs(C.db.zones) do
+    for id, it in pairs(z.items) do if it.name and it.name:lower():find(text, 1, true) then return id, it.name end end
+  end
+end
+
+local function pct(p) if p >= 10 then return string.format("%d%%", math.floor(p + 0.5)) end return string.format("%.1f%%", p) end
+C.Pct = pct
+
+function C.TooltipItem(tt)
+  if not C.db.tooltip or not tt.GetItem then return end
+  local _, link = tt:GetItem()
+  local id = itemId(link)
+  if not id then return end
+  local where = C.Where(id, C.MIN_CATCHES)
+  if #where == 0 then return end
+  local best = where[1]
+  local more = #where > 1 and string.format(" (+%d zone%s)", #where - 1, #where == 2 and "" or "s") or ""
+  tt:AddLine(string.format("Catchbook: %s of catches in %s%s", pct(best.pct), best.zone, more), 0.38, 0.69, 0.94)
+end
+
+local function help() print_("/catch  this zone's catches  ·  /catch <item>  where it bites best  ·  /catch zones  ·  /catch tooltip on|off  ·  /catch forget") end
+
+function C.Slash(msg)
+  local text = (msg or ""):match("^%s*(.-)%s*$")
+  local cmd, arg = text:lower():match("^(%S*)%s*(.-)$")
+  if cmd == "help" then help()
+  elseif cmd == "tooltip" then C.db.tooltip = arg ~= "off"; print_("Tooltip lines " .. (C.db.tooltip and "on" or "off"))
+  elseif cmd == "forget" then C.db.zones = {}; print_("Forgot all catches.")
+  elseif cmd == "zones" then
+    local list = {}
+    for zone, z in pairs(C.db.zones) do list[#list + 1] = { zone = zone, n = z.catches } end
+    if #list == 0 then print_("No catches yet."); return end
+    table.sort(list, function(a, b) return a.n > b.n end)
+    for i, e in ipairs(list) do if i > 15 then break end; print_(string.format("   %s: %d catch%s", e.zone, e.n, e.n == 1 and "" or "es")) end
+  elseif cmd == "" then
+    local zone = zoneName()
+    local list, n = C.Table(zone)
+    if not list then print_("No catches in " .. tostring(zone) .. " yet."); return end
+    print_(string.format("%s, %d catch%s:", zone, n, n == 1 and "" or "es"))
+    for i, e in ipairs(list) do
+      if i > 12 then break end
+      print_(string.format("   %s %s", pct(e.pct), e.link or e.name))
+    end
+  else
+    local id, name = C.FindItem(text)
+    if not id then print_("Never caught \"" .. text .. "\"."); return end
+    print_(name .. " bites best in:")
+    for i, w in ipairs(C.Where(id)) do
+      if i > 8 then break end
+      print_(string.format("   %s: %s of %d catches", w.zone, pct(w.pct), w.catches))
+    end
+  end
+end
+
+function C.OnEvent(_, e)
+  if e == "PLAYER_LOGIN" then C.Init()
+  elseif e == "LOOT_OPENED" then C.OnLoot()
+  end
+end
+
+function C.Init()
+  CatchbookDB = CatchbookDB or {}
+  for k, v in pairs(defaults) do if CatchbookDB[k] == nil then CatchbookDB[k] = (type(v) == "table") and {} or v end end
+  C.db = CatchbookDB
+  if GameTooltip and GameTooltip.HookScript then GameTooltip:HookScript("OnTooltipSetItem", C.TooltipItem) end
+  SLASH_CATCHBOOK1 = "/catch"; SLASH_CATCHBOOK2 = "/catchbook"
+  SlashCmdList.CATCHBOOK = C.Slash
+end
+
+C.frame = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_LOGIN", "LOOT_OPENED" }) do C.frame:RegisterEvent(e) end
+C.frame:SetScript("OnEvent", C.OnEvent)

@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Catchbook 0.1.0 (2026-12-08)
+Fishing catch tables from your own catches.
+- Counts every fishing loot per zone (IsFishingLoot), with each item and quantity.
+- /catch zone table with percentages, /catch <item> best zones, item tooltip with the best zone.
+
 ## New: Breather 0.1.0 (2026-12-08)
 Fighting versus resting time.
 - Every second sorted into fighting, recovering (still, below full health or mana) and other; AFK, loading and ghost time left out.

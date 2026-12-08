@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: Lootlore
+## Notes: Your own drop rates: which creatures dropped an item for you and how often, in the item tooltip. Learned from your loot, account-wide.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: LootloreDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/lootlore
+
+Lootlore.lua

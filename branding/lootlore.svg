@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#3a2614"/><stop offset="1" stop-color="#120b05"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d79a"/><stop offset="1" stop-color="#c0803a"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- loot bag -->
+  <path d="M150 120 C120 150 80 200 84 262 C88 322 140 344 200 344 C260 344 312 322 316 262 C320 200 280 150 250 120 Z" fill="#8a5a2a" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M150 120 C170 100 230 100 250 120" fill="none" stroke="url(#gold)" stroke-width="8"/>
+  <path d="M160 80 L200 112 L240 80" fill="none" stroke="#e0a060" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M146 132 L254 132" stroke="#5a3a18" stroke-width="10" stroke-linecap="round"/>
+  <!-- percent badge -->
+  <circle cx="200" cy="246" r="62" fill="#1a1008" fill-opacity=".7" stroke="url(#gold)" stroke-width="8"/>
+  <circle cx="176" cy="222" r="14" fill="none" stroke="#f6d79a" stroke-width="9"/>
+  <circle cx="224" cy="270" r="14" fill="none" stroke="#f6d79a" stroke-width="9"/>
+  <path d="M228 210 L172 282" stroke="#f6d79a" stroke-width="10" stroke-linecap="round"/>
+  <!-- coins -->
+  <circle cx="98" cy="330" r="22" fill="url(#gold)" stroke="#7a5a1a" stroke-width="4"/>
+  <circle cx="310" cy="336" r="18" fill="url(#gold)" stroke="#7a5a1a" stroke-width="4"/>
+</svg>

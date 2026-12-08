@@ -33,6 +33,7 @@ Website: https://forever-workshop.pages.dev
 | **Questscribe** | Write down a quest chain while you play it: NPC, zone, coordinates and level for every quest, exported as a clean step list. | `/scribe` |
 | **Questmates** | Who in the group has which quest, who finished it and who is missing it, with one-click sharing. No quest database. | `/qm` |
 | **Vendorwise** | Where can I buy this? Remembers every merchant you visit and shows who sells an item in its tooltip. | `/vw` |
+| **Lootlore** | Your own drop rates: which creatures dropped an item for you and how often, in its tooltip. | `/ll` |
 
 ### For Hungarian players (magyar játékosoknak)
 

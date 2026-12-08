@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Lootlore 0.1.0 (2026-12-08)
+Personal drop rates learned from your loot.
+- Counts each looted corpse once per creature type and each item once per corpse; area loot handled, fishing and chests left out.
+- Item tooltips list up to three creatures with rate and counts; /ll looks up a creature or an item.
+- Account-wide. No shipped drop data.
+
 ## New: Vendorwise 0.1.0 (2026-12-08)
 Where-to-buy tooltips learned from the game.
 - Remembers every merchant you open: price, stack, limited stock, special currency, place and coordinates; account-wide.

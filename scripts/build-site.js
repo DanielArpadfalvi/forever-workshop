@@ -433,6 +433,22 @@ const ADDONS = [
     commands: [["/vw <item>", "Who sells it"], ["/vw stats", "How many merchants are known"], ["/vw tooltip off", "Hide tooltip lines"], ["/vw forget", "Clear everything"]],
     faq: [["Why does it not know a merchant?", "It only knows merchants you have opened since installing it."], ["Does it share data?", "No. Everything stays in your own saved variables."]],
   },
+  {
+    slug: "lootlore", name: "Lootlore", color: "#e0a060", tag: "For everyone",
+    short: "Your own drop rates: which creatures dropped an item for you and how often, right in the item tooltip.",
+    title: "Lootlore – your own drop rates, learned from your loot | WoW: Forever",
+    lead: "Which mob drops the Red Linen Bandana, and how often? Lootlore counts every corpse you loot and every item it held, and shows it in the tooltip: \"Defias Thug 33% (2/6)\".",
+    why: "Drop rate databases come from the original game, and Forever reworked items, zones and loot tables. Lootlore ships no data: the numbers are yours, from Forever as it is, and they get better the more you play.",
+    features: [
+      ["Counts honestly", "Each corpse once, each item once per corpse, also with area loot. Fishing and chests are left out."],
+      ["Tooltip", "\"Dropped for you by:\" with up to three creatures, best drop rate first, with the counts behind it."],
+      ["Look up a creature", "/ll defias thug lists everything it dropped for you, by rate."],
+      ["Look up an item", "/ll bandana shows who dropped it and how often."],
+      ["Account-wide", "Every character adds to the same numbers."],
+    ],
+    commands: [["/ll <creature>", "What it dropped for you"], ["/ll <item>", "Who dropped it"], ["/ll stats", "How much is recorded"], ["/ll tooltip off", "Hide tooltip lines"], ["/ll forget", "Clear the counts"]],
+    faq: [["Why only a few kills?", "It only knows what you looted since installing it. Small numbers are shown with the counts so you can judge them."], ["Does it share data?", "No. Everything stays in your own saved variables."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -640,7 +656,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Thirty-two free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Thirty-three free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

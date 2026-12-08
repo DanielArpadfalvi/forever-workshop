@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Slotwatch 0.1.2 (2026-12-08)
+- Slotwatch 0.1.2: a /reload (or a disconnect) after more than 30 minutes inside a dungeon no longer counts that dungeon as a new instance. The "last seen inside" time is now kept up to date while you are in it, so only a real new instance uses a slot.
+- The group post stays within one chat line in a full raid.
+- System and addon messages the game keeps hidden are skipped.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (50 checks, including a simulated /reload 45 minutes into a dungeon; plus the smoke test).
+
 ## Update: Pacekeeper 0.1.2 (2026-12-08)
 - Pacekeeper 0.1.2: a shared break can only be started or ended by the raid leader or an assistant; before, any raid member with the addon could start a break on everyone's screen.
 - A boss fight whose result the game keeps hidden is skipped instead of being counted as a wipe; a hidden boss name is shown as "Boss".

@@ -11,7 +11,7 @@ end
 
 local S = {}
 _G.Slotwatch = S
-S.VERSION = "0.1.1"
+S.VERSION = "0.1.2"
 S.PREFIX = "SLOTW"
 S.HOUR = 3600
 S.DAY = 24 * 3600
@@ -37,6 +37,7 @@ local pendingBroadcast = false
 local inside = nil      -- key of the instance we are in right now
 
 local function now() return GetTime() end
+local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffd9b45aSlotwatch:|r " .. msg) end
 S.say = say
 
@@ -116,6 +117,9 @@ function S.OnArrive()
     return false
   end
   local name, _, difficulty, _, _, _, _, mapID = GetInstanceInfo()
+  if secret(name) then name = nil end
+  if secret(difficulty) then difficulty = nil end
+  if secret(mapID) then mapID = nil end
   local key = tostring(mapID or name) .. ":" .. tostring(difficulty or 0)
   if inside == key then return false end -- loading screen inside the same instance
   inside = key
@@ -170,7 +174,7 @@ local function buildPatterns()
 end
 
 function S.OnSystemText(msg)
-  if type(msg) ~= "string" then return end
+  if type(msg) ~= "string" or secret(msg) then return end
   if msg:match(resetPattern) then S.OnReset(); return end
   local low = msg:lower()
   local hit = low:find("too many instances", 1, true)
@@ -225,6 +229,7 @@ function S.Query()
 end
 
 function S.OnAddonMessage(prefix, msg, _, sender)
+  if secret(prefix) or secret(msg) or secret(sender) then return end
   if prefix ~= S.PREFIX or type(msg) ~= "string" then return end
   local name = Ambiguate(sender or "?", "none")
   if name == me then return end
@@ -344,7 +349,9 @@ function S.Slash(input)
   elseif cmd == "post" then
     local ch = channel()
     if not ch then say("You are not in a group.") return end
-    SendChatMessage("[Slotwatch] " .. S.Summary(), ch)
+    local text = "[Slotwatch] " .. S.Summary()
+    if #text > 255 then text = text:sub(1, 252) .. "..." end
+    SendChatMessage(text, ch)
   elseif cmd == "reset" then
     S.ResetRequest()
   elseif cmd == "cap" or cmd == "daycap" or cmd == "warn" then
@@ -383,7 +390,8 @@ function S.Init()
   db = SlotwatchDB
   for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = copy(v) end end
   S.db = db
-  local n, r = UnitFullName("player")
+  local n = UnitFullName and UnitFullName("player")
+  if not n or (issecretvalue and issecretvalue(n)) then n = UnitName("player") end
   me = n
   S.me = me
   buildPatterns()
@@ -426,5 +434,6 @@ f:SetScript("OnUpdate", function(_, dt)
   if elapsed < 1 then return end
   elapsed = 0
   if pendingBroadcast and now() - lastBroadcast >= S.BROADCAST_GAP then S.Broadcast() end
+  if db and inside and db.last[inside] then db.last[inside].seen = time() end
   if S.Tick then S.Tick() end
 end)

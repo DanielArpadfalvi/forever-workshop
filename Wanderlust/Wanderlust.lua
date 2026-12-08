@@ -3,7 +3,7 @@
 -- no combat data, no quests, nothing to min-max.
 
 local WL = _G.Wanderlust
-WL.VERSION = "0.1.1"
+WL.VERSION = "0.1.2"
 
 local DEFAULTS = { tracker = true, sound = true, day = nil, progress = {}, seen = {}, subzones = {},
   streak = 0, lastFullDay = nil, totalDone = 0 }
@@ -12,6 +12,9 @@ local today -- list of 3 adventures
 local lastTick
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff8fc8ffWanderlust:|r " .. msg) end
+-- Values the 12.x client hides ("secret") are treated as unknown.
+local function secret(v) return issecretvalue and issecretvalue(v) end
+local function known(v) if v ~= nil and not secret(v) then return v end end
 local function dateKey(t) return date("%Y-%m-%d", t) end
 
 -- Day handling ------------------------------------------------------------------------------
@@ -37,6 +40,13 @@ local function allDone()
     if (db.progress[a.id] or 0) < a.goal then return false end
   end
   return true
+end
+
+-- The streak still running today: 0 once a full day was missed.
+function WL.Streak()
+  local last = db.lastFullDay
+  if last and (last == dateKey() or last == dateKey(time() - 86400)) then return db.streak or 0 end
+  return 0
 end
 
 -- Progress ---------------------------------------------------------------------------------------
@@ -152,10 +162,18 @@ local function stranger(unit)
   return true
 end
 
+local lastEmote, lastEmoteAt
 function WL.OnEmote(token, unit)
-  token = token and token:upper() or ""
-  local target = (unit and unit ~= "" and unit) or "target"
-  local guid = UnitExists(target) and UnitGUID(target) or nil
+  token = known(token)
+  if type(token) ~= "string" then return end
+  token = token:upper()
+  -- the 12.x client may run both DoEmote and C_ChatInfo.PerformEmote for one emote
+  local now = GetTime()
+  if lastEmote == token and lastEmoteAt and now - lastEmoteAt < 0.2 then return end
+  lastEmote, lastEmoteAt = token, now
+  unit = known(unit)
+  local target = (type(unit) == "string" and unit ~= "" and unit) or "target"
+  local guid = UnitExists(target) and known(UnitGUID(target)) or nil
   if token == "WAVE" and stranger(target) then WL.Add("wave", 1, guid)
   elseif token == "CHEER" and UnitExists(target) and UnitIsPlayer(target) and not UnitIsUnit(target, "player") then WL.Add("cheer", 1, guid)
   elseif (token == "THANK" or token == "THANKS" or token == "TY") and stranger(target) then WL.Add("thank", 1, guid)
@@ -209,11 +227,12 @@ end
 
 -- Events ------------------------------------------------------------------------------------------------
 local ev = CreateFrame("Frame")
+WL.events = ev
 for _, e in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED",
   "ZONE_CHANGED_INDOORS", "LOOT_OPENED", "PLAYER_CONTROL_LOST", "ITEM_TEXT_BEGIN", "SCREENSHOT_SUCCEEDED",
   "GROUP_JOINED", "UNIT_SPELLCAST_SUCCEEDED" }) do ev:RegisterEvent(e) end
 
-local HEARTHSTONE = { [8690] = true }
+local HEARTHSTONE = { [8690] = true, [556] = true }   -- Hearthstone, Astral Recall
 
 ev:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
   if event == "ADDON_LOADED" then
@@ -222,7 +241,11 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
     db = WanderlustDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = (type(v) == "table") and {} or v end end
     buildTracker()
-    if hooksecurefunc and DoEmote then hooksecurefunc("DoEmote", function(token, unit) WL.OnEmote(token, unit) end) end
+    if hooksecurefunc then
+      local function onEmote(token, unit) pcall(WL.OnEmote, token, unit) end
+      if DoEmote then hooksecurefunc("DoEmote", onEmote) end
+      if C_ChatInfo and C_ChatInfo.PerformEmote then hooksecurefunc(C_ChatInfo, "PerformEmote", onEmote) end
+    end
     C_Timer.NewTicker(5, WL.Tick)
     return
   end
@@ -239,7 +262,8 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
   elseif event == "SCREENSHOT_SUCCEEDED" then WL.Add("picture", 1)
   elseif event == "GROUP_JOINED" then WL.Add("group", 1)
   elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
-    if arg1 == "player" and HEARTHSTONE[arg3] then WL.Add("hearth", 1) end
+    arg3 = known(arg3)
+    if arg1 == "player" and arg3 and HEARTHSTONE[arg3] then WL.Add("hearth", 1) end
   end
 end)
 
@@ -255,7 +279,7 @@ SlashCmdList.WANDERLUST = function(input)
   elseif cmd == "sound" then
     db.sound = not db.sound; say("sound " .. (db.sound and "on" or "off"))
   elseif cmd == "stats" then
-    say(("adventures completed: %d. Current day streak: %d."):format(db.totalDone or 0, db.streak or 0))
+    say(("adventures completed: %d. Current day streak: %d."):format(db.totalDone or 0, WL.Streak()))
   elseif cmd == "tomorrow" then
     local list = WL.Pick(dateKey(time() + 86400), 3)
     say("tomorrow: " .. list[1].text .. " / " .. list[2].text .. " / " .. list[3].text)

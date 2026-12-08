@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Wanderlust Dailies notices emotes on the new client (2026-12-08)
+- Wanderlust 0.1.2: emotes are noticed through both DoEmote and C_ChatInfo.PerformEmote, so the wave, cheer, hug, bow, pet and dance adventures keep working on the 12.x client. One emote is counted once even if both run.
+- `/wl stats` shows a day streak of 0 once a day was missed (before, it kept showing the old streak).
+- Astral Recall counts for "Use your hearthstone".
+- Hidden GUIDs and spell IDs from the 12.x client no longer raise an error.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (a new 41-check suite that also checks the addon and the website pick the same adventures on 400 days, plus the smoke test).
+
 ## Update: Travel Postcards respects your hidden interface (2026-12-08)
 - Postcards 0.1.2: if you hide the interface yourself (Alt+Z) and take a normal screenshot, Postcards no longer brings the interface back. A postcard taken with the interface hidden leaves it hidden afterwards.
 - Taking two postcards within a few seconds works: the first card's safety timer no longer cancels the second one.

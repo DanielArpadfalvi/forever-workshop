@@ -5,7 +5,8 @@
 ## What it does
 - **Four buffs:** Hydrated (45 min), Proper Posture (30 min), Eagle Eye (20 min, the 20-20-20 rule for your eyes) and Limber (60 min).
 - **Never in combat:** reminders wait until the fight is over.
-- **Done or Snooze:** click Done to refresh the buff, or snooze it for 10 minutes.
+- **Knows when you are away:** no reminders while you are AFK, and coming back after 5+ minutes counts as having stood up: posture, eyes and stretch start fresh (water does not).
+- **Done or Snooze:** click Done to refresh the buff, or snooze it for 10 minutes (closing the reminder snoozes too).
 - **Daily stats:** how many glasses of water and stretches you managed today.
 - **Your own schedule:** change any interval or turn a buff off.
 

@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Real-Life Buffs knows when you are away (2026-12-08)
+- Real-Life Buffs 0.1.2: no reminders while you are AFK. Coming back after 5 minutes or more counts as having stood up, so posture, eyes and stretch start fresh (water still reminds you).
+- Closing a reminder with the X or Escape now snoozes it for 10 minutes; before, that buff stayed faded and never reminded you again.
+- Reminders keep coming with the interface hidden (Alt+Z), and a buff switched off while it was waiting is no longer shown.
+- Turning the buffs (or one buff) back on starts fresh timers instead of firing everything that ran out meanwhile; daily stats roll over at midnight; intervals are whole minutes between 5 and 600.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (a new 42-check suite simulating hours of play: fades, combat, AFK, the X button, toggles; plus the smoke test).
+
 ## Update: Magyar Óra warns once per reset (2026-12-08)
 - Magyar Óra 0.1.1: when the weekly and the daily reset fall on the same moment, you get one warning ("Heti reset") instead of the two warnings taking turns every 30 seconds.
 - Prices in chat such as "1.50g" or "2.99k" are no longer treated as times.

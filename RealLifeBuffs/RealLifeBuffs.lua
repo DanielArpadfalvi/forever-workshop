@@ -5,7 +5,7 @@
 
 local RLB = {}
 _G.RealLifeBuffs = RLB
-RLB.VERSION = "0.1.1"
+RLB.VERSION = "0.1.2"
 
 RLB.BUFFS = {
   { key = "water",   name = "Hydrated",        minutes = 45, icon = "Interface\\Icons\\INV_Drink_07",
@@ -22,6 +22,9 @@ local db
 local expires = {}   -- [key] = GetTime() when the buff fades
 local queued = {}    -- faded during combat, shown afterwards
 
+local AWAY_REFRESH = 300  -- away this long: you stood up, so posture, eyes and stretch count as done
+local awaySince
+
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff8ad1ffReal-Life Buffs:|r " .. msg) end
 local function duration(b) return (db.minutes[b.key] or b.minutes) * 60 end
 
@@ -31,9 +34,13 @@ function RLB.Apply(key, seconds)
   end
 end
 
-function RLB.Done(key)
+local function newDay()
   local today = date("%Y-%m-%d")
   if db.day ~= today then db.day = today; db.done = {} end
+end
+
+function RLB.Done(key)
+  newDay()
   db.done[key] = (db.done[key] or 0) + 1
   RLB.Apply(key)
   RLB.UpdateBar()
@@ -54,15 +61,22 @@ local function buildPopup()
   popup.text:SetPoint("TOPLEFT", 66, -32); popup.text:SetWidth(276); popup.text:SetJustifyH("LEFT")
   local done = CreateFrame("Button", nil, popup, "UIPanelButtonTemplate")
   done:SetSize(150, 24); done:SetPoint("BOTTOMLEFT", 16, 12); done:SetText("Done, buff me!")
-  done:SetScript("OnClick", function() RLB.Done(popup.key); popup:Hide(); RLB.Next() end)
+  done:SetScript("OnClick", function() popup.handled = true; RLB.Done(popup.key); popup:Hide(); RLB.Next() end)
   local snooze = CreateFrame("Button", nil, popup, "UIPanelButtonTemplate")
   snooze:SetSize(150, 24); snooze:SetPoint("BOTTOMRIGHT", -16, 12); snooze:SetText("Snooze 10 min")
-  snooze:SetScript("OnClick", function() RLB.Apply(popup.key, 600); popup:Hide(); RLB.Next() end)
+  snooze:SetScript("OnClick", function() popup.handled = true; RLB.Apply(popup.key, 600); popup:Hide(); RLB.Next() end)
+  -- closed with the X (or Escape): treat it as a snooze, so the reminder comes back
+  popup:SetScript("OnHide", function()
+    if not popup.handled and popup.key then RLB.Apply(popup.key, 600); RLB.UpdateBar() end
+    popup.handled = nil
+  end)
+  if UISpecialFrames then table.insert(UISpecialFrames, "RealLifeBuffsPopup") end
 end
 
 function RLB.Remind(b)
   if not popup then buildPopup() end
   popup.key = b.key
+  popup.handled = nil
   popup.icon:SetTexture(b.icon)
   popup.title:SetText(b.name .. " has faded")
   popup.text:SetText(b.fade)
@@ -73,9 +87,40 @@ end
 function RLB.Next()
   if popup and popup:IsShown() then return end
   if InCombatLockdown and InCombatLockdown() then return end
-  local key = table.remove(queued, 1)
-  if not key then return end
-  for _, b in ipairs(RLB.BUFFS) do if b.key == key then RLB.Remind(b) end end
+  if awaySince then return end
+  while #queued > 0 do
+    local key = table.remove(queued, 1)
+    if db.enabled and not db.off[key] then
+      for _, b in ipairs(RLB.BUFFS) do if b.key == key then RLB.Remind(b) end end
+      return
+    end
+  end
+end
+
+local function isAFK()
+  if not UnitIsAFK then return false end
+  local ok, v = pcall(UnitIsAFK, "player")
+  if not ok or (issecretvalue and issecretvalue(v)) then return false end
+  return v and true or false
+end
+
+-- Away from keyboard: no popups. Back after 5+ minutes: posture, eyes and stretch are refreshed.
+function RLB.AwayChanged()
+  local afk = isAFK()
+  if afk and not awaySince then
+    awaySince = GetTime()
+  elseif not afk and awaySince then
+    local away = GetTime() - awaySince
+    awaySince = nil
+    if away >= AWAY_REFRESH then
+      for _, key in ipairs({ "posture", "eyes", "stretch" }) do
+        RLB.Apply(key)
+        for i = #queued, 1, -1 do if queued[i] == key then table.remove(queued, i) end end
+      end
+    end
+    RLB.UpdateBar()
+    RLB.Next()
+  end
 end
 
 function RLB.Check()
@@ -121,10 +166,6 @@ local function buildBar()
     s:SetScript("OnClick", function() RLB.Done(b.key) end)
     bar.slots[i] = s
   end
-  bar:SetScript("OnUpdate", function(self, e)
-    self.t = (self.t or 0) + e
-    if self.t >= 1 then self.t = 0; RLB.Check(); RLB.UpdateBar() end
-  end)
 end
 
 function RLB.UpdateBar()
@@ -154,6 +195,15 @@ local ev = CreateFrame("Frame")
 ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("PLAYER_LOGIN")
 ev:RegisterEvent("PLAYER_REGEN_ENABLED")
+ev:RegisterEvent("PLAYER_FLAGS_CHANGED")
+RLB.events = ev
+-- the clock runs on the event frame, so reminders keep coming with the bar or the whole UI hidden
+local elapsed = 0
+ev:SetScript("OnUpdate", function(_, e)
+  if not db then return end
+  elapsed = elapsed + e
+  if elapsed >= 1 then elapsed = 0; RLB.Check(); RLB.UpdateBar() end
+end)
 ev:SetScript("OnEvent", function(_, event, arg1)
   if event == "ADDON_LOADED" then
     if arg1 ~= "RealLifeBuffs" then return end
@@ -166,6 +216,8 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     RLB.UpdateBar()
   elseif event == "PLAYER_REGEN_ENABLED" and db then
     RLB.Next()
+  elseif event == "PLAYER_FLAGS_CHANGED" and db and arg1 == "player" then
+    RLB.AwayChanged()
   end
 end)
 
@@ -176,13 +228,20 @@ SlashCmdList.REALLIFEBUFFS = function(input)
   local valid = {}
   for _, x in ipairs(RLB.BUFFS) do valid[x.key] = x end
   if cmd == "toggle" then
-    db.enabled = not db.enabled; say("buffs " .. (db.enabled and "on" or "off")); RLB.UpdateBar()
+    db.enabled = not db.enabled
+    -- back on: start fresh instead of firing everything that ran out meanwhile
+    if db.enabled then for i = #queued, 1, -1 do queued[i] = nil end; for _, x in ipairs(RLB.BUFFS) do RLB.Apply(x.key) end end
+    say("buffs " .. (db.enabled and "on" or "off")); RLB.UpdateBar()
   elseif cmd == "off" or cmd == "on" then
-    if valid[a] then db.off[a] = (cmd == "off") or nil; say(valid[a].name .. " " .. cmd); RLB.UpdateBar()
+    if valid[a] then
+      db.off[a] = (cmd == "off") or nil
+      if cmd == "on" then RLB.Apply(a) end
+      say(valid[a].name .. " " .. cmd); RLB.UpdateBar()
     else say("buffs: water, posture, eyes, stretch") end
   elseif cmd == "every" and valid[a] and tonumber(b) then
-    db.minutes[a] = math.max(5, tonumber(b)); RLB.Apply(a); say(("%s every %d min"):format(valid[a].name, db.minutes[a]))
+    db.minutes[a] = math.min(600, math.max(5, math.floor(tonumber(b)))); RLB.Apply(a); RLB.UpdateBar(); say(("%s every %d min"):format(valid[a].name, db.minutes[a]))
   elseif cmd == "stats" then
+    newDay()
     local parts = {}
     for _, x in ipairs(RLB.BUFFS) do parts[#parts + 1] = ("%s %d"):format(x.name, db.done[x.key] or 0) end
     say("today: " .. table.concat(parts, ", "))

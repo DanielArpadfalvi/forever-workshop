@@ -751,6 +751,21 @@ const ADDONS = [
     commands: [["/backlog", "Unread whispers"], ["/backlog all", "The last 20"], ["/backlog clear", "Delete all"], ["/backlog notify off", "No back message"]],
     faq: [["Does it auto-reply?", "No. It never sends anything."], ["Does it change my chat?", "No. Whispers still show in chat as usual."]],
   },
+  {
+    slug: "hearthbook", name: "Hearthbook", color: "#ffc070", tag: "For alt players",
+    short: "Where is each of your characters bound, and when is their hearthstone ready? /hs lists them all.",
+    title: "Hearthbook – hearthstone binds and cooldowns on all characters | WoW: Forever",
+    lead: "Is your alchemist still bound to Booty Bay? Hearthbook remembers every character's bind location and hearthstone cooldown, so you can plan before you log over.",
+    why: "With a few alts it is easy to forget who is bound where, and an hour-long hearthstone cooldown in the wrong place costs a long run. Hearthbook keeps it in one short list.",
+    features: [
+      ["Every character", "Bind location and hearthstone readiness, updated as you play."],
+      ["One list", "/hs shows all characters, the current one first."],
+      ["Tooltip", "The Hearthstone tooltip shows when it is ready."],
+      ["At the innkeeper", "One line if you are already bound to that inn."],
+    ],
+    commands: [["/hs", "All characters"], ["/hs forget <character>", "Remove a character"]],
+    faq: [["Why is my alt missing?", "Log in once with that character while Hearthbook is enabled."], ["Is anything shared?", "No. It stays in your own saved variables."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -958,7 +973,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Fifty-two free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, a weapon skill checker, crafting cooldowns on every character, a missed-whispers keeper, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Fifty-three free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, a weapon skill checker, crafting cooldowns on every character, a missed-whispers keeper, hearthstone binds for all characters, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

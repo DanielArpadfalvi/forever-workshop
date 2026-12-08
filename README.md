@@ -53,6 +53,7 @@ Website: https://forever-workshop.pages.dev
 | **Edgewise** | Is your weapon skill behind? A warning for the weapon you hold, and all weapon skills with progress. | `/edge` |
 | **Cooldowner** | Which crafting cooldowns are ready, on all your characters? A note at login and a full list. | `/cds` |
 | **Backlog** | Whispers you missed while AFK or in combat: one line when you are back, and a list. | `/backlog` |
+| **Hearthbook** | Where is each character bound, and when is their hearthstone ready? | `/hs` |
 
 ### For Hungarian players (magyar játékosoknak)
 

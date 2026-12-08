@@ -1,0 +1,108 @@
+-- Hearthbook: where is each of my characters bound, and when is their hearthstone ready?
+-- Every character's bind location and hearthstone cooldown is remembered. /hs lists them all. The Hearthstone tooltip
+-- shows when it is ready, and at an innkeeper it tells you if you are already bound there. Account-wide; nothing is sent.
+Hearthbook = {}
+local H = Hearthbook
+H.VERSION = "0.1.0"
+H.HEARTHSTONE = 6948
+
+local defaults = { chars = {} }
+
+local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffffc070Hearthbook|r " .. msg) end
+H.print = print_
+
+function H.Key() return (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?") end
+local function me()
+  local c = H.db.chars[H.Key()] or {}
+  H.db.chars[H.Key()] = c
+  return c
+end
+
+-- Seconds until the hearthstone is ready (0 if ready).
+function H.Cooldown()
+  local start, duration
+  if C_Container and C_Container.GetItemCooldown then start, duration = C_Container.GetItemCooldown(H.HEARTHSTONE)
+  elseif GetItemCooldown then start, duration = GetItemCooldown(H.HEARTHSTONE) end
+  if not start or start == 0 or not duration or duration <= 1.5 then return 0 end
+  return math.max(0, start + duration - GetTime())
+end
+
+function H.Update()
+  local c = me()
+  local bind = GetBindLocation and GetBindLocation()
+  if bind and bind ~= "" then c.bind = bind end
+  c.readyAt = time() + math.floor(H.Cooldown() + 0.5)
+  local _, class = UnitClass("player")
+  c.class = class or c.class
+  return c
+end
+
+function H.Left(sec)
+  if sec <= 0 then return "ready" end
+  local m = math.ceil(sec / 60)
+  if m >= 60 then return string.format("%dh %dm", math.floor(m / 60), m % 60) end
+  return m .. " min"
+end
+
+local function short(key) return (key:gsub("%-.*$", "")) end
+
+function H.TooltipItem(tt)
+  if not tt.GetItem then return end
+  local _, link = tt:GetItem()
+  if not link or not link:find("item:" .. H.HEARTHSTONE .. ":") then return end
+  local left = H.Cooldown()
+  tt:AddLine(left > 0 and ("Hearthbook: ready in " .. H.Left(left)) or "Hearthbook: ready", 1, 0.75, 0.44)
+end
+
+local function help() print_("/hs  every character's bind and cooldown  ·  /hs forget <character>") end
+
+function H.Slash(msg)
+  local text = (msg or ""):match("^%s*(.-)%s*$")
+  local cmd, arg = text:match("^(%S*)%s*(.-)$")
+  cmd = cmd:lower()
+  if cmd == "help" then help()
+  elseif cmd == "forget" then
+    for key in pairs(H.db.chars) do
+      if short(key):lower() == arg:lower() or key:lower() == arg:lower() then H.db.chars[key] = nil; print_("Forgot " .. key .. "."); return end
+    end
+    print_("No character called \"" .. arg .. "\".")
+  elseif cmd == "" then
+    H.Update()
+    local list, now, mine = {}, time(), H.Key()
+    for key, c in pairs(H.db.chars) do list[#list + 1] = { key = key, c = c } end
+    table.sort(list, function(a, b) if (a.key == mine) ~= (b.key == mine) then return a.key == mine end return a.key < b.key end)
+    for _, e in ipairs(list) do
+      local left = (e.c.readyAt or 0) - now
+      print_(string.format("   %s%s|r: %s, %s%s|r", e.key == mine and "|cffffffff" or "", short(e.key), e.c.bind or "?", left > 0 and "|cffffd060" or "|cff40ff40", H.Left(left)))
+    end
+  else help() end
+end
+
+-- At an innkeeper, before you confirm: say if you are already bound here.
+function H.Binder(area)
+  local bind = GetBindLocation and GetBindLocation()
+  if area and bind and area == bind then print_("You are already bound to " .. bind .. "."); return true end
+  return false
+end
+
+function H.OnEvent(_, e, a1)
+  if e == "PLAYER_LOGIN" then H.Init()
+  elseif e == "CONFIRM_BINDER" then H.Binder(a1)
+  elseif e == "HEARTHSTONE_BOUND" or e == "PLAYER_ENTERING_WORLD" or e == "PLAYER_LOGOUT" or e == "BAG_UPDATE_COOLDOWN" then
+    if H.db then H.Update() end
+  end
+end
+
+function H.Init()
+  HearthbookDB = HearthbookDB or {}
+  for k, v in pairs(defaults) do if HearthbookDB[k] == nil then HearthbookDB[k] = (type(v) == "table") and {} or v end end
+  H.db = HearthbookDB
+  H.Update()
+  if GameTooltip and GameTooltip.HookScript then GameTooltip:HookScript("OnTooltipSetItem", H.TooltipItem) end
+  SLASH_HEARTHBOOK1 = "/hs"; SLASH_HEARTHBOOK2 = "/hearthbook"
+  SlashCmdList.HEARTHBOOK = H.Slash
+end
+
+H.frame = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_LOGIN", "HEARTHSTONE_BOUND", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT", "BAG_UPDATE_COOLDOWN", "CONFIRM_BINDER" }) do H.frame:RegisterEvent(e) end
+H.frame:SetScript("OnEvent", H.OnEvent)

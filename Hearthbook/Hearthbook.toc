@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: Hearthbook
+## Notes: Where is each of your characters bound, and when is their hearthstone ready? /hs lists them all.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: HearthbookDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/hearthbook
+
+Hearthbook.lua

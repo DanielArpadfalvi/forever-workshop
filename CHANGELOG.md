@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Hearthbook 0.1.0 (2026-12-08)
+Hearthstone binds on every character.
+- Bind location and hearthstone cooldown per character (login, bind, cooldown, logout).
+- /hs list, Hearthstone tooltip readiness, already-bound note at the innkeeper.
+
 ## New: Backlog 0.1.0 (2026-12-08)
 Whispers you missed.
 - Saves whispers that arrive while AFK or in combat (last 50 per character).

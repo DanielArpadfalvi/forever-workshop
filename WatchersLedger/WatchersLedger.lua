@@ -6,7 +6,7 @@
 
 local L = {}
 _G.WatchersLedger = L
-L.VERSION = "0.1.1"
+L.VERSION = "0.1.2"
 L.PREFIX = "WLEDGER"
 
 -- Data from pre-release game data (December 2026). Names are matched too, so a changed ID still works.
@@ -67,6 +67,20 @@ local lastOwls
 local function now() return GetTime() end
 -- Values the game may hide (secret values): treated as unknown.
 local function secret(v) return issecretvalue and issecretvalue(v) end
+-- Cut a chat line to max bytes without splitting a multi-byte character.
+local function cutText(text, max)
+  if #text <= max then return text end
+  local s = text:sub(1, max - 3)
+  -- drop a trailing lead byte with too few continuation bytes
+  local lead = s:find("[\192-\255][\128-\191]*$")
+  if lead then
+    local b = s:byte(lead)
+    local need = b >= 240 and 4 or b >= 224 and 3 or 2
+    if #s - lead + 1 < need then s = s:sub(1, lead - 1) end
+  end
+  return s .. "..."
+end
+
 local function num(v) if v == nil or secret(v) or type(v) ~= "number" then return nil end return v end
 local function str(v) if v == nil or secret(v) or type(v) ~= "string" then return nil end return v end
 L.num, L.str = num, str
@@ -305,7 +319,7 @@ function L.ScanItems()
     say(string.format("Brooch of the Wardens in your bags. Your Watchers standing now: %s. The door's requirement is at most this.", L.StandingName(char.rep.reaction)))
   end
   local owls = math.max(ItemCount(L.OWL_ID, true), owlsN)
-  if lastOwls and owls < lastOwls then pendingOwl = { n = lastOwls - owls, at = now() } end
+  if lastOwls and owls < lastOwls and not L.busy then pendingOwl = { n = lastOwls - owls, at = now() } end
   lastOwls = owls
   char.owls = owls
   L.Changed()
@@ -426,7 +440,7 @@ function L.Members()
   if not char then return out, UnitName("player") end
   for _, u in ipairs(groupUnits()) do
     local name = UnitName(u)
-    if name then
+    if name and not secret(name) then
       if UnitIsGroupLeader and UnitIsGroupLeader(u) then leader = name end
       if UnitIsUnit(u, "player") then
         local d = L.Decode(L.Encode(char))
@@ -472,7 +486,7 @@ function L.OnAddonMessage(prefix, msg, channel, sender)
   if prefix ~= L.PREFIX or not msg or not sender then return end
   local name = shortName(sender)
   if name == UnitName("player") then return end
-  if msg == "Q" then L.Broadcast(true); return end
+  if msg == "Q" then L.Broadcast(); return end
   local d = L.Decode(msg)
   if d then
     d.at = time()
@@ -622,7 +636,7 @@ function L.ReportText()
     for i = 1, math.min(4, #b.conflicts) do list[i] = b.conflicts[i] end
     text = text .. " Other lockout: " .. table.concat(list, ", ") .. (#b.conflicts > 4 and (" +" .. (#b.conflicts - 4)) or "") .. "."
   end
-  if #text > 255 then text = text:sub(1, 252) .. "..." end
+  text = cutText(text, 255)
   return text
 end
 
@@ -685,6 +699,8 @@ L.eventFrame = f
 f:RegisterEvent("ADDON_LOADED")
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:RegisterEvent("UPDATE_FACTION")
+-- Owls sold, mailed or traded away are not "used": their rep value is not learned then.
+for _, e in ipairs({ "MERCHANT_SHOW", "MERCHANT_CLOSED", "MAIL_SHOW", "MAIL_CLOSED", "TRADE_SHOW", "TRADE_CLOSED" }) do f:RegisterEvent(e) end
 f:RegisterEvent("BAG_UPDATE_DELAYED")
 f:RegisterEvent("UPDATE_INSTANCE_INFO")
 f:RegisterEvent("BOSS_KILL")
@@ -716,6 +732,10 @@ f:SetScript("OnEvent", function(_, event, ...)
     if RequestRaidInfo then RequestRaidInfo() end
     L.Broadcast(true)
     L.Query()
+  elseif event == "MERCHANT_SHOW" or event == "MAIL_SHOW" or event == "TRADE_SHOW" then
+    L.busy = true
+  elseif event == "MERCHANT_CLOSED" or event == "MAIL_CLOSED" or event == "TRADE_CLOSED" then
+    L.busy = nil
   elseif event == "UPDATE_FACTION" then
     L.UpdateRep()
     L.Broadcast()
@@ -730,7 +750,7 @@ f:SetScript("OnEvent", function(_, event, ...)
   elseif event == "GROUP_ROSTER_UPDATE" then
     -- forget people who left
     local present = {}
-    for _, u in ipairs(groupUnits()) do local n = UnitName(u); if n then present[n] = true end end
+    for _, u in ipairs(groupUnits()) do local n = UnitName(u); if n and not secret(n) then present[n] = true end end
     for n in pairs(group) do if not present[n] then group[n] = nil end end
     L.Broadcast()
     L.Changed()

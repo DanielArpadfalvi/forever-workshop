@@ -11,7 +11,7 @@ end
 
 local P = {}
 _G.Pacekeeper = P
-P.VERSION = "0.1.2"
+P.VERSION = "0.1.3"
 P.PREFIX = "PACEK"
 P.IDLE_END = 20 * 60        -- a night ends after this long outside the raid
 P.HISTORY_MAX = 20
@@ -85,6 +85,13 @@ function P.BossCount(raid)
   return nil
 end
 
+-- The instance name, or nil while the game hides it.
+function P.InstanceName()
+  local name = GetInstanceInfo and GetInstanceInfo()
+  if name == nil or secret(name) then return nil end
+  return name
+end
+
 -- Night ------------------------------------------------------------------------------------------
 function P.Start(raid)
   if db.night then P.Stop(true) end
@@ -101,13 +108,14 @@ function P.Stop(silent)
   if not n then return end
   n.stop = now()
   if n.breakUntil and n.breakUntil > n.stop then n.breaks = n.breaks + (n.stop - (n.breakStart or n.stop)) end
-  local total = P.BossCount(n.raid)
+  local total, src = P.BossCount(n.raid)
   if #n.kills > 0 or n.wipes > 0 then
     table.insert(db.history, 1, { raid = n.raid, start = n.start, stop = n.stop, kills = #n.kills, total = total, wipes = n.wipes })
     while #db.history > P.HISTORY_MAX do table.remove(db.history) end
   end
   -- learn the boss count from a full clear when the game did not tell us
-  if #n.kills > (db.bosses[n.raid] or 0) and not total then db.bosses[n.raid] = #n.kills end
+  -- (a learned count is raised when a later night gets further)
+  if #n.kills > (db.bosses[n.raid] or 0) and (not total or src == "set") then db.bosses[n.raid] = #n.kills end
   db.night = nil
   if not silent then say(string.format("Night ended: %s, %d kills, %d wipes in %s.", n.raid, #n.kills, n.wipes, span(n.stop - n.start))) end
   if P.Refresh then P.Refresh() end
@@ -168,7 +176,7 @@ function P.OnEncounterStart(id, name)
   if not n then
     local _, kind = IsInInstance()
     if kind ~= "raid" then return end
-    n = P.Start((GetInstanceInfo()))
+    n = P.Start(P.InstanceName())
   end
   if n.breakUntil and n.breakUntil > now() then P.EndBreak(true) end
   n.pull = { id = id, name = name, t = now() }
@@ -199,7 +207,7 @@ local function channel()
 end
 
 function P.BeginBreak(minutes, fromOther, sender)
-  local n = db.night or P.Start((IsInInstance() and GetInstanceInfo()) or "Raid")
+  local n = db.night or P.Start((IsInInstance() and P.InstanceName()) or "Raid")
   minutes = math.max(1, math.min(30, math.floor(minutes or db.breakLen)))
   local t = now()
   if n.breakUntil and n.breakUntil > t then n.breaks = n.breaks + (t - n.breakStart) end
@@ -285,7 +293,8 @@ end
 function P.OnArrive()
   local inInstance, kind = IsInInstance()
   if inInstance and kind == "raid" then
-    local raid = GetInstanceInfo()
+    local raid = P.InstanceName()
+    if not raid and db.night then return end -- name hidden: keep the night as it is
     if not db.night then
       say(string.format("%s: planned end %s. /pace end 23:30 to change it, /pace for the window.", raid or "Raid", db.endAt))
     elseif db.night.raid ~= raid and #db.night.kills > 0 then

@@ -11,7 +11,7 @@ end
 
 local S = {}
 _G.Slotwatch = S
-S.VERSION = "0.1.2"
+S.VERSION = "0.1.3"
 S.PREFIX = "SLOTW"
 S.HOUR = 3600
 S.DAY = 24 * 3600
@@ -103,7 +103,11 @@ local function groupSig()
   if UnitIsGroupLeader("player") then return "lead:" .. (me or "?") end
   for i = 1, n do
     local u = prefix .. i
-    if UnitIsGroupLeader(u) then return "lead:" .. (UnitName(u) or "?") end
+    if UnitIsGroupLeader(u) then
+      local ln = UnitName(u)
+      if not ln or secret(ln) then ln = "?" end
+      return "lead:" .. ln
+    end
   end
   return "group"
 end
@@ -112,7 +116,8 @@ end
 function S.OnArrive()
   local inInstance, kind = IsInInstance()
   if not inInstance or (kind ~= "party" and kind ~= "raid") then
-    if inside and db.last[inside] then db.last[inside].seen = time() end
+    local lk = inside and ((me or "?") .. "|" .. inside)
+    if lk and db.last[lk] then db.last[lk].seen = time() end
     inside = nil
     return false
   end
@@ -124,12 +129,14 @@ function S.OnArrive()
   if inside == key then return false end -- loading screen inside the same instance
   inside = key
   local t, sig = time(), groupSig()
-  local last = db.last[key]
+  -- Remembered per character: an alt entering the same dungeon is a new instance.
+  local lastKey = (me or "?") .. "|" .. key
+  local last = db.last[lastKey]
   if last and last.seq == db.resetSeq and last.sig == sig and (t - (last.seen or last.t)) < S.SAME_INSTANCE then
     last.seen = t
     return false
   end
-  db.last[key] = { t = t, seen = t, seq = db.resetSeq, sig = sig }
+  db.last[lastKey] = { t = t, seen = t, seq = db.resetSeq, sig = sig }
   db.entries[#db.entries + 1] = { t = t, name = name or "?", key = key, char = me }
   prune()
   local used, wait, day = S.Status(t)
@@ -252,13 +259,19 @@ function S.Roster()
   local n = IsInRaid() and GetNumGroupMembers() or GetNumSubgroupMembers()
   for i = 1, n do
     local u = prefix .. i
-    local nm = UnitName(u)
-    if nm and not UnitIsUnit(u, "player") then
-      local d = group[nm]
+    local nm, realm = UnitName(u)
+    if nm and not secret(nm) and not UnitIsUnit(u, "player") then
+      if secret(realm) then realm = nil end
+      local full = (realm and realm ~= "") and (nm .. "-" .. realm) or nm
+      local d = group[full] or group[nm]
       if d then
-        -- the wait was measured when the message arrived; count it down
+        -- the counts were measured when the message arrived; age them
         d = copy(d)
-        d.wait = math.max(0, d.wait - (time() - d.at))
+        local age = time() - d.at
+        if age >= S.HOUR then d.used, d.capped = 0, nil
+        elseif d.wait > 0 and age >= d.wait and d.used >= d.cap then d.used, d.capped = d.cap - 1, nil end
+        if age >= S.DAY then d.day = 0 end
+        d.wait = math.max(0, d.wait - age)
       end
       list[#list + 1] = { name = nm, data = d }
     end
@@ -350,7 +363,16 @@ function S.Slash(input)
     local ch = channel()
     if not ch then say("You are not in a group.") return end
     local text = "[Slotwatch] " .. S.Summary()
-    if #text > 255 then text = text:sub(1, 252) .. "..." end
+    if #text > 255 then
+      local s = text:sub(1, 252)
+      local lead = s:find("[\192-\255][\128-\191]*$")
+      if lead then
+        local b = s:byte(lead)
+        local need = b >= 240 and 4 or b >= 224 and 3 or 2
+        if #s - lead + 1 < need then s = s:sub(1, lead - 1) end
+      end
+      text = s .. "..."
+    end
     SendChatMessage(text, ch)
   elseif cmd == "reset" then
     S.ResetRequest()
@@ -434,6 +456,7 @@ f:SetScript("OnUpdate", function(_, dt)
   if elapsed < 1 then return end
   elapsed = 0
   if pendingBroadcast and now() - lastBroadcast >= S.BROADCAST_GAP then S.Broadcast() end
-  if db and inside and db.last[inside] then db.last[inside].seen = time() end
+  local lk = inside and ((me or "?") .. "|" .. inside)
+  if db and lk and db.last[lk] then db.last[lk].seen = time() end
   if S.Tick then S.Tick() end
 end)

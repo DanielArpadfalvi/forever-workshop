@@ -2,6 +2,21 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: WatchersLedger 0.1.2 (2026-12-08)
+- Group members with hidden names no longer cause Lua errors in raids.
+- Status requests are answered through the throttle, so a raid zoning in together no longer floods addon messages.
+- The Owl Statuette value is not learned from owls sold, mailed or traded away.
+- Long chat lines are cut without breaking accented characters in names.
+
+## Update: Slotwatch 0.1.3 (2026-12-08)
+- Dungeon entries are counted for non-leaders when the leader's name is hidden, and the window no longer errors on hidden names.
+- An alt entering the same dungeon is counted as a new instance.
+- Other members' counts age: a freed slot shows as free, and after an hour all their slots are free again.
+
+## Update: Pacekeeper 0.1.3 (2026-12-08)
+- A learned boss count is raised when a later night gets further, so "4/3" no longer happens.
+- A hidden instance name no longer ends or renames the night.
+
 ## Update: Duelwise 0.1.2 (2026-12-08)
 - A duel that ends while the game hides your target's name is still recorded with its note.
 - Skull-level opponents no longer show as level -1.
@@ -373,14 +388,14 @@ Tested with the classic functions, with the C_ namespaces only, and with secret 
 - Turning the buffs (or one buff) back on starts fresh timers instead of firing everything that ran out meanwhile; daily stats roll over at midnight; intervals are whole minutes between 5 and 600.
 Tested with the classic functions, with the C_ namespaces only, and with secret values (a new 42-check suite simulating hours of play: fades, combat, AFK, the X button, toggles; plus the smoke test).
 
-## Update: Magyar Óra warns once per reset (2026-12-08)
-- Magyar Óra 0.1.1: when the weekly and the daily reset fall on the same moment, you get one warning ("Heti reset") instead of the two warnings taking turns every 30 seconds.
+## Update: Magyar Ă“ra warns once per reset (2026-12-08)
+- Magyar Ă“ra 0.1.1: when the weekly and the daily reset fall on the same moment, you get one warning ("Heti reset") instead of the two warnings taking turns every 30 seconds.
 - Prices in chat such as "1.50g" or "2.99k" are no longer treated as times.
 - Reset times, server time and saved lockouts the game keeps hidden are skipped instead of causing errors; if the computer's clock cannot be read, nothing is converted.
 Tested with the classic functions, with the C_ namespaces only, and with secret values (a new 65-check suite covering the summer/winter time switch for every year 2020-2037, conversions for London, New York and Tokyo, chat marks, alerts, the report and the clock tooltip; plus the smoke test).
 
-## Update: Pug-szótár leaves item links alone (2026-12-08)
-- Pug Szótár 0.1.1: words inside item, spell and quest links are no longer explained (a link like [Tank Plate] used to get "tank = ..." added). Raid icons such as {skull} are skipped too.
+## Update: Pug-szĂłtĂˇr leaves item links alone (2026-12-08)
+- Pug SzĂłtĂˇr 0.1.1: words inside item, spell and quest links are no longer explained (a link like [Tank Plate] used to get "tank = ..." added). Raid icons such as {skull} are skipped too.
 Tested with the classic functions, with the C_ namespaces only, and with secret values (a new 23-check suite covering the two-note limit, the 10-minute pause per word, one note per line across chat windows, known words and lookups; plus the smoke test).
 
 ## Update: Talk Keys keeps working from gossip into quests (2026-12-08)
@@ -431,7 +446,7 @@ Tested with the classic functions, with the C_ namespaces only, and with secret 
 ## Update: Travel Postcards respects your hidden interface (2026-12-08)
 - Postcards 0.1.2: if you hide the interface yourself (Alt+Z) and take a normal screenshot, Postcards no longer brings the interface back. A postcard taken with the interface hidden leaves it hidden afterwards.
 - Taking two postcards within a few seconds works: the first card's safety timer no longer cancels the second one.
-- The stamp letter is right for place names starting with an accented letter (for example "Ödland").
+- The stamp letter is right for place names starting with an accented letter (for example "Ă–dland").
 - The album says how many older postcards are not shown.
 Tested with the classic functions, with the C_ namespaces only, and with secret values (a new 39-check suite, plus the smoke test).
 
@@ -967,13 +982,13 @@ A pick-up raid builder for the December 9 raids (The Barrow Deeps 10, Hyjal Summ
 - Onyxia amulet check through addon messages, with one whisper to players without Muster.
 - Arrange groups, announce the comp, block list, and "raided together before" notes.
 
-## New: Ékezetfix, Magyar LFG, Pug-szótár, Gyorsmondat, Magyar Óra 0.1.0 (2026-12-07)
+## New: Ă‰kezetfix, Magyar LFG, Pug-szĂłtĂˇr, Gyorsmondat, Magyar Ă“ra 0.1.0 (2026-12-07)
 Five addons for Hungarian players.
-- **Ékezetfix:** proper ő and ű in chat, tooltips and nameplates, with free OFL fonts.
+- **Ă‰kezetfix:** proper Ĺ‘ and Ĺ± in chat, tooltips and nameplates, with free OFL fonts.
 - **Magyar LFG:** a sorted group finder list from a shared Hungarian chat channel, with one-click apply.
-- **Pug-szótár:** English pug abbreviations and slang explained in Hungarian in the chat line.
+- **Pug-szĂłtĂˇr:** English pug abbreviations and slang explained in Hungarian in the chat line.
 - **Gyorsmondat:** ready-made English phrases picked by Hungarian labels.
-- **Magyar Óra:** resets and lockouts in Hungarian time, and time conversion for players abroad.
+- **Magyar Ă“ra:** resets and lockouts in Hungarian time, and time conversion for players abroad.
 
 ## New: Podium, Recipe Pocket, Mailroom, Haul, Talk Keys 0.1.0 (2026-12-06)
 - **Podium:** an MVP screen after every battleground, with awards for both teams and your trophy shelf.

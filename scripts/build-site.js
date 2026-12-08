@@ -401,6 +401,22 @@ const ADDONS = [
     commands: [["/scribe", "Open the window"], ["/scribe start <name>", "Start recording a chain"], ["/scribe stop", "Stop recording"], ["/scribe export [name]", "Copy box with the step list"], ["/scribe chains", "Your recorded chains"]],
     faq: [["Does it send my data anywhere?", "No. The export is text you copy yourself."], ["Can I help the Forever Almanac?", "Yes: record an attunement chain and send the export; it helps confirm the steps."]],
   },
+  {
+    slug: "questmates", name: "Questmates", color: "#7fd4ff", tag: "For groups",
+    short: "Who in the group has which quest, who finished it and who is missing it, with one-click sharing. No quest database.",
+    title: "Questmates – compare quest logs in your group and share what is missing | WoW: Forever",
+    lead: "\"Does everyone have the Deadmines quests?\" Five people open their quest logs and read them out. Questmates compares the group's quest logs for you: every quest with who has it, who has finished it and who is missing it, and one click shares your quests with the members who lack them.",
+    why: "Dungeon quest addons on Forever check a built-in list of dungeon quests. Questmates compares the logs themselves, so it works for every quest, including Forever's reworked ones, and needs no updates when quests change.",
+    features: [
+      ["Group quest board", "Every quest in the group with who has it, who finished it and who is missing it."],
+      ["One-click sharing", "Share every quest you can share with the members who are missing it."],
+      ["No quest database", "Dungeon, world, class or reworked quests: it compares the logs, so it never goes out of date."],
+      ["Stays current", "Your log is sent again when it changes, at most every 5 seconds, never in combat."],
+      ["Honest about gaps", "Members without Questmates are listed."],
+    ],
+    commands: [["/qm", "Open the board"], ["/qm check", "Ask the group"], ["/qm share", "Share what others are missing"], ["/qm auto off", "Do not send your log on changes"]],
+    faq: [["Does everyone need it?", "Everyone whose quests you want to see. Members without it are listed."], ["Does it post in chat?", "No. Logs travel as hidden addon messages to your party or raid."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -608,7 +624,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Thirty free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Thirty-one free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#14304a"/><stop offset="1" stop-color="#060f18"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- links between members -->
+  <g stroke="#7fd4ff" stroke-width="8" stroke-linecap="round" opacity=".55">
+    <line x1="200" y1="120" x2="110" y2="270"/><line x1="200" y1="120" x2="290" y2="270"/><line x1="110" y1="270" x2="290" y2="270"/>
+  </g>
+  <!-- three members with quest marks -->
+  <g>
+    <circle cx="200" cy="120" r="62" fill="#0c2236" stroke="url(#gold)" stroke-width="9"/>
+    <text x="200" y="148" text-anchor="middle" font-family="Georgia, serif" font-weight="bold" font-size="84" fill="#ffd24a" stroke="#6b4a10" stroke-width="3">!</text>
+    <circle cx="110" cy="270" r="62" fill="#0c2236" stroke="url(#gold)" stroke-width="9"/>
+    <text x="110" y="298" text-anchor="middle" font-family="Georgia, serif" font-weight="bold" font-size="84" fill="#ffd24a" stroke="#6b4a10" stroke-width="3">?</text>
+    <circle cx="290" cy="270" r="62" fill="#0c2236" stroke="#7fd4ff" stroke-width="9" stroke-dasharray="14 10"/>
+    <text x="290" y="298" text-anchor="middle" font-family="Georgia, serif" font-weight="bold" font-size="84" fill="#7fd4ff" opacity=".8">+</text>
+  </g>
+</svg>

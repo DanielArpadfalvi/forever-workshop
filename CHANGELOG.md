@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Questmates 0.1.0 (2026-12-08)
+Group quest board without a quest database.
+- Quest logs travel as hidden addon messages; the board shows who has each quest, who finished it and who is missing it.
+- One-click sharing of your shareable quests with the members who lack them.
+- Log re-sent on changes (throttled, never in combat); members without the addon are listed.
+
 ## Doorcheck 0.2.0 (2026-12-08)
 - The board flags who has an item under 30% durability and who has fewer than 4 free bag slots; also in the posted line. These are reminders and do not block entry.
 - Replies from Doorcheck 0.1.0 are still read.

@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: Rewardwise
+## Notes: Shows the vendor price of each quest reward choice and marks the most valuable one. Nothing is chosen for you.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: RewardwiseDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/rewardwise
+
+Rewardwise.lua

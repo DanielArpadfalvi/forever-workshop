@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Rewardwise 0.1.0 (2026-12-08)
+Quest reward vendor prices.
+- On QUEST_COMPLETE with several choices: vendor price (x stack) on each reward button, gold $ on the most valuable.
+- One chat line with all prices (not in combat); waits briefly for uncached items.
+
 ## New: Skillcap 0.1.0 (2026-12-08)
 Profession cap reminders.
 - Out-of-combat line 5 points before and at the 75/150/225 cap, with the next rank, its level, and the book or quest for secondary skills.

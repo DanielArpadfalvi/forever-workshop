@@ -65,6 +65,7 @@ Website: https://forever-workshop.pages.dev
 | **Mailclock** | Is mail about to expire on one of my characters? Login note for items or gold expiring soon, every mailbox listed. | `/mailclock` |
 | **Runlog** | How long did that dungeon take? Every run timed with XP per hour, money and deaths; per-dungeon averages. | `/runs` |
 | **Skillcap** | Is my profession about to hit its cap? A note before 75/150/225 with the rank to learn and its level. | `/skillcap` |
+| **Rewardwise** | Which quest reward is worth the most? Vendor price on each choice button, best one marked. | `/reward` |
 
 ### For Hungarian players (magyar játékosoknak)
 

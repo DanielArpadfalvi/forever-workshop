@@ -19,7 +19,7 @@ end)
 local GetSpellSubtext = GetSpellSubtext or (C_Spell and C_Spell.GetSpellSubtext)
 Rankwise = {}
 local R = Rankwise
-R.VERSION = "0.1.3"
+R.VERSION = "0.1.4"
 R.SLOTS = 180   -- the 12.x client has up to 180 action slots (extra bars)
 
 local defaults = { chars = {}, notify = true }
@@ -142,7 +142,13 @@ end
 function R.OnEvent(_, e)
   if e == "PLAYER_LOGIN" then R.Init()
   elseif e == "LEARNED_SPELL_IN_TAB" or e == "LEARNED_SPELL_IN_SKILL_LINE" or e == "SPELLS_CHANGED" then
-    if C_Timer and C_Timer.After then C_Timer.After(1, R.Notify) else R.Notify() end
+    -- SPELLS_CHANGED comes in bursts (forms, mounts, zoning): one scan per burst
+    if C_Timer and C_Timer.After then
+      if not R.scheduled then
+        R.scheduled = true
+        C_Timer.After(1, function() R.scheduled = false; R.Notify() end)
+      end
+    else R.Notify() end
   elseif e == "PLAYER_REGEN_ENABLED" then if pending then R.Notify() end
   end
 end

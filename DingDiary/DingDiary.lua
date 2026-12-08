@@ -14,7 +14,7 @@ local function hasSecret(...)
 end
 DingDiary = {}
 local D = DingDiary
-D.VERSION = "0.1.5"
+D.VERSION = "0.1.6"
 
 local defaults = { card = true, chars = {} }
 

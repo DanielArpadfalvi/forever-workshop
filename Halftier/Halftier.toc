@@ -2,7 +2,7 @@
 ## Title: Halftier
 ## Notes: Tier 0.5 (Dungeon Set 2) planner for Forever: all 29 steps, your quest log, materials in bags and bank, gold, keys, reputation, and which dungeons help your group.
 ## Author: Forever Workshop
-## Version: 0.1.4
+## Version: 0.1.5
 ## SavedVariables: HalftierDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/halftier

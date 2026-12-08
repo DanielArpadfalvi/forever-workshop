@@ -4,7 +4,7 @@
 -- Per character; nothing is sent.
 Goldflow = {}
 local G = Goldflow
-G.VERSION = "0.1.1"
+G.VERSION = "0.1.2"
 G.LABELS = { loot = "Loot", quest = "Quests", vendor = "Vendor", repair = "Repairs", trainer = "Training", flight = "Flights",
   mail = "Mail", auction = "Auction house", trade = "Trade", other = "Other" }
 
@@ -24,7 +24,9 @@ function G.Context(now)
   if recent.repair and now - recent.repair < G.GRACE then return "repair" end
   -- a single item repaired with the anvil cursor at a vendor
   if open.vendor and InRepairMode and InRepairMode() then return "repair" end
-  if open.quest or (recent.quest and now - recent.quest < G.GRACE) then return "quest" end
+  -- money taken from an auction house letter (a sale) is auction-house money, not mail
+  if recent.ahMail and now - recent.ahMail < G.GRACE then return "auction" end
+  if open.quest or (recent.quest and now - recent.quest < G.GRACE and not open.vendor) then return "quest" end
   if open.loot or (recent.loot and now - recent.loot < 1) then return "loot" end
   for _, k in ipairs({ "trade", "auction", "mail", "flight", "trainer", "vendor" }) do if open[k] then return k end end
   -- the window just closed: taking a flight closes the map before the fare is paid, a trade closes before the gold moves
@@ -132,12 +134,22 @@ function G.OnEvent(_, e)
     open[CLOSE[e]] = nil
     recent[CLOSE[e]] = GetTime()
   elseif e == "QUEST_COMPLETE" then open.quest = true
-  elseif e == "QUEST_FINISHED" then open.quest = nil; recent.quest = GetTime()
+  elseif e == "QUEST_FINISHED" then
+    -- any quest or gossip greeting closing fires this: only a reward window counts
+    if open.quest then recent.quest = GetTime() end
+    open.quest = nil
+  elseif e == "CHAT_MSG_MONEY" then recent.loot = GetTime()   -- your share of a group's coin loot
   elseif e == "QUEST_TURNED_IN" then recent.quest = GetTime()
   end
 end
 
 function G.MarkRepair() recent.repair = GetTime() end
+
+-- Taking money from a letter: an auction sale comes with a "seller" invoice.
+function G.MailMoney(index)
+  local ok, kind = pcall(function() return GetInboxInvoiceInfo and GetInboxInvoiceInfo(index) end)
+  if ok and kind == "seller" then recent.ahMail = GetTime() end
+end
 
 function G.Init()
   GoldflowDB = GoldflowDB or {}
@@ -154,12 +166,14 @@ function G.Init()
   end
   lastMoney = money_()
   if hooksecurefunc and RepairAllItems then hooksecurefunc("RepairAllItems", G.MarkRepair) end
+  if hooksecurefunc and TakeInboxMoney then hooksecurefunc("TakeInboxMoney", G.MailMoney) end
+  if hooksecurefunc and AutoLootMailItem then hooksecurefunc("AutoLootMailItem", G.MailMoney) end
   SLASH_GOLDFLOW1 = "/gf"; SLASH_GOLDFLOW2 = "/goldflow"
   SlashCmdList.GOLDFLOW = G.Slash
 end
 
 G.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_LOGOUT", "PLAYER_MONEY", "QUEST_TURNED_IN", "QUEST_COMPLETE", "QUEST_FINISHED" }) do G.frame:RegisterEvent(e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_LOGOUT", "PLAYER_MONEY", "QUEST_TURNED_IN", "QUEST_COMPLETE", "QUEST_FINISHED", "CHAT_MSG_MONEY" }) do G.frame:RegisterEvent(e) end
 for e in pairs(OPEN) do G.frame:RegisterEvent(e) end
 for e in pairs(CLOSE) do G.frame:RegisterEvent(e) end
 G.frame:SetScript("OnEvent", G.OnEvent)

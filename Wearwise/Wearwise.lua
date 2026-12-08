@@ -4,7 +4,7 @@
 -- play, roughly how much play time is left before something breaks. Per character; nothing is sent.
 Wearwise = {}
 local W = Wearwise
-W.VERSION = "0.1.1"
+W.VERSION = "0.1.2"
 W.LEVELS = { 30, 10 }
 W.MIN_TRACK = 1800      -- seconds of play before a time estimate is shown
 
@@ -92,8 +92,11 @@ end
 function W.Check()
   if not W.db or not W.db.warn or (InCombatLockdown and InCombatLockdown()) then return 0 end
   local _, lowest = W.Slots()
-  for _, lvl in ipairs(W.LEVELS) do
-    if lowest >= lvl then warned[lvl] = nil end
+  -- warnings come back only after a repair (at a vendor), not when a worn item is swapped off and back on
+  if W.atVendor then
+    for _, lvl in ipairs(W.LEVELS) do
+      if lowest >= lvl then warned[lvl] = nil end
+    end
   end
   for i = #W.LEVELS, 1, -1 do
     local lvl = W.LEVELS[i]
@@ -140,6 +143,8 @@ function W.OnEvent(_, e)
   elseif not W.char then return
   elseif e == "UPDATE_INVENTORY_DURABILITY" then W.Track(); W.Check()
   elseif e == "PLAYER_REGEN_ENABLED" then W.Check()
+  elseif e == "MERCHANT_SHOW" then W.atVendor = true
+  elseif e == "MERCHANT_CLOSED" then W.Check(); W.atVendor = false
   end
 end
 
@@ -160,5 +165,5 @@ function W.Init()
 end
 
 W.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "UPDATE_INVENTORY_DURABILITY", "PLAYER_REGEN_ENABLED" }) do W.frame:RegisterEvent(e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "UPDATE_INVENTORY_DURABILITY", "PLAYER_REGEN_ENABLED", "MERCHANT_SHOW", "MERCHANT_CLOSED" }) do W.frame:RegisterEvent(e) end
 W.frame:SetScript("OnEvent", W.OnEvent)

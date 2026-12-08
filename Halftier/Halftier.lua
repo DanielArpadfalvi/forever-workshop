@@ -12,7 +12,7 @@ local function hasSecret(...)
   return false
 end
 local H = _G.Halftier
-H.VERSION = "0.1.4"
+H.VERSION = "0.1.5"
 H.PREFIX = "HALFTIER"
 H.PROTO = 1
 H.SEND_GAP = 5      -- seconds between our party broadcasts
@@ -120,7 +120,8 @@ end
 local function charKey()
   local name = UnitName("player") or "?"
   local realm = (GetNormalizedRealmName and GetNormalizedRealmName()) or (GetRealmName and GetRealmName()) or ""
-  realm = realm:gsub("%s", "")
+  -- the same spelling as the normalized realm name (no spaces, no hyphens), whether or not that API answers yet
+  realm = realm:gsub("[%s%-]", "")
   return realm ~= "" and (name .. "-" .. realm) or name
 end
 H.charKey = charKey
@@ -135,9 +136,14 @@ function H.Init()
   HalftierDB = HalftierDB or {}
   db = HalftierDB
   db.chars = db.chars or {}
-  db.ids = db.ids or {}            -- [step n] = questID learned in game, shared by all characters
+  db.ids = db.ids or {}            -- [faction][step n] = questID learned in game, shared by that faction's characters
   db.opts = db.opts or { greet = true, tooltip = true, party = true }
   local key = charKey()
+  if not db.chars[key] then
+    -- 0.1.3 and older could save a hyphenated realm with its hyphen: move that record over
+    local old = (UnitName("player") or "?") .. "-" .. ((GetRealmName and GetRealmName()) or ""):gsub("%s", "")
+    if old ~= key and db.chars[old] then db.chars[key] = db.chars[old]; db.chars[old] = nil end
+  end
   db.chars[key] = db.chars[key] or newChar()
   me = db.chars[key]
   local _, class = UnitClass("player")
@@ -147,6 +153,20 @@ function H.Init()
   me.done = me.done or 0
   session.index = H.Index(me.faction)
   H.db, H.me = db, me
+  -- quest IDs differ between Horde and Alliance: 0.1.3 and older kept one list, which goes to this faction
+  local flat = {}
+  for k, v in pairs(db.ids) do if type(k) == "number" then flat[k] = v end end
+  if next(flat) then
+    for k in pairs(flat) do db.ids[k] = nil end
+    local mine = H.Ids()
+    for k, v in pairs(flat) do if mine[k] == nil then mine[k] = v end end
+  end
+end
+
+function H.Ids()
+  local f = (me and me.faction) or "Alliance"
+  db.ids[f] = db.ids[f] or {}
+  return db.ids[f]
 end
 
 function H.Me() return me end
@@ -206,7 +226,7 @@ function H.ScanQuestLog()
     local n = session.index[H.Norm(e.title)]
     if n then
       session.log[n] = e
-      if e.id and e.id > 0 then session.ids[e.id] = n; db.ids[n] = e.id end
+      if e.id and e.id > 0 then session.ids[e.id] = n; H.Ids()[n] = e.id end
       if not found or n > found then found = n end
     end
   end
@@ -217,7 +237,7 @@ end
 
 function H.OnTurnedIn(questID)
   local n = session.ids[questID]
-  if not n then for step, id in pairs(db.ids) do if id == questID then n = step end end end
+  if not n then for step, id in pairs(H.Ids()) do if id == questID then n = step end end end
   if n then H.MarkDone(n, "turnin") end
   return n
 end
@@ -225,7 +245,7 @@ end
 function H.CheckCompletedIds()
   local f = api(C_QuestLog, "IsQuestFlaggedCompleted")
   if not f then return end
-  for n, id in pairs(db.ids) do
+  for n, id in pairs(H.Ids()) do
     if f(id) then H.MarkDone(n, "flag") end
   end
 end

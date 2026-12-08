@@ -5,7 +5,7 @@
 -- Account-wide, nothing is sent.
 Altwise = {}
 local A = Altwise
-A.VERSION = "0.1.1"
+A.VERSION = "0.1.2"
 A.RATE_TIME = 8 * 3600   -- seconds for 5% of a level while resting
 A.CAP = 1.5              -- rested XP cap, in levels
 A.MAX_LEVEL = 60
@@ -27,7 +27,10 @@ function A.Save(now)
   c.name = UnitName("player")
   c.class = class
   c.level = UnitLevel("player")
-  c.xp, c.xpMax = UnitXP("player") or 0, UnitXPMax("player") or 0
+  -- UnitXPMax can read 0 for a moment during loading: keep the last good value
+  local xpMax = UnitXPMax("player") or 0
+  c.xp = UnitXP("player") or 0
+  if xpMax > 0 or not c.xpMax then c.xpMax = xpMax end
   c.rested = GetXPExhaustion and GetXPExhaustion() or 0
   c.resting = IsResting and IsResting() and true or false
   c.zone = GetRealZoneText and GetRealZoneText() or c.zone
@@ -56,7 +59,8 @@ end
 A.Span = span
 
 local function ago(s)
-  if s < 3600 then return "just now" end
+  if s < 120 then return "just now" end
+  if s < 3600 then return math.floor(s / 60) .. " min ago" end
   if s < 86400 then return math.floor(s / 3600) .. "h ago" end
   return math.floor(s / 86400) .. "d ago"
 end
@@ -84,7 +88,7 @@ function A.List(now)
     local name = color and string.format("|cff%02x%02x%02x%s|r", math.floor(color.r * 255), math.floor(color.g * 255), math.floor(color.b * 255), e.key) or e.key
     local r, full = A.Rested(c, now)
     local rest
-    if not r then rest = "max level"
+    if not r then rest = (c.level or 0) >= A.MAX_LEVEL and "max level" or "rested ?"
     else
       local pct = math.floor(r * 100 / c.xpMax)
       rest = string.format("rested %d%%", pct) .. (full == 0 and " (full)" or (", full in " .. span(full)))

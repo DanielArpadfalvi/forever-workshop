@@ -4,7 +4,7 @@
 -- lists them all. Account-wide; only recipes that have shown a cooldown are tracked.
 Cooldowner = {}
 local C = Cooldowner
-C.VERSION = "0.1.3"
+C.VERSION = "0.1.4"
 
 local defaults = { login = true, chars = {} }
 
@@ -49,13 +49,28 @@ function C.Scan(now)
   return n
 end
 
+-- Recipes that share one cooldown are shown as one line: all alchemy transmutes run on the same timer.
+function C.Family(recipe)
+  if recipe:match("^Transmute") then return "Transmute" end
+  return recipe
+end
+
 -- All tracked cooldowns: { char, recipe, readyAt, ready }, ready ones first.
 function C.List(now)
   now = now or time()
-  local out = {}
+  local out, seen = {}, {}
   for char, recipes in pairs(C.db.chars) do
-    for recipe, at in pairs(recipes) do out[#out + 1] = { char = char, recipe = recipe, at = at, ready = at <= now } end
+    for recipe, at in pairs(recipes) do
+      local fam = C.Family(recipe)
+      local k = char .. "\0" .. fam
+      local e = seen[k]
+      if not e then
+        e = { char = char, recipe = fam, at = at }
+        seen[k] = e; out[#out + 1] = e
+      elseif at > e.at then e.at = at end   -- shared timer: the latest use counts
+    end
   end
+  for _, e in ipairs(out) do e.ready = e.at <= now end
   table.sort(out, function(a, b) if a.at ~= b.at then return a.at < b.at end if a.char ~= b.char then return a.char < b.char end return a.recipe < b.recipe end)
   return out
 end
@@ -69,11 +84,18 @@ function C.Left(sec)
 end
 
 local function short(char) return (char:gsub("%-.*$", "")) end
+-- for display: the realm is dropped only for characters on this realm
+local function display(char)
+  local realm = GetRealmName and GetRealmName()
+  if realm and char:sub(-#realm - 1) == "-" .. realm then return short(char) end
+  return char
+end
+C.Display = display
 
 function C.LoginNote(now)
   if not C.db.login then return 0 end
   local ready = {}
-  for _, e in ipairs(C.List(now)) do if e.ready then ready[#ready + 1] = string.format("%s (%s)", e.recipe, short(e.char)) end end
+  for _, e in ipairs(C.List(now)) do if e.ready then ready[#ready + 1] = string.format("%s (%s)", e.recipe, display(e.char)) end end
   if #ready > 0 then print_("Ready: |cffffffff" .. table.concat(ready, ", ") .. "|r") end
   return #ready
 end
@@ -110,7 +132,7 @@ function C.Forget(arg)
   end
   -- one recipe name: forget it on every character that has it
   local who = {}
-  for _, r in ipairs(recipes) do C.db.chars[r[1]][r[2]] = nil; who[#who + 1] = short(r[1]) end
+  for _, r in ipairs(recipes) do C.db.chars[r[1]][r[2]] = nil; who[#who + 1] = display(r[1]) end
   table.sort(who)
   print_("Forgot " .. recipes[1][2] .. " on " .. table.concat(who, ", ") .. ".")
 end
@@ -128,7 +150,7 @@ function C.Slash(msg)
     local list, now = C.List(), time()
     if #list == 0 then print_("No cooldowns yet. Open a profession window that has a cooldown recipe."); return end
     for _, e in ipairs(list) do
-      print_(string.format("   %s%s|r  %s, %s", e.ready and "|cff40ff40" or "|cffffd060", C.Left(e.at - now), e.recipe, short(e.char)))
+      print_(string.format("   %s%s|r  %s, %s", e.ready and "|cff40ff40" or "|cffffd060", C.Left(e.at - now), e.recipe, display(e.char)))
     end
   else help() end
 end

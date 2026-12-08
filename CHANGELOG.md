@@ -2,6 +2,39 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Altwise 0.1.2 (2026-12-09)
+- Characters you played in the last hour show "12 min ago" instead of "just now".
+- A loading-screen moment can no longer turn a low-level alt into "max level".
+
+## Update: Campwise 0.1.2 (2026-12-09)
+- No rested notes at level 60, even when the game reports a higher level cap.
+
+## Update: DingDiary 0.1.6 (2026-12-09)
+- Two level-ups within 12 seconds: the second card now stays up for its full time.
+
+## Update: Rankwise 0.1.4 (2026-12-09)
+- Less work in the background: bursts of spellbook changes (forms, mounts, zoning) trigger one scan instead of many.
+
+## Update: Wearwise 0.1.2 (2026-12-09)
+- Swapping a worn item off and back on no longer repeats the durability warning. Warnings come back after a repair.
+
+## Update: Goldflow 0.1.2 (2026-12-09)
+- Auction sales collected from the mailbox count as "Auction house".
+- Closing a quest greeting just before selling to a vendor no longer books the sale as "Quests".
+- Your share of a group's coin loot counts as loot.
+
+## Update: Stashbook 0.1.2 (2026-12-09)
+- Keys on the keyring are counted.
+- A bag number with two names in the game's list is no longer counted twice.
+
+## Update: Cooldowner 0.1.4 (2026-12-09)
+- All alchemy transmutes share one cooldown and now show as one "Transmute" line per character.
+- Characters on other realms keep their realm name in the list, so two "Bob"s can be told apart.
+
+## Update: Halftier 0.1.5 (2026-12-09)
+- Quest IDs are learned per faction, so an alt of the other faction checks the right quests.
+- Characters on realms with a hyphen keep one record; an older record with the hyphen is moved over.
+
 ## Update: Repwise 0.1.5 (2026-12-08)
 - Quest reputation is credited to the quest again. The game sends the reputation lines while the reward window is still open, before the turn-in; those gains used to land on the last kill or in "Other".
 - A kill is noted the moment your target dies, not when you click an old corpse to loot it.

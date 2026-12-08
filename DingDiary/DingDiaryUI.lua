@@ -1,6 +1,7 @@
 -- Ding Diary window: the current page, the card of the last level, and every level so far.
 local D = DingDiary
 local ui, card
+local cardToken = 0
 
 local function backdrop(f)
   if f.SetBackdrop then
@@ -75,7 +76,10 @@ function D.ShowCard(p, c)
   card.text:SetText(table.concat(lines, "\n"))
   card:SetHeight(30 + #lines * 17)
   card:Show()
-  if C_Timer and C_Timer.After then C_Timer.After(12, function() card:Hide() end) end
+  -- a second ding within 12 s gets its full 12 s: only the newest card's timer hides it
+  cardToken = cardToken + 1
+  local token = cardToken
+  if C_Timer and C_Timer.After then C_Timer.After(12, function() if cardToken == token then card:Hide() end end) end
 end
 
 function D.CardFrame() return card end

@@ -4,25 +4,33 @@
 -- nothing is sent.
 Stashbook = {}
 local S = Stashbook
-S.VERSION = "0.1.1"
+S.VERSION = "0.1.2"
 -- Bag numbers. The 12.x client names them in Enum.BagIndex (and has a reagent bag and bank tabs); older clients
 -- use 0-4 for bags and -1 plus 5-10 for the bank.
 function S.BagLists()
   local B = Enum and Enum.BagIndex
   if type(B) == "table" and B.Backpack then
-    local bags, bank = {}, {}
+    -- one number can have two names (the retail reagent bag 5 next to the classic first bank bag 5): each number is
+    -- counted once; carried bags and the keyring first, then the bank, then the reagent bag if its number is free
+    local where = {}
     for name, v in pairs(B) do
       if type(v) == "number" and type(name) == "string" then
-        if name == "Backpack" or name:match("^Bag_%d+$") or name == "ReagentBag" then bags[#bags + 1] = v
-        elseif name == "Bank" or name == "Reagentbank" or name:match("^BankBag_%d+$") or name:match("^CharacterBankTab_%d+$") then bank[#bank + 1] = v end
+        if name == "Backpack" or name:match("^Bag_%d+$") or name == "Keyring" then where[v] = "bags"
+        elseif (name == "Bank" or name == "Reagentbank" or name:match("^BankBag_%d+$") or name:match("^CharacterBankTab_%d+$"))
+          and where[v] ~= "bags" then where[v] = "bank" end
       end
     end
+    if B.ReagentBag and not where[B.ReagentBag] then where[B.ReagentBag] = "bags" end
+    local bags, bank = {}, {}
+    for v, w in pairs(where) do if w == "bags" then bags[#bags + 1] = v else bank[#bank + 1] = v end end
     table.sort(bags); table.sort(bank)
     return bags, bank
   end
   local bank = { -1 }
   for i = 1, (NUM_BANKBAGSLOTS or 6) do bank[#bank + 1] = 4 + i end
-  return { 0, 1, 2, 3, 4 }, bank
+  local bags = { 0, 1, 2, 3, 4 }
+  if KEYRING_CONTAINER then table.insert(bags, 1, KEYRING_CONTAINER) end
+  return bags, bank
 end
 
 local defaults = { chars = {}, names = {}, tooltip = true }

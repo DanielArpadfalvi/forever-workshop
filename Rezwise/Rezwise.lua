@@ -4,8 +4,10 @@
 -- running back) after. /rez lists it any time. Nothing is cast or sent for you.
 Rezwise = {}
 local R = Rezwise
-R.VERSION = "0.1.0"
+R.VERSION = "0.1.1"
 R.CLASSES = { PRIEST = true, PALADIN = true, SHAMAN = true, DRUID = true }
+-- the level each class learns its resurrection (druids only have Rebirth)
+R.MIN_LEVEL = { PRIEST = 10, PALADIN = 12, SHAMAN = 12, DRUID = 20 }
 
 local defaults = { notify = true }
 local lastKey
@@ -23,32 +25,47 @@ function R.Units()
   return out
 end
 
--- lying (resurrectable), released, both sorted
+local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
+local function yes(f, u) if not f then return false end local ok, v = pcall(f, u); return ok and v == true end
+
+-- lying (resurrectable here), released, far away (out of sight), rez on the way; each sorted
 function R.Dead()
-  local lying, released, me = {}, {}, UnitName("player")
+  local lying, released, far, coming = {}, {}, {}, {}
   for _, u in ipairs(R.Units()) do
     if UnitExists(u) then
       local name = UnitName(u)
-      if name and name ~= me and UnitIsDeadOrGhost(u) and UnitIsConnected(u) ~= false then
-        if UnitIsGhost(u) then released[#released + 1] = name else lying[#lying + 1] = name end
+      if type(name) == "string" and not secret(name) and name ~= UnitName("player") and not (UnitIsUnit and UnitIsUnit(u, "player"))
+        and yes(UnitIsDeadOrGhost, u) and UnitIsConnected(u) ~= false and not yes(UnitIsFeignDeath, u) then
+        if yes(UnitIsGhost, u) then released[#released + 1] = name
+        elseif yes(UnitHasIncomingResurrection, u) then coming[#coming + 1] = name
+        elseif UnitIsVisible and UnitIsVisible(u) == false then far[#far + 1] = name
+        else lying[#lying + 1] = name end
       end
     end
   end
-  table.sort(lying); table.sort(released)
-  return lying, released
+  table.sort(lying); table.sort(released); table.sort(far); table.sort(coming)
+  return lying, released, far, coming
 end
 
 function R.Text()
-  local lying, released = R.Dead()
-  if #lying + #released == 0 then return nil end
+  local lying, released, far, coming = R.Dead()
+  if #lying + #released + #far + #coming == 0 then return nil end
   local parts = {}
   if #lying > 0 then parts[#parts + 1] = string.format("|cffffd060%d to resurrect|r: %s", #lying, table.concat(lying, ", ")) end
+  if #coming > 0 then parts[#parts + 1] = string.format("being resurrected: %s", table.concat(coming, ", ")) end
+  if #far > 0 then parts[#parts + 1] = string.format("far away: %s", table.concat(far, ", ")) end
   if #released > 0 then parts[#parts + 1] = string.format("released: %s", table.concat(released, ", ")) end
   return table.concat(parts, "; "), lying, released
 end
 
+function R.CanRez()
+  if not R.healer then return false end
+  local level = UnitLevel and UnitLevel("player")
+  return type(level) ~= "number" or level >= (R.MIN_LEVEL[R.class] or 1)
+end
+
 function R.AfterFight()
-  if not R.db.notify or not R.healer or UnitIsDeadOrGhost("player") then return nil end
+  if not R.db or not R.db.notify or not R.CanRez() or UnitIsDeadOrGhost("player") then return nil end
   local text, lying = R.Text()
   if not text or #lying == 0 then lastKey = nil; return nil end
   local key = table.concat(lying, ",")
@@ -79,6 +96,7 @@ function R.Init()
   for k, v in pairs(defaults) do if RezwiseDB[k] == nil then RezwiseDB[k] = v end end
   R.db = RezwiseDB
   local _, class = UnitClass("player")
+  R.class = class
   R.healer = R.CLASSES[class] or false
   R.frame:RegisterEvent("PLAYER_REGEN_ENABLED")
   SLASH_REZWISE1 = "/rez"; SLASH_REZWISE2 = "/rezwise"

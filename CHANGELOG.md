@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Rezwise 0.1.1 (2026-12-08)
+- Hunters playing dead are no longer listed as dead.
+- Someone who already has a resurrection on the way is listed as "being resurrected", and the dead out of sight as "far away", so the "to resurrect" list holds only the ones you can reach.
+- No after-fight line before your class learns its resurrection (priest 10, paladin and shaman 12; druid 20 for Rebirth).
+- Hidden (secret) names are skipped.
+
 ## Update: Gearwise 0.1.1 (2026-12-08)
 - Rings, trinkets and weapons worn in each other's slots are swapped back cleanly; nothing is left on the cursor.
 - An item the game refuses to put on (level, class) goes back to your bag and is named in the result, instead of being counted as put on.

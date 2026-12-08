@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Attendwise 0.1.0 (2026-12-08)
+Raid attendance for Forever guilds.
+- Records by itself in a raid instance: roster snapshots every 5 minutes, at every boss kill and when someone joins; the walk out does not count, a reload continues the night.
+- Attended (online for half the night, adjustable), partial or absent; late arrivals and early leavers flagged; who was online for each boss kill.
+- Bench by whisper ('bench', 'standby', 'unbench') or command; the bench counts as attended unless turned off.
+- Attendance per player over the last weeks, filtered by raid; CSV export. 143 automated checks.
+
 ## New: Prepwise 0.1.0 (2026-12-08)
 Raid consumable check for Forever, where world buffs end at the raid door and elixirs end on death.
 - Checks everyone's flask, elixirs and food buff against a light, standard or full profile, also for raiders without the addon; buffs ending within 10 minutes are flagged.

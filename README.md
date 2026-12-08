@@ -92,6 +92,7 @@ Website: https://forever-workshop.pages.dev
 | **Weekwise** | Weekly and daily chores of every character on one board: In Demand and this week's dungeons, Craftsman's Writs, raid lockouts, timed events, a warning before the reset. | `/week` |
 | **Reservewise** | Soft reserves for Forever raids, run in game: reserve by whisper ('sr [item]'), softres.it import, reserves on tooltips and loot rolls, a roll referee that only counts the reservers. | `/sr` |
 | **Prepwise** | Raid consumable check: who lacks a flask, elixir or food buff, whose buffs run out soon, what fell off since the last check, and your own reminder after a resurrection. | `/prep` |
+| **Attendwise** | Raid attendance for guilds: roster snapshots through the night and at boss kills, the bench, late and early flags, attendance % over the weeks, CSV export. | `/attend` |
 
 ### For Hungarian players (magyar játékosoknak)
 

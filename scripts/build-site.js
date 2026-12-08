@@ -1322,6 +1322,23 @@ const ADDONS = [
     commands: [["/prep", "Open the window"], ["/prep check", "Check the raid"], ["/prep me", "Check yourself"], ["/prep profile full", "Flask, food and two elixirs"], ["/prep post", "Counts to raid chat"], ["/prep whisper", "Tell raiders what they miss"], ["/prep add elixir <buff>", "Teach a new consumable"]],
     faq: [["Do other raiders need it?", "No. Buffs are read from everyone; the addon adds bag stock and the personal reminders."], ["Why no world buffs?", "Forever removes them when you enter a raid."], ["Does it name people in raid chat?", "No. Only counts. Whispers go to each raider privately, only on your click."]],
   },
+  {
+    slug: "attendwise", name: "Attendwise", color: "#b0a0f0", tag: "Guild raids",
+    short: "Raid attendance for Forever guilds: the roster through the night and at every boss kill, the bench, late arrivals and early leavers, attendance % over the weeks, CSV export.",
+    title: "Attendwise – raid attendance tracker for Forever guilds | WoW: Forever",
+    lead: "Who came to every raid night this month, who arrived late, who left after the first boss, and who sat on the bench? Attendwise records it while you raid.",
+    why: "Guild raids on Forever start on December 9. Loot priority, DKP and raid spots usually depend on attendance, and keeping it from screenshots is a chore. Attendwise records the roster by itself and turns the nights into numbers per player.",
+    features: [
+      ["Records by itself", "Starts when you enter a raid instance in a raid group; a snapshot every 5 minutes, at every boss kill and when someone joins."],
+      ["Attended or not", "Online for half the night (your choice) counts as attended; late arrivals and early leavers are flagged."],
+      ["Boss kills", "Who was online for each kill, bench included."],
+      ["The bench", "Raiders whisper you 'bench' and get an answer; the bench counts as attended unless you turn it off."],
+      ["Over the weeks", "Nights attended, %, bench, late and left-early counts per player, filtered by raid if you like."],
+      ["CSV export", "One row per player and night for a spreadsheet or DKP tool."],
+    ],
+    commands: [["/attend", "Open the window"], ["/attend stats", "Attendance per player"], ["/attend bench Name", "Put someone on the bench"], ["/attend start [name]", "Record a night by hand"], ["/attend end", "Stop recording"], ["/attend export", "CSV to copy"], ["/attend credit 75", "Share of the night that counts"]],
+    faq: [["Does every raider need it?", "No. Only the person who records."], ["What if I disconnect?", "Back in the raid, the same night goes on."], ["Does it post anything?", "Only replies to 'bench' whispers while it records."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -1549,7 +1566,7 @@ function addonPage(a) {
 
 // Homepage grouping: readers browse by what they want to do; the featured list is the most-downloaded addons.
 const GROUPS = [
-  { id: "g-groups", title: "Groups & raids", slugs: ["escortcheck", "rollcall", "questmates", "muster", "pacekeeper", "doorcheck", "keyward", "watchers-ledger", "slotwatch", "stonewise", "rezwise", "guildwise", "goodcompany", "talkkeys", "pugbook", "rollbook", "fairroll", "reservewise", "prepwise"] },
+  { id: "g-groups", title: "Groups & raids", slugs: ["escortcheck", "rollcall", "questmates", "muster", "pacekeeper", "doorcheck", "keyward", "watchers-ledger", "slotwatch", "stonewise", "rezwise", "guildwise", "goodcompany", "talkkeys", "pugbook", "rollbook", "fairroll", "reservewise", "prepwise", "attendwise"] },
   { id: "g-leveling", title: "Leveling & questing", slugs: ["hearthglow", "trainwise", "secondwind", "dingdiary", "packwise", "breather", "roomwise", "logkeeper", "edgewise", "rewardwise", "pointwise", "rankwise", "zonewise", "campwise", "alarmwise", "questscribe", "hearthbook", "runlog", "backlog", "altwise", "boonwise", "selfcheck", "pathwise", "weekwise"] },
   { id: "g-gear", title: "Gear & professions", slugs: ["halftier", "clownsuit", "gearwise", "ilvlwise", "wearwise", "coatwise", "recipepocket", "cooldowner", "skillcap", "craftlore", "haul", "catchbook", "petwise", "shardwise"] },
   { id: "g-economy", title: "Economy & inventory", slugs: ["cratewise", "vendorwise", "lootlore", "rarelore", "townlore", "repwise", "grindwise", "dustbag", "supplywise", "goldflow", "stashbook", "tradebook", "mailroom", "mailclock", "restock", "flightbook"] },

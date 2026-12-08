@@ -3,7 +3,7 @@
 **Level 34 warrior in a cloth hat, a leather belt "of the Monkey" and boots from level 12?** Clown Suit rates your outfit from 0 (runway ready) to 100 (full clown), roasts you a little, and tells you exactly what to swap.
 
 ## What it does
-- **The clown score:** armor below the best type your class can wear, clashing "of the …" suffixes, ancient items, empty slots and gear about to break.
+- **The clown score:** armor below the best type your class can wear, clashing random-enchant suffixes ("of the Monkey", "of Stamina"), ancient items, empty slots and gear about to break. Named items like "Belt of Arugal" do not count as suffixes, and an empty head or shoulder slot only counts from level 25.
 - **A rank and a roast:** from *Runway Ready* through *Hobo Chic* to *Full Clown*.
 - **What to fix:** every issue comes with a one-line tip.
 - **Nudge after a bad swap:** if an equipment change makes your score jump, a quiet chat line lets you know.

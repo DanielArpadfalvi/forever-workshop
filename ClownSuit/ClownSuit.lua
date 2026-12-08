@@ -10,7 +10,7 @@ end
 
 local CS = {}
 _G.ClownSuit = CS
-CS.VERSION = "0.1.3"
+CS.VERSION = "0.1.4"
 local DEFAULTS = { autoCheck = true, lastScore = nil }
 local db
 
@@ -24,6 +24,24 @@ CS.SLOTS = {
   { id = 15, name = "Back" }, { id = 16, name = "Main hand" },
 }
 local ARMOR_NAMES = { [1] = "cloth", [2] = "leather", [3] = "mail", [4] = "plate" }
+-- Head and shoulder items are rare before the mid twenties; an empty slot there is normal.
+CS.EMPTY_FROM = { [1] = 25, [3] = 25 }
+
+-- Random-enchant suffixes ("Leggings of the Monkey", "Ring of Stamina"). Named items such
+-- as "Belt of Arugal" are not suffixes and do not count.
+CS.ANIMALS = { Bear = true, Eagle = true, Owl = true, Monkey = true, Tiger = true, Falcon = true, Gorilla = true,
+  Boar = true, Wolf = true, Whale = true }
+CS.STATS = { Strength = true, Agility = true, Stamina = true, Intellect = true, Spirit = true, Power = true,
+  Healing = true, Defense = true, Marksmanship = true, Blocking = true, Sorcery = true, Regeneration = true,
+  Concentration = true, Nimbleness = true, Toughness = true, Restoration = true }
+function CS.Suffix(name)
+  local animal = name:match(" of the (%a+)$")
+  if animal and CS.ANIMALS[animal] then return animal, true end
+  local stat = name:match(" of (%a+)$")
+  if stat and CS.STATS[stat] then return stat, false end
+  local wrath = name:match(" of (%a+ Wrath)$") or name:match(" of (%a+ Resistance)$")
+  if wrath then return wrath, false end
+end
 
 -- Best armor type per class (and the level it unlocks).
 CS.BEST = {
@@ -69,12 +87,12 @@ function CS.Evaluate()
   local level = UnitLevel("player")
   local best = CS.BestArmor(class, level)
   local issues, score = {}, 0
-  local suffixes, nSuffix, empty = {}, 0, 0
+  local suffixes, nSuffix, empty, animals = {}, 0, 0, 0
 
   for _, s in ipairs(CS.SLOTS) do
     local link = GetInventoryItemLink("player", s.id)
     if not link then
-      if level >= 10 and s.id ~= 2 and s.id < 11 then
+      if level >= (CS.EMPTY_FROM[s.id] or 10) and s.id ~= 2 and s.id < 11 then
         empty = empty + 1
       end
     else
@@ -85,8 +103,11 @@ function CS.Evaluate()
           issues[#issues + 1] = { text = ("%s: %s is %s. You can wear %s."):format(s.name, name, ARMOR_NAMES[subclassID], ARMOR_NAMES[best]),
             fix = "Swap it for " .. ARMOR_NAMES[best] .. " at the next quest reward or the auction house." }
         end
-        local suffix = name:match(" of the (%a+)$") or name:match(" of (%a+)$")
-        if suffix and not suffixes[suffix] then suffixes[suffix] = name; nSuffix = nSuffix + 1 end
+        local suffix, isAnimal = CS.Suffix(name)
+        if suffix and not suffixes[suffix] then
+          suffixes[suffix] = name; nSuffix = nSuffix + 1
+          if isAnimal then animals = animals + 1 end
+        end
         local age, byItemLevel = CS.ItemAge(link, reqLevel, itemLevel)
         if age and level - age >= 12 then
           score = score + 6
@@ -115,7 +136,8 @@ function CS.Evaluate()
     local list = {}
     for sfx in pairs(suffixes) do list[#list + 1] = sfx end
     table.sort(list)
-    issues[#issues + 1] = { text = ("You are dressed as %d different animals: %s."):format(nSuffix, table.concat(list, ", ")),
+    local what = animals == nSuffix and "different animals" or "different suffixes"
+    issues[#issues + 1] = { text = ("You are dressed as %d %s: %s."):format(nSuffix, what, table.concat(list, ", ")),
       fix = "Pick the stats your class needs and stick to one or two suffixes." }
   end
   score = math.min(100, score)
@@ -207,6 +229,7 @@ local function recheck()
 end
 
 local ev = CreateFrame("Frame")
+CS.events = ev
 ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 ev:SetScript("OnEvent", function(_, event, arg1)

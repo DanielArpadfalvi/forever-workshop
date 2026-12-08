@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Magyar Óra warns once per reset (2026-12-08)
+- Magyar Óra 0.1.1: when the weekly and the daily reset fall on the same moment, you get one warning ("Heti reset") instead of the two warnings taking turns every 30 seconds.
+- Prices in chat such as "1.50g" or "2.99k" are no longer treated as times.
+- Reset times, server time and saved lockouts the game keeps hidden are skipped instead of causing errors; if the computer's clock cannot be read, nothing is converted.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (a new 65-check suite covering the summer/winter time switch for every year 2020-2037, conversions for London, New York and Tokyo, chat marks, alerts, the report and the clock tooltip; plus the smoke test).
+
 ## Update: Pug-szótár leaves item links alone (2026-12-08)
 - Pug Szótár 0.1.1: words inside item, spell and quest links are no longer explained (a link like [Tank Plate] used to get "tank = ..." added). Raid icons such as {skull} are skipped too.
 Tested with the classic functions, with the C_ namespaces only, and with secret values (a new 23-check suite covering the two-note limit, the 10-minute pause per word, one note per line across chat windows, known words and lookups; plus the smoke test).

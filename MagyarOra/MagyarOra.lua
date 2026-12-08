@@ -5,13 +5,22 @@
 
 local MI = {}
 _G.MagyarOra = MI
-MI.VERSION = "0.1.0"
+MI.VERSION = "0.1.1"
 local DEFAULTS = { mark = true, alert = true, ekezet = false, alerted = {} }
 local db
 
 local function S(s)
   if (Ekezetfix and Ekezetfix.active) or (db and db.ekezet) then return s end
   return (s:gsub("ő", "ö"):gsub("ű", "ü"):gsub("Ő", "Ö"):gsub("Ű", "Ü"))
+end
+-- A number the game gave us, or nil if it is hidden (secret) or not a number.
+local function num(v)
+  if v == nil or (issecretvalue and issecretvalue(v)) or type(v) ~= "number" then return nil end
+  return v
+end
+local function str(v)
+  if v == nil or (issecretvalue and issecretvalue(v)) or type(v) ~= "string" then return nil end
+  return v
 end
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(S("|cffd94f4fMagyar Óra:|r " .. msg)) end
 
@@ -61,16 +70,22 @@ end
 -- A gép helyi idejének eltolása UTC-hez képest.
 function MI.LocalOffset(t)
   t = t or time()
-  local l, u = date("*t", t), date("!*t", t)
-  u.isdst = l.isdst
-  return t - time(u)
+  local ok, off = pcall(function()
+    local l, u = date("*t", t), date("!*t", t)
+    u.isdst = l.isdst
+    return t - time(u)
+  end)
+  -- if the clock cannot be read, take the computer for being on Hungarian time (no conversions)
+  if not ok or type(off) ~= "number" then return MI.HuOffset(t) end
+  return off
 end
 
 -- A szerver ideje: GetGameTime() órája és perce, félórára kerekített eltolásként.
 function MI.ServerOffset(utc)
   if not GetGameTime then return nil end
-  local h, m = GetGameTime()
-  if not h then return nil end
+  local okc, h, m = pcall(GetGameTime)
+  h, m = okc and num(h), okc and num(m)
+  if not h or not m then return nil end
   utc = utc or time()
   local utcMin = math.floor(utc % 86400 / 60)
   local diff = (h * 60 + m) - utcMin
@@ -113,20 +128,30 @@ local function offLabel(off)
   return "UTC" .. s
 end
 
+local function call(fn)
+  if not fn then return nil end
+  local ok, v = pcall(fn)
+  v = ok and num(v)
+  if v and v > 0 then return v end
+end
 function MI.DailyReset()
-  if C_DateAndTime and C_DateAndTime.GetSecondsUntilDailyReset then return C_DateAndTime.GetSecondsUntilDailyReset() end
-  if GetQuestResetTime then return GetQuestResetTime() end
+  return call(C_DateAndTime and C_DateAndTime.GetSecondsUntilDailyReset) or call(GetQuestResetTime)
 end
 function MI.WeeklyReset()
-  if C_DateAndTime and C_DateAndTime.GetSecondsUntilWeeklyReset then return C_DateAndTime.GetSecondsUntilWeeklyReset() end
+  return call(C_DateAndTime and C_DateAndTime.GetSecondsUntilWeeklyReset)
 end
 
 function MI.Lockouts()
   local out = {}
   if not GetNumSavedInstances or not GetSavedInstanceInfo then return out end
-  for i = 1, GetNumSavedInstances() do
-    local name, _, reset, _, locked, _, _, _, _, diffName = GetSavedInstanceInfo(i)
-    if name and locked and reset and reset > 0 then out[#out + 1] = { name = name, reset = reset, diff = diffName } end
+  local okn, count = pcall(GetNumSavedInstances)
+  count = okn and num(count) or 0
+  for i = 1, count do
+    local ok, name, _, reset, _, locked, _, _, _, _, diffName = pcall(GetSavedInstanceInfo, i)
+    name, reset = ok and str(name), ok and num(reset)
+    if name and locked and not (issecretvalue and issecretvalue(locked)) and reset and reset > 0 then
+      out[#out + 1] = { name = name, reset = reset, diff = str(diffName) }
+    end
   end
   table.sort(out, function(a, b) return a.reset < b.reset end)
   return out
@@ -171,8 +196,9 @@ function MI.Mark(msg, now)
   local hu, loc = MI.HuOffset(now), MI.LocalOffset(now)
   if hu == loc then return nil end
   local notes, n = {}, 0
-  for h, m in msg:gmatch("%f[%d](%d%d?)[:%.](%d%d)%f[%D]") do
-    local c = MI.Convert(h .. ":" .. m, "hu")
+  for h, sep, m, after in msg:gmatch("%f[%d](%d%d?)([:%.])(%d%d)%f[%D](.?)") do
+    -- "1.50g" or "2.99k" is a price, not a time
+    local c = not (sep == "." and after:match("%a")) and MI.Convert(h .. ":" .. m, "hu")
     if c and not notes[c.loc] then
       notes[c.loc] = true
       n = n + 1
@@ -198,11 +224,16 @@ MI.Filter = filter
 function MI.Tick(now)
   if not db or not db.alert then return end
   now = now or time()
+  -- One warning per reset. The weekly reset is also a daily one: then only the weekly is announced.
   local function check(kind, sec, label)
     if not sec or sec > 900 or sec <= 0 then return end
-    local key = kind .. math.floor((now + sec) / 600)
-    if db.alerted[key] then return end
-    db.alerted = { [key] = true }
+    local at = math.floor((now + sec) / 600)
+    if db.alerted["w" .. at] or db.alerted[kind .. at] then return end
+    for k in pairs(db.alerted) do
+      local t = tonumber(k:match("%d+$"))
+      if not t or t < at - 6 then db.alerted[k] = nil end
+    end
+    db.alerted[kind .. at] = true
     say(("%s %s múlva (%s magyar idő)."):format(label, MI.Duration(sec + 59), hhmm(now + sec, MI.HuOffset(now + sec))))
     if PlaySound then pcall(PlaySound, (SOUNDKIT and SOUNDKIT.ALARM_CLOCK_WARNING_3) or 12867) end
     return true
@@ -228,6 +259,7 @@ local function hookClock()
 end
 
 local ev = CreateFrame("Frame")
+MI.events = ev
 for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN" }) do ev:RegisterEvent(e) end
 ev:SetScript("OnEvent", function(_, event, arg1)
   if event == "ADDON_LOADED" then

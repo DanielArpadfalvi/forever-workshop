@@ -13,7 +13,7 @@ local UnitBuff = UnitBuff or function(unit, i)
 end
 Selfcheck = {}
 local S = Selfcheck
-S.VERSION = "0.1.1"
+S.VERSION = "0.1.2"
 S.REPEAT = 300        -- seconds before the same missing buff is mentioned again
 
 -- Each group is satisfied by any of its spells. Spell IDs are rank 1; names come from the game in your language.
@@ -26,6 +26,11 @@ S.CLASS = {
   HUNTER = { { 13165, 13163, 5118, 13159, 20043 }, { 19506 } },   -- an aspect; Trueshot Aura
   PALADIN = { { 19740, 19742, 20217, 1038, 20911, 19977 } },      -- any blessing
 }
+
+-- Raid-wide versions cast by others also count (by the first spell of a group): Arcane Brilliance, Prayer of
+-- Fortitude, Gift of the Wild, the Greater Blessings. They are never suggested.
+S.ALSO = { [1459] = { 23028 }, [1243] = { 21562 }, [1126] = { 21849 },
+  [19740] = { 25782, 25894, 25898, 25899, 25890, 25895 } }
 
 local defaults = { on = true, skip = {} }
 local lastSaid = {}
@@ -47,17 +52,21 @@ function S.Groups()
       if n then names[#names + 1] = n end
       if known(id) then any = true end
     end
-    if any and #names > 0 and not S.db.skip[names[1]] then out[#out + 1] = { key = names[1], names = names, known = ids } end
+    local also = {}
+    for _, id in ipairs(S.ALSO[ids[1]] or {}) do local n = spellName(id); if n then also[#also + 1] = n end end
+    if any and #names > 0 and not S.db.skip[names[1]] then out[#out + 1] = { key = names[1], names = names, known = ids, also = also } end
   end
   return out
 end
 
+-- Your buffs by name. A hidden (secret) name means the list cannot be trusted: S.hidden is set and no check is made.
 function S.Buffs()
   local have = {}
+  S.hidden = false
   for i = 1, 40 do
     local name = UnitBuff("player", i)
     if not name then break end
-    have[name] = true
+    if name == "" or (issecretvalue and issecretvalue(name)) then S.hidden = true else have[name] = true end
   end
   return have
 end
@@ -75,6 +84,7 @@ function S.Missing()
   for _, g in ipairs(S.Groups()) do
     local ok = false
     for _, n in ipairs(g.names) do if have[n] then ok = true; break end end
+    for _, n in ipairs(g.also or {}) do if have[n] then ok = true; break end end
     if not ok then miss[#miss + 1] = g end
   end
   return miss
@@ -86,10 +96,12 @@ local function busy()
 end
 
 function S.Check(now)
-  if not S.db.on or busy() then return 0 end
+  if not S.db or not S.db.on or busy() then return 0 end
   now = now or GetTime()
   local say = {}
-  for _, g in ipairs(S.Missing()) do
+  local miss = S.Missing()
+  if S.hidden then return 0 end
+  for _, g in ipairs(miss) do
     if not lastSaid[g.key] or now - lastSaid[g.key] >= S.REPEAT then
       lastSaid[g.key] = now
       local names = learnedNames(g)
@@ -108,6 +120,11 @@ function S.Slash(msg)
   cmd = cmd:lower()
   if cmd == "help" then help()
   elseif cmd == "on" or cmd == "off" then S.db.on = cmd == "on"; print_("Reminders " .. cmd)
+  elseif (cmd == "skip" or cmd == "unskip") and arg == "" then
+    local l = {}
+    for k in pairs(S.db.skip) do l[#l + 1] = k end
+    table.sort(l)
+    print_(#l > 0 and ("Not reminding about: " .. table.concat(l, ", ") .. ". /selfcheck unskip <buff> to undo.") or "Usage: /selfcheck skip <buff>")
   elseif cmd == "skip" or cmd == "unskip" then
     local _, class = UnitClass("player")
     for _, ids in ipairs(S.CLASS[class] or {}) do
@@ -134,6 +151,7 @@ end
 local throttle = 0
 function S.OnEvent(_, e, unit)
   if e == "PLAYER_LOGIN" then S.Init()
+  elseif not S.db then return
   elseif e == "PLAYER_REGEN_ENABLED" then S.Check()
   elseif e == "UNIT_AURA" and unit == "player" then
     local now = GetTime()

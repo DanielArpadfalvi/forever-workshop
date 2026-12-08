@@ -5,7 +5,7 @@
 -- reworked ones included. Nothing happens in combat; nothing is written to chat.
 Questmates = {}
 local M = Questmates
-M.VERSION = "0.1.1"
+M.VERSION = "0.1.2"
 M.PREFIX = "QMATE"
 
 local defaults = { autoSend = true }
@@ -41,12 +41,19 @@ end
 local function channel() return IsInRaid() and "RAID" or "PARTY" end
 
 -- Send my log: B (begin), one I line per quest, E (end).
-local queue, sending = {}, false
+-- The client lets a short burst of addon messages through and then about one a second; a message it refuses is
+-- tried again a moment later instead of being lost (a log without its end line shows quests as missing).
+local queue, sending, sent = {}, false, 0
+M.BURST = 8
 local function pump()
-  if #queue == 0 then sending = false; return end
+  if #queue == 0 then sending = false; sent = 0; return end
   local msg = table.remove(queue, 1)
-  C_ChatInfo.SendAddonMessage(M.PREFIX, msg, channel())
-  if C_Timer and C_Timer.After then C_Timer.After(0.15, pump) else pump() end
+  local ok, r = pcall(C_ChatInfo.SendAddonMessage, M.PREFIX, msg, channel())
+  local refused = not ok or r == false or (type(r) == "number" and r ~= 0)
+  if refused then table.insert(queue, 1, msg) end
+  sent = sent + 1
+  local wait = (refused or sent > M.BURST) and 1.1 or 0.15
+  if C_Timer and C_Timer.After then C_Timer.After(wait, pump) elseif not refused then pump() else sending = false end
 end
 
 local lastSend = -100
@@ -110,14 +117,18 @@ function M.OnAddon(prefix, msg, kind, sender)
   end
 end
 
+-- A name the game hides (secret value inside instances) is left out.
+local function plainName(n) return type(n) == "string" and not (issecretvalue and issecretvalue(n)) end
+M.PlainName = plainName
+
 -- Group members by name, me first.
 function M.Members()
   local out = {}
   if IsInRaid() then
-    for i = 1, GetNumGroupMembers() do local n = UnitName("raid" .. i); if n then out[#out + 1] = n end end
+    for i = 1, GetNumGroupMembers() do local n = UnitName("raid" .. i); if plainName(n) then out[#out + 1] = n end end
   else
     out[1] = myName()
-    for i = 1, GetNumSubgroupMembers() do local n = UnitName("party" .. i); if n then out[#out + 1] = n end end
+    for i = 1, GetNumSubgroupMembers() do local n = UnitName("party" .. i); if plainName(n) then out[#out + 1] = n end end
   end
   return out
 end
@@ -182,8 +193,14 @@ function M.ShareMissing()
     i = i + 1
     local r = list[i]
     if not r then return end
-    if C_QuestLog.SetSelectedQuest then C_QuestLog.SetSelectedQuest(r.id) end
-    if QuestLogPushQuest then QuestLogPushQuest() end
+    -- select the quest first; without a way to select it, nothing is pushed (it would share the wrong quest)
+    local selected = false
+    if C_QuestLog and C_QuestLog.SetSelectedQuest then C_QuestLog.SetSelectedQuest(r.id); selected = true
+    elseif SelectQuestLogEntry and GetQuestLogIndexByID then
+      local idx = GetQuestLogIndexByID(r.id)
+      if idx and idx > 0 then SelectQuestLogEntry(idx); selected = true end
+    end
+    if selected and QuestLogPushQuest then QuestLogPushQuest() end
     if C_Timer and C_Timer.After then C_Timer.After(0.6, nextOne) else nextOne() end
   end
   nextOne()
@@ -210,12 +227,14 @@ function M.OnEvent(_, e, ...)
   if e == "PLAYER_LOGIN" then M.Init()
   elseif e == "CHAT_MSG_ADDON" then M.OnAddon(...)
   elseif e == "QUEST_ACCEPTED" or e == "QUEST_REMOVED" or e == "QUEST_TURNED_IN" or e == "QUEST_WATCH_UPDATE" then
-    if M.db and M.db.autoSend and IsInGroup() and not InCombatLockdown() then M.Send(false) end
+    if M.db and M.db.autoSend and IsInGroup() then
+      if InCombatLockdown() then M.pendingSend = true else M.Send(false) end   -- sent after the fight
+    end
   elseif e == "GROUP_ROSTER_UPDATE" then
     if not IsInGroup() then M.logs = {} end
     if M.Refresh then M.Refresh() end
   elseif e == "PLAYER_REGEN_ENABLED" then
-    if M.pendingSend and M.db.autoSend then M.Send(true) end
+    if M.pendingSend and M.db and M.db.autoSend and IsInGroup() then M.Send(true) end
   end
 end
 

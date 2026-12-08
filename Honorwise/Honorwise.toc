@@ -2,7 +2,7 @@
 ## Title: Honorwise
 ## Notes: Is this player still worth honor today? Kills per player on enemy tooltips, next kill value, daily honor (/honor).
 ## Author: Forever Workshop
-## Version: 0.1.2
+## Version: 0.1.3
 ## SavedVariables: HonorwiseDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/honorwise

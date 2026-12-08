@@ -2,6 +2,27 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Edgewise 0.1.3 (2026-12-08)
+- One-handed axes, maces and swords are found again on clients where the weapon spell is named "One-Handed Swords" but the skill line "Swords".
+- Warnings are saved per character, so a /reload does not repeat them; no error before login.
+
+## Update: Honorwise 0.1.3 (2026-12-08)
+- No Lua error when hovering enemy players in battlegrounds where the game hides their names.
+
+## Update: Selfcheck 0.1.2 (2026-12-08)
+- Raid-wide buffs from others (Arcane Brilliance, Prayer of Fortitude, Gift of the Wild, Greater Blessings) count: no more false "Missing" in raids.
+- `/selfcheck skip` with no buff lists what is skipped instead of skipping the first buff; no false reminder when an aura name is hidden; no error before login.
+
+## Update: Questmates 0.1.2 (2026-12-08)
+- Quest log messages are paced and retried when the client holds them back, so the group no longer sees half a log.
+- Quest progress made in combat is sent after the fight; sharing never pushes the wrong quest; members with hidden names inside dungeons no longer break the window.
+
+## Update: Doorcheck 0.2.3 (2026-12-08)
+- When someone else runs the check, your own row on your board is filled in too; hidden names inside instances no longer break the board.
+
+## Update: Spotwise 0.1.2 (2026-12-08)
+- Spots are shared to party or raid only (the old hidden /say option is gone), and the line is kept within the chat limit.
+
 ## Update: Vendorwise 0.1.2 (2026-12-08)
 - Opening a merchant before the client has loaded every item no longer erases the items it knew; the full list is read a moment later.
 - Merchants are kept by creature ID, so two vendors with the same name in one zone stay apart (saved vendors are moved over).

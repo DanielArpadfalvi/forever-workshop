@@ -8,7 +8,7 @@ local function SendChatMessage(...)
 end
 Doorcheck = {}
 local D = Doorcheck
-D.VERSION = "0.2.2"
+D.VERSION = "0.2.3"
 D.REPAIR = 30  -- lowest item durability (%) that still counts as fine
 D.BAGS = 4     -- free bag slots below this: "bags almost full"
 D.PREFIX = "DOORC"
@@ -140,8 +140,10 @@ end
 
 -- Readiness of one group member for a raid: returns status, detail.
 -- status: "ready", "bank", "noamulet", "level", "offline", "noaddon", "unknown"
+local function plain(v) return type(v) == "string" and not (issecretvalue and issecretvalue(v)) and v or nil end
+
 function D.Status(unit, raid)
-  local name = UnitName(unit)
+  local name = plain(UnitName(unit))
   if UnitIsConnected and not UnitIsConnected(unit) then return "offline" end
   local r = name and D.replies[name]
   local level = (r and r.level) or (UnitLevel and UnitLevel(unit)) or 0
@@ -158,7 +160,7 @@ function D.Board(raidKey)
   local raid = D.RAIDS[raidKey or D.db.raid] or D.RAIDS.ony
   local rows, counts, groups, notes = {}, {}, {}, {}
   for _, u in ipairs(D.Units()) do
-    local name = UnitName(u)
+    local name = plain(UnitName(u))   -- a name the game hides inside instances is left out
     if name then
       local st, lvl = D.Status(u, raid)
       local r = D.replies[name]
@@ -229,6 +231,7 @@ function D.OnAddon(prefix, msg, kind, sender)
     local me = D.MyName()
     if who ~= me then
       local s = D.SaveMe()
+      D.replies[me] = s   -- my own row on my board, also when someone else ran the check
       if GetTime() - lastReply >= 2 then
         lastReply = GetTime()
         C_ChatInfo.SendAddonMessage(D.PREFIX, D.Encode(s), kind == "RAID" and "RAID" or "PARTY")

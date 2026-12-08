@@ -11,7 +11,7 @@ local function hasSecret(...)
 end
 Honorwise = {}
 local H = Honorwise
-H.VERSION = "0.1.2"
+H.VERSION = "0.1.3"
 
 local defaults = { notify = true, tooltip = true, day = { kills = {}, honor = 0, n = 0, ends = 0 } }
 local queue = {}
@@ -62,10 +62,15 @@ function H.Day()
   return d
 end
 
-local function strip(n) return n and (n:match("^([^%-]+)") or n) end
+local function secret(v) return issecretvalue and issecretvalue(v) end
+local function strip(n)
+  if type(n) ~= "string" or secret(n) then return nil end
+  return n:match("^([^%-]+)") or n
+end
 
 function H.Kill(name, honor)
   name = strip(name)
+  if not name or not H.db then return 0 end
   local d = H.Day()
   local n = (d.kills[name] or 0) + 1
   d.kills[name] = n
@@ -86,7 +91,9 @@ function H.Flush()
 end
 
 function H.TipText(name)
-  local n = H.Day().kills[strip(name)] or 0
+  name = strip(name)
+  if not name then return nil end
+  local n = H.Day().kills[name] or 0
   if n == 0 then return nil end
   local nx = H.Next(n)
   return string.format("Honorable kills today: %d (next: %s)", n, nx > 0 and (nx .. "% honor") or "no honor"), nx
@@ -95,6 +102,12 @@ end
 function H.OnTooltip(tip)
   if not H.db or not H.db.tooltip then return end
   local _, unit = tip:GetUnit()
+  if not unit or secret(unit) then return end
+  local okP, isP = pcall(UnitIsPlayer, unit)
+  if not okP or secret(isP) then return end
+  local okE, enemy = pcall(function() return UnitIsEnemy and UnitIsEnemy("player", unit) end)
+  if not okE or secret(enemy) then return end
+  if not isP or not enemy then return end
   if not unit or not UnitIsPlayer(unit) or not (UnitIsEnemy and UnitIsEnemy("player", unit)) then return end
   local text, nx = H.TipText(UnitName(unit))
   if text then

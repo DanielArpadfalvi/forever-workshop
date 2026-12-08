@@ -9,7 +9,7 @@ local function SendChatMessage(...)
 end
 Spotwise = {}
 local S = Spotwise
-S.VERSION = "0.1.1"
+S.VERSION = "0.1.2"
 S.DIRS = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
 
 local defaults = { spots = {}, coords = true }
@@ -106,13 +106,17 @@ function S.Slash(msg)
     local n = tonumber(rest)
     if not n or not S.db.spots[n] then print_("No spot #" .. rest .. "."); return end
     local s = table.remove(S.db.spots, n); print_("Deleted \"" .. s.note .. "\". Numbers after it moved up by one.")
-  elseif cmd == "party" or cmd == "say" then
+  elseif cmd == "party" then
     local n = tonumber(rest)
     local s = n and S.db.spots[n]
     if not s then print_("No spot #" .. rest .. "."); return end
-    local channel = cmd == "say" and "SAY" or ((IsInRaid and IsInRaid()) and "RAID" or "PARTY")
-    if channel ~= "SAY" and not (IsInGroup and IsInGroup()) then print_("You are not in a group."); return end
-    SendChatMessage(string.format("%s: %s %s", s.note, S.MapName(s.map), S.Format(s.x, s.y)), channel)
+    -- group chat only (a note may hold someone's name); the line is kept within the 255-character chat limit
+    local channel = (IsInRaid and IsInRaid()) and "RAID" or "PARTY"
+    if not (IsInGroup and IsInGroup()) then print_("You are not in a group."); return end
+    local tail = string.format(": %s %s", S.MapName(s.map), S.Format(s.x, s.y))
+    local note = s.note
+    if #note + #tail > 255 then note = note:sub(1, math.max(0, 252 - #tail)) .. "..." end
+    SendChatMessage(note .. tail, channel)
   elseif cmd == "all" then
     if #S.db.spots == 0 then print_("No spots saved. /spot add <note> saves where you stand."); return end
     for n, s in ipairs(S.db.spots) do print_(string.format("   #%d %s: %s %s", n, s.note, S.MapName(s.map), S.Format(s.x, s.y))) end

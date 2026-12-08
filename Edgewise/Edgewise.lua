@@ -14,7 +14,7 @@ local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 local GetSpellInfo = GetSpellInfo or function(id) if id and C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end end
 Edgewise = {}
 local E = Edgewise
-E.VERSION = "0.1.2"
+E.VERSION = "0.1.3"
 E.GAP = 15
 
 -- Weapon item subclass -> spell ID of the matching weapon skill (the spell name equals the skill name in any language).
@@ -22,10 +22,10 @@ E.SUBCLASS = { [0] = 196, [1] = 197, [2] = 264, [3] = 266, [4] = 198, [5] = 199,
   [10] = 227, [13] = 15590, [15] = 1180, [16] = 2567, [18] = 5011, [19] = 5009 }
 E.SLOTS = { 16, 17, 18 }
 
-local defaults = { warn = true }
+local defaults = { warn = true, warned = {} }
 local start = {}       -- skill name -> rank at login
 local startTime
-local warned = {}
+local warned = {}      -- per character, saved (a /reload does not repeat the warnings)
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffd0d0e0Edgewise|r " .. msg) end
 E.print = print_
@@ -38,19 +38,42 @@ local function names()
   return weaponNames
 end
 
+-- The weapon skill spells are named like the skill line, except the one-handed ones in some clients: the spell is
+-- "One-Handed Swords" (or "Einhandschwerter") while the skill line is "Swords" ("Schwerter"). A skill line matches a
+-- spell by the same name, or as the end of the spell's name; the longest such skill line wins.
+local function suffixOf(spellName, skillName)
+  local a, b = spellName:lower(), skillName:lower()
+  return #a > #b and a:sub(-#b) == b
+end
+function E.IsWeaponSkill(name)
+  local w = names()
+  if w[name] then return true end
+  for n in pairs(w) do if suffixOf(n, name) then return true end end
+  return false
+end
+function E.SkillFor(spellName, skills)
+  if skills[spellName] then return spellName end
+  local best
+  for name in pairs(skills) do
+    if suffixOf(spellName, name) and (not best or #name > #best) then best = name end
+  end
+  return best or spellName
+end
+
 -- Weapon skills the character has: name -> { rank, max }.
 function E.Skills()
-  local out, w = {}, names()
+  local out = {}
   if not (GetNumSkillLines and GetSkillLineInfo) then return out end   -- this client has no skill-line list
   for i = 1, GetNumSkillLines() do
     local name, isHeader, _, rank, _, _, max = GetSkillLineInfo(i)
-    if not isHeader and name and w[name] then out[name] = { rank = rank or 0, max = max or 0 } end
+    if not isHeader and type(name) == "string" and E.IsWeaponSkill(name) then out[name] = { rank = rank or 0, max = max or 0 } end
   end
   return out
 end
 
 -- Skill names of the weapons you hold.
-function E.Equipped()
+function E.Equipped(skills)
+  skills = skills or E.Skills()
   local out = {}
   for _, slot in ipairs(E.SLOTS) do
     local link = GetInventoryItemLink("player", slot)
@@ -58,16 +81,17 @@ function E.Equipped()
       local classID, subID = select(12, GetItemInfo(link))
       local spell = classID == 2 and E.SUBCLASS[subID]
       local n = spell and GetSpellInfo(spell)
-      if n then out[#out + 1] = n end
+      if type(n) == "table" then n = n.name end
+      if type(n) == "string" then out[#out + 1] = E.SkillFor(n, skills) end
     end
   end
   return out
 end
 
 function E.Check()
-  if not E.db.warn or (InCombatLockdown and InCombatLockdown()) then return 0 end
+  if not E.db or not E.db.warn or (InCombatLockdown and InCombatLockdown()) then return 0 end
   local skills, n = E.Skills(), 0
-  for _, name in ipairs(E.Equipped()) do
+  for _, name in ipairs(E.Equipped(skills)) do
     local s = skills[name]
     if s and s.max - s.rank >= E.GAP and not warned[name] then
       warned[name] = true
@@ -87,7 +111,7 @@ function E.Slash(msg)
   elseif cmd == "" then
     local skills = E.Skills()
     local held = {}
-    for _, n in ipairs(E.Equipped()) do held[n] = true end
+    for _, n in ipairs(E.Equipped(skills)) do held[n] = true end
     local list = {}
     for name, s in pairs(skills) do list[#list + 1] = { name = name, rank = s.rank, max = s.max } end
     if #list == 0 then print_(GetNumSkillLines and "No weapon skills found." or "This client gives addons no skill list, so Edgewise has nothing to track."); return end
@@ -109,9 +133,10 @@ end
 
 function E.OnEvent(_, e, a1)
   if e == "PLAYER_LOGIN" then E.Init()
+  elseif not E.db then return
   elseif e == "PLAYER_REGEN_ENABLED" then E.Check()
   elseif e == "PLAYER_EQUIPMENT_CHANGED" then if a1 == 16 or a1 == 17 or a1 == 18 then E.Check() end
-  elseif e == "PLAYER_LEVEL_UP" then warned = {}
+  elseif e == "PLAYER_LEVEL_UP" then for k in pairs(warned) do warned[k] = nil end
   end
 end
 
@@ -119,6 +144,9 @@ function E.Init()
   EdgewiseDB = EdgewiseDB or {}
   for k, v in pairs(defaults) do if EdgewiseDB[k] == nil then EdgewiseDB[k] = (type(v) == "table") and {} or v end end
   E.db = EdgewiseDB
+  local key = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
+  E.db.warned[key] = E.db.warned[key] or {}
+  warned = E.db.warned[key]
   for name, s in pairs(E.Skills()) do start[name] = s.rank end
   startTime = GetTime()
   SLASH_EDGEWISE1 = "/edge"; SLASH_EDGEWISE2 = "/edgewise"

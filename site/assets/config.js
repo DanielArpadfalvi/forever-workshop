@@ -26,6 +26,7 @@ window.FW_CONFIG = {
     reallifebuffs: "https://www.curseforge.com/wow/addons/real-life-buffs",
     voicebox: "https://www.curseforge.com/wow/addons/voicebox",
     podium: "https://www.curseforge.com/wow/addons/podium-mvp",
+    fieldbook: "https://www.curseforge.com/wow/addons/fieldbook-battleground-history",
     recipepocket: "https://www.curseforge.com/wow/addons/recipe-pocket",
     mailroom: "https://www.curseforge.com/wow/addons/mailroom-receipts",
     haul: "https://www.curseforge.com/wow/addons/haul-tracker",

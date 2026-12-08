@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Runlog 0.1.0 (2026-12-08)
+Dungeon run log.
+- Times each dungeon or raid run from zoning in, with XP (across level-ups), money and deaths; 30-minute resume for corpse runs.
+- One line on leaving; /runs and /runs stats for recent runs and per-dungeon averages.
+
 ## New: Mailclock 0.1.0 (2026-12-08)
 Expiring mail on your characters.
 - Remembers each character's mailbox (expiry, items, gold) when you open a mailbox.

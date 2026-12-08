@@ -1,0 +1,169 @@
+-- Runlog: how long did that dungeon take, and was it worth it?
+-- Every dungeon or raid run is timed from the moment you zone in, with the experience, money and deaths along the way.
+-- Leaving and coming back within 30 minutes (a corpse run, a repair) continues the same run. When you leave, one line
+-- sums it up. /runs lists your recent runs and, per dungeon, the average time and experience per hour. Per character.
+Runlog = {}
+local R = Runlog
+R.VERSION = "0.1.0"
+R.RESUME = 30 * 60
+R.MAX_RUNS = 60
+
+local defaults = { chars = {}, announce = true }
+local lastXP, lastMax, lastLevel, lastMoney
+local inside = false
+
+local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffd08060Runlog|r " .. msg) end
+R.print = print_
+
+local function dur(s)
+  s = math.floor(s)
+  if s < 3600 then return math.max(1, math.floor(s / 60)) .. " min" end
+  return string.format("%dh %02dm", math.floor(s / 3600), math.floor(s / 60) % 60)
+end
+R.Dur = dur
+
+function R.Money(c)
+  local neg = c < 0
+  c = math.abs(math.floor(c))
+  local g, s, cp = math.floor(c / 10000), math.floor(c / 100) % 100, c % 100
+  local out
+  if g > 0 then out = string.format("%dg %02ds", g, s) elseif s > 0 then out = string.format("%ds %02dc", s, cp) else out = cp .. "c" end
+  return (neg and "-" or "+") .. out
+end
+
+local function num(n)
+  local s = tostring(math.floor(n))
+  while true do
+    local k
+    s, k = s:gsub("^(%d+)(%d%d%d)", "%1,%2")
+    if k == 0 then break end
+  end
+  return s
+end
+R.Num = num
+
+function R.Summary(run)
+  local secs = math.max(60, (run.last or run.start) - run.start)
+  local parts = { dur(secs) }
+  if run.xp > 0 then parts[#parts + 1] = string.format("%s XP (%s/h)", num(run.xp), num(run.xp * 3600 / secs)) end
+  if run.money ~= 0 then parts[#parts + 1] = R.Money(run.money) end
+  if run.deaths > 0 then parts[#parts + 1] = run.deaths .. (run.deaths == 1 and " death" or " deaths") end
+  return table.concat(parts, ", ")
+end
+
+function R.Finish()
+  local run = R.char.run
+  if not run then return nil end
+  R.char.run = nil
+  if (run.last or run.start) - run.start < 120 and run.xp == 0 then return nil end
+  table.insert(R.char.runs, 1, { name = run.name, start = run.start, secs = (run.last or run.start) - run.start, xp = run.xp,
+    money = run.money, deaths = run.deaths, level = run.level })
+  while #R.char.runs > R.MAX_RUNS do table.remove(R.char.runs) end
+  return R.char.runs[1]
+end
+
+function R.Zone(now)
+  now = now or time()
+  local isIn, kind = IsInInstance()
+  local name = GetInstanceInfo and GetInstanceInfo() or GetRealZoneText()
+  local run = R.char.run
+  if isIn and (kind == "party" or kind == "raid") then
+    if run and (run.name ~= name or now - (run.last or run.start) > R.RESUME) then R.Finish(); run = nil end
+    if not run then
+      run = { name = name, start = now, last = now, xp = 0, money = 0, deaths = 0, level = UnitLevel("player") }
+      R.char.run = run
+    end
+    inside = true
+    return "in", run
+  end
+  if inside and run then
+    inside = false
+    run.last = now
+    if R.db.announce and not (InCombatLockdown and InCombatLockdown()) then print_(string.format("%s: %s.", run.name, R.Summary(run))) end
+    return "out", run
+  end
+  inside = false
+  if run and now - (run.last or run.start) > R.RESUME then R.Finish() end
+  return "none"
+end
+
+function R.OnXP()
+  local xp, max, level = UnitXP("player"), UnitXPMax("player"), UnitLevel("player")
+  local delta = 0
+  if lastXP then
+    if level > lastLevel then delta = (lastMax - lastXP) + xp else delta = xp - lastXP end
+  end
+  lastXP, lastMax, lastLevel = xp, max, level
+  if inside and R.char.run and delta > 0 then R.char.run.xp = R.char.run.xp + delta; R.char.run.last = time() end
+  return delta
+end
+
+function R.OnMoney()
+  local m = GetMoney()
+  if lastMoney and inside and R.char.run then R.char.run.money = R.char.run.money + (m - lastMoney); R.char.run.last = time() end
+  lastMoney = m
+end
+
+function R.OnDead() if inside and R.char.run then R.char.run.deaths = R.char.run.deaths + 1 end end
+
+-- Per dungeon: runs, average seconds, average XP per hour.
+function R.Stats()
+  local by, order = {}, {}
+  for _, r in ipairs(R.char.runs) do
+    local s = by[r.name]
+    if not s then s = { name = r.name, n = 0, secs = 0, xp = 0, money = 0 }; by[r.name] = s; order[#order + 1] = s end
+    s.n = s.n + 1; s.secs = s.secs + math.max(60, r.secs); s.xp = s.xp + r.xp; s.money = s.money + r.money
+  end
+  table.sort(order, function(a, b) return a.xp / a.secs > b.xp / b.secs end)
+  return order
+end
+
+local function help() print_("/runs  recent runs  ·  /runs stats  per dungeon  ·  /runs announce on|off  ·  /runs reset") end
+
+function R.Slash(msg)
+  local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
+  if cmd == "help" then help()
+  elseif cmd == "announce" then R.db.announce = arg ~= "off"; print_("Summary on leaving " .. (R.db.announce and "on" or "off"))
+  elseif cmd == "reset" then R.char.runs = {}; R.char.run = nil; print_("All runs forgotten.")
+  elseif cmd == "stats" then
+    local st = R.Stats()
+    if #st == 0 then print_("No finished runs yet."); return end
+    for _, s in ipairs(st) do
+      print_(string.format("   %s: %d run%s, avg %s, %s XP/h, %s per run", s.name, s.n, s.n == 1 and "" or "s", dur(s.secs / s.n),
+        num(s.xp * 3600 / s.secs), R.Money(s.money / s.n)))
+    end
+  elseif cmd == "" then
+    local run = R.char.run
+    if run then print_(string.format("Current: %s, %s.", run.name, R.Summary({ start = run.start, last = inside and time() or run.last, xp = run.xp, money = run.money, deaths = run.deaths }))) end
+    if #R.char.runs == 0 then if not run then print_("No runs yet: they are recorded when you enter a dungeon.") end; return end
+    for i, r in ipairs(R.char.runs) do
+      if i > 8 then break end
+      print_(string.format("   %s %s (lvl %d): %s", date("%m-%d", r.start), r.name, r.level or 0, R.Summary({ start = 0, last = r.secs, xp = r.xp, money = r.money, deaths = r.deaths })))
+    end
+  else help() end
+end
+
+function R.OnEvent(_, e)
+  if e == "PLAYER_LOGIN" then R.Init()
+  elseif e == "PLAYER_ENTERING_WORLD" or e == "ZONE_CHANGED_NEW_AREA" then R.Zone()
+  elseif e == "PLAYER_XP_UPDATE" then R.OnXP()
+  elseif e == "PLAYER_MONEY" then R.OnMoney()
+  elseif e == "PLAYER_DEAD" then R.OnDead()
+  end
+end
+
+function R.Init()
+  RunlogDB = RunlogDB or {}
+  for k, v in pairs(defaults) do if RunlogDB[k] == nil then RunlogDB[k] = (type(v) == "table") and {} or v end end
+  R.db = RunlogDB
+  local key = (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
+  R.db.chars[key] = R.db.chars[key] or { runs = {} }
+  R.char = R.db.chars[key]
+  lastXP, lastMax, lastLevel, lastMoney = UnitXP("player"), UnitXPMax("player"), UnitLevel("player"), GetMoney()
+  SLASH_RUNLOG1 = "/runs"; SLASH_RUNLOG2 = "/runlog"
+  SlashCmdList.RUNLOG = R.Slash
+end
+
+R.frame = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_XP_UPDATE", "PLAYER_MONEY", "PLAYER_DEAD" }) do R.frame:RegisterEvent(e) end
+R.frame:SetScript("OnEvent", R.OnEvent)

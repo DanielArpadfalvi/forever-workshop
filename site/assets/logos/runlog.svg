@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#34201a"/><stop offset="1" stop-color="#0d0806"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- dungeon gate -->
+  <path d="M70 330 L70 170 Q70 70 200 70 Q330 70 330 170 L330 330 Z" fill="#3a2a22" stroke="url(#gold)" stroke-width="8"/>
+  <path d="M110 330 L110 180 Q110 110 200 110 Q290 110 290 180 L290 330 Z" fill="#0a0604"/>
+  <g stroke="#5a4232" stroke-width="5"><line x1="140" y1="130" x2="140" y2="330"/><line x1="200" y1="112" x2="200" y2="330"/><line x1="260" y1="130" x2="260" y2="330"/></g>
+  <!-- stopwatch -->
+  <circle cx="200" cy="245" r="62" fill="#1a120c" stroke="url(#gold)" stroke-width="8"/>
+  <rect x="188" y="168" width="24" height="16" rx="3" fill="url(#gold)"/>
+  <path d="M200 210 L200 245 L228 258" stroke="#d08060" stroke-width="9" fill="none" stroke-linecap="round"/>
+</svg>

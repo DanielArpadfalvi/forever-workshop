@@ -1,0 +1,238 @@
+-- Ding Diary: a short story of every level.
+-- While you level, Ding Diary keeps a page for the current level: time played, XP from quests and from everything
+-- else, quests, deaths, gold earned, zones and dungeons. At every level up you get the page as a card, with records.
+DingDiary = {}
+local D = DingDiary
+D.VERSION = "0.1.0"
+
+local defaults = { card = true, chars = {} }
+
+local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffffc857Ding Diary|r " .. msg) end
+D.print = print_
+
+function D.Money(c)
+  c = math.floor(c or 0)
+  local g, s, k = math.floor(c / 10000), math.floor(c % 10000 / 100), c % 100
+  local out = {}
+  if g > 0 then out[#out + 1] = g .. "g" end
+  if s > 0 then out[#out + 1] = s .. "s" end
+  if k > 0 or #out == 0 then out[#out + 1] = k .. "c" end
+  return table.concat(out, " ")
+end
+
+function D.Span(sec)
+  sec = math.floor(sec or 0)
+  local h, m = math.floor(sec / 3600), math.floor(sec % 3600 / 60)
+  if h > 0 then return string.format("%dh %02dm", h, m) end
+  if m > 0 then return m .. "m" end
+  return sec .. "s"
+end
+
+local function newPage(level)
+  return { level = level, started = time(), played = 0, xp = 0, questXP = 0, quests = 0, deaths = 0, gold = 0, zones = {}, zoneOrder = {}, dungeons = {} }
+end
+
+function D.Char()
+  local n, r = UnitFullName("player")
+  local key = (n or "?") .. "-" .. (r or "")
+  local c = D.db.chars[key]
+  local level = UnitLevel("player") or 1
+  if not c then
+    c = { history = {}, page = newPage(level) }
+    D.db.chars[key] = c
+  end
+  -- page.level == level - 1 means a level up is being processed right now; keep that page
+  if not c.page or (c.page.level ~= level and c.page.level ~= level - 1) then
+    -- levelled elsewhere or data from an older level: start a fresh page, partial
+    c.page = newPage(level); c.page.partial = true
+  end
+  return c
+end
+
+local lastXP, lastMax, lastMoney, lastTick
+function D.Snapshot()
+  lastXP, lastMax = UnitXP("player") or 0, UnitXPMax("player") or 1
+  lastMoney = GetMoney and GetMoney() or 0
+end
+
+-- Count played time in small steps, so a crash loses little.
+function D.Tick()
+  local now = GetTime()
+  if lastTick then
+    local dt = now - lastTick
+    if dt > 0 and dt < 600 then D.Char().page.played = D.Char().page.played + dt end
+  end
+  lastTick = now
+end
+
+function D.AddZone(zone)
+  if not zone or zone == "" then return end
+  local p = D.Char().page
+  if not p.zones[zone] then p.zones[zone] = true; table.insert(p.zoneOrder, zone) end
+end
+
+local pendingNew = 0
+function D.OnXP()
+  local xp = UnitXP("player") or 0
+  local p = D.Char().page
+  if lastXP and xp > lastXP then
+    p.xp = p.xp + (xp - lastXP)
+  elseif lastXP and xp < lastXP then
+    -- the bar wrapped: the level up event has not been handled yet
+    p.xp = p.xp + math.max(0, (lastMax or 0) - lastXP)
+    pendingNew = xp
+    lastXP = lastMax
+    return
+  end
+  lastXP, lastMax = xp, UnitXPMax("player") or lastMax
+end
+
+function D.OnMoney()
+  local m = GetMoney() or 0
+  if lastMoney and m > lastMoney then D.Char().page.gold = D.Char().page.gold + (m - lastMoney) end
+  lastMoney = m
+end
+
+function D.OnQuest(xpReward)
+  local p = D.Char().page
+  p.quests = p.quests + 1
+  p.questXP = p.questXP + (tonumber(xpReward) or 0)
+end
+
+-- Records among full pages.
+function D.Records(c)
+  local fastest, slowest
+  for _, h in ipairs(c.history) do
+    if not h.partial and h.played and h.played > 0 then
+      if not fastest or h.played < fastest.played then fastest = h end
+      if not slowest or h.played > slowest.played then slowest = h end
+    end
+  end
+  return fastest, slowest
+end
+
+-- The card for a finished page, as lines.
+function D.Card(p, c)
+  local lines = {}
+  lines[#lines + 1] = string.format("|cffffc857Level %d|r in %s%s", p.level + 1, D.Span(p.played), p.partial and " |cff808080(partly recorded)|r" or "")
+  local other = math.max(0, p.xp - p.questXP)
+  if p.xp > 0 then
+    lines[#lines + 1] = string.format("XP: %d%% quests (%d turned in), %d%% kills and other", math.floor(p.questXP / p.xp * 100 + 0.5), p.quests, math.floor(other / p.xp * 100 + 0.5))
+  else
+    lines[#lines + 1] = string.format("Quests turned in: %d", p.quests)
+  end
+  local extra = {}
+  extra[#extra + 1] = p.deaths == 0 and "no deaths" or (p.deaths == 1 and "1 death" or (p.deaths .. " deaths"))
+  if p.gold > 0 then extra[#extra + 1] = "+" .. D.Money(p.gold) end
+  lines[#lines + 1] = table.concat(extra, ", ")
+  if #p.zoneOrder > 0 then lines[#lines + 1] = "Zones: " .. table.concat(p.zoneOrder, ", ", 1, math.min(4, #p.zoneOrder)) end
+  local dn = {}
+  for name in pairs(p.dungeons) do dn[#dn + 1] = name end
+  table.sort(dn)
+  if #dn > 0 then lines[#lines + 1] = "Dungeons: " .. table.concat(dn, ", ") end
+  if c and not p.partial then
+    local fastest, slowest = D.Records(c)
+    local full = 0
+    for _, h in ipairs(c.history) do if not h.partial then full = full + 1 end end
+    if full >= 3 and fastest == p then lines[#lines + 1] = "|cff60ff80Your fastest level so far!|r"
+    elseif full >= 3 and slowest == p then lines[#lines + 1] = "|cffff9060Your slowest level so far.|r" end
+  end
+  return lines
+end
+
+-- One line to share.
+function D.ShareLine(p)
+  local parts = { string.format("[Ding Diary] Level %d in %s", p.level + 1, D.Span(p.played)) }
+  if p.xp > 0 then parts[#parts + 1] = string.format("%d%% from quests", math.floor(p.questXP / p.xp * 100 + 0.5)) end
+  parts[#parts + 1] = p.deaths == 0 and "no deaths" or (p.deaths .. " deaths")
+  if #p.zoneOrder > 0 then parts[#parts + 1] = p.zoneOrder[1] end
+  return table.concat(parts, ", ")
+end
+
+function D.OnLevelUp(newLevel)
+  D.Tick()
+  local c = D.Char()
+  local p = c.page
+  if p.level ~= newLevel - 1 then p.level = newLevel - 1; p.partial = true end
+  -- the rest of the bar belongs to the level just finished
+  if lastXP and lastMax and lastXP < lastMax then p.xp = p.xp + (lastMax - lastXP) end
+  p.finished = time()
+  table.insert(c.history, p)
+  c.page = newPage(newLevel)
+  c.page.xp = pendingNew
+  lastXP, lastMax = pendingNew, UnitXPMax("player") or lastMax
+  pendingNew = 0
+  D.AddZone(GetZoneText and GetZoneText())
+  D.lastPage = p
+  if D.db.card then
+    for _, l in ipairs(D.Card(p, c)) do print_(l) end
+    if D.ShowCard then D.ShowCard(p, c) end
+  end
+  lastMoney = GetMoney and GetMoney() or lastMoney
+end
+
+function D.Post(kind)
+  local c = D.Char()
+  local p = c.history[#c.history]
+  if not p then print_("No level finished yet."); return end
+  kind = kind or (IsInGroup() and (IsInRaid() and "RAID" or "PARTY") or (IsInGuild and IsInGuild() and "GUILD"))
+  if not kind then print_("Join a group or a guild to share."); return end
+  SendChatMessage(D.ShareLine(p), kind)
+end
+
+local function help()
+  print_("/diary  window  ·  /diary last  ·  /diary now  ·  /diary share [guild|party]  ·  /diary card on|off")
+end
+
+function D.Slash(msg)
+  local cmd, arg = (msg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
+  if cmd == "" then if D.Toggle then D.Toggle() end
+  elseif cmd == "last" then
+    local c = D.Char(); local p = c.history[#c.history]
+    if not p then print_("No level finished yet.") else for _, l in ipairs(D.Card(p, c)) do print_(l) end end
+  elseif cmd == "now" then
+    D.Tick()
+    local p = D.Char().page
+    print_(string.format("Level %d so far: %s, %d quests, %d deaths, +%s.", p.level, D.Span(p.played), p.quests, p.deaths, D.Money(p.gold)))
+  elseif cmd == "share" then
+    local k = (arg == "guild" and "GUILD") or (arg == "party" and "PARTY") or (arg == "raid" and "RAID") or nil
+    D.Post(k)
+  elseif cmd == "card" then
+    D.db.card = arg ~= "off"; print_("Level-up card " .. (D.db.card and "on" or "off"))
+  else help() end
+end
+
+function D.OnEvent(_, e, ...)
+  if e == "PLAYER_LOGIN" then D.Init()
+  elseif e == "PLAYER_XP_UPDATE" then D.OnXP()
+  elseif e == "PLAYER_MONEY" then D.OnMoney()
+  elseif e == "QUEST_TURNED_IN" then local _, xp = ...; D.OnQuest(xp)
+  elseif e == "PLAYER_DEAD" then D.Char().page.deaths = D.Char().page.deaths + 1
+  elseif e == "PLAYER_LEVEL_UP" then D.OnLevelUp(...)
+  elseif e == "ZONE_CHANGED_NEW_AREA" or e == "PLAYER_ENTERING_WORLD" then
+    D.AddZone(GetZoneText and GetZoneText())
+    local inside, kind = IsInInstance()
+    if inside and kind == "party" then
+      local name = GetInstanceInfo()
+      if name then D.Char().page.dungeons[name] = true end
+    end
+  end
+end
+
+function D.Init()
+  DingDiaryDB = DingDiaryDB or {}
+  for k, v in pairs(defaults) do if DingDiaryDB[k] == nil then DingDiaryDB[k] = (type(v) == "table") and {} or v end end
+  D.db = DingDiaryDB
+  D.Char()
+  D.Snapshot()
+  lastTick = GetTime()
+  if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(30, D.Tick) end
+  SLASH_DINGDIARY1 = "/diary"; SLASH_DINGDIARY2 = "/dingdiary"
+  SlashCmdList.DINGDIARY = D.Slash
+end
+
+D.frame = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_XP_UPDATE", "PLAYER_MONEY", "QUEST_TURNED_IN", "PLAYER_DEAD", "PLAYER_LEVEL_UP" }) do
+  D.frame:RegisterEvent(e)
+end
+D.frame:SetScript("OnEvent", D.OnEvent)

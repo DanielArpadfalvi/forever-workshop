@@ -29,6 +29,7 @@ Website: https://forever-workshop.pages.dev
 | **Doorcheck** | Who in the group can enter tonight's raid: Drakefire Amulet in the bags for Onyxia, level 60, and a reminder when your amulet is in the bank. | `/dc` |
 | **Trainwise** | Learns your class trainer's list from the game and tells you at every level up what is new at your trainer and what it costs. | `/tw` |
 | **Second Wind** | Spirit healer or corpse run? Which items would break, how long the sickness lasts at your level, and how far your corpse is. | `/wind` |
+| **Ding Diary** | A short story of every level: time, quest and kill XP, deaths, gold, zones and dungeons, as a card at every level up. | `/diary` |
 
 ### For Hungarian players (magyar játékosoknak)
 

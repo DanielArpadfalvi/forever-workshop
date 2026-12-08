@@ -368,6 +368,23 @@ const ADDONS = [
     commands: [["/wind", "Show the card"], ["/wind check", "The comparison in chat"], ["/wind stats", "Deaths, runs and spirit healers"], ["/wind announce off", "No message on release"]],
     faq: [["Does it accept the spirit healer for me?", "No. It only shows the numbers; you click."], ["Are the rules right for Forever?", "It uses the original game's rules: 25% durability and up to 10 minutes of sickness. If Forever changes them, tell us."]],
   },
+  {
+    slug: "dingdiary", name: "Ding Diary", folder: "DingDiary", color: "#ffc857", tag: "For levelers",
+    short: "A short story of every level: time, quest and kill XP, deaths, gold, zones and dungeons, as a card at every level up.",
+    title: "Ding Diary – a card with the story of every level | WoW: Forever",
+    lead: "Ding! But what was that level like? Ding Diary keeps a page for the level you are on: how long it took, how much XP came from quests and how much from everything else, deaths, gold, zones and dungeons. At every level up you get the page as a card, and your fastest and slowest levels are marked.",
+    why: "Level timers tell you how long a level took. Ding Diary tells you what the level was: where you spent it, how you earned the XP, how often you died, and whether it was your fastest yet.",
+    features: [
+      ["A card at every level up", "Time, quest vs kill XP, quests turned in, deaths, gold, zones and dungeons."],
+      ["Records", "After a few levels the card tells you when this was your fastest or slowest level so far."],
+      ["Your levels at a glance", "Every recorded level with a time bar, quests and deaths."],
+      ["Level so far", "/diary now shows the page you are writing."],
+      ["Share on click", "One line to your group, or your guild when you are not in a group."],
+      ["Honest", "Levels gained while the addon was off are marked as partly recorded."],
+    ],
+    commands: [["/diary", "Open the diary"], ["/diary now", "The level you are on so far"], ["/diary last", "The card of your last level"], ["/diary share", "Post one line to group or guild"], ["/diary card off", "No card at level up"]],
+    faq: [["Does it post when I level?", "No. The card is only for you; /diary share posts when you ask."], ["What counts as played time?", "Time logged in with Ding Diary on, counted every 30 seconds."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -575,7 +592,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Twenty-eight free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Twenty-nine free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

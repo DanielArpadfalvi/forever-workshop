@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#3a2a12"/><stop offset="1" stop-color="#120c05"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+    <linearGradient id="cover" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a3b1e"/><stop offset="1" stop-color="#4a1f0e"/></linearGradient>
+    <radialGradient id="burst" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff2c0"/><stop offset=".6" stop-color="#ffc857"/><stop offset="1" stop-color="#ffc857" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- level-up burst -->
+  <circle cx="200" cy="150" r="130" fill="url(#burst)" opacity=".55"/>
+  <g stroke="#ffc857" stroke-width="8" stroke-linecap="round" opacity=".9">
+    <line x1="200" y1="20" x2="200" y2="58"/><line x1="292" y1="58" x2="268" y2="86"/><line x1="108" y1="58" x2="132" y2="86"/>
+    <line x1="330" y1="150" x2="296" y2="150"/><line x1="70" y1="150" x2="104" y2="150"/>
+  </g>
+  <!-- diary -->
+  <rect x="110" y="130" width="180" height="230" rx="14" fill="url(#cover)" stroke="url(#gold)" stroke-width="8"/>
+  <rect x="122" y="140" width="14" height="210" fill="#3a170a"/>
+  <rect x="268" y="230" width="34" height="40" rx="6" fill="url(#gold)"/>
+  <!-- level badge -->
+  <circle cx="210" cy="230" r="54" fill="#1d1208" stroke="url(#gold)" stroke-width="7"/>
+  <path d="M210 196 L240 232 L222 232 L222 262 L198 262 L198 232 L180 232 Z" fill="#ffc857"/>
+  <path d="M150 318 L270 318" stroke="#c99a4a" stroke-width="6" stroke-linecap="round"/>
+  <path d="M150 338 L240 338" stroke="#c99a4a" stroke-width="6" stroke-linecap="round"/>
+</svg>

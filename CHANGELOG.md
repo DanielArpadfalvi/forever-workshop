@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Ding Diary 0.1.0 (2026-12-08)
+A short story of every level.
+- A page per level: played time, quest vs other XP, quests, deaths, gold earned, zones and dungeons.
+- A card at every level up, with fastest and slowest level records; partly recorded levels are marked.
+- Window with every level; one-line share to group or guild on click.
+
 ## New: Second Wind 0.1.0 (2026-12-08)
 Spirit healer or corpse run, with your gear in mind.
 - On release: which equipped items would break or turn red from the spirit healer's durability loss, durability before and after.

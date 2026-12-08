@@ -1360,7 +1360,7 @@ const footer = `${rxp}
   <footer class="site-footer">
     <div class="wrap">
       <span>Forever Workshop is a fan project, not affiliated with or endorsed by Blizzard Entertainment. All addons are free and open source.</span>
-      <span><a href="index.html">All addons</a> · <a href="privacy.html">Privacy</a> · <a class="is-hidden" data-link="discord">Discord</a> · <a class="is-hidden" data-link="support">Support us (Ko-fi)</a> · <a class="is-hidden" data-link="source">Source code</a></span>
+      <span><a href="index.html">All addons</a> · <a href="privacy.html">Privacy</a> · <a href="https://forever-almanac.pages.dev">Forever Almanac (WoW: Forever news &amp; guides)</a> · <a class="is-hidden" data-link="discord">Discord</a> · <a class="is-hidden" data-link="support">Support us (Ko-fi)</a> · <a class="is-hidden" data-link="source">Source code</a></span>
     </div>
   </footer>
   <script src="assets/config.js"></script>

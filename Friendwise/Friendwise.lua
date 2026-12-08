@@ -4,10 +4,12 @@
 -- level, one line tells you, out of combat. Per character (friend lists are per character); nothing is sent.
 Friendwise = {}
 local F = Friendwise
-F.VERSION = "0.1.0"
+F.VERSION = "0.1.1"
 
 local defaults = { chars = {}, levels = true }
 local queue = {}
+local seenOnline = {}   -- friends seen online in this session: only for them is "went offline" a real moment
+local listLoaded = false -- a non-empty friend list arrived this session
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffFriendwise|r " .. msg) end
 F.print = print_
@@ -30,9 +32,14 @@ function F.List()
 end
 
 function F.Update(now)
+  if not F.char then return 0 end
   now = now or time()
   local seen = {}
-  for _, f in ipairs(F.List()) do
+  local list = F.List()
+  -- right after login the list can arrive empty before the server has sent it: keep what we know
+  if #list == 0 and not listLoaded then return F.Flush() end
+  listLoaded = true
+  for _, f in ipairs(list) do
     seen[f.name] = true
     local e = F.char.friends[f.name] or {}
     F.char.friends[f.name] = e
@@ -45,8 +52,11 @@ function F.Update(now)
       if f.class and f.class ~= "" then e.class = f.class end
       if f.area and f.area ~= "" then e.area = f.area end
       e.online = true
+      seenOnline[f.name] = true
     else
-      if e.online then e.last = now end
+      -- "online" from an earlier session says nothing about when they left; keep the saved time then
+      if e.online and seenOnline[f.name] then e.last = now end
+      seenOnline[f.name] = nil
       e.online = false
     end
   end
@@ -105,6 +115,9 @@ function F.OnEvent(_, e)
   if e == "PLAYER_LOGIN" then F.Init()
   elseif e == "FRIENDLIST_UPDATE" then F.Update()
   elseif e == "PLAYER_REGEN_ENABLED" then F.Flush()
+  elseif e == "PLAYER_LOGOUT" then
+    -- friends still online were seen until now
+    if F.char then for name, f in pairs(F.char.friends) do if f.online then f.last = time() end end end
   end
 end
 
@@ -121,5 +134,5 @@ function F.Init()
 end
 
 F.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "FRIENDLIST_UPDATE", "PLAYER_REGEN_ENABLED" }) do F.frame:RegisterEvent(e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "FRIENDLIST_UPDATE", "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT" }) do F.frame:RegisterEvent(e) end
 F.frame:SetScript("OnEvent", F.OnEvent)

@@ -4,7 +4,7 @@
 -- sent for you. Per character, the last 50 are kept.
 Backlog = {}
 local B = Backlog
-B.VERSION = "0.1.0"
+B.VERSION = "0.1.1"
 B.MAX = 50
 
 local defaults = { notify = true, chars = {} }
@@ -17,8 +17,15 @@ B.Away = away
 
 function B.List() return B.char.list end
 
+local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
+
 function B.OnWhisper(msg, sender)
-  if not away() or not sender or sender == "" then return false end
+  if not B.char or not away() then return false end
+  -- in combat the game can hide whisper text or sender (secret values): note that one came in, without the hidden parts
+  if secret(sender) then sender = "?" end
+  if secret(msg) then msg = "(hidden by the game in combat)" end
+  if type(sender) ~= "string" or sender == "" then return false end
+  if type(msg) ~= "string" then msg = "" end
   local why = (UnitIsAFK and UnitIsAFK("player")) and "afk" or "combat"
   table.insert(B.char.list, { from = sender, text = msg or "", t = time(), why = why, new = true })
   while #B.char.list > B.MAX do table.remove(B.char.list, 1) end
@@ -35,7 +42,7 @@ local function short(name) return (name:gsub("%-.*$", "")) end
 
 -- Back from AFK or combat: one line with the senders.
 function B.Back()
-  if away() or not B.db.notify then return 0 end
+  if not B.db or away() or not B.db.notify then return 0 end
   local unread = B.Unread()
   local fresh = {}
   for _, w in ipairs(unread) do if not w.told then fresh[#fresh + 1] = w; w.told = true end end
@@ -77,7 +84,7 @@ function B.OnEvent(_, e, a1, a2)
   if e == "PLAYER_LOGIN" then B.Init()
   elseif e == "CHAT_MSG_WHISPER" then B.OnWhisper(a1, a2)
   elseif e == "PLAYER_REGEN_ENABLED" then B.Back()
-  elseif e == "PLAYER_FLAGS_CHANGED" then if a1 == "player" then B.Back() end
+  elseif e == "PLAYER_FLAGS_CHANGED" then if not secret(a1) and a1 == "player" then B.Back() end
   end
 end
 

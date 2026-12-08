@@ -2,6 +2,32 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Friendwise 0.1.1 (2026-12-08)
+- Right after login the friend list can arrive empty before the server sends it; Friendwise no longer takes that as "all friends removed" and keeps everyone's last-seen time, level and zone.
+- A friend who was online when you logged off no longer shows as "last seen within the hour" at your next login.
+
+## Update: Alarmwise 0.1.1 (2026-12-08)
+- An alarm that came due during a fight is now saved: a /reload or logout before the fight ends no longer loses it.
+- /timer 0 and /timer 0:00 are refused instead of ringing at once; /timer clear also drops alarms waiting for a fight to end.
+
+## Update: Savewise 0.1.1 (2026-12-08)
+- Goal names starting with s, g or c are read correctly: /goal 90 strider is 90 gold for "strider" (it was 90 silver for "trider"). 12g50s written together works too.
+- Time spent AFK no longer counts as play time in the gold-per-hour estimate.
+- The "Goal reached" line is no longer lost when you /reload in combat.
+
+## Update: Supplywise 0.1.1 (2026-12-08)
+- Quest turn-ins, and sales or mail that land a moment after the window closes, are no longer counted as using up supplies.
+- Gear moved from your bags onto your character is not "used"; arrows, bullets and throwing weapons still are.
+- AFK time is not play time; the low-stock warning no longer repeats after every /reload (it comes back after 6 hours).
+- /supply forget with no item no longer forgets a random one.
+
+## Update: Breather 0.1.1 (2026-12-08)
+- A /reload no longer cuts the session in two: "this session" goes on, and the history gets one row per real session (a break of 10+ minutes starts a new one).
+- A session started at a level-up gets the new level.
+
+## Update: Backlog 0.1.1 (2026-12-08)
+- In combat the game can hide whisper text or sender (secret values). Backlog no longer errors on them: it notes that a whisper came in, without the hidden parts.
+
 ## Update: Dustbag 0.1.2 (2026-12-08)
 - Right after login the game can report your bags before they are fully read; Dustbag no longer takes that as "everything was removed", so items keep their age instead of starting fresh.
 - /dusty keep with no item no longer marks a random item as kept.

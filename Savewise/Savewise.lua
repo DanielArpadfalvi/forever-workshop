@@ -3,12 +3,11 @@
 -- play, roughly how many hours of play are left. One line when you reach it, out of combat. Per character.
 Savewise = {}
 local S = Savewise
-S.VERSION = "0.1.0"
+S.VERSION = "0.1.1"
 S.MIN_TRACK = 1800     -- seconds of play before an estimate
 S.MAX_GAP = 600        -- longer gaps between money changes are not counted as play
 
 local defaults = { chars = {} }
-local pending
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffffe080Savewise|r " .. msg) end
 S.print = print_
@@ -20,6 +19,25 @@ function S.Money(c)
   local out
   if g > 0 then out = string.format("%dg %02ds", g, s) elseif s > 0 then out = string.format("%ds %02dc", s, cp) else out = cp .. "c" end
   return (neg and "-" or "") .. out
+end
+
+-- Split "/goal" text into the amount words and the name: "90 strider" -> "90", "strider"; "12g 50s Mount" -> "12g 50s", "Mount".
+-- A unit letter only counts when it ends the word, so a name starting with s, g or c stays whole.
+function S.Split(text)
+  local amount, rest = {}, text
+  while true do
+    local word, after = rest:match("^(%S+)%s*(.-)$")
+    if not word then break end
+    local n, u = word:lower():match("^(%d+)([gsc]?)$")
+    if not n then
+      -- "12g50s" written together
+      if word:lower():match("^%d+[gsc]%d") and word:lower():match("^[%dgsc]+$") then n = word end
+    end
+    if not n then break end
+    amount[#amount + 1] = word
+    rest = after
+  end
+  return table.concat(amount, " "), rest
 end
 
 -- "90", "90g", "12g 50s", "75s" -> copper
@@ -43,21 +61,26 @@ end
 function S.Track(now)
   now = now or GetTime()
   local c, money = S.char, GetMoney()
+  if not c then return end
+  -- time away from the keyboard is not play time
+  if UnitIsAFK and UnitIsAFK("player") then c.lastT = nil end
   if c.lastT and now - c.lastT <= S.MAX_GAP then c.played = c.played + (now - c.lastT) end
   c.lastT = now
   if c.lastMoney then c.gained = c.gained + (money - c.lastMoney) end
   c.lastMoney = money
   if c.goal and not c.reached and money >= c.goal.amount then
     c.reached = true
-    pending = true
+    c.pending = true   -- saved: a /reload in combat does not lose the message
   end
   S.Flush()
 end
 
 function S.Flush()
-  if not pending or (InCombatLockdown and InCombatLockdown()) then return false end
-  pending = nil
-  local g = S.char.goal
+  local c = S.char
+  if not c or not c.pending or (InCombatLockdown and InCombatLockdown()) then return false end
+  c.pending = nil
+  local g = c.goal
+  if not g then return false end
   print_(string.format("|cff40ff40Goal reached|r: you have %s for %s.", S.Money(g.amount), g.name))
   return true
 end
@@ -86,11 +109,12 @@ function S.Slash(msg)
     if not st then help(); return end
     print_(st)
   else
-    local amountText, name = text:match("^([%d%sgsc]*%d+%s*[gsc]?)%s*(.*)$")
-    local amount = S.Parse(amountText)
+    local amountText, name = S.Split(text)
+    local amount = amountText ~= "" and S.Parse(amountText) or nil
     if not amount or amount <= 0 then help(); return end
     S.char.goal = { amount = amount, name = (name ~= "" and name) or "Goal" }
     S.char.reached = GetMoney() >= amount
+    S.char.pending = nil
     print_(S.Status())
   end
 end
@@ -113,6 +137,7 @@ function S.Init()
   if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(60, function() S.Track() end) end
   SLASH_SAVEWISE1 = "/goal"; SLASH_SAVEWISE2 = "/savewise"
   SlashCmdList.SAVEWISE = S.Slash
+  S.Flush()
 end
 
 S.frame = CreateFrame("Frame")

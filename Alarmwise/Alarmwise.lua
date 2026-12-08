@@ -4,11 +4,11 @@
 -- screen. In combat the alarm waits until the fight is over. Timers survive a reload or logout.
 Alarmwise = {}
 local A = Alarmwise
-A.VERSION = "0.1.0"
+A.VERSION = "0.1.1"
 A.MAX = 10
 
-local defaults = { timers = {}, sound = true }
-local due = {}
+-- due: alarms waiting for the fight to end; saved, so a /reload or logout in combat does not lose them
+local defaults = { timers = {}, sound = true, due = {} }
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff70b0ffAlarmwise|r " .. msg) end
 A.print = print_
@@ -17,8 +17,11 @@ A.print = print_
 function A.Duration(s)
   if not s or s == "" then return nil end
   local m, sec = s:match("^(%d+):(%d%d)$")
-  if m then return tonumber(m) * 60 + tonumber(sec) end
-  if s:match("^%d+$") then return tonumber(s) * 60 end
+  if m then
+    local total = tonumber(m) * 60 + tonumber(sec)
+    return total > 0 and total or nil
+  end
+  if s:match("^%d+$") then return tonumber(s) > 0 and tonumber(s) * 60 or nil end
   local total, rest = 0, s
   while rest ~= "" do
     local n, u, r = rest:match("^(%d+)([hms])(.*)$")
@@ -61,13 +64,14 @@ function A.Check()
   local now = time()
   local keep = {}
   for _, t in ipairs(A.db.timers) do
-    if t.at <= now then due[#due + 1] = t else keep[#keep + 1] = t end
+    if t.at <= now then A.db.due[#A.db.due + 1] = t else keep[#keep + 1] = t end
   end
   A.db.timers = keep
   return A.Ring()
 end
 
 function A.Ring()
+  local due = A.db.due
   if #due == 0 or (InCombatLockdown and InCombatLockdown()) then return 0 end
   local k = #due
   for _, t in ipairs(due) do
@@ -78,7 +82,7 @@ function A.Ring()
     end
   end
   if A.db.sound and PlaySound then PlaySound((SOUNDKIT and SOUNDKIT.RAID_WARNING) or 8959) end
-  due = {}
+  A.db.due = {}
   return k
 end
 
@@ -95,7 +99,7 @@ function A.Slash(msg)
   elseif lc == "cancel" then
     local i = tonumber(arg)
     if i and A.db.timers[i] then local t = table.remove(A.db.timers, i); print_("Cancelled \"" .. t.text .. "\".") else print_("No timer " .. (arg or "") .. ".") end
-  elseif lc == "clear" then A.db.timers = {}; print_("All timers cancelled.")
+  elseif lc == "clear" then A.db.timers = {}; A.db.due = {}; print_("All timers cancelled.")
   elseif lc == "sound" then A.db.sound = arg:lower() ~= "off"; print_("Sound " .. (A.db.sound and "on" or "off"))
   elseif lc == "at" then
     local hhmm, text = arg:match("^(%S+)%s*(.-)$")
@@ -129,6 +133,7 @@ function A.Init()
   A.frame:SetScript("OnUpdate", A.OnUpdate)
   SLASH_ALARMWISE1 = "/timer"; SLASH_ALARMWISE2 = "/alarm"; SLASH_ALARMWISE3 = "/alarmwise"
   SlashCmdList.ALARMWISE = A.Slash
+  if #A.db.due > 0 then A.Ring() end
   if #A.db.timers > 0 then print_(#A.db.timers .. " timer" .. (#A.db.timers == 1 and "" or "s") .. " running; /timer lists them.") end
 end
 

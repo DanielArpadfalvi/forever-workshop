@@ -4,29 +4,48 @@
 -- Out of combat it warns you once per session when something will run out within the hour. Per character.
 Supplywise = {}
 local S = Supplywise
-S.VERSION = "0.1.0"
+S.VERSION = "0.1.1"
 S.MIN_USES = 2        -- uses before an item is tracked
 S.GAP = 600           -- longer pauses between ticks are not play time
 S.WARN_HOURS = 1
+S.GRACE = 2           -- seconds after a window closes in which bag changes still belong to it
+S.REWARN = 6 * 3600   -- a warning for the same item comes back after this long (also across /reload)
 
 local defaults = { warn = true, chars = {} }
 local busy = {}       -- open windows where count changes are not use
 local last = {}       -- id -> count at last scan
-local warned = {}
+local graceUntil = 0
+
+local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
+
+-- Gear moved from the bags onto you is not used up; ammo and throwing weapons are.
+function S.IsGear(id)
+  local info = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+  if not info then return false end
+  local ok, _, _, _, equipLoc = pcall(info, id)
+  if not ok or type(equipLoc) ~= "string" or secret(equipLoc) then return false end
+  return equipLoc ~= "" and equipLoc ~= "INVTYPE_AMMO" and equipLoc ~= "INVTYPE_THROWN" and equipLoc ~= "INVTYPE_NON_EQUIP_IGNORE"
+end
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffe0c070Supplywise|r " .. msg) end
 S.print = print_
 
 local function numSlots(bag)
   if C_Container and C_Container.GetContainerNumSlots then return C_Container.GetContainerNumSlots(bag) end
-  return GetContainerNumSlots(bag)
+  return GetContainerNumSlots and GetContainerNumSlots(bag) or 0
 end
 local function slotItem(bag, slot)
   if C_Container and C_Container.GetContainerItemInfo then
     local info = C_Container.GetContainerItemInfo(bag, slot)
-    if info then return info.itemID, info.stackCount, info.hyperlink end
+    if info and not secret(info.itemID) then
+      local count, link = info.stackCount, info.hyperlink
+      if secret(count) then count = 1 end
+      if secret(link) then link = nil end
+      return info.itemID, count, link
+    end
     return nil
   end
+  if not GetContainerItemInfo then return nil end
   local _, count, _, _, _, _, link, _, _, id = GetContainerItemInfo(bag, slot)
   return id, count, link
 end
@@ -42,12 +61,13 @@ function S.Counts()
   return out, links
 end
 
-function S.Busy() return next(busy) ~= nil end
+function S.Busy() return next(busy) ~= nil or GetTime() < graceUntil end
 
 -- Play time: add the time since the last tick unless it was a long pause.
 function S.Tick(now)
   now = now or GetTime()
-  if S.lastTick then
+  if not S.char then return end
+  if S.lastTick and not (UnitIsAFK and UnitIsAFK("player")) then   -- away time is not play time
     local d = now - S.lastTick
     if d > 0 and d <= S.GAP then S.char.played = S.char.played + d end
   end
@@ -55,13 +75,14 @@ function S.Tick(now)
 end
 
 function S.Scan()
+  if not S.char then return {} end
   S.Tick()
   local counts, links = S.Counts()
   local first = next(last) == nil and not S.scanned
   S.scanned = true
   for id, n in pairs(counts) do
     local before = last[id]
-    if not first and before and n < before and not S.Busy() then
+    if not first and before and n < before and not S.Busy() and not S.IsGear(id) then
       local it = S.char.items[id] or { used = 0, uses = 0, since = S.char.played }
       S.char.items[id] = it
       it.used, it.uses = it.used + (before - n), it.uses + 1
@@ -69,7 +90,7 @@ function S.Scan()
     end
   end
   for id, before in pairs(last) do
-    if not counts[id] and not first and not S.Busy() then
+    if not counts[id] and not first and not S.Busy() and not S.IsGear(id) then
       local it = S.char.items[id] or { used = 0, uses = 0, since = S.char.played }
       S.char.items[id] = it
       it.used, it.uses = it.used + before, it.uses + 1
@@ -110,9 +131,12 @@ S.HoursText = hoursText
 function S.Warn()
   if not S.db.warn or (InCombatLockdown and InCombatLockdown()) then return 0 end
   local n = 0
+  S.char.warned = S.char.warned or {}
+  local now = time()
+  for id, t in pairs(S.char.warned) do if now - t >= S.REWARN then S.char.warned[id] = nil end end
   for _, r in ipairs(S.Report()) do
-    if r.have > 0 and r.left < S.WARN_HOURS and not warned[r.id] then
-      warned[r.id] = true
+    if r.have > 0 and r.left < S.WARN_HOURS and not S.char.warned[r.id] then
+      S.char.warned[r.id] = now
       n = n + 1
       print_(string.format("|cffff8040%s|r: %d left, about %s of play at your rate.", r.name, r.have, hoursText(r.left)))
     end
@@ -129,6 +153,7 @@ function S.Slash(msg)
   if cmd == "help" then help()
   elseif cmd == "warn" then S.db.warn = arg ~= "off"; print_("Warnings " .. (S.db.warn and "on" or "off"))
   elseif cmd == "forget" then
+    if arg == "" then print_("Which item? /supply forget <item> or /supply forget all"); return end
     if arg == "all" then S.char.items = {}; print_("Forgot all supplies."); return end
     for id, it in pairs(S.char.items) do
       if it.name and it.name:lower():find(arg, 1, true) then S.char.items[id] = nil; print_("Forgot " .. it.name .. "."); return end
@@ -146,7 +171,18 @@ function S.Slash(msg)
   else help() end
 end
 
+local CLOSE = { MERCHANT_CLOSED = "MERCHANT_SHOW", MAIL_CLOSED = "MAIL_SHOW", BANKFRAME_CLOSED = "BANKFRAME_OPENED",
+  TRADE_CLOSED = "TRADE_SHOW", AUCTION_HOUSE_CLOSED = "AUCTION_HOUSE_SHOW", QUEST_FINISHED = "QUEST" }
+
 function S.OnEvent(_, e)
+  if e ~= "PLAYER_LOGIN" and not S.char then return end
+  if CLOSE[e] then
+    busy[CLOSE[e]] = nil
+    graceUntil = GetTime() + S.GRACE   -- the bag change of a sale, a turn-in or a mail can land just after the window closes
+    S.Resync()
+    return
+  end
+  if e == "QUEST_PROGRESS" or e == "QUEST_COMPLETE" then busy.QUEST = true; return end
   if e == "PLAYER_LOGIN" then S.Init()
   elseif e == "BAG_UPDATE_DELAYED" then S.Scan()
   elseif e == "PLAYER_REGEN_ENABLED" then S.Scan(); S.Warn()
@@ -160,7 +196,7 @@ function S.OnEvent(_, e)
 end
 
 -- After a window closes, take the bags as they are without counting the difference as use.
-function S.Resync() if not S.Busy() then last = S.Counts() end end
+function S.Resync() if not next(busy) then last = S.Counts() end end
 
 function S.Init()
   SupplywiseDB = SupplywiseDB or {}
@@ -178,5 +214,6 @@ end
 
 S.frame = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED", "MERCHANT_SHOW", "MERCHANT_CLOSED", "MAIL_SHOW", "MAIL_CLOSED",
-  "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "TRADE_SHOW", "TRADE_CLOSED", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED" }) do S.frame:RegisterEvent(e) end
+  "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "TRADE_SHOW", "TRADE_CLOSED", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED",
+  "QUEST_PROGRESS", "QUEST_COMPLETE", "QUEST_FINISHED" }) do S.frame:RegisterEvent(e) end
 S.frame:SetScript("OnEvent", S.OnEvent)

@@ -4,11 +4,12 @@
 -- sessions for comparison. Nothing is printed unless you ask. Per character.
 Breather = {}
 local B = Breather
-B.VERSION = "0.1.0"
+B.VERSION = "0.1.1"
 B.FULL = 0.95          -- above this share of health and mana counts as full
 B.MAX_STEP = 5         -- longer gaps between ticks (loading, lag) are not counted
 B.MAX_HISTORY = 10
 B.MIN_SAVE = 300       -- sessions shorter than this are not kept
+B.RESUME = 600         -- a /reload or a relog within 10 minutes goes on with the same session
 
 local defaults = { chars = {} }
 local session          -- { fight, recover, other, fights, recovers, level, start }
@@ -17,8 +18,15 @@ local afterFight       -- recovery seconds since the last fight ended, or nil
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff80d0c0Breather|r " .. msg) end
 B.print = print_
 
-local function newSession() return { fight = 0, recover = 0, other = 0, fights = 0, recovers = 0, recoverAfter = 0, level = UnitLevel("player"), start = time() } end
-B.NewSession = function() session = newSession(); afterFight = nil; return session end
+local function newSession(level)
+  return { fight = 0, recover = 0, other = 0, fights = 0, recovers = 0, recoverAfter = 0, level = level or UnitLevel("player"), start = time() }
+end
+-- The running session lives in the saved variables, so a /reload does not cut it in two.
+B.NewSession = function(level)
+  session = newSession(level); afterFight = nil
+  if B.char then B.char.current = session; session.seen = time() end
+  return session
+end
 B.Session = function() return session end
 
 local function below(cur, max) return max and max > 0 and cur < max * B.FULL end
@@ -40,6 +48,7 @@ function B.Tick(dt)
   if UnitIsAFK and UnitIsAFK("player") then return nil end
   local s = B.State()
   session[s] = session[s] + dt
+  session.seen = time()
   if s == "recover" and afterFight then afterFight = afterFight + dt end
   return s
 end
@@ -73,6 +82,8 @@ end
 
 function B.Save()
   if not session or B.Total(session) < B.MIN_SAVE then return false end
+  if session.saved then return false end
+  session.saved = true
   local h = B.char.history
   table.insert(h, { fight = session.fight, recover = session.recover, other = session.other, fights = session.fights,
     recovers = session.recovers, recoverAfter = session.recoverAfter, level = session.level, start = session.start })
@@ -105,12 +116,16 @@ function B.Slash(msg)
   else help() end
 end
 
-function B.OnEvent(_, e)
+function B.OnEvent(_, e, ...)
   if e == "PLAYER_LOGIN" then B.Init()
   elseif e == "PLAYER_REGEN_DISABLED" then B.FightStart()
   elseif e == "PLAYER_REGEN_ENABLED" then B.FightEnd()
-  elseif e == "PLAYER_LEVEL_UP" then B.Save(); B.NewSession()
-  elseif e == "PLAYER_LOGOUT" then B.Save()
+  elseif e == "PLAYER_LEVEL_UP" then
+    -- UnitLevel can still give the old level here; the event has the new one
+    local level = ...
+    if type(level) ~= "number" or (issecretvalue and issecretvalue(level)) then level = nil end
+    B.Save(); B.NewSession(level)
+  elseif e == "PLAYER_LOGOUT" then if session then session.seen = time() end
   end
 end
 
@@ -121,7 +136,13 @@ function B.Init()
   local key = (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
   B.db.chars[key] = B.db.chars[key] or { history = {} }
   B.char = B.db.chars[key]
-  B.NewSession()
+  local cur = B.char.current
+  if type(cur) == "table" and cur.fight and time() - (cur.seen or 0) <= B.RESUME then
+    session, afterFight = cur, nil
+  else
+    if type(cur) == "table" and cur.fight then session = cur; B.Save() end   -- the last session ends: into the history
+    B.NewSession()
+  end
   if C_Timer and C_Timer.NewTicker then
     local last = GetTime()
     C_Timer.NewTicker(1, function() local now = GetTime(); B.Tick(now - last); last = now end)

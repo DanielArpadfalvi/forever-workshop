@@ -2,7 +2,7 @@
 ## Title: Alarmwise
 ## Notes: Personal timers and alarms: /timer 7m rare respawn, /timer at 20:30 raid. Chat line, screen message and sound, only for you.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: AlarmwiseDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/alarmwise

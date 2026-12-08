@@ -12,10 +12,12 @@ end)
 
 local RP = {}
 _G.RecipePocket = RP
-RP.VERSION = "0.1.2"
+RP.VERSION = "0.1.3"
 local db, me
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff7ad1ffRecipe Pocket:|r " .. msg) end
+-- Text the 12.x client hides ("secret") is skipped.
+local function text(v) if not (issecretvalue and issecretvalue(v)) and type(v) == "string" and v ~= "" then return v end end
 
 local function charKey()
   local name, realm = UnitName("player")
@@ -44,7 +46,8 @@ function RP.ScanSkills()
       local idx = list[i]
       if idx then
         local name, _, rank, max = GetProfessionInfo(idx)
-        if name then c.profs[name] = { rank = rank, max = max } end
+        name = text(name)
+        if name then c.profs[name] = { rank = rank, max = max }; db.profNames[name] = true end
       end
     end
   elseif GetNumSkillLines and GetSkillLineInfo then
@@ -57,14 +60,19 @@ end
 
 RP.PROFESSIONS = { "Alchemy", "Blacksmithing", "Enchanting", "Engineering", "Leatherworking", "Tailoring",
   "Cooking", "First Aid", "Fishing", "Jewelcrafting", "Mining", "Herbalism", "Skinning", "Poisons" }
+-- English names, plus any profession name the game itself reported for one of your
+-- characters (so a German or French client works too).
 function RP.IsProfession(name)
   for _, p in ipairs(RP.PROFESSIONS) do if p == name then return true end end
+  if db and db.profNames and db.profNames[name] then return true end
   return false
 end
 
 -- Known recipes, read when the profession window opens -------------------------------------
 local function remember(profName, recipeName, itemID)
+  recipeName, profName = text(recipeName), text(profName)
   if not recipeName then return end
+  if profName then db.profNames[profName] = true end
   local c = char()
   c.recipes[recipeName:lower()] = profName or "?"
   if itemID then
@@ -74,6 +82,7 @@ local function remember(profName, recipeName, itemID)
 end
 
 local function itemIDFromLink(link)
+  link = text(link)
   return link and tonumber(link:match("item:(%d+)")) or nil
 end
 
@@ -123,6 +132,7 @@ end
 -- Tooltip logic ------------------------------------------------------------------------------
 -- "Plans: Iron Buckle" -> "iron buckle"
 function RP.RecipeName(itemName)
+  itemName = text(itemName)
   if not itemName then return nil end
   local rest = itemName:match("^[^:]+:%s*(.+)$")
   return (rest or itemName):lower()
@@ -138,10 +148,13 @@ end
 -- lines: tooltip text lines. Returns list of strings to add.
 function RP.RecipeLines(itemName, lines)
   local recipe = RP.RecipeName(itemName)
+  if not recipe then return {} end
   local pat = RP.RequirePattern()
   local prof, need
   for _, l in ipairs(lines) do
-    local p, n = l:match(pat)
+    l = text(l)
+    local p, n
+    if l then p, n = l:match(pat) end
     if p and RP.IsProfession(p) then prof, need = p, tonumber(n) end
   end
   if not prof then return {} end
@@ -178,13 +191,15 @@ end
 local function onTooltip(tip)
   if not db or not tip.GetItem then return end
   local name, link = tip:GetItem()
+  link = text(link)
   if not link then return end
   local itemID = itemIDFromLink(link)
   local getInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
   local classID = select(12, getInfo(link))
   if classID == 9 then -- recipe
     local lines = {}
-    local tipName = tip:GetName()
+    local tipName = tip.GetName and tip:GetName()
+    if not tipName then return end
     for i = 2, tip:NumLines() do
       local fs = _G[tipName .. "TextLeft" .. i]
       local t = fs and fs:GetText()
@@ -212,6 +227,7 @@ function RP.Search(text)
 end
 
 local ev = CreateFrame("Frame")
+RP.events = ev
 ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("PLAYER_LOGIN")
 ev:RegisterEvent("TRADE_SKILL_SHOW")
@@ -226,6 +242,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     db = RecipePocketDB
     db.chars = db.chars or {}
     db.crafts = db.crafts or {}
+    db.profNames = db.profNames or {}
     me = charKey()
     if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
       TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tip) if tip == GameTooltip or tip == ItemRefTooltip then onTooltip(tip) end end)
@@ -250,9 +267,15 @@ SlashCmdList.RECIPEPOCKET = function(input)
   if cmd == "" or cmd == "help" then
     say("v" .. RP.VERSION .. ": open each character's profession window once, then hover any recipe. /rp <name> searches, /rp chars lists characters, /rp forget <name> removes one.")
   elseif cmd == "chars" then
-    for k, c in pairs(db.chars) do
+    local keys = {}
+    for k in pairs(db.chars) do keys[#keys + 1] = k end
+    table.sort(keys)
+    if #keys == 0 then say("no characters yet: open a profession window once on each character.") end
+    for _, k in ipairs(keys) do
+      local c = db.chars[k]
       local p = {}
       for name, s in pairs(c.profs) do p[#p + 1] = ("%s %d"):format(name, s.rank or 0) end
+      table.sort(p)
       local n = 0
       for _ in pairs(c.recipes) do n = n + 1 end
       say(("%s: %s, %d recipes"):format(short(k), #p > 0 and table.concat(p, ", ") or "no professions", n))

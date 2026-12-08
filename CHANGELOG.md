@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Recipe Pocket on non-English clients (2026-12-08)
+- Recipe Pocket 0.1.3: profession names the game reports (for example "Schneiderei") are accepted, not only the English list, so recipe tooltips work on German, French and other clients after you open the profession window once.
+- `/rp chars` lists your characters in order and says so when none are saved yet.
+- Tooltip lines and item links the 12.x client hides are skipped instead of raising an error; a tooltip without a name no longer raises an error either.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (a new 27-check suite, plus the smoke test).
+
 ## Update: Wanderlust Dailies notices emotes on the new client (2026-12-08)
 - Wanderlust 0.1.2: emotes are noticed through both DoEmote and C_ChatInfo.PerformEmote, so the wave, cheer, hug, bow, pet and dance adventures keep working on the 12.x client. One emote is counted once even if both run.
 - `/wl stats` shows a day streak of 0 once a day was missed (before, it kept showing the old streak).

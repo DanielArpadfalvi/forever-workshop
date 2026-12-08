@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#0f3a1a"/><stop offset="1" stop-color="#041208"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+    <linearGradient id="cloth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#40d060"/><stop offset="1" stop-color="#1a6a2a"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <rect x="120" y="50" width="12" height="290" fill="url(#gold)"/>
+  <circle cx="126" cy="48" r="12" fill="url(#gold)"/>
+  <path d="M132 70 L300 70 L300 230 L216 200 L132 230 Z" fill="url(#cloth)" stroke="url(#gold)" stroke-width="5"/>
+  <circle cx="216" cy="135" r="34" fill="none" stroke="url(#gold)" stroke-width="7"/>
+  <path d="M216 108 L216 162 M189 135 L243 135" stroke="url(#gold)" stroke-width="7"/>
+  <text x="200" y="378" text-anchor="middle" font-family="Georgia" font-weight="bold" font-size="40" fill="url(#gold)">news</text>
+</svg>

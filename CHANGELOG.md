@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Guildwise 0.1.0 (2026-12-08)
+Guild news.
+- Compares the guild roster with the previous login per character and guild: joins, departures, promotions, demotions, level-ups.
+- One line at login, out of combat; /gnews details; skips incomplete rosters.
+
 ## New: Tradebook 0.1.0 (2026-12-08)
 Trade log.
 - Records completed trades (partner, time, items with counts, money both ways); the picture is frozen once both sides accept.

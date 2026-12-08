@@ -1,0 +1,147 @@
+-- Guildwise: what happened in the guild while I was away?
+-- At each login Guildwise compares the guild roster with the one it saw last time on this character: who joined,
+-- who left, who was promoted or demoted, who levelled up. One line sums it up (out of combat); /gnews lists it all.
+-- Reads the roster only; nothing is sent, nothing is changed.
+Guildwise = {}
+local G = Guildwise
+G.VERSION = "0.1.0"
+
+local defaults = { notify = true, rosters = {}, news = {} }
+local done = false       -- compared once this session
+local queue = {}
+
+local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff40d060Guildwise|r " .. msg) end
+G.print = print_
+
+local function strip(n) return n and (n:match("^([^%-]+)") or n) end
+
+-- name -> { r = rank name, ri = rank index, l = level }, or nil if the roster is not complete yet.
+function G.Read()
+  local total = GetNumGuildMembers and GetNumGuildMembers() or 0
+  if total == 0 then return nil end
+  local out, n = {}, 0
+  for i = 1, total do
+    local name, rank, ri, level = GetGuildRosterInfo(i)
+    name = strip(name)
+    if name then out[name] = { r = rank, ri = ri, l = level }; n = n + 1 end
+  end
+  if n < total then return nil end
+  return out, n
+end
+
+function G.Compare(old, new)
+  local d = { joined = {}, left = {}, up = {}, down = {}, levels = {} }
+  for name, m in pairs(new) do
+    local o = old[name]
+    if not o then d.joined[#d.joined + 1] = name
+    else
+      if m.ri < o.ri then d.up[#d.up + 1] = { name = name, rank = m.r }
+      elseif m.ri > o.ri then d.down[#d.down + 1] = { name = name, rank = m.r } end
+      if (m.l or 0) > (o.l or 0) then d.levels[#d.levels + 1] = { name = name, from = o.l, to = m.l } end
+    end
+  end
+  for name, _ in pairs(old) do if not new[name] then d.left[#d.left + 1] = name end end
+  table.sort(d.joined); table.sort(d.left)
+  table.sort(d.up, function(a, b) return a.name < b.name end)
+  table.sort(d.down, function(a, b) return a.name < b.name end)
+  table.sort(d.levels, function(a, b) if a.to ~= b.to then return a.to > b.to end return a.name < b.name end)
+  return d
+end
+
+local function names(list, f, max)
+  local parts = {}
+  for i = 1, math.min(#list, max or #list) do parts[#parts + 1] = f and f(list[i]) or list[i] end
+  if max and #list > max then parts[#parts + 1] = "..." end
+  return table.concat(parts, ", ")
+end
+
+function G.Summary(d)
+  local parts = {}
+  if #d.joined > 0 then parts[#parts + 1] = string.format("%d joined (%s)", #d.joined, names(d.joined, nil, 3)) end
+  if #d.left > 0 then parts[#parts + 1] = string.format("%d left (%s)", #d.left, names(d.left, nil, 3)) end
+  if #d.up > 0 then parts[#parts + 1] = string.format("%d promoted", #d.up) end
+  if #d.down > 0 then parts[#parts + 1] = string.format("%d demoted", #d.down) end
+  if #d.levels > 0 then
+    local dings = 0
+    for _, e in ipairs(d.levels) do if e.to == 60 then dings = dings + 1 end end
+    parts[#parts + 1] = string.format("%d levelled up%s", #d.levels, dings > 0 and string.format(" (%d reached 60)", dings) or "")
+  end
+  if #parts == 0 then return nil end
+  return "Since your last visit: " .. table.concat(parts, ", ") .. ". /gnews for details."
+end
+
+function G.Key()
+  local guild = GetGuildInfo and GetGuildInfo("player")
+  if not guild then return nil end
+  return (GetRealmName and GetRealmName() or "?") .. "/" .. UnitName("player") .. "/" .. guild
+end
+
+function G.Update()
+  if done then return nil end
+  local key = G.Key()
+  if not key then return nil end
+  local roster = G.Read()
+  if not roster then return nil end
+  done = true
+  local old = G.db.rosters[key]
+  G.db.rosters[key] = roster
+  if not old then return nil end
+  local d = G.Compare(old, roster)
+  d.t = time()
+  G.db.news[key] = d
+  local s = G.Summary(d)
+  if s and G.db.notify then queue[#queue + 1] = s end
+  G.Flush()
+  return d
+end
+
+function G.Flush()
+  if #queue == 0 or (InCombatLockdown and InCombatLockdown()) then return 0 end
+  local k = #queue
+  for _, m in ipairs(queue) do print_(m) end
+  queue = {}
+  return k
+end
+
+local function help() print_("/gnews  what changed in the guild  ·  /gnews notify on|off") end
+
+function G.Slash(msg)
+  local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
+  if cmd == "help" then help()
+  elseif cmd == "notify" then G.db.notify = arg ~= "off"; print_("Login summary " .. (G.db.notify and "on" or "off"))
+  elseif cmd == "" then
+    local key = G.Key()
+    local d = key and G.db.news[key]
+    if not key then print_("You are not in a guild."); return end
+    if not d then print_("Nothing to compare yet; Guildwise remembers the roster from now on."); return end
+    if not G.Summary(d) then print_("No changes since your previous visit."); return end
+    if #d.joined > 0 then print_("Joined: " .. names(d.joined)) end
+    if #d.left > 0 then print_("Left: " .. names(d.left)) end
+    if #d.up > 0 then print_("Promoted: " .. names(d.up, function(e) return e.name .. " (" .. (e.rank or "?") .. ")" end)) end
+    if #d.down > 0 then print_("Demoted: " .. names(d.down, function(e) return e.name .. " (" .. (e.rank or "?") .. ")" end)) end
+    if #d.levels > 0 then print_("Levels: " .. names(d.levels, function(e) return string.format("%s %d->%d", e.name, e.from or 0, e.to or 0) end)) end
+  else help() end
+end
+
+function G.OnEvent(_, e)
+  if e == "PLAYER_LOGIN" then G.Init()
+  elseif e == "GUILD_ROSTER_UPDATE" then G.Update()
+  elseif e == "PLAYER_REGEN_ENABLED" then G.Flush()
+  end
+end
+
+function G.Init()
+  GuildwiseDB = GuildwiseDB or {}
+  for k, v in pairs(defaults) do if GuildwiseDB[k] == nil then GuildwiseDB[k] = (type(v) == "table") and {} or v end end
+  G.db = GuildwiseDB
+  G.frame:RegisterEvent("GUILD_ROSTER_UPDATE"); G.frame:RegisterEvent("PLAYER_REGEN_ENABLED")
+  SLASH_GUILDWISE1 = "/gnews"; SLASH_GUILDWISE2 = "/guildwise"
+  SlashCmdList.GUILDWISE = G.Slash
+  if IsInGuild and IsInGuild() then
+    if C_GuildInfo and C_GuildInfo.GuildRoster then C_GuildInfo.GuildRoster() elseif GuildRoster then GuildRoster() end
+  end
+end
+
+G.frame = CreateFrame("Frame")
+G.frame:RegisterEvent("PLAYER_LOGIN")
+G.frame:SetScript("OnEvent", G.OnEvent)

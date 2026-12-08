@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Talk Keys keeps working from gossip into quests (2026-12-08)
+- Talk Keys 0.1.1: picking a quest from an NPC's gossip window no longer switches the keys off. The game opens the quest window first and closes the gossip after, and that late "closed" signal used to end the new quest dialog too; the same happened the other way round when accepting a quest brought the gossip back.
+- Holding Space no longer runs through a whole chain of dialogs: a key pressed in the first moment after a new dialog opens is ignored (and does not make you jump).
+- Keys reach the game by default; the card only keeps the ones it uses.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (a new 33-check suite, plus the smoke test).
+
 ## Update: Haul counts the first herb too (2026-12-08)
 - Haul Tracker 0.1.1: the first herb, ore or skin of a kind your client had not seen yet is counted. Before, the item lookup came back empty for it and the loot was skipped; the type now comes from GetItemInfoInstant, which always answers.
 - A zone's best gold per hour only counts runs of 5 minutes or more, so one lucky minute no longer sets an unbeatable record.

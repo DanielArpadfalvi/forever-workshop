@@ -6,12 +6,14 @@
 
 local TK = {}
 _G.TalkKeys = TK
-TK.VERSION = "0.1.0"
+TK.VERSION = "0.1.1"
 local DEFAULTS = { enabled = true, card = true }
 local db
 local mode            -- "gossip" | "greeting" | "detail" | "progress" | "reward"
 local entries = {}    -- { label, fn }
 local pickedReward
+local modeAt = -10    -- when the current dialog opened
+local GUARD = 0.3     -- keys pressed this soon after a new dialog are ignored (a held Space must not run through a chain)
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffd0a0ffTalk Keys:|r " .. msg) end
 
@@ -75,6 +77,7 @@ end
 function TK.Press(key)
   if not db or not db.enabled or not mode then return false end
   if (InCombatLockdown and InCombatLockdown()) or typing() then return false end
+  if GetTime and GetTime() - modeAt < GUARD then return (key == "SPACE" and TK.SpaceAction() ~= nil) end
   if key == "SPACE" then
     local _, fn = TK.SpaceAction()
     if fn then fn(); return true end
@@ -103,6 +106,7 @@ function TK.Refresh()
     card.text = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     card.text:SetPoint("TOPLEFT", 8, -8); card.text:SetWidth(214); card.text:SetJustifyH("LEFT"); card.text:SetSpacing(3)
     card:EnableKeyboard(true)
+    if card.SetPropagateKeyboardInput then pcall(card.SetPropagateKeyboardInput, card, true) end  -- keys reach the game unless we use them
     card:SetScript("OnKeyDown", function(self, key)
       local used = TK.Press(key)
       if self.SetPropagateKeyboardInput and not (InCombatLockdown and InCombatLockdown()) then
@@ -136,6 +140,7 @@ function TK.Refresh()
 end
 
 local ev = CreateFrame("Frame")
+TK.events = ev
 for _, e in ipairs({ "ADDON_LOADED", "GOSSIP_SHOW", "GOSSIP_CLOSED", "QUEST_GREETING", "QUEST_DETAIL",
   "QUEST_PROGRESS", "QUEST_COMPLETE", "QUEST_FINISHED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do ev:RegisterEvent(e) end
 ev:SetScript("OnEvent", function(_, event, arg1)
@@ -147,12 +152,20 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     return
   end
   if not db then return end
+  local before = mode
   if event == "GOSSIP_SHOW" then mode = "gossip"
   elseif event == "QUEST_GREETING" then mode = "greeting"
   elseif event == "QUEST_DETAIL" then mode = "detail"
   elseif event == "QUEST_PROGRESS" then mode = "progress"
   elseif event == "QUEST_COMPLETE" then mode = "reward"
-  elseif event == "GOSSIP_CLOSED" or event == "QUEST_FINISHED" then mode = nil
+  -- Picking a quest in a gossip window opens the quest window first and closes the gossip after,
+  -- so each "closed" event only ends its own kind of dialog.
+  elseif event == "GOSSIP_CLOSED" then if mode == "gossip" then mode = nil end
+  elseif event == "QUEST_FINISHED" then if mode ~= "gossip" then mode = nil end
+  end
+  if mode and (mode ~= before or event ~= "GOSSIP_CLOSED") and event ~= "PLAYER_REGEN_DISABLED" and event ~= "PLAYER_REGEN_ENABLED"
+    and event ~= "GOSSIP_CLOSED" and event ~= "QUEST_FINISHED" then
+    modeAt = GetTime and GetTime() or 0
   end
   if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then TK.Refresh() else TK.Build() end
 end)

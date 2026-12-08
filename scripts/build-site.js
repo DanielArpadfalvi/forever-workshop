@@ -1347,8 +1347,9 @@ const rxpMini = `<aside class="rxp-mini is-hidden" data-rxp-slot>
     <div data-rxp-banner></div>
   </aside>`;
 
-// Reserved ad space: shown empty for now; the ad code goes in here once a network approves the site.
-const adSlot = () => `<aside class="ad-slot" data-ad aria-label="Advertisement"><span class="ad-label">Advertisement</span></aside>`;
+// Reserved ad space. Until a network approves the site it holds a house ad for another Forever Workshop addon;
+// the network code replaces the house ad once it is approved.
+const adSlot = (h) => `<aside class="ad-slot" data-ad aria-label="From Forever Workshop"><a class="house-ad" href="${h.slug}.html"><img src="assets/logos/${h.slug}.svg" alt="" width="72" height="72"><span><span class="ad-label">From Forever Workshop</span><strong>${esc(h.name)}</strong><span class="mut">${esc(h.short)}</span></span></a></aside>`;
 
 // Fills config links, the RestedXP block, and counts outbound clicks (site, page and link only; no personal data).
 const siteScript = `<script>{const c=window.FW_CONFIG||{};for(const a of document.querySelectorAll("[data-link]")){const u=c[a.dataset.link];if(u){a.href=u;a.classList.remove("is-hidden");}}for(const a of document.querySelectorAll("[data-cf]")){const u=c.curseforge&&c.curseforge[a.dataset.cf];if(u){a.href=u;a.classList.remove("is-hidden");const s=document.getElementById("soon-"+a.dataset.cf);if(s)s.classList.add("is-hidden");}}
@@ -1395,7 +1396,7 @@ function addonPage(a) {
         ${features}
     </ul>
 
-    ${adSlot()}
+    ${adSlot(ADDONS[(ADDONS.indexOf(a) + 7) % ADDONS.length])}
 
     <h2>${T.why}</h2>
     ${a.need ? `<div class="need">

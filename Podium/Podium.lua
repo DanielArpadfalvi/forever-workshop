@@ -1,6 +1,7 @@
 -- Podium: an MVP screen after every battleground.
 -- Reads only the final scoreboard once the match is over (no combat log), names an
--- MVP and hands out awards to players on both teams, and keeps your own trophy shelf.
+-- MVP and hands out awards to players on both teams, and keeps your own trophy shelf,
+-- match history, record per battleground and personal bests.
 -- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
 local function SendChatMessage(...)
   local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
@@ -9,40 +10,65 @@ end
 
 local PD = {}
 _G.Podium = PD
-PD.VERSION = "0.1.1"
-local DEFAULTS = { auto = true, shelf = {}, matches = 0, wins = 0, mvps = 0 }
+PD.VERSION = "0.2.0"
+PD.HISTORY_MAX = 100
+local DEFAULTS = { auto = true, shelf = {}, matches = 0, wins = 0, mvps = 0, history = {}, maps = {}, best = {} }
 local db
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffffc94dPodium:|r " .. msg) end
+PD.Say = say
 
+local function secret(v) return issecretvalue and issecretvalue(v) end
 local function num(v)
-  if issecretvalue and issecretvalue(v) then return 0 end
+  if secret(v) then return 0 end
   return type(v) == "number" and v or 0
 end
+local function str(v)
+  if secret(v) or type(v) ~= "string" or v == "" then return nil end
+  return v
+end
 
--- One row per player: name, team (0 Horde, 1 Alliance), kb, hk, deaths, dmg, heal, obj, class
+-- The 12.x engine dropped the old "rank" column from GetBattlefieldScore, so damage and
+-- healing sit one place earlier than on the classic client. Find the class token (an
+-- upper-case word such as "WARRIOR") to know which layout this client uses.
+local function isToken(v) return str(v) and v:match("^[A-Z]+$") ~= nil end
+function PD.FromOldScore(...)
+  local name, kb, hk, deaths, honor, faction = ...
+  local a9, a10, a11, a12 = select(9, ...)
+  local class, dmg, heal
+  if isToken(a10) and not isToken(a9) then class, dmg, heal = a10, a11, a12 -- classic: rank, race, class, token
+  else class, dmg, heal = a9, a10, a11 end -- modern: race, class, token
+  return { name = str(name), team = num(faction), kb = num(kb), hk = num(hk), deaths = num(deaths), honor = num(honor),
+    dmg = num(dmg), heal = num(heal), obj = 0, class = str(class) }
+end
+
+-- One row per player: name, team (0 Horde, 1 Alliance), kb, hk, deaths, honor, dmg, heal, obj, class
 function PD.ReadScoreboard()
   local rows = {}
-  local n = GetNumBattlefieldScores and GetNumBattlefieldScores() or 0
+  local n = GetNumBattlefieldScores and num(GetNumBattlefieldScores()) or 0
   for i = 1, n do
     local r
     if C_PvP and C_PvP.GetScoreInfo then
       local ok, s = pcall(C_PvP.GetScoreInfo, i)
-      if ok and type(s) == "table" and type(s.name) == "string" then
+      if ok and type(s) == "table" and str(s.name) then
         local obj = 0
-        for _, st in ipairs(s.stats or {}) do obj = obj + num(st.pvpStatValue) end
-        r = { name = s.name, team = s.faction, kb = num(s.killingBlows), hk = num(s.honorableKills),
-          deaths = num(s.deaths), dmg = num(s.damageDone), heal = num(s.healingDone), obj = obj, class = s.classToken }
+        for _, st in ipairs(type(s.stats) == "table" and s.stats or {}) do obj = obj + num(st.pvpStatValue) end
+        r = { name = s.name, team = num(s.faction), kb = num(s.killingBlows), hk = num(s.honorableKills),
+          deaths = num(s.deaths), honor = num(s.honorGained), dmg = num(s.damageDone), heal = num(s.healingDone),
+          obj = obj, class = str(s.classToken) }
       end
     end
     if not r and GetBattlefieldScore then
-      local ok, name, kb, hk, deaths, _, faction, _, _, _, classToken, dmg, heal = pcall(GetBattlefieldScore, i)
-      if ok and type(name) == "string" then
-        local obj = 0
-        local cols = GetNumBattlefieldStats and GetNumBattlefieldStats() or 0
-        for c = 1, cols do obj = obj + num(GetBattlefieldStatData(i, c)) end
-        r = { name = name, team = faction, kb = num(kb), hk = num(hk), deaths = num(deaths),
-          dmg = num(dmg), heal = num(heal), obj = obj, class = classToken }
+      local res = { pcall(GetBattlefieldScore, i) }
+      if res[1] then
+        r = PD.FromOldScore(unpack(res, 2, 14))
+        if r.name then
+          local cols = GetNumBattlefieldStats and num(GetNumBattlefieldStats()) or 0
+          for c = 1, cols do
+            local ok, v = pcall(GetBattlefieldStatData, i, c)
+            if ok then r.obj = r.obj + num(v) end
+          end
+        else r = nil end
       end
     end
     if r then rows[#rows + 1] = r end
@@ -100,6 +126,11 @@ function PD.Awards(rows)
   return rows[1], out
 end
 
+-- Best player of each team, from rows already sorted by PD.Score.
+function PD.TeamBest(rows, team)
+  for _, r in ipairs(rows) do if r.team == team then return r end end
+end
+
 local function fmt(v)
   if v >= 1000000 then return ("%.1fM"):format(v / 1000000) end
   if v >= 1000 then return ("%.0fk"):format(v / 1000) end
@@ -107,32 +138,148 @@ local function fmt(v)
 end
 PD.Fmt = fmt
 
+local function clock(sec)
+  if not sec or sec <= 0 then return "?" end
+  return ("%d:%02d"):format(math.floor(sec / 60), math.floor(sec % 60))
+end
+PD.Clock = clock
+
+-- Records ------------------------------------------------------------------------------------
+PD.BEST_KEYS = { { "kb", "killing blows" }, { "hk", "honorable kills" }, { "dmg", "damage" }, { "heal", "healing" },
+  { "obj", "objectives" }, { "honor", "honor" } }
+
+local function matchSeconds()
+  if C_PvP and C_PvP.GetActiveMatchDuration then
+    local ok, s = pcall(C_PvP.GetActiveMatchDuration)
+    if ok and num(s) > 0 then return num(s) end
+  end
+  if GetBattlefieldInstanceRunTime then
+    local ok, ms = pcall(GetBattlefieldInstanceRunTime)
+    if ok and num(ms) > 0 then return math.floor(num(ms) / 1000) end
+  end
+end
+
+local function mapName()
+  if GetInstanceInfo then
+    local ok, name = pcall(GetInstanceInfo)
+    if ok and str(name) then return name end
+  end
+  if GetRealZoneText then
+    local ok, name = pcall(GetRealZoneText)
+    if ok and str(name) then return name end
+  end
+  return "Unknown battleground"
+end
+
+local function winnerTeam()
+  local w
+  if GetBattlefieldWinner then
+    local ok, v = pcall(GetBattlefieldWinner)
+    if ok and not secret(v) and type(v) == "number" then w = v end
+  end
+  if w == nil and C_PvP and C_PvP.GetActiveMatchWinner then
+    local ok, v = pcall(C_PvP.GetActiveMatchWinner)
+    if ok and not secret(v) and type(v) == "number" then w = v end
+  end
+  return w
+end
+PD.Winner = winnerTeam
+
+-- Stores one finished match; returns the record and a list of "new personal best" lines.
+function PD.Record(rows, winner, map, dur, now)
+  local me = UnitName("player")
+  local mine, rank
+  for i, r in ipairs(rows) do if r.name == me then mine, rank = r, i end end
+  db.matches = db.matches + 1
+  local won
+  if winner ~= nil and mine then won = (winner == mine.team) end
+  if won then db.wins = db.wins + 1 end
+  local rec = { t = now, map = map, won = won, dur = dur, of = #rows, rank = rank, awards = {} }
+  local news = {}
+  if mine then
+    for _, k in ipairs(PD.BEST_KEYS) do rec[k[1]] = mine[k[1]] end
+    rec.deaths = mine.deaths
+    rec.mvp = rows[1] == mine
+    rec.teamMvp = PD.TeamBest(rows, mine.team) == mine
+    if rec.mvp then db.mvps = db.mvps + 1 end
+    for _, k in ipairs(PD.BEST_KEYS) do
+      local key, label = k[1], k[2]
+      local v, old = mine[key], db.best[key]
+      if v > 0 and (not old or v > old.v) then
+        if old then news[#news + 1] = ("New personal best: %s %s (was %s)."):format(fmt(v), label, fmt(old.v)) end
+        db.best[key] = { v = v, map = map, t = now }
+      end
+    end
+  end
+  local m = db.maps[map] or { p = 0, w = 0, l = 0 }
+  db.maps[map] = m
+  m.p = m.p + 1
+  if won == true then m.w = m.w + 1 elseif won == false then m.l = m.l + 1 end
+  table.insert(db.history, 1, rec)
+  while #db.history > PD.HISTORY_MAX do table.remove(db.history) end
+  return rec, news
+end
+
+-- Honor per hour over the stored matches that know both honor and length.
+function PD.HonorRate()
+  local honor, sec = 0, 0
+  for _, h in ipairs(db.history) do
+    if h.honor and h.dur and h.dur > 0 then honor, sec = honor + h.honor, sec + h.dur end
+  end
+  if sec < 60 then return nil end
+  return honor * 3600 / sec
+end
+
+function PD.HistoryLines(limit)
+  local lines = {}
+  for i = 1, math.min(limit or 10, #db.history) do
+    local h = db.history[i]
+    local res = h.won == true and "|cff66ff66won|r" or h.won == false and "|cffff6666lost|r" or "?"
+    local place = h.rank and ("#%d/%d"):format(h.rank, h.of) or "-"
+    local star = h.mvp and " |cffffc94dMVP|r" or h.teamMvp and " |cffffc94dteam MVP|r" or ""
+    local stats = h.kb and ("%d KB, %s dmg, %s heal"):format(h.kb, fmt(h.dmg or 0), fmt(h.heal or 0)) or "not on the board"
+    lines[#lines + 1] = ("%s %s %s %s, %s%s"):format(h.map, res, clock(h.dur), place, stats, star)
+  end
+  return lines
+end
+
+function PD.MapLines()
+  local names = {}
+  for name in pairs(db.maps) do names[#names + 1] = name end
+  table.sort(names, function(a, b)
+    if db.maps[a].p ~= db.maps[b].p then return db.maps[a].p > db.maps[b].p end
+    return a < b
+  end)
+  local lines = {}
+  for _, name in ipairs(names) do
+    local m = db.maps[name]
+    local known = m.w + m.l
+    local pct = known > 0 and ("%d%%"):format(math.floor(m.w * 100 / known + 0.5)) or "-"
+    lines[#lines + 1] = ("%s: %d played, %d won, %d lost (%s)"):format(name, m.p, m.w, m.l, pct)
+  end
+  return lines
+end
+
+function PD.BestLines()
+  local lines = {}
+  for _, k in ipairs(PD.BEST_KEYS) do
+    local b = db.best[k[1]]
+    if b then lines[#lines + 1] = ("%s: %s (%s)"):format((k[2]:gsub("^%l", string.upper)), fmt(b.v), b.map or "?") end
+  end
+  return lines
+end
+
 -- Window -----------------------------------------------------------------------------------
 local frame, last
-function PD.Show(rows, winner)
-  rows = rows or (last and last.rows)
-  if not rows or #rows == 0 then say("no scoreboard yet. Finish a battleground first."); return end
+PD.view = "match"
+
+local function body(text)
+  frame.body:SetText(text)
+  frame:Show()
+end
+
+function PD.MatchText(rows)
   local mvp, awards = PD.Awards(rows)
-  if not frame then
-    frame = CreateFrame("Frame", "PodiumFrame", UIParent, "BasicFrameTemplateWithInset")
-    frame:SetSize(440, 380); frame:SetPoint("CENTER", 0, 60)
-    frame:SetMovable(true); frame:EnableMouse(true); frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", frame.StartMoving); frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
-    tinsert(UISpecialFrames, "PodiumFrame")
-    frame.title = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); frame.title:SetPoint("TOP", 0, -5)
-    frame.title:SetText("Podium")
-    frame.top = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge"); frame.top:SetPoint("TOP", 0, -36)
-    frame.sub = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); frame.sub:SetPoint("TOP", 0, -66)
-    frame.body = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    frame.body:SetPoint("TOPLEFT", 20, -96); frame.body:SetWidth(400); frame.body:SetJustifyH("LEFT"); frame.body:SetSpacing(4)
-    local share = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    share:SetSize(150, 24); share:SetPoint("BOTTOM", 0, 14); share:SetText("Share the podium")
-    share:SetScript("OnClick", function() PD.Share() end)
-  end
-  frame.top:SetText("|cffffc94dMVP:|r " .. mvp.name)
-  local podium = {}
-  for i = 2, math.min(3, #rows) do podium[#podium + 1] = ("%d. %s"):format(i, rows[i].name) end
-  frame.sub:SetText(table.concat(podium, "   "))
   local me = UnitName("player")
   local lines = {}
   for _, a in ipairs(awards) do
@@ -140,12 +287,87 @@ function PD.Show(rows, winner)
     local val = a.award.key and (" (" .. fmt(a.row[a.award.key]) .. ")") or ""
     lines[#lines + 1] = ("|cffffd100%s|r: %s%s\n   %s"):format(a.award.title, who, val, a.award.what)
   end
+  local myTeam
   for i, r in ipairs(rows) do
-    if r.name == me then lines[#lines + 1] = ("\nYou finished |cffffd100#%d of %d|r."):format(i, #rows) end
+    if r.name == me then
+      myTeam = r.team
+      lines[#lines + 1] = ("\nYou finished |cffffd100#%d of %d|r."):format(i, #rows)
+    end
   end
-  frame.body:SetText(table.concat(lines, "\n"))
-  frame:Show()
+  if myTeam then
+    local ours, theirs = PD.TeamBest(rows, myTeam), PD.TeamBest(rows, 1 - myTeam)
+    lines[#lines + 1] = ("Best on your team: %s.  Best on theirs: %s."):format(ours and ours.name or "-", theirs and theirs.name or "-")
+  end
+  if last and last.news then for _, n in ipairs(last.news) do lines[#lines + 1] = "|cff66ff66" .. n .. "|r" end end
+  return mvp, table.concat(lines, "\n")
 end
+
+function PD.RecordText()
+  local lines = { ("|cffffd100%d battlegrounds, %d won, %d times MVP.|r"):format(db.matches, db.wins, db.mvps) }
+  local rate = PD.HonorRate()
+  if rate then lines[#lines + 1] = ("About %s honor per hour over the stored matches."):format(fmt(math.floor(rate))) end
+  local h = PD.HistoryLines(8)
+  if #h > 0 then lines[#lines + 1] = "\n|cffffd100Last matches|r"; for _, l in ipairs(h) do lines[#lines + 1] = l end end
+  local m = PD.MapLines()
+  if #m > 0 then lines[#lines + 1] = "\n|cffffd100By battleground|r"; for _, l in ipairs(m) do lines[#lines + 1] = l end end
+  local b = PD.BestLines()
+  if #b > 0 then lines[#lines + 1] = "\n|cffffd100Personal bests|r  " .. table.concat(b, ", ") end
+  return table.concat(lines, "\n")
+end
+
+local function build()
+  frame = CreateFrame("Frame", "PodiumFrame", UIParent, "BasicFrameTemplateWithInset")
+  frame:SetSize(460, 440); frame:SetPoint("CENTER", 0, 60)
+  frame:SetMovable(true); frame:EnableMouse(true); frame:RegisterForDrag("LeftButton")
+  frame:SetClampedToScreen(true)
+  frame:SetScript("OnDragStart", frame.StartMoving); frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+  tinsert(UISpecialFrames, "PodiumFrame")
+  frame.title = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); frame.title:SetPoint("TOP", 0, -5)
+  frame.title:SetText("Podium")
+  frame.top = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge"); frame.top:SetPoint("TOP", 0, -36)
+  frame.sub = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); frame.sub:SetPoint("TOP", 0, -66)
+  frame.body = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  frame.body:SetPoint("TOPLEFT", 20, -92); frame.body:SetWidth(420); frame.body:SetJustifyH("LEFT"); frame.body:SetSpacing(4)
+  frame.share = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+  frame.share:SetSize(140, 24); frame.share:SetPoint("BOTTOMLEFT", 70, 14); frame.share:SetText("Share the podium")
+  frame.share:SetScript("OnClick", function() PD.Share() end)
+  frame.toggle = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+  frame.toggle:SetSize(140, 24); frame.toggle:SetPoint("BOTTOMRIGHT", -70, 14)
+  frame.toggle:SetScript("OnClick", function()
+    if PD.view == "match" then PD.ShowRecord() elseif last then PD.Show() else frame:Hide() end
+  end)
+end
+
+function PD.Show(rows)
+  rows = rows or (last and last.rows)
+  if not rows or #rows == 0 then
+    if db and db.matches > 0 then PD.ShowRecord(); return end
+    say("no scoreboard yet. Finish a battleground first.")
+    return
+  end
+  if not frame then build() end
+  PD.view = "match"
+  local mvp, text = PD.MatchText(rows)
+  local res = last and last.won == true and "  |cff66ff66(won)|r" or last and last.won == false and "  |cffff6666(lost)|r" or ""
+  frame.top:SetText("|cffffc94dMVP:|r " .. mvp.name)
+  local podium = {}
+  for i = 2, math.min(3, #rows) do podium[#podium + 1] = ("%d. %s"):format(i, rows[i].name) end
+  frame.sub:SetText(table.concat(podium, "   ") .. res)
+  frame.share:Show()
+  frame.toggle:SetText("Your record")
+  body(text)
+end
+
+function PD.ShowRecord()
+  if not frame then build() end
+  PD.view = "record"
+  frame.top:SetText("|cffffc94dYour record|r")
+  frame.sub:SetText("Stored on this character only")
+  frame.share:SetShown(last ~= nil)
+  frame.toggle:SetText(last and "Last match" or "Close")
+  body(PD.RecordText())
+end
+PD.Frame = function() return frame end
 
 function PD.ShareText()
   if not last then return nil end
@@ -155,37 +377,42 @@ function PD.ShareText()
   return ("[Podium] MVP: %s. %s."):format(mvp.name, table.concat(parts, ", "))
 end
 
+-- Only to the people you played with: never to /say, where strangers would read the names.
+function PD.ShareChannel()
+  if IsInGroup and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end
+  if IsInRaid and IsInRaid() then return "RAID" end
+  if IsInGroup and IsInGroup() then return "PARTY" end
+end
+
 function PD.Share()
   local text = PD.ShareText()
-  if not text then return end
-  local channel = (IsInGroup and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE)) and "INSTANCE_CHAT"
-    or (IsInGroup and IsInGroup()) and "PARTY" or "SAY"
+  if not text then say("nothing to share yet."); return end
+  local channel = PD.ShareChannel()
+  if not channel then say("you are not in a group any more, so nothing was sent. " .. text); return end
   SendChatMessage(text, channel)
 end
 
 -- Match end ----------------------------------------------------------------------------------
 local done = false
 function PD.MatchOver()
-  if done then return end
+  if done or not db then return end
   local rows = PD.ReadScoreboard()
   if #rows < 2 then return end
   done = true
-  local winner = GetBattlefieldWinner and GetBattlefieldWinner()
-  last = { rows = rows, winner = winner }
-  local mvp, awards = PD.Awards(rows)
+  local winner = winnerTeam()
+  PD.Awards(rows)
+  local rec, news = PD.Record(rows, winner, mapName(), matchSeconds(), time())
+  last = { rows = rows, winner = winner, won = rec.won, news = news }
   local me = UnitName("player")
-  db.matches = db.matches + 1
-  local myTeam
-  for _, r in ipairs(rows) do if r.name == me then myTeam = r.team end end
-  if winner and myTeam and winner == myTeam then db.wins = db.wins + 1 end
-  if mvp.name == me then db.mvps = db.mvps + 1 end
+  local _, awards = PD.Awards(rows)
   for _, a in ipairs(awards) do
     if a.row.name == me then db.shelf[a.award.title] = (db.shelf[a.award.title] or 0) + 1 end
   end
-  if db.auto then PD.Show(rows, winner) end
+  if db.auto then PD.Show(rows) else for _, n in ipairs(news) do say(n) end end
 end
 
 local ev = CreateFrame("Frame")
+PD.events = ev
 ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("UPDATE_BATTLEFIELD_SCORE")
 ev:RegisterEvent("PVP_MATCH_COMPLETE")
@@ -196,31 +423,50 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     PodiumDB = PodiumDB or {}
     db = PodiumDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = type(v) == "table" and {} or v end end
+    PD.db = db
   elseif event == "PLAYER_ENTERING_WORLD" then
     done = false
-  elseif db then
-    local winner = GetBattlefieldWinner and GetBattlefieldWinner()
-    if event == "PVP_MATCH_COMPLETE" or winner then
-      if RequestBattlefieldScoreData then RequestBattlefieldScoreData() end
+  elseif db and not done then
+    if event == "PVP_MATCH_COMPLETE" or winnerTeam() ~= nil then
+      if RequestBattlefieldScoreData then pcall(RequestBattlefieldScoreData) end
       C_Timer.After(1, PD.MatchOver)
     end
   end
 end)
 
+local HELP = "v%s: /podium (last match) | record | history | maps | best | now | shelf | share | auto | reset"
 SLASH_PODIUM1 = "/podium"
 SlashCmdList.PODIUM = function(input)
-  local cmd = (input or ""):lower():match("^%s*(%S*)")
+  local cmd, rest = (input or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
+  if not db then return end
   if cmd == "shelf" then
     local list = {}
     for title, n in pairs(db.shelf) do list[#list + 1] = ("%s x%d"):format(title, n) end
     table.sort(list)
     say(("%d battlegrounds, %d won, %d times MVP. Trophies: %s"):format(db.matches, db.wins, db.mvps,
       #list > 0 and table.concat(list, ", ") or "none yet"))
+  elseif cmd == "record" then PD.ShowRecord()
+  elseif cmd == "history" then
+    local h = PD.HistoryLines(10)
+    if #h == 0 then say("no matches stored yet.") else say("last matches:"); for _, l in ipairs(h) do say(l) end end
+  elseif cmd == "maps" then
+    local m = PD.MapLines()
+    if #m == 0 then say("no matches stored yet.") else for _, l in ipairs(m) do say(l) end end
+  elseif cmd == "best" then
+    local b = PD.BestLines()
+    say(#b > 0 and ("personal bests: " .. table.concat(b, ", ")) or "no personal bests yet.")
   elseif cmd == "share" then PD.Share()
   elseif cmd == "auto" then db.auto = not db.auto; say("open after every match " .. (db.auto and "on" or "off"))
+  elseif cmd == "reset" then
+    if rest == "yes" then
+      db.history, db.maps, db.best, db.shelf = {}, {}, {}, {}
+      db.matches, db.wins, db.mvps = 0, 0, 0
+      last = nil
+      say("record, history and trophies cleared.")
+    else say("this clears your record, history, bests and trophies. Type /podium reset yes to do it.") end
   elseif cmd == "now" then
     local rows = PD.ReadScoreboard()
     if #rows > 0 then last = { rows = rows }; PD.Show(rows) else say("no scoreboard to read here.") end
-  elseif cmd == "help" then say("v" .. PD.VERSION .. ": /podium (last match) | now | shelf | share | auto")
+  elseif cmd == "help" then say(HELP:format(PD.VERSION))
   else PD.Show() end
 end

@@ -5,15 +5,19 @@
 ## What it does
 - **A fair MVP:** killing blows, damage, healing, objectives and honorable kills each count as a share of the match total, so a healer or a flag runner can be MVP too.
 - **Seven awards** for the whole match, not just your own numbers.
+- **Your record:** the last 100 matches with map, result, length, your place and your numbers; win and loss per battleground; about how much honor you make per hour. The "Your record" button in the window, or `/podium record`.
+- **Personal bests:** your best killing blows, damage, healing, objectives and honor in one match. When a match beats one, the podium says so.
+- **Best on each team:** besides the overall MVP, the best player on your team and on theirs.
 - **Your trophy shelf:** battlegrounds played, wins, times MVP and every award you collected (`/podium shelf`).
-- **One-click share:** post the podium to the battleground chat.
+- **One-click share:** post the podium to the battleground or group chat. If you are no longer in a group, nothing is sent.
 - **Forever-safe:** reads only the final scoreboard once the match is over, never the combat log. Values the game hides count as zero instead of causing errors.
 
 ## Commands
-`/podium` (last match) · `/podium now` · `/podium shelf` · `/podium share` · `/podium auto`
+`/podium` (last match) · `/podium record` · `/podium history` · `/podium maps` · `/podium best` · `/podium now` · `/podium shelf` · `/podium share` · `/podium auto` · `/podium reset yes`
 
 ## Notes
 - Needs a battleground scoreboard; world PvP is not covered.
+- Everything is stored per character, on your own computer.
 - Free and open source (MIT).
 
 ## More from Forever Workshop

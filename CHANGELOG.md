@@ -2,6 +2,14 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Podium record, history and personal bests (2026-12-08)
+- Podium MVP 0.2.0: besides the MVP and the awards, Podium now keeps your record. The window has a "Your record" button with your last matches (map, result, length, your place and numbers), win and loss per battleground, roughly how much honor you make per hour, and your personal bests. When a match beats a best, the podium says so. It also names the best player on your team and on theirs.
+- New commands: `/podium record`, `history`, `maps`, `best`, and `reset yes`.
+- Fix: on the 12.x engine the old GetBattlefieldScore has no rank column, so damage and healing were read one place off when C_PvP.GetScoreInfo was missing. Podium now detects which layout the client uses.
+- Sharing posts only to the battleground or group chat. Before, outside a group it fell back to /say, where strangers would read player names; now nothing is sent and the text is shown only to you.
+- The winner is also read from C_PvP.GetActiveMatchWinner and the match length from C_PvP.GetActiveMatchDuration where the client has them.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (a new 54-check suite, plus the smoke test).
+
 ## Update: Coatwise on-screen tracker (2026-12-08)
 - Coatwise 0.2.0: a small movable tracker with one bar per coated weapon (icon, time left, charges). It turns yellow under 3 minutes or at 5 charges and red for 10 minutes after a coating wore off. It shows only while something is coated, clicks pass through it, and `/coat show always|off`, `/coat unlock` / `lock`, `/coat scale` and `/coat reset` set it up. The built-in Cooldown Manager does not track weapon coatings, which is why this was asked for. If the client hides the values during a fight, the tracker counts down from the last reading instead of freezing.
 Tested with the classic functions, with the C_ namespaces only, and with secret values.

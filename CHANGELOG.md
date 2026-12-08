@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Questscribe 0.2.1 (2026-12-08)
+- Quest timers for XP per minute now survive /reload and logging out; time spent logged out still never counts.
+- A quest started from an item, shared by a party member or picked up from an escort no longer gets the last NPC you talked to written down as its giver.
+- Chain names work in any case: /scribe export onyxia attunement finds "Onyxia attunement".
+- Coordinates of 0, 0 (no map position) are left out; hidden (secret) values are skipped quietly.
+
 ## Update: Questmates 0.1.1 (2026-12-08)
 - A quest log update held back by the 5-second limit is now sent as soon as the limit is over, instead of waiting for the next fight to end.
 - Hidden (secret) addon messages are skipped quietly.

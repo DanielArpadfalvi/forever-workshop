@@ -4,48 +4,65 @@
 -- clean step list out of the game for your notes, your guild or a guide site. Nothing is sent anywhere.
 Questscribe = {}
 local Q = Questscribe
-Q.VERSION = "0.2.0"
+Q.VERSION = "0.2.1"
 Q.MIN_SECS = 30     -- shorter accept-to-turn-in times are not used for XP per minute
 Q.MAX_LOG = 400
+Q.NPC_SECS = 60     -- the NPC you talked to counts for a quest accepted or turned in within this time
+Q.MAX_TIMERS = 60
 
-local defaults = { log = {}, chains = {}, active = nil, quests = {} }
-local acceptedAt = {}  -- quest id -> GetTime() of accepting, this session only
+local defaults = { log = {}, chains = {}, active = nil, quests = {}, timers = {} }
+local acceptedAt = {}  -- quest id -> GetTime() of accepting; saved as played seconds at logout, so /reload keeps it
+Q.acceptedAt = acceptedAt
+
+local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
+local function str(v) if type(v) == "string" and not secret(v) and v ~= "" then return v end end
+local function num(v) if type(v) == "number" and not secret(v) then return v end end
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffc9a0ffQuestscribe|r " .. msg) end
 Q.print = print_
 
 local function title(id)
   if C_QuestLog and C_QuestLog.GetTitleForQuestID then
-    local t = C_QuestLog.GetTitleForQuestID(id)
-    if t and t ~= "" then return t end
+    local ok, t = pcall(C_QuestLog.GetTitleForQuestID, id)
+    t = ok and str(t)
+    if t then return t end
   end
-  return Q.lastTitle or ("Quest " .. tostring(id))
+  return Q.FreshNPC() and Q.lastTitle or ("Quest " .. tostring(id))
 end
 
 local function where()
-  local zone = GetZoneText and GetZoneText() or "?"
-  local sub = GetSubZoneText and GetSubZoneText() or ""
+  local zone = GetZoneText and str(GetZoneText()) or "?"
+  local sub = GetSubZoneText and str(GetSubZoneText()) or ""
   local x, y
   if C_Map and C_Map.GetBestMapForUnit then
-    local map = C_Map.GetBestMapForUnit("player")
-    local pos = map and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(map, "player")
-    if pos then
-      if pos.GetXY then x, y = pos:GetXY() else x, y = pos.x, pos.y end
-    end
+    pcall(function()
+      local map = C_Map.GetBestMapForUnit("player")
+      local pos = map and not secret(map) and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(map, "player")
+      if pos then
+        if pos.GetXY then x, y = pos:GetXY() else x, y = pos.x, pos.y end
+      end
+    end)
+    x, y = num(x), num(y)
+    if not (x and y) or (x == 0 and y == 0) then x, y = nil, nil end
   end
   return zone, (sub ~= "" and sub ~= zone) and sub or nil, x and math.floor(x * 1000 + 0.5) / 10, y and math.floor(y * 1000 + 0.5) / 10
 end
 
 -- The NPC (or object) you are talking to, remembered when the quest window opens.
 function Q.RememberNPC()
-  local n = UnitName("npc")
-  Q.npc = n
-  if GetTitleText then Q.lastTitle = GetTitleText() end
+  Q.npc = str(UnitName("npc"))
+  Q.lastTitle = GetTitleText and str(GetTitleText()) or nil
+  Q.npcAt = GetTime()
+end
+
+-- A quest from an item, a shared quest or an escort has no NPC window: an old NPC must not be written down for it.
+function Q.FreshNPC()
+  return Q.npcAt ~= nil and GetTime() - Q.npcAt <= Q.NPC_SECS
 end
 
 function Q.Add(kind, id, extra)
   local zone, sub, x, y = where()
-  local e = { kind = kind, id = id, title = title(id), npc = Q.npc, zone = zone, sub = sub, x = x, y = y,
+  local e = { kind = kind, id = id, title = title(id), npc = Q.FreshNPC() and Q.npc or nil, zone = zone, sub = sub, x = x, y = y,
     level = UnitLevel("player") or 0, t = time() }
   if extra then for k, v in pairs(extra) do e[k] = v end end
   table.insert(Q.db.log, e)
@@ -60,7 +77,7 @@ end
 
 function Q.OnAccepted(a, b)
   -- retail: QUEST_ACCEPTED(questID); classic: QUEST_ACCEPTED(logIndex, questID)
-  local id = b or a
+  local id = num(b) or num(a)
   if not id then return end
   acceptedAt[id] = GetTime()
   Q.Add("accept", id)
@@ -75,7 +92,7 @@ function Q.RecordRun(id, xp)
   local q = Q.db.quests[id] or { runs = {} }
   Q.db.quests[id] = q
   q.title = title(id)
-  table.insert(q.runs, { secs = secs, xp = xp or 0, level = UnitLevel("player") or 0 })
+  table.insert(q.runs, { secs = secs, xp = num(xp) or 0, level = UnitLevel("player") or 0 })
   while #q.runs > 3 do table.remove(q.runs, 1) end
   return secs
 end
@@ -97,15 +114,24 @@ function Q.Fastest(minLevel, maxLevel)
 end
 
 function Q.OnTurnedIn(id, xp, money)
+  id, xp, money = num(id), num(xp), num(money)
   if not id then return end
   local secs = Q.RecordRun(id, xp)
   Q.Add("turnin", id, { xp = xp, money = money, secs = secs })
 end
 
--- Chains
+-- Chains. Names keep the case they were started with, but are found in any case ("/scribe export onyxia attunement").
+function Q.Find(name)
+  if not name or name == "" then return nil end
+  if Q.db.chains[name] then return name end
+  local low = name:lower()
+  for k in pairs(Q.db.chains) do if k:lower() == low then return k end end
+end
+
 function Q.Start(name)
   name = (name or ""):gsub("^%s+", ""):gsub("%s+$", "")
   if name == "" then print_("Name the chain: /scribe start Onyxia attunement"); return end
+  name = Q.Find(name) or name
   Q.db.chains[name] = Q.db.chains[name] or { name = name, steps = {}, started = time() }
   Q.db.active = name
   print_("Recording \"" .. name .. "\". Every quest you accept or turn in is added. /scribe stop when done.")
@@ -186,7 +212,8 @@ function Q.Slash(msg)
   elseif cmd == "stop" then Q.Stop()
   elseif cmd == "export" then
     local name = arg ~= "" and arg or Q.db.active
-    if name and not Q.db.chains[name] then print_("No chain called \"" .. name .. "\"."); return end
+    if name and not Q.Find(name) then print_("No chain called \"" .. name .. "\"."); return end
+    name = name and Q.Find(name)
     local text, n = Q.Export(name)
     if Q.ShowExport then Q.ShowExport(text) end
     print_(string.format("%d quests ready to copy (Ctrl+A, Ctrl+C).", n))
@@ -206,6 +233,7 @@ function Q.Slash(msg)
       print_(string.format("   %s: |cffffffff%d xp/min|r (%d xp in %.0f min, level %d)", q.title, math.floor(q.perMin + 0.5), math.floor(q.xp + 0.5), math.max(1, q.mins), q.level))
     end
   elseif cmd == "delete" then
+    arg = Q.Find(arg) or arg
     if Q.db.chains[arg] then
       Q.db.chains[arg] = nil
       if Q.db.active == arg then Q.db.active = nil end
@@ -222,13 +250,45 @@ function Q.OnEvent(_, e, ...)
   elseif e == "QUEST_DETAIL" or e == "QUEST_PROGRESS" or e == "QUEST_COMPLETE" or e == "GOSSIP_SHOW" then Q.RememberNPC()
   elseif e == "QUEST_ACCEPTED" then Q.OnAccepted(...)
   elseif e == "QUEST_TURNED_IN" then Q.OnTurnedIn(...)
+  elseif e == "PLAYER_LOGOUT" then Q.SaveTimers()
   end
+end
+
+local function charKey()
+  local g = UnitGUID and UnitGUID("player")
+  if str(g) then return g end
+  local n = str(UnitName("player")) or "?"
+  local r = (GetNormalizedRealmName and str(GetNormalizedRealmName())) or (GetRealmName and str(GetRealmName())) or ""
+  return n .. "-" .. r
+end
+
+-- At logout (and /reload) the open timers are saved as seconds played so far; time spent logged out never counts.
+function Q.SaveTimers()
+  if not Q.db then return end
+  local now, list = GetTime(), {}
+  for id, t0 in pairs(acceptedAt) do list[#list + 1] = { id = id, secs = now - t0 } end
+  table.sort(list, function(a, b) return a.secs < b.secs end)
+  local out = {}
+  for i = 1, math.min(#list, Q.MAX_TIMERS) do out[list[i].id] = list[i].secs end
+  Q.db.timers[charKey()] = next(out) and out or nil
+end
+
+function Q.LoadTimers()
+  local key = charKey()
+  local saved = Q.db.timers[key]
+  if type(saved) ~= "table" then return end
+  local now = GetTime()
+  for id, secs in pairs(saved) do
+    if type(secs) == "number" and acceptedAt[id] == nil then acceptedAt[id] = now - secs end
+  end
+  Q.db.timers[key] = nil
 end
 
 function Q.Init()
   QuestscribeDB = QuestscribeDB or {}
   for k, v in pairs(defaults) do if QuestscribeDB[k] == nil and v ~= nil then QuestscribeDB[k] = (type(v) == "table") and {} or v end end
   Q.db = QuestscribeDB
+  Q.LoadTimers()
   if Q.db.active and not Q.db.chains[Q.db.active] then Q.db.active = nil end
   if Q.db.active then print_("Still recording \"" .. Q.db.active .. "\". /scribe stop when done.") end
   SLASH_QUESTSCRIBE1 = "/scribe"; SLASH_QUESTSCRIBE2 = "/questscribe"
@@ -236,7 +296,7 @@ function Q.Init()
 end
 
 Q.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE", "GOSSIP_SHOW", "QUEST_ACCEPTED", "QUEST_TURNED_IN" }) do
+for _, e in ipairs({ "PLAYER_LOGIN", "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE", "GOSSIP_SHOW", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "PLAYER_LOGOUT" }) do
   Q.frame:RegisterEvent(e)
 end
 Q.frame:SetScript("OnEvent", Q.OnEvent)

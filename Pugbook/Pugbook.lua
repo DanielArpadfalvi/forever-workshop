@@ -4,8 +4,9 @@
 -- combat, and their tooltip shows the history. Nothing is sent to anyone. Account-wide.
 Pugbook = {}
 local B = Pugbook
-B.VERSION = "0.1.0"
+B.VERSION = "0.1.1"
 B.MAX_PLACES = 6
+B.SESSION_GAP = 900   -- a /reload or a short relog in the same group keeps the group session (no double count, no repeat greeting)
 
 local defaults = { greet = true, players = {} }
 local group = nil        -- current group session: { id, members = { name = true } }
@@ -14,9 +15,12 @@ local pendingGreet = {}
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff9fd0a0Pugbook|r " .. msg) end
 B.print = print_
 
+local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
+
 local function fullName(unit)
   local name, realm = UnitName(unit)
-  if not name or name == UNKNOWNOBJECT or name == "Unknown" then return nil end
+  if secret(name) or type(name) ~= "string" or name == "" or name == UNKNOWNOBJECT or name == "Unknown" then return nil end
+  if secret(realm) then realm = nil end
   if realm and realm ~= "" then return name .. "-" .. realm end
   return name
 end
@@ -53,9 +57,11 @@ end
 -- Look at the roster: start or end a group session, add new members.
 function B.Roster()
   local inGroup = IsInGroup and IsInGroup()
-  if not inGroup then group = nil; return 0 end
+  if not inGroup then group = nil; B.db.session = nil; return 0 end
   local now = time()
   if not group then group = { members = {} } end
+  group.seen = now
+  B.db.session = group
   local added = 0
   local me = UnitName("player")
   for _, unit in ipairs(B.Units()) do
@@ -69,7 +75,10 @@ function B.Roster()
       p.prevLast = p.last
       p.groups, p.last = p.groups + 1, now
       local _, class = UnitClass(unit)
-      p.class, p.level = class or p.class, UnitLevel(unit) or p.level
+      local level = UnitLevel(unit)
+      if secret(class) then class = nil end
+      if secret(level) or type(level) ~= "number" or level <= 0 then level = nil end
+      p.class, p.level = class or p.class, level or p.level
       added = added + 1
     end
   end
@@ -90,14 +99,20 @@ function B.Greet()
   end
 end
 
--- Entering an instance: add it to every current member.
+-- Entering an instance: add it to every member still in the group (not to those who already left).
 function B.EnterZone()
   if not group then return end
   local inInstance, kind = IsInInstance()
   if not inInstance or (kind ~= "party" and kind ~= "raid") then return end
   local zone = GetRealZoneText and GetRealZoneText() or GetZoneText()
+  if secret(zone) or type(zone) ~= "string" or zone == "" then return end
   local now = time()
-  for name in pairs(group.members) do
+  local here = {}
+  for _, unit in ipairs(B.Units()) do
+    local name = UnitExists(unit) and fullName(unit)
+    if name and group.members[name] then here[name] = true end
+  end
+  for name in pairs(here) do
     local p = B.db.players[name]
     if p then
       local last = p.places[#p.places]
@@ -110,14 +125,16 @@ function B.EnterZone()
 end
 
 function B.Find(text)
-  text = text:lower()
+  text = (text or ""):match("^%s*(.-)%s*$"):lower()
+  if text == "" then return nil end
   for name in pairs(B.db.players) do if name:lower() == text then return name end end
   for name in pairs(B.db.players) do if name:lower():find(text, 1, true) == 1 then return name end end
 end
 
 function B.TooltipUnit(tt)
-  local _, unit = tt:GetUnit()
-  if not unit or not UnitIsPlayer(unit) then return end
+  if not B.db or not tt or not tt.GetUnit then return end
+  local okU, _, unit = pcall(tt.GetUnit, tt)
+  if not okU or not unit or secret(unit) or not UnitIsPlayer(unit) then return end
   local name = fullName(unit)
   local p = name and B.db.players[name]
   if p then tt:AddLine("Pugbook: " .. B.Summary(p), 0.62, 0.82, 0.63) end
@@ -139,6 +156,7 @@ function B.Slash(msg)
     print_(note ~= "" and ("Note for " .. name .. " saved.") or ("Note for " .. name .. " removed."))
   elseif lc == "forget" then
     local name = B.Find(rest)
+    if rest == "" then print_("Whom? /pugbook forget <name>"); return end
     if name then B.db.players[name] = nil; print_("Forgot " .. name .. ".") else print_("Not in your book: " .. rest) end
   elseif text == "" then
     local list = {}
@@ -164,6 +182,7 @@ function B.OnEvent(_, e)
   elseif e == "GROUP_ROSTER_UPDATE" then B.Roster()
   elseif e == "PLAYER_ENTERING_WORLD" or e == "ZONE_CHANGED_NEW_AREA" then B.Roster(); B.EnterZone()
   elseif e == "PLAYER_REGEN_ENABLED" then B.Greet()
+  elseif e == "PLAYER_LOGOUT" then if group then group.seen = time() end
   end
 end
 
@@ -171,11 +190,20 @@ function B.Init()
   PugbookDB = PugbookDB or {}
   for k, v in pairs(defaults) do if PugbookDB[k] == nil then PugbookDB[k] = (type(v) == "table") and {} or v end end
   B.db = PugbookDB
-  if GameTooltip and GameTooltip.HookScript then GameTooltip:HookScript("OnTooltipSetUnit", B.TooltipUnit) end
+  -- a group session from just before a /reload goes on
+  local s = B.db.session
+  if type(s) == "table" and type(s.members) == "table" and time() - (s.seen or 0) <= B.SESSION_GAP then group = s
+  else B.db.session = nil end
+  -- the Forever client (12.x) has no OnTooltipSetUnit; it uses TooltipDataProcessor
+  if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, function(tt) if tt == GameTooltip then B.TooltipUnit(tt) end end)
+  elseif GameTooltip and GameTooltip.HookScript then
+    pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetUnit", B.TooltipUnit)
+  end
   SLASH_PUGBOOK1 = "/pugbook"; SLASH_PUGBOOK2 = "/pbook"
   SlashCmdList.PUGBOOK = B.Slash
 end
 
 B.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_REGEN_ENABLED" }) do B.frame:RegisterEvent(e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT" }) do B.frame:RegisterEvent(e) end
 B.frame:SetScript("OnEvent", B.OnEvent)

@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Pugbook 0.1.1 (2026-12-08)
+- A /reload (or a quick relog) in the same group no longer counts everyone as a new group and no longer repeats the "Met before" messages.
+- Players who already left the group no longer get the next dungeon added to their history.
+- Tooltips work on the Forever client (it has no OnTooltipSetUnit; Pugbook now uses the new tooltip hook there).
+- /pugbook forget with no name no longer forgets a random player.
+- Hidden (secret) names, levels and zones are skipped quietly.
+
 ## Update: Second Wind 0.1.1 (2026-12-08)
 - The release message now waits a moment until you stand at the graveyard, so the corpse distance is measured from there.
 - Opening the spirit healer dialog and then running back anyway counts as a corpse run (resurrection sickness tells them apart).

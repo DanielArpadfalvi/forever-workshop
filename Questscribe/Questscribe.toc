@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: Questscribe
+## Notes: Write down a quest chain while you play it: NPC, zone, coordinates and level for every quest, exported as a clean step list you can copy.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: QuestscribeDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/questscribe
+
+Questscribe.lua
+QuestscribeUI.lua

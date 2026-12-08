@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#2a1d40"/><stop offset="1" stop-color="#0d0915"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3e6c4"/><stop offset="1" stop-color="#d6c08e"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- scroll -->
+  <rect x="90" y="80" width="200" height="250" fill="url(#paper)"/>
+  <rect x="76" y="66" width="228" height="28" rx="14" fill="url(#gold)"/>
+  <rect x="76" y="316" width="228" height="28" rx="14" fill="url(#gold)"/>
+  <!-- quest steps -->
+  <g font-family="Georgia, serif" font-weight="bold" font-size="30" fill="#ffd24a" stroke="#6b4a10" stroke-width="2">
+    <text x="112" y="142">!</text><text x="112" y="202">?</text><text x="112" y="262">!</text>
+  </g>
+  <g stroke="#8a7550" stroke-width="7" stroke-linecap="round">
+    <line x1="142" y1="132" x2="262" y2="132"/><line x1="142" y1="192" x2="240" y2="192"/><line x1="142" y1="252" x2="250" y2="252"/>
+  </g>
+  <path d="M120 150 L120 172 M120 210 L120 232" stroke="#8a7550" stroke-width="4" stroke-dasharray="4 5"/>
+  <!-- quill -->
+  <path d="M332 70 C290 110 262 170 250 236 L262 240 C282 178 310 122 346 84 Z" fill="#e9e2f5" stroke="#c9a0ff" stroke-width="4"/>
+  <path d="M250 236 L244 262 L262 240 Z" fill="#2a1d40"/>
+  <path d="M338 80 C310 120 288 168 270 222" stroke="#c9a0ff" stroke-width="3" fill="none"/>
+</svg>

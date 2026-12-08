@@ -385,6 +385,21 @@ const ADDONS = [
     commands: [["/diary", "Open the diary"], ["/diary now", "The level you are on so far"], ["/diary last", "The card of your last level"], ["/diary share", "Post one line to group or guild"], ["/diary card off", "No card at level up"]],
     faq: [["Does it post when I level?", "No. The card is only for you; /diary share posts when you ask."], ["What counts as played time?", "Time logged in with Ding Diary on, counted every 30 seconds."]],
   },
+  {
+    slug: "questscribe", name: "Questscribe", color: "#c9a0ff", tag: "For guide writers",
+    short: "Write down a quest chain while you play it: NPC, zone, coordinates and level for every quest, exported as a clean step list.",
+    title: "Questscribe – record quest chains and export a step list | WoW: Forever",
+    lead: "Forever reworked many zones, and old quest guides are often wrong about who gives what and where. Questscribe records every quest you accept and turn in: the NPC, the zone, the coordinates and your level. Name a chain, play it, and copy a clean step list out of the game.",
+    why: "Attunement chains on Forever, like Onyxia's, are not confirmed yet. Questscribe turns one playthrough into a step list anyone can check, instead of guesses copied from the original game.",
+    features: [
+      ["Records as you play", "Quest ID, title, NPC, zone and subzone, coordinates and your level, for every accept and turn-in."],
+      ["Named chains", "/scribe start Onyxia attunement, play it across sessions, /scribe stop."],
+      ["Clean export", "One step per quest, start and turn-in merged, as a Markdown list in a copy box."],
+      ["Recent quests", "The last 400 quests are kept even without a chain."],
+    ],
+    commands: [["/scribe", "Open the window"], ["/scribe start <name>", "Start recording a chain"], ["/scribe stop", "Stop recording"], ["/scribe export [name]", "Copy box with the step list"], ["/scribe chains", "Your recorded chains"]],
+    faq: [["Does it send my data anywhere?", "No. The export is text you copy yourself."], ["Can I help the Forever Almanac?", "Yes: record an attunement chain and send the export; it helps confirm the steps."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -592,7 +607,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Twenty-nine free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Thirty free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

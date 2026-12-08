@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Questscribe 0.1.0 (2026-12-08)
+Quest chain recorder.
+- Records every accepted and turned-in quest with NPC, zone, subzone, coordinates and level.
+- Named chains that keep recording across sessions; the last 400 quests are kept without a chain too.
+- Markdown export in a copy box, one step per quest. Nothing is sent anywhere.
+
 ## New: Ding Diary 0.1.0 (2026-12-08)
 A short story of every level.
 - A page per level: played time, quest vs other XP, quests, deaths, gold earned, zones and dungeons.

@@ -1642,7 +1642,8 @@ const dlLine = (a) => {
 
 
 function indexPage() {
-  const card = (a) => `<a class="card addon-card" style="--c:${a.color}" href="${a.slug}.html">
+  const searchText = (a) => [a.name, a.tag, a.short, a.lead, ...(a.features || []).map((f) => f[0]), ...(a.commands || []).map((c) => c[0])].join(" ");
+  const card = (a) => `<a class="card addon-card" style="--c:${a.color}" href="${a.slug}.html" data-q="${esc(searchText(a))}">
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.lang === "hu" ? "For Hungarian players" : a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p>${dlLine(a)}</div>
       </a>`;
@@ -1653,10 +1654,10 @@ function indexPage() {
   const groupNav = GROUPS.map((g) => `<a class="chip" href="#${g.id}">${esc(g.title)}</a>`).join("");
   const groupsHtml = GROUPS.map((g) => {
     const list = g.slugs.map((sl) => ADDONS.find((x) => x.slug === sl)).filter(Boolean);
-    return `<h3 class="group-title" id="${g.id}">${esc(g.title)} <span class="mut">(${list.length})</span></h3>
+    return `<section class="addon-group"><h3 class="group-title" id="${g.id}">${esc(g.title)} <span class="mut">(${list.length})</span></h3>
     <div class="grid">
       ${list.map(card).join("\n      ")}
-    </div>`;
+    </div></section>`;
   }).join("\n      ");
   return `${head("Forever Workshop – small, free addons for WoW: Forever", "Eighty-five free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, a weapon skill checker, crafting cooldowns on every character, a missed-whispers keeper, hearthstone binds for all characters, income and spending by source, flight times on the flight map, a vendor shopping list, durability and repair costs, hunter pet happiness, rested XP across your alts, poison and weapon oil timers, item counts across your alts and bank, expiring mail on your alts, dungeon run times and XP per hour, profession cap reminders, quest reward vendor prices, who is missing your class buff, unspent talent points and saved builds, old spell ranks on your action bars, when your friends were last online, coordinates and saved map spots, a gold goal for your mount, unopened clams and satchels, zone level ranges, item level on tooltips, soul shard reminders, duel records, soulstone tracking, trade logs, guild news, honor per player, personal timers, logout rested checks, gear sets, resurrection lists, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, battleground history with full scoreboards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
@@ -1673,13 +1674,29 @@ function indexPage() {
       <img class="hero-logo" src="assets/logos/wanderlust.svg" alt="" width="320" height="320">
     </section>
     <h2 id="addons">The addons</h2>
+    <div class="addon-search" role="search">
+      <input id="addon-q" type="search" placeholder="Search ${ADDONS.length} addons: name, feature or command (e.g. honor, mail, /fb)" aria-label="Search addons" autocomplete="off">
+      <span id="addon-count" class="mut small" aria-live="polite"></span>
+    </div>
     <nav class="chips">${groupNav}</nav>
-    <h3 class="group-title">Most downloaded</h3>
+    <section id="featured-block"><h3 class="group-title">Most downloaded</h3>
     <div class="grid">
       ${featured}
     </div>
-    <p class="mut small">Download counts: CurseForge, as of ${CF_DOWNLOADS.asOf}. “Popular” = at least ${POPULAR_AT} downloads. “New” = not yet approved on CurseForge.</p>
+    <p class="mut small">Download counts: CurseForge, as of ${CF_DOWNLOADS.asOf}. “Popular” = at least ${POPULAR_AT} downloads. “New” = not yet approved on CurseForge.</p></section>
     ${groupsHtml}
+    <p id="addon-none" class="mut is-hidden">No addon matches that. Try a shorter word, or <a href="https://github.com/DanielArpadfalvi/forever-workshop/issues/new?template=addon-request.yml">ask for a new addon</a>.</p>
+    <script>{const q=document.getElementById("addon-q"),cnt=document.getElementById("addon-count"),none=document.getElementById("addon-none"),feat=document.getElementById("featured-block"),chips=document.querySelector(".chips");
+const norm=t=>t.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");
+const groups=[...document.querySelectorAll(".addon-group")].map(g=>({g,cards:[...g.querySelectorAll(".addon-card")].map(c=>({c,t:norm(c.dataset.q||c.textContent)}))}));
+const run=()=>{const words=norm(q.value).trim().split(/\\s+/).filter(Boolean);const on=words.length>0;let n=0;
+feat.classList.toggle("is-hidden",on);chips.classList.toggle("is-hidden",on);
+for(const {g,cards} of groups){let k=0;for(const {c,t} of cards){const hit=!on||words.every(w=>t.includes(w));c.classList.toggle("is-hidden",!hit);if(hit)k++;}g.classList.toggle("is-hidden",k===0);n+=k;}
+none.classList.toggle("is-hidden",!on||n>0);cnt.textContent=on?n+" found":"";
+const u=new URL(location);if(on)u.searchParams.set("q",q.value);else u.searchParams.delete("q");history.replaceState(null,"",u);};
+q.addEventListener("input",run);
+document.addEventListener("keydown",e=>{const a=document.activeElement;if(e.key==="/"&&a!==q&&!/input|textarea/i.test(a.tagName)){e.preventDefault();q.focus();}if(e.key==="Escape"&&a===q){q.value="";run();}});
+const p=new URLSearchParams(location.search).get("q");if(p){q.value=p;run();}}</script>
     <h2>Our promise</h2>
     <div class="grid">
       <div class="card"><h3>Free, always</h3><p class="mut">Every feature is free. Nothing is ever locked behind a payment.</p></div>

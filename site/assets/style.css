@@ -133,3 +133,7 @@ code { background: var(--surface-2); border: 1px solid var(--line); border-radiu
 .badge { display: inline-block; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; margin-right: 4px; }
 .badge-pop { background: rgba(240,180,76,.18); color: #f0b44c; }
 .badge-new { background: rgba(112,176,255,.18); color: #70b0ff; }
+
+.addon-search{display:flex;align-items:center;gap:12px;margin:20px 0 4px;flex-wrap:wrap}
+.addon-search input{flex:1 1 320px;min-height:46px;padding:0 16px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:17px}
+.addon-search input:focus{outline:2px solid #5b8def;outline-offset:1px;border-color:transparent}

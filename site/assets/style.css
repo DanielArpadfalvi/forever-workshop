@@ -27,7 +27,7 @@ h3 { font-size: 19px; margin: 0 0 6px; }
 .site-header .wrap { display: flex; gap: 22px; align-items: center; min-height: 60px; flex-wrap: wrap; }
 .brand { font: 700 20px Cinzel, Georgia, serif; color: var(--ink); text-decoration: none; display: flex; gap: 10px; align-items: center; }
 .brand-mark { width: 28px; height: 28px; border-radius: 8px; background: conic-gradient(#1f5a52 0 20%, #2f6b4f 0 40%, #b8571c 0 60%, #8e2a2a 0 80%, #25406e 0); }
-.nav { display: flex; gap: 16px; flex-wrap: wrap; }
+.nav { display: flex; gap: 18px; align-items: center; margin-left: auto; position: relative; }
 .nav a { color: var(--mut); text-decoration: none; font-size: 15px; padding: 6px 0; }
 .nav a:hover, .nav a[aria-current="page"] { color: var(--ink); }
 
@@ -84,3 +84,18 @@ code { background: var(--surface-2); border: 1px solid var(--line); border-radiu
 .rxp-banner a { display: block; line-height: 0; }
 .rxp-banner img { width: 200px; height: auto; border-radius: 10px; }
 @media (max-width: 640px) { .rxp { flex-direction: column; } .rxp-banner img { width: 240px; } }
+
+/* All-addons menu: one compact dropdown instead of every addon in the header */
+.nav-all { position: relative; }
+.nav-all summary { list-style: none; cursor: pointer; color: var(--mut); font-size: 15px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; user-select: none; }
+.nav-all summary::-webkit-details-marker { display: none; }
+.nav-all summary::after { content: " ▾"; }
+.nav-all[open] summary, .nav-all summary:hover { color: var(--ink); }
+.nav-menu { position: absolute; right: 0; top: calc(100% + 8px); width: min(760px, calc(100vw - 32px)); max-height: min(70vh, 560px); overflow-y: auto;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 14px; padding: 14px 16px;
+  background: #151821; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 18px 40px rgba(0,0,0,.45); z-index: 20; }
+.nav-menu a { padding: 5px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 640px) {
+  .nav { margin-left: 0; gap: 12px; flex-wrap: wrap; }
+  .nav-menu { position: fixed; left: 16px; right: 16px; top: 64px; width: auto; }
+}

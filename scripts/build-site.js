@@ -1302,7 +1302,14 @@ function header(current) {
     <div class="wrap">
       <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Forever Workshop</a>
       <nav class="nav">
+        <a href="index.html#addons">Addons</a>
+        <a href="wanderlust.html#today">Today's adventures</a>
+        <details class="nav-all">
+          <summary>All ${ADDONS.length} addons</summary>
+          <div class="nav-menu">
         ${links}
+          </div>
+        </details>
       </nav>
     </div>
   </header>`;

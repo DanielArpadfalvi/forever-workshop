@@ -675,6 +675,21 @@ const ADDONS = [
     commands: [["/room", "Free slots and cheapest stacks"], ["/room warn <n|off>", "When to warn"], ["/room keep <item>", "Never list it"], ["/room unkeep <item>", "List it again"]],
     faq: [["Does it delete items?", "No. It only tells you what is worth the least."], ["Does it warn during a fight?", "No. The warning waits until combat ends."]],
   },
+  {
+    slug: "logkeeper", name: "Logkeeper", color: "#d0c080", tag: "For levelers",
+    short: "Keep the quest log tidy: which quests turned gray at your level up, which are ready to turn in, and how full the log is.",
+    title: "Logkeeper – gray quests and a tidy quest log | WoW: Forever",
+    lead: "Twenty quests and half of them gray? Logkeeper tells you which quests stopped being worth your time when you level up, and gives you a quick overview of your log.",
+    why: "The quest log is small, and while you level it fills up with quests you outgrew. The game only shows it as a color in a long list. Logkeeper says it once, right when it happens, out of combat.",
+    features: [
+      ["Turned gray", "After each level up, one line lists the quests that just went gray."],
+      ["Overview", "/qlog shows the log size, gray quests, quests ready to turn in and group quests, with zones."],
+      ["Nearly full", "One line when the log is two quests from full."],
+      ["Your call", "Logkeeper never abandons a quest; it only tells you."],
+    ],
+    commands: [["/qlog", "Log overview"], ["/qlog notify off", "No messages"]],
+    faq: [["How does it decide what is gray?", "It uses the game's usual rule for quests far enough below your level."], ["Does it abandon quests?", "No, never. That stays your decision."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -882,7 +897,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Forty-seven free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Forty-eight free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#3a3418"/><stop offset="1" stop-color="#121006"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <rect x="95" y="70" width="210" height="270" rx="14" fill="#efe3c6" stroke="url(#gold)" stroke-width="8"/>
+  <g font-family="Georgia, serif" font-size="44" font-weight="bold">
+    <text x="122" y="142" fill="#e0b800">!</text>
+    <text x="118" y="212" fill="#40a040">?</text>
+    <text x="118" y="282" fill="#9d9d9d">?</text>
+  </g>
+  <g stroke-width="8" stroke-linecap="round">
+    <path d="M160 128 L270 128" stroke="#7a6a50"/>
+    <path d="M160 198 L260 198" stroke="#7a6a50"/>
+    <path d="M160 268 L270 268" stroke="#b0a890"/>
+  </g>
+  <!-- broom/sweep marks -->
+  <path d="M290 300 L340 250" stroke="#d0c080" stroke-width="10" stroke-linecap="round"/>
+  <path d="M276 292 L300 320 L318 300 Z" fill="#c09040" stroke="#5a4010" stroke-width="4"/>
+</svg>

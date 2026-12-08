@@ -48,6 +48,7 @@ Website: https://forever-workshop.pages.dev
 | **Breather** | How much of your play time goes to resting? Fighting, recovering and other time per session. | `/breather` |
 | **Catchbook** | What bites where? Fishing catches per zone, with the best zone on item tooltips. | `/catch` |
 | **Roomwise** | Bags full? A low-space warning out of combat and the stacks worth the least. | `/room` |
+| **Logkeeper** | Keep the quest log tidy: quests that turned gray, quests ready to turn in, log size. | `/qlog` |
 
 ### For Hungarian players (magyar játékosoknak)
 

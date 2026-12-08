@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Logkeeper 0.1.0 (2026-12-08)
+A tidy quest log.
+- After each level up, lists the quests that just turned gray (out of combat).
+- /qlog log size, gray, ready-to-turn-in and group quests with zones; one warning when the log is nearly full.
+
 ## New: Roomwise 0.1.0 (2026-12-08)
 What to drop when your bags are full.
 - Warns once, out of combat, at 3 free slots or fewer (configurable), with the cheapest stack.

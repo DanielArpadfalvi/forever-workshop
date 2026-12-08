@@ -12,7 +12,7 @@ local function hasSecret(...)
   return false
 end
 local H = _G.Halftier
-H.VERSION = "0.1.2"
+H.VERSION = "0.1.3"
 H.PREFIX = "HALFTIER"
 H.PROTO = 1
 H.SEND_GAP = 5      -- seconds between our party broadcasts
@@ -528,10 +528,25 @@ function H.Broadcast(force)
   return true
 end
 
-local function shortName(name)
-  if not name then return nil end
-  if Ambiguate then return Ambiguate(name, "none") end
-  return (name:gsub("%-.*$", ""))
+-- Group members are kept as "Name-Realm": two players with the same name from different realms stay apart, and a
+-- member from another realm is matched with the roster (UnitName gives name and realm separately).
+local function myRealm()
+  local r = GetNormalizedRealmName and GetNormalizedRealmName()
+  if type(r) ~= "string" or r == "" then r = ((GetRealmName and GetRealmName()) or ""):gsub("[%s%-]", "") end
+  return r
+end
+local function fullName(name, realm)
+  if type(name) ~= "string" or name == "" or (issecretvalue and (issecretvalue(name) or issecretvalue(realm))) then return nil end
+  if name:find("-", 1, true) then return name end
+  if type(realm) ~= "string" or realm == "" then realm = myRealm() end
+  return name .. "-" .. realm
+end
+H.FullName = fullName
+-- How a member is shown: without the realm when it is yours.
+function H.ShowName(full)
+  local n, r = tostring(full):match("^(.-)%-(.+)$")
+  if n and r == myRealm() then return n end
+  return full
 end
 
 -- Ask the group for their progress, at most every 30 seconds (forced: every 5).
@@ -547,8 +562,8 @@ end
 
 function H.OnAddonMessage(prefix, msg, kind, sender)
   if prefix ~= H.PREFIX then return end
-  local who = shortName(sender)
-  if not who or who == UnitName("player") then return end
+  local who = fullName(sender)
+  if not who or who == fullName(UnitName("player")) then return end
   local d = H.Decode(msg)
   if not d then return end
   if d.query then H.Broadcast(); return end
@@ -563,8 +578,8 @@ function H.PruneParty()
     local n = GetNumGroupMembers and GetNumGroupMembers() or 0
     for i = 1, n do
       local unit = (kind == "RAID") and ("raid" .. i) or ("party" .. i)
-      local name = UnitName(unit)
-      if name then inGroup[name] = true end
+      local key = fullName(UnitName(unit))
+      if key then inGroup[key] = true end
     end
   end
   for name, e in pairs(session.party) do
@@ -586,7 +601,7 @@ function H.PartyPlan()
   local names = {}
   for name in pairs(session.party) do names[#names + 1] = name end
   table.sort(names)
-  for _, name in ipairs(names) do local e = session.party[name]; addPerson(name, e.done, e.class) end
+  for _, name in ipairs(names) do local e = session.party[name]; addPerson(H.ShowName(name), e.done, e.class) end
   table.sort(list, function(a, b)
     if #a.people ~= #b.people then return #a.people > #b.people end
     return a.dungeon < b.dungeon

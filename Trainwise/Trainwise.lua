@@ -9,7 +9,7 @@ local function hasSecret(...)
 end
 Trainwise = {}
 local W = Trainwise
-W.VERSION = "0.1.3"
+W.VERSION = "0.1.4"
 
 local defaults = { notify = true, chars = {} }
 
@@ -51,7 +51,9 @@ function W.Me()
   end
   local _, class = UnitClass("player")
   c.class = class
-  c.level = UnitLevel("player") or c.level or 1
+  local lvl = UnitLevel("player")
+  if type(lvl) == "number" and not hasSecret(lvl) then c.level = lvl end
+  c.level = c.level or 1
   c.money = GetMoney and GetMoney() or c.money
   c.seen = time()
   return c
@@ -222,15 +224,30 @@ function W.OnLevelUp(newLevel)
   end
 end
 
--- A spell was learned: mark the pending entries with that name.
+-- A spell was learned: mark that rank as learned. Other ranks of the same spell stay pending (you may have skipped one).
+-- Without the rank text, only the lowest pending rank is marked.
 function W.OnLearned(spellID)
+  if not W.db then return end
   local name = GetSpellInfo and GetSpellInfo(spellID)
+  if type(name) == "table" then name = name.name end
   if C_Spell and C_Spell.GetSpellName and not name then name = C_Spell.GetSpellName(spellID) end
-  if not name then return end
+  if type(name) ~= "string" or hasSecret(name) then return end
+  local sub = (C_Spell and C_Spell.GetSpellSubtext and C_Spell.GetSpellSubtext(spellID)) or (GetSpellSubtext and GetSpellSubtext(spellID))
+  if hasSecret(sub) or sub == "" then sub = nil end
   local c = W.Me()
+  local lowest
   for _, s in pairs(c.spells or {}) do
-    if s.name == name and not s.learned and s.level <= (c.level or 1) then s.learned = true end
+    if s.name == name and not s.learned then
+      if sub and s.rank then
+        if s.rank == sub then s.learned = true end
+      elseif not s.rank then
+        s.learned = true
+      elseif s.level <= (c.level or 1) and (not lowest or s.level < lowest.level) then
+        lowest = s
+      end
+    end
   end
+  if lowest and not sub then lowest.learned = true end
   if W.Refresh then W.Refresh() end
 end
 
@@ -279,6 +296,14 @@ end
 
 local announced = false
 function W.OnEvent(_, e, ...)
+  -- a level up is never skipped: if the new level is hidden, ask the game for it
+  if e == "PLAYER_LEVEL_UP" then
+    if not W.db then return end
+    local level = ...
+    if hasSecret(level) or type(level) ~= "number" then level = UnitLevel("player") end
+    if type(level) == "number" and not hasSecret(level) then W.OnLevelUp(level) end
+    return
+  end
   if hasSecret(...) then return end
   if e == "PLAYER_LOGIN" then W.Init()
   elseif e == "TRAINER_SHOW" or e == "TRAINER_UPDATE" then W.Scan()

@@ -2,6 +2,29 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Vendorwise 0.1.2 (2026-12-08)
+- Opening a merchant before the client has loaded every item no longer erases the items it knew; the full list is read a moment later.
+- Merchants are kept by creature ID, so two vendors with the same name in one zone stay apart (saved vendors are moved over).
+- Vendors that want tokens or items are listed after the ones that take gold.
+
+## Update: DingDiary 0.1.4 (2026-12-08)
+- The quest that levels you up no longer shows more than 100% quest XP: the XP past the end of the bar goes to the next level's page.
+- Levelling while the diary was off closes the old page (partly recorded) instead of merging it with the new level.
+
+## Update: Trainwise 0.1.4 (2026-12-08)
+- Learning one rank of a spell no longer marks the other ranks you still have to train.
+- A level up is never missed when the game hides the new level.
+
+## Update: Repwise 0.1.4 (2026-12-08)
+- Standings of factions under a collapsed header in the reputation panel are found by faction ID.
+- `/rep <name>` takes the exact name first and lists several matches instead of picking one.
+
+## Update: Halftier 0.1.3 (2026-12-08)
+- Group members are kept by name and realm: players from other realms are no longer dropped from the party plan, and two players with the same name stay apart.
+
+## Update: Logkeeper 0.1.2 (2026-12-08)
+- No error at login on clients without the quest log functions loaded yet.
+
 ## Update: Petwise 0.1.3 (2026-12-08)
 - Foods are learned from the pet's happiness points, which rise as soon as it eats, not only when its mood changes (foods were rarely learned before).
 - Food lists are kept per hunter and pet, so two hunters with a pet of the same name no longer share one; old lists are moved over.

@@ -10,7 +10,7 @@ local GetMerchantItemInfo = GetMerchantItemInfo or function(i)
 end
 Vendorwise = {}
 local V = Vendorwise
-V.VERSION = "0.1.1"
+V.VERSION = "0.1.2"
 V.TOOLTIP_MAX = 3
 
 local defaults = { tooltip = true, vendors = {}, items = {} }
@@ -28,8 +28,9 @@ function V.Money(c)
   return table.concat(out, " ")
 end
 
+local function secret(v) return issecretvalue and issecretvalue(v) end
 local function itemIdFromLink(link)
-  if not link then return nil end
+  if type(link) ~= "string" or secret(link) then return nil end
   return tonumber(link:match("item:(%d+)"))
 end
 V.ItemId = itemIdFromLink
@@ -48,31 +49,65 @@ local function where()
   return zone, (sub ~= "" and sub ~= zone) and sub or nil, x and math.floor(x * 1000 + 0.5) / 10, y and math.floor(y * 1000 + 0.5) / 10
 end
 
--- Read the open merchant window.
+-- The merchant's creature ID ("npc:1247"): the same vendor in two places of one zone, or two vendors with one name,
+-- are kept apart. Without an ID (or with a hidden one), name and zone as before.
+function V.Key(npc, zone)
+  local guid = UnitGUID and UnitGUID("npc")
+  if type(guid) == "string" and not secret(guid) then
+    local kind, id = guid:match("^(%a+)%-[^-]*%-[^-]*%-[^-]*%-[^-]*%-(%d+)")
+    if (kind == "Creature" or kind == "Vehicle") and tonumber(id) then return "npc:" .. id end
+  end
+  return npc .. "|" .. (zone or "?")
+end
+
+local function drop(key, id)
+  local set = V.db.items[id]
+  if set then set[key] = nil; if next(set) == nil then V.db.items[id] = nil end end
+end
+
+-- Read the open merchant window. Right after opening, the client may not have every item yet (no link or name): then
+-- items already known for this vendor are kept, and MERCHANT_UPDATE reads the full list a moment later.
 function V.Scan()
+  if not V.db then return false end
   local npc = UnitName("npc")
-  if not npc or not GetMerchantNumItems then return false end
+  if type(npc) ~= "string" or secret(npc) or not GetMerchantNumItems then return false end
   local zone, sub, x, y = where()
-  local key = npc .. "|" .. (zone or "?")
-  local old = V.db.vendors[key]
-  -- forget this vendor's old items before reading the current list
-  if old then
-    for id in pairs(old.items) do
-      local set = V.db.items[id]
-      if set then set[key] = nil; if next(set) == nil then V.db.items[id] = nil end end
+  local key = V.Key(npc, zone)
+  local oldKey = npc .. "|" .. (zone or "?")
+  if key ~= oldKey and not V.db.vendors[key] and V.db.vendors[oldKey] then
+    -- 0.1.1 and older: move the vendor to its ID key
+    V.db.vendors[key] = V.db.vendors[oldKey]
+    V.db.vendors[oldKey] = nil
+    for id in pairs(V.db.vendors[key].items) do
+      drop(oldKey, id)
+      V.db.items[id] = V.db.items[id] or {}
+      V.db.items[id][key] = true
     end
   end
+  local old = V.db.vendors[key]
   local v = { name = npc, zone = zone, sub = sub, x = x, y = y, seen = time(), items = {} }
-  local n = 0
+  local n, complete = 0, true
   for i = 1, GetMerchantNumItems() do
     local name, _, price, qty, numAvailable, _, _, extended = GetMerchantItemInfo(i)
     local id = itemIdFromLink(GetMerchantItemLink and GetMerchantItemLink(i))
-    if id and name then
+    if secret(name) then name = nil end
+    if id and type(name) == "string" then
       v.items[id] = { name = name, price = price or 0, qty = qty or 1, limited = (numAvailable or -1) >= 0, token = extended and true or nil }
-      V.db.items[id] = V.db.items[id] or {}
-      V.db.items[id][key] = true
       n = n + 1
+    else
+      complete = false
     end
+  end
+  if old then
+    for id, it in pairs(old.items) do
+      if not v.items[id] then
+        if complete then drop(key, id) else v.items[id] = it end   -- not sold any more / not read yet
+      end
+    end
+  end
+  for id in pairs(v.items) do
+    V.db.items[id] = V.db.items[id] or {}
+    V.db.items[id][key] = true
   end
   V.db.vendors[key] = v
   V.lastScan = { key = key, count = n }
@@ -80,7 +115,7 @@ function V.Scan()
   return n
 end
 
--- Vendors selling an item, cheapest first (price per single item).
+-- Vendors selling an item, cheapest first (price per single item); vendors that want tokens or items come last.
 function V.Sellers(id)
   local set = V.db.items[id]
   local out = {}
@@ -91,6 +126,8 @@ function V.Sellers(id)
     if it then out[#out + 1] = { vendor = v, item = it, each = (it.price or 0) / math.max(1, it.qty or 1) } end
   end
   table.sort(out, function(a, b)
+    local ta, tb = a.item.token and 1 or 0, b.item.token and 1 or 0
+    if ta ~= tb then return ta < tb end
     if a.each ~= b.each then return a.each < b.each end
     return a.vendor.name < b.vendor.name
   end)
@@ -113,7 +150,7 @@ end
 
 -- Tooltip lines for an item ID.
 function V.TooltipLines(id)
-  if not V.db.tooltip or not id then return {} end
+  if not V.db or not V.db.tooltip or not id then return {} end
   local list = V.Sellers(id)
   local out = {}
   for i, s in ipairs(list) do
@@ -190,7 +227,7 @@ local function hookTooltips()
       if tt == GameTooltip or tt == ItemRefTooltip then V.AddToTooltip(tt, data and data.id) end
     end)
   elseif GameTooltip and GameTooltip.HookScript then
-    GameTooltip:HookScript("OnTooltipSetItem", function(tt)
+    pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetItem", function(tt)
       local _, link = tt:GetItem()
       V.AddToTooltip(tt, itemIdFromLink(link))
     end)

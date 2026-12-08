@@ -14,7 +14,7 @@ local function hasSecret(...)
 end
 DingDiary = {}
 local D = DingDiary
-D.VERSION = "0.1.3"
+D.VERSION = "0.1.4"
 
 local defaults = { card = true, chars = {} }
 
@@ -54,7 +54,7 @@ function D.Key()
   return (n or "?") .. "-" .. (r or "")
 end
 
-function D.Char()
+function D.Char(atLogin)
   local key = D.Key()
   local c = D.db.chars[key]
   -- a diary saved by 0.1.2 under "Name-" (realm missing) is moved to the full key
@@ -72,6 +72,18 @@ function D.Char()
   if not c then
     c = { history = {}, page = newPage(level) }
     D.db.chars[key] = c
+  end
+  -- At login no level up can be in progress: a page for an earlier level means you levelled while the diary was off.
+  -- That page is closed (partly recorded) instead of being merged with the new level.
+  if atLogin and c.page and c.page.level and c.page.level < level then
+    local old = c.page
+    if (old.played or 0) > 0 or (old.xp or 0) > 0 or (old.quests or 0) > 0 then
+      old.partial = true
+      old.finished = old.finished or time()
+      if old.level ~= level - 1 then old.skipped = level - 1 - old.level end
+      table.insert(c.history, old)
+    end
+    c.page = newPage(level); c.page.partial = true
   end
   -- page.level == level - 1 means a level up is being processed right now; keep that page
   if not c.page or (c.page.level ~= level and c.page.level ~= level - 1) then
@@ -143,13 +155,20 @@ function D.Records(c)
   return fastest, slowest
 end
 
+-- Quest XP shown never exceeds the XP of the page (a quest that levels you up gives part of its XP to the next level).
+local function questShare(p)
+  if not p.xp or p.xp <= 0 then return 0 end
+  return math.min(p.questXP or 0, p.xp) / p.xp
+end
+D.QuestShare = questShare
+
 -- The card for a finished page, as lines.
 function D.Card(p, c)
   local lines = {}
   lines[#lines + 1] = string.format("|cffffc857Level %d|r in %s%s", p.level + 1, D.Span(p.played), p.partial and " |cff808080(partly recorded)|r" or "")
-  local other = math.max(0, p.xp - p.questXP)
   if p.xp > 0 then
-    lines[#lines + 1] = string.format("XP: %d%% quests (%d turned in), %d%% kills and other", math.floor(p.questXP / p.xp * 100 + 0.5), p.quests, math.floor(other / p.xp * 100 + 0.5))
+    local q = math.floor(questShare(p) * 100 + 0.5)
+    lines[#lines + 1] = string.format("XP: %d%% quests (%d turned in), %d%% kills and other", q, p.quests, 100 - q)
   else
     lines[#lines + 1] = string.format("Quests turned in: %d", p.quests)
   end
@@ -175,7 +194,7 @@ end
 -- One line to share.
 function D.ShareLine(p)
   local parts = { string.format("[Ding Diary] Level %d in %s", p.level + 1, D.Span(p.played)) }
-  if p.xp > 0 then parts[#parts + 1] = string.format("%d%% from quests", math.floor(p.questXP / p.xp * 100 + 0.5)) end
+  if p.xp > 0 then parts[#parts + 1] = string.format("%d%% from quests", math.floor(questShare(p) * 100 + 0.5)) end
   parts[#parts + 1] = p.deaths == 0 and "no deaths" or (p.deaths .. " deaths")
   if #p.zoneOrder > 0 then parts[#parts + 1] = p.zoneOrder[1] end
   return table.concat(parts, ", ")
@@ -192,6 +211,11 @@ function D.OnLevelUp(newLevel)
   table.insert(c.history, p)
   c.page = newPage(newLevel)
   c.page.xp = pendingNew
+  -- quest XP past the end of the bar went into the new level
+  if (p.questXP or 0) > (p.xp or 0) then
+    c.page.questXP = math.min(p.questXP - p.xp, c.page.xp)
+    p.questXP = p.xp
+  end
   lastXP, lastMax = pendingNew, UnitXPMax("player") or lastMax
   pendingNew = 0
   D.AddZone(GetZoneText and GetZoneText())
@@ -263,7 +287,7 @@ function D.Init()
   DingDiaryDB = DingDiaryDB or {}
   for k, v in pairs(defaults) do if DingDiaryDB[k] == nil then DingDiaryDB[k] = (type(v) == "table") and {} or v end end
   D.db = DingDiaryDB
-  D.Char()
+  D.Char(true)
   D.Snapshot()
   lastTick = GetTime()
   if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(30, D.Tick) end

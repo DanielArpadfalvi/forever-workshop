@@ -3,9 +3,12 @@
 -- tells you, out of combat, which quests just went gray. /qlog shows how full the log is, the gray quests, the ones
 -- ready to turn in and the group quests. It warns once when the log is nearly full. It never abandons anything.
 -- Forever client (12.x engine): these functions moved into C_ namespaces; the old globals are used where they still exist.
-local GetNumQuestLogEntries = GetNumQuestLogEntries or function() return (C_QuestLog.GetNumQuestLogEntries()) end
+local GetNumQuestLogEntries = GetNumQuestLogEntries or function()
+  if not (C_QuestLog and C_QuestLog.GetNumQuestLogEntries) then return 0 end
+  return (C_QuestLog.GetNumQuestLogEntries())
+end
 local GetQuestLogTitle = GetQuestLogTitle or function(i)
-  local q = C_QuestLog.GetInfo(i)
+  local q = C_QuestLog and C_QuestLog.GetInfo and C_QuestLog.GetInfo(i)
   if not q then return nil end
   local done = q.questID and C_QuestLog.IsComplete and C_QuestLog.IsComplete(q.questID) and 1 or nil
   return q.title, q.level, q.suggestedGroup, q.isHeader, q.isCollapsed, done, q.frequency, q.questID
@@ -18,7 +21,7 @@ local function hasSecret(...)
 end
 Logkeeper = {}
 local L = Logkeeper
-L.VERSION = "0.1.1"
+L.VERSION = "0.1.2"
 
 local defaults = { notify = true }
 local known = {}        -- quests already gray when last checked

@@ -18,7 +18,7 @@ local GetFactionInfo = GetFactionInfo or function(i)
 end
 Repwise = {}
 local R = Repwise
-R.VERSION = "0.1.3"
+R.VERSION = "0.1.4"
 R.QUEST_WINDOW = 3    -- seconds after a turn-in that a gain counts as from the quest
 R.KILL_WINDOW = 10    -- seconds after a kill that a gain counts as from that creature
 
@@ -76,15 +76,44 @@ function R.NoteQuest(name) lastQuest = { name = plain(name) or "a quest", t = Ge
 -- in dungeons the target's name can be hidden (secret value): it is skipped, the gain then counts as "Other"
 function R.NoteKill(name) name = plain(name); if name then lastKill = { name = name, t = GetTime() } end end
 
--- Standing from the reputation panel: name -> { standing, left, label }
+local function standingOf(standing, barMax, value)
+  if type(standing) ~= "number" or type(barMax) ~= "number" or type(value) ~= "number" then return nil end
+  local nextLabel = _G["FACTION_STANDING_LABEL" .. (standing + 1)]
+  return { standing = standing, left = barMax - value, next = standing < 8 and nextLabel or nil }
+end
+
+-- One faction by its ID, also when its header is collapsed in the reputation panel.
+function R.ByID(id)
+  if not id then return nil end
+  if C_Reputation and C_Reputation.GetFactionDataByID then
+    local ok, d = pcall(C_Reputation.GetFactionDataByID, id)
+    if ok and type(d) == "table" and d.name then
+      return d.name, standingOf(d.reaction, d.nextReactionThreshold, d.currentStanding)
+    end
+  end
+  if GetFactionInfoByID then
+    local ok, name, _, standing, _, barMax, value = pcall(GetFactionInfoByID, id)
+    if ok and name then return name, standingOf(standing, barMax, value) end
+  end
+end
+
+-- Standing from the reputation panel: name -> { standing, left, label }. Faction IDs seen there are remembered, so
+-- factions under a collapsed header are still found by ID.
 function R.Standings()
   local out = {}
-  if not GetNumFactions then return out end
-  for i = 1, GetNumFactions() do
-    local name, _, standing, barMin, barMax, value, _, _, isHeader = GetFactionInfo(i)
-    if name and not isHeader then
-      local nextLabel = _G["FACTION_STANDING_LABEL" .. (standing + 1)]
-      out[name] = { standing = standing, left = barMax - value, next = standing < 8 and nextLabel or nil }
+  if GetNumFactions then
+    for i = 1, GetNumFactions() do
+      local name, _, standing, barMin, barMax, value, _, _, isHeader, _, hasRep, _, _, id = GetFactionInfo(i)
+      if name and (not isHeader or hasRep) then
+        out[name] = standingOf(standing, barMax, value)
+        if id and R.db then R.db.ids = R.db.ids or {}; R.db.ids[name] = id end
+      end
+    end
+  end
+  for name, id in pairs(R.db and R.db.ids or {}) do
+    if not out[name] then
+      local _, st = R.ByID(id)
+      out[name] = st
     end
   end
   return out
@@ -113,10 +142,15 @@ function R.PlanLine(p)
   return string.format("%s +%s each (seen %d)%s", what, fmtAvg(p.avg), p.count, need)
 end
 
+-- An exact name first; several partial matches come back as a list instead of one picked at random.
 local function findFaction(text)
   text = text:lower()
   for name in pairs(R.db.factions) do if name:lower() == text then return name end end
-  for name in pairs(R.db.factions) do if name:lower():find(text, 1, true) then return name end end
+  local found = {}
+  for name in pairs(R.db.factions) do if name:lower():find(text, 1, true) then found[#found + 1] = name end end
+  table.sort(found)
+  if #found == 1 then return found[1] end
+  return nil, found
 end
 
 function R.Show(faction)
@@ -151,8 +185,10 @@ function R.Slash(msg)
       print_(string.format("|cffffffff%s|r%s%s", name, s and s.next and string.format(" (%d to %s)", s.left, s.next) or "", tail))
     end
   else
-    local f = findFaction(text)
-    if f then R.Show(f) else print_("No gains seen with \"" .. text .. "\" yet.") end
+    local f, several = findFaction(text)
+    if f then R.Show(f)
+    elseif several and #several > 1 then print_("Which one? " .. table.concat(several, ", "))
+    else print_("No gains seen with \"" .. text .. "\" yet.") end
   end
 end
 

@@ -71,7 +71,7 @@ local function partyText()
     out[#out + 1] = GREY .. "Group members with Halftier show up here automatically.|r"
   else
     for name, e in pairs(H.session.party) do
-      out[#out + 1] = string.format("%s: step %d/29, %d/8 pieces", name, e.done, H.PiecesDone(e.done))
+      out[#out + 1] = string.format("%s: step %d/29, %d/8 pieces", H.ShowName and H.ShowName(name) or name, e.done, H.PiecesDone(e.done))
     end
   end
   return table.concat(out, "\n")

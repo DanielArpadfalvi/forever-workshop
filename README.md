@@ -50,7 +50,7 @@ Website: https://forever-workshop.pages.dev
 | **Roomwise** | Bags full? A low-space warning out of combat and the stacks worth the least. | `/room` |
 | **Logkeeper** | Keep the quest log tidy: quests that turned gray, quests ready to turn in, log size. | `/qlog` |
 | **Selfcheck** | Did you forget your own buffs? One line out of combat when a self-buff you know is missing. | `/selfcheck` |
-| **Edgewise** | Is your weapon skill behind? A warning for the weapon you hold, and all weapon skills with progress. | `/edge` |
+| **Edgewise** | Is your weapon skill behind? A warning for the weapon you hold, and all weapon skills with progress. (The Forever client hides weapon skills from addons; see the changelog.) | `/edge` |
 | **Cooldowner** | Which crafting cooldowns are ready, on all your characters? A note at login and a full list. | `/cds` |
 | **Backlog** | Whispers you missed while AFK or in combat: one line when you are back, and a list. | `/backlog` |
 | **Hearthbook** | Where is each character bound, and when is their hearthstone ready? | `/hs` |
@@ -67,7 +67,7 @@ Website: https://forever-workshop.pages.dev
 | **Skillcap** | Is my profession about to hit its cap? A note before 75/150/225 with the rank to learn and its level. | `/skillcap` |
 | **Rewardwise** | Which quest reward is worth the most? Vendor price on each choice button, best one marked. | `/reward` |
 | **Boonwise** | Who in my group is missing my buff? Priests, druids, mages, paladins: /boon lists who needs it or is running out. | `/boon` |
-| **Pointwise** | Unspent talent points reminder out of combat, and saved builds to follow after a respec. | `/points` |
+| **Pointwise** | Unspent talent points reminder out of combat, and saved builds to follow after a respec (builds need talent-tree access, which the Forever client does not give addons). | `/points` |
 | **Rankwise** | Still casting an old spell rank? Finds action buttons with a lower rank than you know; /ranks fix updates them. | `/ranks` |
 | **Friendwise** | When did I last see my friends online? Last seen, level and zone per friend; a note when one levels up. | `/fw` |
 | **Spotwise** | Coordinates under the minimap, saved spots with distance and direction; share a spot on command. | `/spot` |

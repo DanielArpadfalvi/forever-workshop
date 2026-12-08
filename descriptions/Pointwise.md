@@ -11,6 +11,7 @@
 `/points` · `/points save <name>` · `/points next <name>` · `/points builds` · `/points forget <name>` · `/points remind on|off`
 
 ## Notes
+- **Forever client:** it does not show talent trees to addons, so trees, saved builds and `next` are not available there (since 0.1.1 Pointwise says so). The unspent-point reminder works.
 - Nothing is learned for you; open your talents (N) and spend the points yourself.
 - Nothing is printed in combat and nothing is sent. Per character. Free and open source (MIT).
 

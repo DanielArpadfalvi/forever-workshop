@@ -4,8 +4,9 @@
 -- macro "/open" to a key to empty them quickly). Locked boxes are left alone. Nothing is opened by itself.
 Openwise = {}
 local O = Openwise
-O.VERSION = "0.1.0"
-O.SKIP = { "Lockbox", "Junkbox", "Locked" }
+O.VERSION = "0.1.1"
+O.SKIP = { "Lockbox", "Junkbox", "Footlocker", "Locked" }   -- only used when the item's tooltip cannot be read
+O.RETRY = 15          -- seconds: an item that did not open on the last /open is skipped for this long
 
 local defaults = { notify = true }
 local known = {}        -- item id -> true, openables already seen
@@ -16,14 +17,19 @@ O.print = print_
 
 local function numSlots(bag)
   if C_Container and C_Container.GetContainerNumSlots then return C_Container.GetContainerNumSlots(bag) end
-  return GetContainerNumSlots(bag)
+  return GetContainerNumSlots and GetContainerNumSlots(bag) or 0
 end
 local function slotItem(bag, slot)
   if C_Container and C_Container.GetContainerItemInfo then
     local info = C_Container.GetContainerItemInfo(bag, slot)
-    if info then return info.itemID, info.stackCount, info.hyperlink, info.hasLoot end
+    if info and not (issecretvalue and (issecretvalue(info.itemID) or issecretvalue(info.hasLoot))) then
+      local link = info.hyperlink
+      if issecretvalue and issecretvalue(link) then link = nil end
+      return info.itemID, info.stackCount, link, info.hasLoot
+    end
     return nil
   end
+  if not GetContainerItemInfo then return nil end
   local _, count, _, _, _, lootable, link, _, _, id = GetContainerItemInfo(bag, slot)
   return id, count, link, lootable
 end
@@ -34,6 +40,39 @@ function O.Skip(name)
   return false
 end
 
+-- Is the item in this bag slot locked (a footlocker or lockbox that needs a key or lockpicking)?
+-- Read from its tooltip, so it works in any language and an already picked box opens. nil when it cannot be read.
+local scanTip
+function O.Locked(bag, slot)
+  local word = LOCKED or "Locked"
+  if C_TooltipInfo and C_TooltipInfo.GetBagItem then
+    local ok, data = pcall(C_TooltipInfo.GetBagItem, bag, slot)
+    if not ok or type(data) ~= "table" or type(data.lines) ~= "table" then return nil end
+    for _, line in ipairs(data.lines) do
+      local t = line.leftText
+      if type(t) == "string" and not (issecretvalue and issecretvalue(t)) and t == word then return true end
+    end
+    return false
+  end
+  if not (CreateFrame and UIParent) then return nil end
+  if not scanTip then
+    local ok, tip = pcall(CreateFrame, "GameTooltip", "OpenwiseScanTip", nil, "GameTooltipTemplate")
+    if not ok or not tip or not tip.SetBagItem then return nil end
+    scanTip = tip
+  end
+  scanTip:SetOwner(UIParent, "ANCHOR_NONE")
+  scanTip:ClearLines()
+  scanTip:SetBagItem(bag, slot)
+  local n = scanTip.NumLines and scanTip:NumLines() or 0
+  if n == 0 then return nil end
+  for i = 1, n do
+    local fs = _G["OpenwiseScanTipTextLeft" .. i]
+    local t = fs and fs.GetText and fs:GetText()
+    if t == word then return true end
+  end
+  return false
+end
+
 -- Openable items: { bag, slot, id, link, name, count }
 function O.Find()
   local out = {}
@@ -41,7 +80,11 @@ function O.Find()
     for slot = 1, numSlots(bag) or 0 do
       local id, count, link, loot = slotItem(bag, slot)
       local name = link and link:match("%[(.-)%]")
-      if id and loot and not O.Skip(name) then out[#out + 1] = { bag = bag, slot = slot, id = id, link = link, name = name, count = count or 1 } end
+      if id and loot then
+        local locked = O.Locked(bag, slot)
+        if locked == nil then locked = O.Skip(name) end
+        if not locked then out[#out + 1] = { bag = bag, slot = slot, id = id, link = link, name = name, count = count or 1 } end
+      end
     end
   end
   return out
@@ -75,7 +118,18 @@ function O.Open()
   end
   local list = O.Find()
   if #list == 0 then print_("Nothing to open."); return false end
+  -- the item tried last time is still there, unchanged: it did not open (needs a key, too high level...); try the next
+  local last = O.lastTry
+  if last and GetTime() - last.t <= O.RETRY then
+    local keep = {}
+    for _, x in ipairs(list) do
+      if not (x.bag == last.bag and x.slot == last.slot and x.id == last.id and x.count == last.count) then keep[#keep + 1] = x end
+    end
+    if #keep == 0 then print_("That one does not open; nothing else to open."); return false end
+    list = keep
+  end
   local e = list[1]
+  O.lastTry = { bag = e.bag, slot = e.slot, id = e.id, count = e.count, t = GetTime() }
   if C_Container and C_Container.UseContainerItem then C_Container.UseContainerItem(e.bag, e.slot) else UseContainerItem(e.bag, e.slot) end
   if #list > 1 then print_(string.format("Opening %s; %d more after it.", e.link or e.name, #list - 1)) end
   return true

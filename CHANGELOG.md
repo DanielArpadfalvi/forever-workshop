@@ -2,6 +2,10 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Openwise 0.1.1 (2026-12-08)
+- Locked boxes are now found by the "Locked" line of their tooltip (any game language): a lockbox a rogue has already picked is opened, and a locked footlocker no longer blocks /open.
+- If the item tried last time did not open (needs a key, too high level), the next /open moves on to the next item instead of trying the same one again.
+
 ## Update: Friendwise 0.1.1 (2026-12-08)
 - Right after login the friend list can arrive empty before the server sends it; Friendwise no longer takes that as "all friends removed" and keeps everyone's last-seen time, level and zone.
 - A friend who was online when you logged off no longer shows as "last seen within the hour" at your next login.

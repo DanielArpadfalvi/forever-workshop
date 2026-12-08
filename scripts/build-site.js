@@ -781,6 +781,21 @@ const ADDONS = [
     commands: [["/gf", "This session"], ["/gf today", "Today"], ["/gf reset", "New session"]],
     faq: [["How does it know the source?", "From the window you have open when the money changes: vendor, trainer, flight map, mailbox, auction house, trade, loot or quest reward."], ["Is it shared between characters?", "No, each character has its own day."]],
   },
+  {
+    slug: "flightbook", name: "Flightbook", color: "#90c0ff", tag: "For everyone",
+    short: "How long is this flight? Flight times learned from your own flights, on the flight map and at take-off.",
+    title: "Flightbook – flight times on the flight map | WoW: Forever",
+    lead: "Enough time to make tea, or not? Flightbook times every flight you take and shows the time on the flight map and when you take off.",
+    why: "The flight map never says how long a route takes. Flightbook learns it from your own flights, so the times fit Forever's map exactly.",
+    features: [
+      ["Learns from your flights", "Each flight timed from take-off to landing; the last three of a route are averaged."],
+      ["Flight map", "Hovering a destination you flew to shows the flight time."],
+      ["At take-off", "One line with the flight time and when you land."],
+      ["From here", "/fly lists known flights from your flight master, shortest first."],
+    ],
+    commands: [["/fly", "Known flights from here"], ["/fly announce off", "No take-off line"], ["/fly forget", "Forget all flights"]],
+    faq: [["Why no time on a route?", "Fly it once; times are learned from your own flights."], ["Does a loading screen break it?", "Flights with a loading screen in between are not stored."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -988,7 +1003,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Fifty-four free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, a weapon skill checker, crafting cooldowns on every character, a missed-whispers keeper, hearthstone binds for all characters, income and spending by source, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Fifty-five free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, a weapon skill checker, crafting cooldowns on every character, a missed-whispers keeper, hearthstone binds for all characters, income and spending by source, flight times on the flight map, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

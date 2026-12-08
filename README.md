@@ -55,6 +55,7 @@ Website: https://forever-workshop.pages.dev
 | **Backlog** | Whispers you missed while AFK or in combat: one line when you are back, and a list. | `/backlog` |
 | **Hearthbook** | Where is each character bound, and when is their hearthstone ready? | `/hs` |
 | **Goldflow** | Where does your money come from and go? Income and spending by source, per session and day. | `/gf` |
+| **Flightbook** | How long is this flight? Flight times learned from your flights, on the map and at take-off. | `/fly` |
 
 ### For Hungarian players (magyar játékosoknak)
 

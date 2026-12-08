@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Flightbook 0.1.0 (2026-12-08)
+Flight times from your own flights.
+- Times each flight per route (TakeTaxiNode, take-off and landing), average of the last three.
+- Flight map tooltip, take-off line with landing time, /fly list from the current flight master.
+
 ## New: Goldflow 0.1.0 (2026-12-08)
 Income and spending by source.
 - PLAYER_MONEY changes sorted by open window: loot, quest reward, vendor, repairs (RepairAllItems), trainer, flights, mail, auction house, trade, other.

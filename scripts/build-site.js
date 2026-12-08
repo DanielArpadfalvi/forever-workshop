@@ -706,6 +706,21 @@ const ADDONS = [
     commands: [["/selfcheck", "Check now"], ["/selfcheck off", "No reminders"], ["/selfcheck skip <buff>", "Ignore a buff"], ["/selfcheck unskip <buff>", "Remind again"]],
     faq: [["Does it cast the buff?", "No. It only tells you what is missing."], ["Which classes?", "Mage, priest, druid, warlock, shaman, hunter and paladin. Warriors and rogues have no lasting self-buffs to check."]],
   },
+  {
+    slug: "edgewise", name: "Edgewise", color: "#d0d0e0", tag: "For levelers",
+    short: "Is your weapon skill behind? One line out of combat when the weapon you hold is 15+ points behind, and /edge for all skills.",
+    title: "Edgewise – low weapon skill warning | WoW: Forever",
+    lead: "New bow, and suddenly you miss everything? A weapon type you rarely used starts far below its maximum skill. Edgewise tells you when that is the case.",
+    why: "A low weapon skill quietly costs you hits, and the game only shows it deep in the skill panel. Edgewise says it once, right after the fight, and shows your progress while you train the weapon up.",
+    features: [
+      ["One warning", "When a weapon you hold is 15+ points behind, one line out of combat; again only after your next level."],
+      ["All weapon skills", "/edge lists them, furthest behind first, with the ones you hold marked."],
+      ["Progress", "Points gained this session and per hour."],
+      ["Every language", "Skill names come from the game itself."],
+    ],
+    commands: [["/edge", "Your weapon skills"], ["/edge warn off", "No warnings"]],
+    faq: [["Why does it show nothing?", "Keep the Weapon Skills section of the skill panel expanded."], ["Does it print in combat?", "No, only after the fight."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -913,7 +928,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Forty-nine free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Fifty free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, a weapon skill checker, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

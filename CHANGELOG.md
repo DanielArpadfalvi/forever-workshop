@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Edgewise 0.1.0 (2026-12-08)
+Low weapon skill warnings.
+- Out of combat, once per level, when a held weapon is 15+ points behind; weapon types mapped by item subclass and skill spell names (any language).
+- /edge lists weapon skills, furthest behind first, with session gains per hour.
+
 ## New: Selfcheck 0.1.0 (2026-12-08)
 Missing self-buff reminders.
 - Per class, only buffs you have learned (any rank, any source); each group satisfied by any of its spells.

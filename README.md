@@ -50,6 +50,7 @@ Website: https://forever-workshop.pages.dev
 | **Roomwise** | Bags full? A low-space warning out of combat and the stacks worth the least. | `/room` |
 | **Logkeeper** | Keep the quest log tidy: quests that turned gray, quests ready to turn in, log size. | `/qlog` |
 | **Selfcheck** | Did you forget your own buffs? One line out of combat when a self-buff you know is missing. | `/selfcheck` |
+| **Edgewise** | Is your weapon skill behind? A warning for the weapon you hold, and all weapon skills with progress. | `/edge` |
 
 ### For Hungarian players (magyar játékosoknak)
 

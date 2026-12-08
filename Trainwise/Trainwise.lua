@@ -9,7 +9,7 @@ local function hasSecret(...)
 end
 Trainwise = {}
 local W = Trainwise
-W.VERSION = "0.1.4"
+W.VERSION = "0.1.5"
 
 local defaults = { notify = true, chars = {} }
 
@@ -93,7 +93,7 @@ function W.Scan()
     for _, t in ipairs(types) do
       local v = GetTrainerServiceTypeFilter(t)
       saved[t] = (v == true or v == 1)
-      if not saved[t] then SetTrainerServiceTypeFilter(t, 1) end
+      if not saved[t] then SetTrainerServiceTypeFilter(t, 1); W.ignoreUntil = GetTime() + 1 end
     end
   end
   local spells = {}
@@ -306,7 +306,10 @@ function W.OnEvent(_, e, ...)
   end
   if hasSecret(...) then return end
   if e == "PLAYER_LOGIN" then W.Init()
-  elseif e == "TRAINER_SHOW" or e == "TRAINER_UPDATE" then W.Scan()
+  elseif e == "TRAINER_SHOW" then W.Scan()
+  elseif e == "TRAINER_UPDATE" then
+    -- our own filter flips fire TRAINER_UPDATE (maybe later): don't let a scan trigger the next one
+    if GetTime() >= (W.ignoreUntil or 0) then W.Scan() end
   elseif e == "PLAYER_LEVEL_UP" then W.OnLevelUp(...)
   elseif e == "LEARNED_SPELL_IN_TAB" or e == "LEARNED_SPELL_IN_SKILL_LINE" then W.OnLearned(...)
   elseif e == "PLAYER_MONEY" then if W.db then W.Me() end

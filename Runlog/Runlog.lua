@@ -4,7 +4,7 @@
 -- sums it up. /runs lists your recent runs and, per dungeon, the average time and experience per hour. Per character.
 Runlog = {}
 local R = Runlog
-R.VERSION = "0.1.2"
+R.VERSION = "0.1.3"
 R.RESUME = 30 * 60
 R.MAX_RUNS = 60
 
@@ -72,7 +72,13 @@ function R.Zone(now)
     if not run then
       run = { name = name, start = now, last = now, xp = 0, money = 0, deaths = 0, level = UnitLevel("player") }
       R.char.run = run
+      R.reentry = nil
+    elseif not inside then
+      -- Back in the same dungeon within 30 minutes: the same run, unless the creatures turn out to be from a
+      -- different copy (the leader reset it; only the leader sees "has been reset").
+      R.reentry = { xp = run.xp, money = run.money, deaths = run.deaths, last = run.last, at = now }
     end
+    R.cand = nil
     inside = true
     return "in", run
   end
@@ -131,6 +137,43 @@ function R.OnSystem(msg)
   return false
 end
 
+-- The instance copy a creature belongs to: the zone UID part of its GUID (Creature-0-server-map-zoneUID-npc-spawn).
+function R.CopyOf(guid)
+  if type(guid) ~= "string" or (issecretvalue and issecretvalue(guid)) then return nil end
+  local kind, uid = guid:match("^(%a+)%-%d+%-%d+%-%d+%-(%d+)%-")
+  if kind ~= "Creature" and kind ~= "Vehicle" then return nil end
+  return uid
+end
+
+-- A creature seen inside: remember the run's copy; after re-entering, two creatures from another copy split the run.
+function R.OnUnit(unit)
+  local run = R.char and R.char.run
+  if not inside or not run then return nil end
+  local ok, guid = pcall(UnitGUID, unit)
+  local uid = ok and R.CopyOf(guid) or nil
+  if not uid then return nil end
+  if not run.copy then run.copy = uid; R.reentry = nil; return "first" end
+  if not R.reentry then return nil end
+  if uid == run.copy then R.reentry = nil; R.cand = nil; return "same" end
+  if R.cand and R.cand.uid == uid and R.cand.guid ~= guid then return R.Split(uid) end
+  R.cand = { uid = uid, guid = guid }
+  return "maybe"
+end
+
+function R.Split(uid)
+  local snap, run = R.reentry, R.char.run
+  R.reentry, R.cand = nil, nil
+  local new = { name = run.name, start = snap.at, last = time(), xp = run.xp - snap.xp, money = run.money - snap.money,
+    deaths = run.deaths - snap.deaths, level = UnitLevel("player"), copy = uid }
+  run.xp, run.money, run.deaths, run.last = snap.xp, snap.money, snap.deaths, snap.last
+  local done = R.Finish()
+  R.char.run = new
+  if done and R.db.announce then
+    print_(string.format("%s was reset: %s. New run started.", done.name, R.Summary({ start = 0, last = done.secs, xp = done.xp, money = done.money, deaths = done.deaths })))
+  end
+  return "split"
+end
+
 -- Per dungeon: runs, average seconds, average XP per hour.
 function R.Stats()
   local by, order = {}, {}
@@ -176,6 +219,9 @@ function R.OnEvent(_, e, a1)
   elseif e == "PLAYER_XP_UPDATE" then R.OnXP()
   elseif e == "PLAYER_MONEY" then R.OnMoney()
   elseif e == "PLAYER_DEAD" then R.OnDead()
+  elseif e == "PLAYER_TARGET_CHANGED" then if inside then R.OnUnit("target") end
+  elseif e == "UPDATE_MOUSEOVER_UNIT" then if inside then R.OnUnit("mouseover") end
+  elseif e == "NAME_PLATE_UNIT_ADDED" then if inside and type(a1) == "string" and not (issecretvalue and issecretvalue(a1)) then R.OnUnit(a1) end
   end
 end
 
@@ -195,5 +241,6 @@ function R.Init()
 end
 
 R.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_XP_UPDATE", "PLAYER_MONEY", "PLAYER_DEAD", "CHAT_MSG_SYSTEM" }) do R.frame:RegisterEvent(e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_XP_UPDATE", "PLAYER_MONEY", "PLAYER_DEAD", "CHAT_MSG_SYSTEM",
+  "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED" }) do R.frame:RegisterEvent(e) end
 R.frame:SetScript("OnEvent", R.OnEvent)

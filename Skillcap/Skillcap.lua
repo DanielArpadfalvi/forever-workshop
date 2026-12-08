@@ -16,7 +16,7 @@ local function skillApi()
 end
 Skillcap = {}
 local S = Skillcap
-S.VERSION = "0.1.3"
+S.VERSION = "0.1.4"
 S.NEAR = 5
 
 S.PROFESSIONS = { Alchemy = true, Blacksmithing = true, Enchanting = true, Engineering = true, Herbalism = true,
@@ -94,7 +94,19 @@ end
 function S.Check()
   if not S.db or not S.char then return 0 end
   local warned, seen = S.char.warned, S.char.seen
-  for _, p in ipairs(S.Skills()) do
+  local skills = S.Skills()
+  -- A profession that was dropped forgets what was said about it, so learning it again warns again.
+  if #skills > 0 then
+    local have = {}
+    for _, p in ipairs(skills) do have[p.name] = true end
+    for name in pairs(seen) do
+      if not have[name] then
+        seen[name] = nil
+        for _, max in ipairs({ 75, 150, 225, 300 }) do warned[name .. max] = nil end
+      end
+    end
+  end
+  for _, p in ipairs(skills) do
     local nxt = S.NEXT[p.max]
     if not seen[p.name] then
       seen[p.name] = true

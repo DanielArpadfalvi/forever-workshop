@@ -2,6 +2,62 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Repwise 0.1.5 (2026-12-08)
+- Quest reputation is credited to the quest again. The game sends the reputation lines while the reward window is still open, before the turn-in; those gains used to land on the last kill or in "Other".
+- A kill is noted the moment your target dies, not when you click an old corpse to loot it.
+- No Lua errors where the game hides whether your target is a player.
+
+## Update: Rezwise 0.1.2 (2026-12-08)
+- No Lua errors after fights in dungeons and raids where the game hides who is dead, offline or out of sight. Members whose state is hidden are skipped.
+
+## Update: Logkeeper 0.1.3 (2026-12-08)
+- The quest log limit is 20 again. The newer game engine can report 35, so the "nearly full" warning never came and `/qlog` showed 20/35.
+- Quests that were already gray when you logged in are no longer reported as "turned gray" at your next level-up, even when the quest log loaded late.
+
+## Update: Trainwise 0.1.5 (2026-12-08)
+- Fixed a possible flicker loop at the class trainer: Trainwise's own scan no longer starts the next scan.
+
+## Update: Runlog 0.1.3 (2026-12-08)
+- Group members who are not the leader now get a new run when the leader resets the dungeon. Runlog recognises the fresh copy from its creatures and splits the run; gains since you went back in go to the new run.
+
+## Update: Skillcap 0.1.4 (2026-12-08)
+- Drop a profession and learn it again later: the cap warnings come again.
+
+## Update: DingDiary 0.1.5 (2026-12-08)
+- Level-up pages are complete again. The game can still report the old level while the level-up is handled; the page was then closed as "partly recorded" and the overflow experience was lost.
+
+## Update: Grindwise 0.1.3 (2026-12-08)
+- Fight time starts when combat starts. Targeting a mob and waiting for a patrol no longer counts as fighting.
+- Kills in a group are not counted: the experience is split and made solo numbers look worse.
+
+## Update: Lootlore 0.2.3 (2026-12-08)
+- Corpses you loot while they are still your target are counted in dungeons too, where the game hides whether the target is dead.
+- `/ll defias` lists the matching creatures and items when several fit, instead of picking one at random.
+
+## Update: Petwise 0.1.4 (2026-12-08)
+- Raw meats (Stringy Wolf Meat, Chunk of Boar Meat and other trade goods) are learned as pet food now.
+- Water or potions used while the pet is still eating are no longer learned as pet food: one food per feeding, matched to the Feed Pet cast.
+
+## Update: Gearwise 0.1.2 (2026-12-08)
+- Sets that move your main-hand weapon to the off hand while a new main hand comes from your bags now work. If the game is slow to move the weapon, Gearwise tries again a moment later.
+- Set names that are commands (list, help, save, delete) are refused instead of being saved and never usable.
+
+## Update: Pathwise 0.1.2 (2026-12-08)
+- More honest times: stretches where you fought, looted, talked to an NPC or stood around are not stored, and neither are stretches in travel form, Ghost Wolf or a speed aspect.
+- One slow trip no longer makes a stretch look far longer than it usually takes.
+- `/path elwynn` asks which one when places in different zones match.
+
+## Update: Flightbook 0.1.2 (2026-12-08)
+- The flight time line shows on the flight map from the first hover, also on map pins made before Flightbook hooked in.
+- Landings are recorded even when the game reports the taxi a moment too long.
+- After landing, `/fly` lists flights from where you are.
+
+## Update: Pointwise 0.2.3 (2026-12-08)
+- The unspent-points reminder shows on login, not after every /reload.
+
+## Update: Halftier 0.1.4 (2026-12-08)
+- The login greeting shows on login, not after every /reload.
+
 ## Update: Alarmwise 0.1.2 (2026-12-08)
 - `/timer 1h 30m raid` now sets a 1 hour 30 minute timer named "raid". Before, the "30m" became part of the name.
 

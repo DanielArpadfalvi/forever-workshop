@@ -7,7 +7,7 @@
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Lootlore = {}
 local L = Lootlore
-L.VERSION = "0.2.2"
+L.VERSION = "0.2.3"
 L.BEST_MIN = 5   -- corpses needed before a creature is ranked by /ll best
 L.TOOLTIP_MAX = 3
 
@@ -77,8 +77,13 @@ function L.OnLoot()
   if L.lastGather and GetTime() - L.lastGather <= L.GATHER_FOR then return 0 end
   -- pick pocket with the cast missed: the looted creature is your living target
   local tguid = UnitExists and UnitExists("target") and plain(UnitGUID and UnitGUID("target"))
-  local tdead = UnitIsDead and UnitIsDead("target")
-  if secret(tdead) then tdead = nil end
+  -- tdead: true / false, or nil when unknown (hidden in instances): only a target known to be alive is a pick pocket
+  local okd, tdead = pcall(function()
+    local d = UnitIsDead and UnitIsDead("target")
+    if secret(d) then return nil end
+    return d and true or false
+  end)
+  if not okd then tdead = nil end
   if tguid and tdead then L.LearnUnit("target") end
   L.PruneSeen()
   local counted = 0
@@ -94,7 +99,7 @@ function L.OnLoot()
       local guid, qty = plain(sources[i]), sources[i + 1] or 0
       if secret(qty) or type(qty) ~= "number" then qty = 0 end
       local npc = L.NpcId(guid)
-      if npc and guid == tguid and not tdead then npc = nil end  -- alive: pick pocket
+      if npc and guid == tguid and tdead == false then npc = nil end  -- alive: pick pocket
       if npc then
         if not seen[guid] then
           seen[guid] = time()
@@ -202,22 +207,27 @@ function L.MobTable(npc)
   return out, m
 end
 
-local function findMob(text)
+-- exact name, else the only partial match; several partial matches: nil plus their names (sorted)
+local function find(names, text, valid)
   text = text:lower()
-  for npc, n in pairs(L.db.names) do
-    if n:lower() == text and L.db.mobs[npc] then return npc end
+  local partial, seenName = {}, {}
+  for key, n in pairs(names) do
+    if valid(key) then
+      local low = n:lower()
+      if low == text then return key, nil, true end
+      if low:find(text, 1, true) and not seenName[n] then seenName[n] = true; partial[#partial + 1] = { key = key, name = n } end
+    end
   end
-  for npc, n in pairs(L.db.names) do
-    if n:lower():find(text, 1, true) and L.db.mobs[npc] then return npc end
-  end
+  if #partial == 1 then return partial[1].key end
+  if #partial == 0 then return nil end
+  local list = {}
+  for _, p in ipairs(partial) do list[#list + 1] = p.name end
+  table.sort(list)
+  return nil, list
 end
-
-local function findItem(text)
-  text = text:lower()
-  for id, n in pairs(L.db.itemNames or {}) do
-    if n:lower():find(text, 1, true) then return id end
-  end
-end
+local function findMob(text) return find(L.db.names, text, function(npc) return L.db.mobs[npc] ~= nil end) end
+local function findItem(text) return find(L.db.itemNames or {}, text, function() return true end) end
+L.FindMob, L.FindItem = findMob, findItem
 
 -- /ll forget all wipes everything; /ll forget <creature> only that creature; nothing else is guessed.
 function L.Forget(arg)
@@ -278,7 +288,9 @@ function L.Slash(msg)
   elseif cmd == "tooltip" then L.db.tooltip = arg ~= "off"; print_("Tooltip lines " .. (L.db.tooltip and "on" or "off"))
   elseif cmd == "forget" then L.Forget(arg)
   else
-    local npc = findMob(text)
+    local npc, mobs, mobExact = findMob(text)
+    local id, items, itemExact = findItem(text)
+    if itemExact and not mobExact then npc = nil end   -- an exact item name beats a partial creature name
     if npc then
       local list, m = L.MobTable(npc)
       local c, v = L.PerCorpse(m)
@@ -289,13 +301,21 @@ function L.Slash(msg)
       end
       return
     end
-    local id = findItem(text)
     if id then
       print_(string.format("|cffffffff%s|r dropped for you by:", L.db.itemNames[id]))
       for i, d in ipairs(L.Droppers(id)) do
         if i > 5 then break end
         print_("   " .. L.Line(d))
       end
+      return
+    end
+    local all = {}
+    for _, n in ipairs(mobs or {}) do all[#all + 1] = n end
+    for _, n in ipairs(items or {}) do all[#all + 1] = n end
+    if #all > 0 then
+      local shown = {}
+      for i = 1, math.min(#all, 8) do shown[i] = all[i] end
+      print_("Which one? " .. table.concat(shown, ", ") .. (#all > 8 and (", +" .. (#all - 8) .. " more") or ""))
       return
     end
     print_("Nothing known about \"" .. text .. "\" yet.")

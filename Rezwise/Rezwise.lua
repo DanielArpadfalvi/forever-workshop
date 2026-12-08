@@ -4,7 +4,7 @@
 -- running back) after. /rez lists it any time. Nothing is cast or sent for you.
 Rezwise = {}
 local R = Rezwise
-R.VERSION = "0.1.1"
+R.VERSION = "0.1.2"
 R.CLASSES = { PRIEST = true, PALADIN = true, SHAMAN = true, DRUID = true }
 -- the level each class learns its resurrection (druids only have Rebirth)
 R.MIN_LEVEL = { PRIEST = 10, PALADIN = 12, SHAMAN = 12, DRUID = 20 }
@@ -26,7 +26,19 @@ function R.Units()
 end
 
 local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
-local function yes(f, u) if not f then return false end local ok, v = pcall(f, u); return ok and v == true end
+-- Unit-state booleans can be secret in instances: test them inside the pcall and treat secret as unknown.
+local function test(f, want, ...)
+  if not f then return false end
+  local args = { ... }
+  local ok, v = pcall(function()
+    local r = f(unpack(args))
+    if secret(r) then return false end
+    return r == want
+  end)
+  return ok and v == true
+end
+local function yes(f, ...) return test(f, true, ...) end
+local function no(f, ...) return test(f, false, ...) end
 
 -- lying (resurrectable here), released, far away (out of sight), rez on the way; each sorted
 function R.Dead()
@@ -34,11 +46,11 @@ function R.Dead()
   for _, u in ipairs(R.Units()) do
     if UnitExists(u) then
       local name = UnitName(u)
-      if type(name) == "string" and not secret(name) and name ~= UnitName("player") and not (UnitIsUnit and UnitIsUnit(u, "player"))
-        and yes(UnitIsDeadOrGhost, u) and UnitIsConnected(u) ~= false and not yes(UnitIsFeignDeath, u) then
+      if type(name) == "string" and not secret(name) and name ~= UnitName("player") and not yes(UnitIsUnit, u, "player")
+        and yes(UnitIsDeadOrGhost, u) and not no(UnitIsConnected, u) and not yes(UnitIsFeignDeath, u) then
         if yes(UnitIsGhost, u) then released[#released + 1] = name
         elseif yes(UnitHasIncomingResurrection, u) then coming[#coming + 1] = name
-        elseif UnitIsVisible and UnitIsVisible(u) == false then far[#far + 1] = name
+        elseif no(UnitIsVisible, u) then far[#far + 1] = name
         else lying[#lying + 1] = name end
       end
     end
@@ -65,7 +77,7 @@ function R.CanRez()
 end
 
 function R.AfterFight()
-  if not R.db or not R.db.notify or not R.CanRez() or UnitIsDeadOrGhost("player") then return nil end
+  if not R.db or not R.db.notify or not R.CanRez() or yes(UnitIsDeadOrGhost, "player") then return nil end
   local text, lying = R.Text()
   if not text or #lying == 0 then lastKey = nil; return nil end
   local key = table.concat(lying, ",")

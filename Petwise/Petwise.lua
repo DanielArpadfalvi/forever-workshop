@@ -7,8 +7,10 @@ local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 local GetPetHappiness = GetPetHappiness or (C_PetInfo and C_PetInfo.GetPetHappiness)
 Petwise = {}
 local P = Petwise
-P.VERSION = "0.1.3"
+P.VERSION = "0.1.4"
 P.WINDOW = 30            -- seconds between using a food and the happiness rise
+P.FEED_SPELL = 6991      -- Feed Pet
+P.FEED_LOCK = 25         -- happiness keeps rising for the whole feeding effect: one food per feeding
 P.STATE = { "unhappy", "content", "happy" }
 
 local defaults = { warn = true, pets = {} }
@@ -54,7 +56,8 @@ function P.Bags(now)
   for id, before in pairs(last) do
     if (counts[id] or 0) < before then
       local classID = GetItemInfo and select(12, GetItemInfo(id))
-      if classID == nil or classID == 0 then used[id] = { t = now, name = names[id] or (P.names and P.names[id]) } end
+      -- consumables, and trade goods: most raw meats hunters feed (Stringy Wolf Meat, Chunk of Boar Meat) are trade goods
+      if classID == nil or classID == 0 or classID == 7 then used[id] = { t = now, name = names[id] or (P.names and P.names[id]) } end
     end
   end
   last = counts
@@ -116,10 +119,18 @@ function P.OnHappiness(now)
   local rose = (lastHappy and h > lastHappy) or (raw and lastRaw and raw > lastRaw)
   lastRaw = raw
   local name, pet = P.Pet()
-  if rose and pet then
+  if rose and pet and now >= (P.lockUntil or 0) then
+    -- with the Feed Pet cast seen, the food is what left the bags at that moment (not water drunk afterwards)
+    local fed = P.fedAt and now - P.fedAt <= P.WINDOW and P.fedAt or nil
     local best, bt
-    for id, u in pairs(used) do if now - u.t <= P.WINDOW and (not bt or u.t > bt) then best, bt = id, u.t end end
-    if best then pet.foods[best] = used[best].name or (P.names and P.names[best]) or ("Item " .. best); used[best] = nil end
+    for id, u in pairs(used) do
+      local fits = now - u.t <= P.WINDOW and (not fed or math.abs(u.t - fed) <= 3)
+      if fits and (not bt or u.t > bt) then best, bt = id, u.t end
+    end
+    if best then
+      pet.foods[best] = used[best].name or (P.names and P.names[best]) or ("Item " .. best); used[best] = nil
+      P.lockUntil, P.fedAt = now + P.FEED_LOCK, nil
+    end
   end
   if lastHappy and h < lastHappy then pending = h end
   lastHappy = h
@@ -175,13 +186,15 @@ function P.Slash(msg)
   else help() end
 end
 
-function P.OnEvent(_, e, unit)
+function P.OnEvent(_, e, unit, _, spellID)
   if e == "PLAYER_LOGIN" then P.Init()
   elseif not P.db then return
   elseif e == "BAG_UPDATE_DELAYED" then P.Bags()
   elseif e == "UNIT_HAPPINESS" or (e == "UNIT_POWER_UPDATE" and unit == "pet") then P.OnHappiness()
   elseif e == "UNIT_PET" and unit == "player" then lastHappy, lastRaw = P.Happiness(), P.Raw()
   elseif e == "PLAYER_REGEN_ENABLED" then P.Warn()
+  elseif e == "UNIT_SPELLCAST_SUCCEEDED" then
+    if unit == "player" and not secret(spellID) and spellID == P.FEED_SPELL then P.fedAt = GetTime(); P.lockUntil = nil end
   end
 end
 
@@ -196,5 +209,5 @@ function P.Init()
 end
 
 P.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "UNIT_HAPPINESS", "UNIT_POWER_UPDATE", "UNIT_PET", "PLAYER_REGEN_ENABLED" }) do pcall(P.frame.RegisterEvent, P.frame, e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "UNIT_HAPPINESS", "UNIT_POWER_UPDATE", "UNIT_PET", "PLAYER_REGEN_ENABLED", "UNIT_SPELLCAST_SUCCEEDED" }) do pcall(P.frame.RegisterEvent, P.frame, e) end
 P.frame:SetScript("OnEvent", P.OnEvent)

@@ -2,7 +2,7 @@
 ## Title: Runlog
 ## Notes: Times every dungeon run with the XP, XP per hour, money and deaths; /runs compares your dungeons.
 ## Author: Forever Workshop
-## Version: 0.1.2
+## Version: 0.1.3
 ## SavedVariables: RunlogDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/runlog

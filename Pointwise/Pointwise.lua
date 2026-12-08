@@ -5,7 +5,7 @@
 -- still missing from it, top tier first. Nothing is learned for you. Per character.
 Pointwise = {}
 local P = Pointwise
-P.VERSION = "0.2.2"
+P.VERSION = "0.2.3"
 P.MIN_LEVEL = 10
 
 local defaults = { chars = {}, remind = true }
@@ -252,8 +252,9 @@ function P.Slash(msg)
   else help() end
 end
 
-function P.OnEvent(_, e)
+function P.OnEvent(_, e, initial, reloading)
   if e == "PLAYER_LOGIN" then P.Init()
+  elseif e == "PLAYER_ENTERING_WORLD" then if reloading == true then P.reloaded = true end
   elseif e == "PLAYER_LEVEL_UP" then
     if C_Timer and C_Timer.After then C_Timer.After(1, P.Remind) else P.Remind() end
   elseif e == "PLAYER_REGEN_ENABLED" then if pending then P.Remind() end
@@ -269,9 +270,11 @@ function P.Init()
   P.char = P.db.chars[key]
   SLASH_POINTWISE1 = "/points"; SLASH_POINTWISE2 = "/pointwise"
   SlashCmdList.POINTWISE = P.Slash
-  if C_Timer and C_Timer.After then C_Timer.After(8, P.Remind) else P.Remind() end
+  -- the reminder is for a real login, not every /reload
+  local function remind() if not P.reloaded then P.Remind() end end
+  if C_Timer and C_Timer.After then C_Timer.After(8, remind) else remind() end
 end
 
 P.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_LEVEL_UP", "PLAYER_REGEN_ENABLED" }) do P.frame:RegisterEvent(e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_LEVEL_UP", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD" }) do P.frame:RegisterEvent(e) end
 P.frame:SetScript("OnEvent", P.OnEvent)

@@ -4,7 +4,7 @@
 -- where you are. Learned from your own flights, account-wide.
 Flightbook = {}
 local F = Flightbook
-F.VERSION = "0.1.1"
+F.VERSION = "0.1.2"
 F.MAX_TIMES = 3
 
 local defaults = { announce = true, routes = {} }
@@ -66,6 +66,8 @@ function F.Land(now)
   local secs = now - flight.t
   local f = flight
   flight, F.db.flight = nil, nil
+  origin = nil
+  F.db.last = f.to   -- /fly now lists flights from where you landed
   if secs < 10 or secs > 1800 then return nil end
   F.db.routes[f.from] = F.db.routes[f.from] or {}
   local r = F.db.routes[f.from][f.to] or {}
@@ -80,7 +82,12 @@ function F.NodeEnter(button)
   F.ShowNode(button:GetID())
 end
 
+local lastShown
 function F.ShowNode(index)
+  -- the same hover can reach us through the mixin hook and the pin's own hook: one line only
+  local now = GetTime()
+  if lastShown and lastShown.i == index and now - lastShown.t < 0.05 then return end
+  lastShown = { i = index, t = now }
   local to = index and nodeName(index)
   if not to or not origin then return end
   local known, n = F.Known(origin, to)
@@ -120,20 +127,42 @@ function F.HookMap()
   if not hooked.button and TaxiNodeOnButtonEnter then hooked.button = pcall(hooksecurefunc, "TaxiNodeOnButtonEnter", F.NodeEnter) end
   local pin = FlightMap_FlightPointPinMixin
   if not hooked.pin and type(pin) == "table" and pin.OnMouseEnter then
-    hooked.pin = pcall(hooksecurefunc, pin, "OnMouseEnter", function(self)
-      local d = self and self.taxiNodeData
-      if d and d.slotIndex then F.ShowNode(d.slotIndex) end
-    end)
+    hooked.pin = pcall(hooksecurefunc, pin, "OnMouseEnter", F.PinEnter)
   end
+end
+
+function F.PinEnter(self)
+  local d = self and self.taxiNodeData
+  if d and d.slotIndex then F.ShowNode(d.slotIndex) end
+end
+
+-- Pins made before the mixin was hooked copied the old OnMouseEnter: hook each existing pin too, once.
+function F.HookPins()
+  local map = FlightMapFrame
+  if not hooksecurefunc or not map or not map.EnumeratePinsByTemplate then return 0 end
+  local n = 0
+  pcall(function()
+    for p in map:EnumeratePinsByTemplate("FlightMap_FlightPointPinTemplate") do
+      if not p.__flightbook and p.OnMouseEnter then hooksecurefunc(p, "OnMouseEnter", F.PinEnter); p.__flightbook = true; n = n + 1 end
+    end
+  end)
+  return n
 end
 
 function F.OnEvent(_, e, initial, reloading)
   if e == "PLAYER_LOGIN" then F.Init()
   elseif not F.db then return
-  elseif e == "TAXIMAP_OPENED" then F.HookMap(); F.MapOpened()
+  elseif e == "TAXIMAP_OPENED" then
+    F.HookMap(); F.MapOpened()
+    if C_Timer and C_Timer.After then C_Timer.After(0, F.HookPins) else F.HookPins() end
   elseif e == "PLAYER_CONTROL_LOST" then
     if C_Timer and C_Timer.After then C_Timer.After(0.5, function() if onTaxi() then F.TakeOff() end end) elseif onTaxi() then F.TakeOff() end
-  elseif e == "PLAYER_CONTROL_GAINED" then if flight and not onTaxi() then F.Land() end
+  elseif e == "PLAYER_CONTROL_GAINED" then
+    if flight and not onTaxi() then F.Land()
+    elseif flight and C_Timer and C_Timer.After then
+      -- the taxi flag can clear a moment after control comes back
+      C_Timer.After(0.5, function() if flight and not onTaxi() then F.Land(GetTime() - 0.5) end end)
+    end
   elseif e == "PLAYER_ENTERING_WORLD" then
     local saved = F.db.flight
     if reloading == true and type(saved) == "table" and saved.t and onTaxi() then flight = saved

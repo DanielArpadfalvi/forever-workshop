@@ -18,7 +18,8 @@ local GetFactionInfo = GetFactionInfo or function(i)
 end
 Repwise = {}
 local R = Repwise
-R.VERSION = "0.1.4"
+R.VERSION = "0.1.5"
+R.CLOSE_GRACE = 2     -- seconds after the reward window closes that a gain still counts as from it
 R.QUEST_WINDOW = 3    -- seconds after a turn-in that a gain counts as from the quest
 R.KILL_WINDOW = 10    -- seconds after a kill that a gain counts as from that creature
 
@@ -52,7 +53,12 @@ function R.Parse(msg)
 end
 
 -- Who gave it: the quest just turned in, else the creature just killed.
+-- The server usually sends the reputation lines before QUEST_TURNED_IN: while a quest's reward window is open
+-- (and for a moment after it closes) a gain is that quest's.
 function R.Source(now)
+  if R.pendingAt and (not R.closedAt or now - R.closedAt <= R.CLOSE_GRACE) then
+    return "quest", (type(R.pendingTitle) == "string" and not (issecretvalue and issecretvalue(R.pendingTitle)) and R.pendingTitle) or "a quest"
+  end
   if lastQuest and now - lastQuest.t <= R.QUEST_WINDOW then return "quest", lastQuest.name end
   if lastKill and now - lastKill.t <= R.KILL_WINDOW then return "kill", lastKill.name end
   return "other", "Other"
@@ -201,13 +207,23 @@ function R.OnEvent(_, e, a1)
   elseif e == "QUEST_TURNED_IN" then
     local title = C_QuestLog and C_QuestLog.GetTitleForQuestID and C_QuestLog.GetTitleForQuestID(a1) or R.pendingTitle
     R.NoteQuest(title)
-  elseif e == "QUEST_COMPLETE" then R.pendingTitle = GetTitleText and GetTitleText() or nil
-  elseif e == "PLAYER_TARGET_CHANGED" or e == "UNIT_HEALTH" then
-    local dead = UnitExists("target") and UnitIsDead("target")
-    if issecretvalue and issecretvalue(dead) then dead = false end
-    if (e == "PLAYER_TARGET_CHANGED" or a1 == "target") and dead and not UnitIsPlayer("target") then
-      R.NoteKill(UnitName("target"))
-    end
+    R.pendingAt, R.closedAt, R.pendingTitle = nil, nil, nil
+  elseif e == "QUEST_COMPLETE" then
+    R.pendingTitle = GetTitleText and GetTitleText() or nil
+    R.pendingAt, R.closedAt = GetTime(), nil
+  elseif e == "QUEST_FINISHED" then
+    if R.pendingAt and not R.closedAt then R.closedAt = GetTime() end
+  elseif e == "UNIT_HEALTH" and a1 == "target" then
+    -- the moment the target dies (not retargeting an old corpse later)
+    local ok, kill = pcall(function()
+      local dead = UnitExists("target") and UnitIsDead("target")
+      if issecretvalue and issecretvalue(dead) then return false end
+      if not dead then return false end
+      local isPlayer = UnitIsPlayer("target")
+      if issecretvalue and issecretvalue(isPlayer) then return false end
+      return not isPlayer
+    end)
+    if ok and kill then R.NoteKill(UnitName("target")) end
   end
 end
 
@@ -220,5 +236,5 @@ function R.Init()
 end
 
 R.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "CHAT_MSG_COMBAT_FACTION_CHANGE", "QUEST_TURNED_IN", "QUEST_COMPLETE", "PLAYER_TARGET_CHANGED", "UNIT_HEALTH" }) do R.frame:RegisterEvent(e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "CHAT_MSG_COMBAT_FACTION_CHANGE", "QUEST_TURNED_IN", "QUEST_COMPLETE", "QUEST_FINISHED", "UNIT_HEALTH" }) do R.frame:RegisterEvent(e) end
 R.frame:SetScript("OnEvent", R.OnEvent)

@@ -21,7 +21,7 @@ local function hasSecret(...)
 end
 Logkeeper = {}
 local L = Logkeeper
-L.VERSION = "0.1.2"
+L.VERSION = "0.1.3"
 
 local defaults = { notify = true }
 local known = {}        -- quests already gray when last checked
@@ -39,8 +39,13 @@ function L.GrayLevel(level)
 end
 
 function L.MaxQuests()
-  if C_QuestLog and C_QuestLog.GetMaxNumQuestsCanAccept then return C_QuestLog.GetMaxNumQuestsCanAccept() end
-  return MAX_QUESTLOG_QUESTS or 20
+  -- The 12.x engine can report the modern limit (35); the Classic-era log holds 20.
+  local cap = MAX_QUESTLOG_QUESTS or 20
+  if C_QuestLog and C_QuestLog.GetMaxNumQuestsCanAccept then
+    local ok, n = pcall(C_QuestLog.GetMaxNumQuestsCanAccept)
+    if ok and type(n) == "number" and not (issecretvalue and issecretvalue(n)) and n > 0 then return math.min(n, cap) end
+  end
+  return cap
 end
 
 -- Read the quest log: list of { title, level, zone, complete, group, id }.
@@ -124,7 +129,10 @@ end
 function L.OnEvent(_, e, arg1)
   if hasSecret(arg1) then return end
   if e == "PLAYER_LOGIN" then L.Init()
-  elseif e == "PLAYER_LEVEL_UP" then L.Check(arg1)
+  elseif e == "QUEST_LOG_UPDATE" then
+    -- the log can still be empty at login: note what is already gray once it fills in
+    if not L.seeded then L.Seed() end
+  elseif e == "PLAYER_LEVEL_UP" then L.seeded = true; L.Check(arg1)
   elseif e == "PLAYER_REGEN_ENABLED" then if pending then L.Check() end
   elseif e == "QUEST_ACCEPTED" or e == "QUEST_REMOVED" then L.CheckFull()
   end
@@ -134,11 +142,17 @@ function L.Init()
   LogkeeperDB = LogkeeperDB or {}
   for k, v in pairs(defaults) do if LogkeeperDB[k] == nil then LogkeeperDB[k] = (type(v) == "table") and {} or v end end
   L.db = LogkeeperDB
-  for _, q in ipairs(L.Gray(L.Quests())) do known[q.id] = true end
+  L.Seed()
   SLASH_LOGKEEPER1 = "/qlog"; SLASH_LOGKEEPER2 = "/logkeeper"
   SlashCmdList.LOGKEEPER = L.Slash
 end
 
+function L.Seed()
+  local quests = L.Quests()
+  for _, q in ipairs(L.Gray(quests)) do known[q.id] = true end
+  if #quests > 0 then L.seeded = true end
+end
+
 L.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_LEVEL_UP", "PLAYER_REGEN_ENABLED", "QUEST_ACCEPTED", "QUEST_REMOVED" }) do L.frame:RegisterEvent(e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_LEVEL_UP", "PLAYER_REGEN_ENABLED", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_LOG_UPDATE" }) do L.frame:RegisterEvent(e) end
 L.frame:SetScript("OnEvent", L.OnEvent)

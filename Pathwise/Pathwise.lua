@@ -4,10 +4,14 @@
 -- where you are and estimates the time. Learned from your own travel, account-wide.
 Pathwise = {}
 local P = Pathwise
-P.VERSION = "0.1.1"
+P.VERSION = "0.1.2"
 P.MIN_SECS, P.MAX_SECS = 3, 900
 P.MAX_SPEED = 40        -- yards per second; faster than this was a teleport
 P.MOUNT_FACTOR = 1.6    -- mounted is this much faster when only the other mode is known
+P.MIN_SPEED = 1.5       -- yards per second; slower than this in a straight line was not just travel
+-- travel/cat/ghost wolf/aquatic forms and speed aspects: faster than on foot, not stored
+P.FAST_FORMS = { [1] = true, [3] = true, [4] = true, [16] = true, [27] = true, [29] = true }
+P.FAST_AURAS = { 5118, 13159 }   -- Aspect of the Cheetah, Aspect of the Pack
 
 local defaults = { edges = {}, places = {} }
 local cur              -- { place, t, x, y, inst, mode, mixed }
@@ -36,7 +40,29 @@ local function pos()
   end
 end
 
-function P.Mode() return (IsMounted and IsMounted()) and "mount" or "foot" end
+local function fast()
+  local ok, form = pcall(function() return GetShapeshiftFormID and GetShapeshiftFormID() end)
+  if ok and type(form) == "number" and not secret(form) and P.FAST_FORMS[form] then return true end
+  local get = C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID
+  if get then
+    for _, id in ipairs(P.FAST_AURAS) do
+      local ok2, aura = pcall(get, id)
+      if ok2 and aura ~= nil and not secret(aura) then return true end
+    end
+  end
+  return false
+end
+
+-- "mount", "foot", or "fast" (a speed form or aspect: such legs are not stored)
+function P.Mode()
+  local ok, m = pcall(function() return IsMounted and IsMounted() end)
+  if ok and m == true then return "mount" end
+  if fast() then return "fast" end
+  return "foot"
+end
+
+-- Fighting, looting, talking to someone or reading a quest in a place: that leg is not travel time.
+function P.Busy() if cur then cur.busy = true end end
 
 local function blocked()
   return (UnitOnTaxi and UnitOnTaxi("player")) or (UnitIsGhost and UnitIsGhost("player")) or (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player"))
@@ -58,13 +84,14 @@ function P.Arrive(now)
   cur = { place = place, t = now, x = x, y = y, inst = inst, tainted = skip or blocked(), mode = mode }
   if not prev or skip or prev.tainted or blocked() then return false end
   -- mounted for part of the leg only (mounted up, got off, changed form): neither time is right
-  if prev.mixed or (prev.mode and prev.mode ~= mode) then return false end
+  if prev.mixed or (prev.mode and prev.mode ~= mode) or mode == "fast" or prev.busy then return false end
   local secs = now - prev.t
   if secs < P.MIN_SECS or secs > P.MAX_SECS then return false end
   if prev.x and x then
     if prev.inst ~= inst then return false end
     local d = math.sqrt((x - prev.x) ^ 2 + (y - prev.y) ^ 2)
     if d / secs > P.MAX_SPEED then return false end
+    if d / secs < P.MIN_SPEED then return false end   -- stood around or went in and back out
   end
   P.db.edges[prev.place] = P.db.edges[prev.place] or {}
   local e = P.db.edges[prev.place][place] or {}
@@ -79,10 +106,12 @@ end
 -- Cost of a leg in the given mode, converting from the other mode if needed.
 function P.Cost(e, mode)
   local m = e[mode]
-  if m and m.n > 0 then return m.sum / m.n end
+  -- the mean, but one slow trip (a detour, a chat) must not make a leg look far longer than it usually takes
+  local function typical(s) local avg = s.sum / s.n; if s.best then avg = math.min(avg, s.best * 1.5) end; return avg end
+  if m and m.n > 0 then return typical(m) end
   local o = e[mode == "mount" and "foot" or "mount"]
   if not o or o.n == 0 then return nil end
-  local avg = o.sum / o.n
+  local avg = typical(o)
   return mode == "mount" and avg / P.MOUNT_FACTOR or avg * P.MOUNT_FACTOR
 end
 
@@ -105,17 +134,22 @@ function P.Route(from, to, mode)
   return dist[to], path
 end
 
+-- exact place or subzone name; else partial matches: the shortest if they are all in one zone, else nil and the list
 function P.Find(text)
   text = text:lower()
-  local hit
+  local hits = {}
   for place in pairs(P.db.places) do
     local l = place:lower()
     if l == text then return place end
     local sub = l:match(" / (.+)$")
     if sub == text then return place end
-    if not hit and l:find(text, 1, true) then hit = place end
+    if l:find(text, 1, true) then hits[#hits + 1] = place end
   end
-  return hit
+  if #hits == 0 then return nil end
+  table.sort(hits, function(a, b) if #a ~= #b then return #a < #b end return a < b end)
+  local zone = P.db.places[hits[1]]
+  for _, h in ipairs(hits) do if P.db.places[h] ~= zone then return nil, hits end end
+  return hits[1]
 end
 
 local function mmss(s)
@@ -141,11 +175,17 @@ function P.Slash(msg)
     table.sort(list)
     print_(#list > 0 and (zone .. ": " .. table.concat(list, ", ")) or ("No places known in " .. tostring(zone) .. " yet."))
   else
-    local to = P.Find(text)
+    local to, several = P.Find(text)
+    if several then
+      local names = {}
+      for i = 1, math.min(#several, 8) do names[i] = several[i] end
+      print_("Which one? " .. table.concat(names, ", ") .. (#several > 8 and (", +" .. (#several - 8) .. " more") or ""))
+      return
+    end
     if not to then print_("Unknown place \"" .. text .. "\". Places are learned when you travel through them."); return end
     local from = P.Place()
     if from == to then print_("You are there."); return end
-    local mode = P.Mode()
+    local mode = P.Mode() == "mount" and "mount" or "foot"
     local total, path = P.Route(from, to, mode)
     if not total then print_(string.format("No known route from %s to %s yet.", short(from), short(to))); return end
     local names = {}
@@ -155,11 +195,13 @@ function P.Slash(msg)
   end
 end
 
-function P.OnEvent(_, e)
+function P.OnEvent(_, e, unit)
   if e == "PLAYER_LOGIN" then P.Init()
   elseif not P.db then return
-  elseif e == "PLAYER_MOUNT_DISPLAY_CHANGED" or e == "UPDATE_SHAPESHIFT_FORM" then
+  elseif e == "PLAYER_MOUNT_DISPLAY_CHANGED" or e == "UPDATE_SHAPESHIFT_FORM" or (e == "UNIT_AURA" and unit == "player") then
     if cur and cur.mode ~= P.Mode() then cur.mixed = true end
+  elseif e == "PLAYER_REGEN_DISABLED" or e == "LOOT_OPENED" or e == "GOSSIP_SHOW" or e == "QUEST_DETAIL"
+    or e == "QUEST_COMPLETE" or e == "MERCHANT_SHOW" or e == "TAXIMAP_OPENED" then P.Busy()
   elseif e == "ZONE_CHANGED" or e == "ZONE_CHANGED_INDOORS" or e == "ZONE_CHANGED_NEW_AREA" then P.Arrive()
   elseif e == "PLAYER_ENTERING_WORLD" then P.skip = true; P.Arrive()
   end
@@ -176,5 +218,6 @@ end
 P.frame = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD" }) do P.frame:RegisterEvent(e) end
 -- not every client has these; a missing one must not stop the addon
-for _, e in ipairs({ "PLAYER_MOUNT_DISPLAY_CHANGED", "UPDATE_SHAPESHIFT_FORM" }) do pcall(P.frame.RegisterEvent, P.frame, e) end
+for _, e in ipairs({ "PLAYER_MOUNT_DISPLAY_CHANGED", "UPDATE_SHAPESHIFT_FORM", "UNIT_AURA", "PLAYER_REGEN_DISABLED", "LOOT_OPENED",
+  "GOSSIP_SHOW", "QUEST_DETAIL", "QUEST_COMPLETE", "MERCHANT_SHOW", "TAXIMAP_OPENED" }) do pcall(P.frame.RegisterEvent, P.frame, e) end
 P.frame:SetScript("OnEvent", P.OnEvent)

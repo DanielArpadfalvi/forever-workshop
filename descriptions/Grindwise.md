@@ -3,7 +3,7 @@
 **The gnolls die fast, the champions give more. Which is better?** Grindwise measures experience per kill and how long each fight takes, and ranks creatures by experience per minute at your level.
 
 ## What it does
-- **Per kill and per minute:** experience comes from the game's own kill message; fight time is measured from targeting the creature to its death.
+- **Per kill and per minute:** experience comes from the game's own kill message; fight time is measured from the start of combat with your target to its death, so waiting for a patrol does not count.
 - **Ranking:** `/grind` lists creatures by experience per minute at your level, with how many kills are left to your next level.
 - **Per level:** numbers are kept for each of your levels; right after a ding the previous level is used until you have new kills.
 - **Any language:** it reads the game's own message, so it works in every client language.
@@ -14,6 +14,7 @@
 
 ## Notes
 - Creatures killed without targeting them (area damage) count for experience but not for fight time.
+- Kills in a group are not counted: the experience is split, which would drag the solo numbers down.
 - Rested bonus is part of the experience the game reports, so rested kills look better.
 - No personal data is collected and nothing is sent anywhere. Free and open source (MIT).
 

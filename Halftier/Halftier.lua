@@ -12,7 +12,7 @@ local function hasSecret(...)
   return false
 end
 local H = _G.Halftier
-H.VERSION = "0.1.3"
+H.VERSION = "0.1.4"
 H.PREFIX = "HALFTIER"
 H.PROTO = 1
 H.SEND_GAP = 5      -- seconds between our party broadcasts
@@ -857,8 +857,10 @@ f:SetScript("OnEvent", function(_, event, ...)
   elseif event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" then
     H.MarkDirty("quests"); H.MarkDirty("bags")
     H.CheckCompletedIds()
+    if event == "PLAYER_ENTERING_WORLD" and select(2, ...) == true then H.reloaded = true end
     if event == "PLAYER_LOGIN" and C_Timer and C_Timer.After then
-      C_Timer.After(8, function() H.Flush(); H.Greet() end)
+      -- greet on a real login only, not after every /reload
+      C_Timer.After(8, function() H.Flush(); if not H.reloaded then H.Greet() end end)
     end
   elseif event == "QUEST_LOG_UPDATE" or event == "QUEST_ACCEPTED" then
     H.MarkDirty("quests")

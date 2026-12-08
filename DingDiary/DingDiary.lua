@@ -14,7 +14,7 @@ local function hasSecret(...)
 end
 DingDiary = {}
 local D = DingDiary
-D.VERSION = "0.1.4"
+D.VERSION = "0.1.5"
 
 local defaults = { card = true, chars = {} }
 
@@ -69,6 +69,8 @@ function D.Char(atLogin)
     end
   end
   local level = UnitLevel("player") or 1
+  -- while PLAYER_LEVEL_UP is handled UnitLevel can still give the old level: trust the event's level
+  if D.knownLevel and D.knownLevel > level then level = D.knownLevel end
   if not c then
     c = { history = {}, page = newPage(level) }
     D.db.chars[key] = c
@@ -201,6 +203,7 @@ function D.ShareLine(p)
 end
 
 function D.OnLevelUp(newLevel)
+  D.knownLevel = newLevel
   D.Tick()
   local c = D.Char()
   local p = c.page

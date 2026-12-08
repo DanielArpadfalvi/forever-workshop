@@ -10,7 +10,7 @@ local function hasSecret(...)
 end
 Grindwise = {}
 local G = Grindwise
-G.VERSION = "0.1.2"
+G.VERSION = "0.1.3"
 G.MAX_FIGHT = 300     -- longer "fights" (you wandered off) are not timed
 
 local defaults = { mobs = {} }
@@ -51,8 +51,15 @@ function G.OnTarget()
     return UnitExists("target") and not UnitIsDead("target") and not UnitIsPlayer("target") and UnitCanAttack("player", "target")
   end)
   if not ok or hasSecret(live) or not live then return end
+  -- the fight clock starts when combat does: targeting a mob and waiting for a patrol is not fight time
+  if not G.inCombat then return end
   local name = UnitName("target")
   if type(name) == "string" and not hasSecret(name) and not engaged[name] then engaged[name] = GetTime() end
+end
+
+local function grouped()
+  local ok, v = pcall(function() return IsInGroup and IsInGroup() end)
+  return ok and not hasSecret(v) and v == true
 end
 
 -- The kill that levels you up is reported after the level changed: it is filed under the level you had when you fought it.
@@ -63,6 +70,8 @@ function G.OnLevelUp(newLevel)
 end
 
 function G.OnKill(name, xp)
+  -- group kills give split experience: they would drag the solo numbers down
+  if grouped() then engaged[name] = nil; return nil end
   local plevel = UnitLevel("player")
   if G.levelUp and GetTime() - G.levelUp.t <= 2 then plevel = G.levelUp.old; G.levelUp = nil end
   local m = G.db.mobs[name] or { at = {} }
@@ -190,6 +199,9 @@ function G.OnEvent(_, e, a1)
   elseif e == "PLAYER_REGEN_ENABLED" then
     -- Out of combat: forget fights that did not end in a kill.
     for k in pairs(engaged) do engaged[k] = nil end
+    G.inCombat = false
+  elseif e == "PLAYER_REGEN_DISABLED" then
+    G.inCombat = true
     G.OnTarget()
   end
 end
@@ -203,5 +215,5 @@ function G.Init()
 end
 
 G.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_TARGET_CHANGED", "CHAT_MSG_COMBAT_XP_GAIN", "PLAYER_REGEN_ENABLED", "PLAYER_LEVEL_UP" }) do G.frame:RegisterEvent(e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_TARGET_CHANGED", "CHAT_MSG_COMBAT_XP_GAIN", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED", "PLAYER_LEVEL_UP" }) do G.frame:RegisterEvent(e) end
 G.frame:SetScript("OnEvent", G.OnEvent)

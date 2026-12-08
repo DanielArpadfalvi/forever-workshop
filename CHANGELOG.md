@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Altwise 0.1.0 (2026-12-08)
+Your alts and their rested XP.
+- Saves level, XP, rested XP, resting state, zone and money per character.
+- /alts estimates each character's rested XP now and when it is full; notes characters left outside an inn.
+
 ## New: Petwise 0.1.0 (2026-12-08)
 Hunter pet happiness and foods.
 - Out-of-combat line when the pet drops to content or unhappy.

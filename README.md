@@ -59,6 +59,7 @@ Website: https://forever-workshop.pages.dev
 | **Restock** | A vendor shopping list: targets per character, what is missing at a vendor, buy on request. | `/restock` |
 | **Wearwise** | How long until your gear breaks? Durability warnings, repair cost, play time left. | `/wear` |
 | **Petwise** | For hunters: pet happiness warnings and the foods each pet accepts. | `/petwise` |
+| **Altwise** | How rested are my alts? All characters with level, money and the rested XP they built up. | `/alts` |
 
 ### For Hungarian players (magyar játékosoknak)
 

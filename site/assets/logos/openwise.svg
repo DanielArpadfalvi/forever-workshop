@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#2a1e38"/><stop offset="1" stop-color="#0a0712"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- open satchel -->
+  <path d="M110 180 Q100 330 200 335 Q300 330 290 180 Z" fill="#8a5a30" stroke="url(#gold)" stroke-width="7"/>
+  <path d="M110 180 Q200 140 290 180" fill="none" stroke="url(#gold)" stroke-width="7"/>
+  <path d="M150 175 Q200 70 250 175" fill="none" stroke="#6a4020" stroke-width="10"/>
+  <!-- sparkles out -->
+  <g fill="#d0a0ff">
+    <circle cx="170" cy="120" r="10"/><circle cx="230" cy="100" r="13"/><circle cx="205" cy="60" r="8"/>
+  </g>
+  <path d="M300 70 L308 92 L330 100 L308 108 L300 130 L292 108 L270 100 L292 92 Z" fill="url(#gold)"/>
+  <!-- clam -->
+  <path d="M60 300 Q90 250 120 300 Z" fill="#c0b0a0" stroke="url(#gold)" stroke-width="4"/>
+</svg>

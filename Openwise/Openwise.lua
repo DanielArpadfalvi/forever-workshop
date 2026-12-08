@@ -1,0 +1,118 @@
+-- Openwise: what is still unopened in my bags?
+-- Clams, satchels, bags of loot from quests: items you can open with a right click often sit in your bags for weeks.
+-- When a new one arrives, one line tells you, out of combat. /open opens one of them each time you type it (bind the
+-- macro "/open" to a key to empty them quickly). Locked boxes are left alone. Nothing is opened by itself.
+Openwise = {}
+local O = Openwise
+O.VERSION = "0.1.0"
+O.SKIP = { "Lockbox", "Junkbox", "Locked" }
+
+local defaults = { notify = true }
+local known = {}        -- item id -> true, openables already seen
+local queue = {}
+
+local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffd0a0ffOpenwise|r " .. msg) end
+O.print = print_
+
+local function numSlots(bag)
+  if C_Container and C_Container.GetContainerNumSlots then return C_Container.GetContainerNumSlots(bag) end
+  return GetContainerNumSlots(bag)
+end
+local function slotItem(bag, slot)
+  if C_Container and C_Container.GetContainerItemInfo then
+    local info = C_Container.GetContainerItemInfo(bag, slot)
+    if info then return info.itemID, info.stackCount, info.hyperlink, info.hasLoot end
+    return nil
+  end
+  local _, count, _, _, _, lootable, link, _, _, id = GetContainerItemInfo(bag, slot)
+  return id, count, link, lootable
+end
+
+function O.Skip(name)
+  if not name then return true end
+  for _, w in ipairs(O.SKIP) do if name:find(w, 1, true) then return true end end
+  return false
+end
+
+-- Openable items: { bag, slot, id, link, name, count }
+function O.Find()
+  local out = {}
+  for bag = 0, 4 do
+    for slot = 1, numSlots(bag) or 0 do
+      local id, count, link, loot = slotItem(bag, slot)
+      local name = link and link:match("%[(.-)%]")
+      if id and loot and not O.Skip(name) then out[#out + 1] = { bag = bag, slot = slot, id = id, link = link, name = name, count = count or 1 } end
+    end
+  end
+  return out
+end
+
+function O.Scan(first)
+  local list = O.Find()
+  for _, e in ipairs(list) do
+    if not known[e.id] then
+      known[e.id] = true
+      if not first and O.db.notify then queue[#queue + 1] = e.link or e.name end
+    end
+  end
+  return O.Flush(#list)
+end
+
+function O.Flush(total)
+  if #queue == 0 or (InCombatLockdown and InCombatLockdown()) then return 0 end
+  local n = #queue
+  total = total or #O.Find()
+  print_(string.format("New to open: %s. You have %d unopened; type /open.", table.concat(queue, ", "), total))
+  queue = {}
+  return n
+end
+
+function O.Open()
+  if InCombatLockdown and InCombatLockdown() then print_("Not in combat."); return false end
+  for _, f in ipairs({ "MerchantFrame", "BankFrame", "TradeFrame", "SendMailFrame", "AuctionFrame" }) do
+    local fr = _G[f]
+    if fr and fr.IsShown and fr:IsShown() then print_("Close the vendor, bank, trade, mail or auction window first."); return false end
+  end
+  local list = O.Find()
+  if #list == 0 then print_("Nothing to open."); return false end
+  local e = list[1]
+  if C_Container and C_Container.UseContainerItem then C_Container.UseContainerItem(e.bag, e.slot) else UseContainerItem(e.bag, e.slot) end
+  if #list > 1 then print_(string.format("Opening %s; %d more after it.", e.link or e.name, #list - 1)) end
+  return true
+end
+
+local function help() print_("/open  open the next item  ·  /open list  ·  /open notify on|off") end
+
+function O.Slash(msg)
+  local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
+  if cmd == "help" then help()
+  elseif cmd == "notify" then O.db.notify = arg ~= "off"; print_("Notes " .. (O.db.notify and "on" or "off"))
+  elseif cmd == "list" then
+    local list = O.Find()
+    if #list == 0 then print_("Nothing unopened in your bags."); return end
+    local parts = {}
+    for _, e in ipairs(list) do parts[#parts + 1] = (e.link or e.name) .. (e.count > 1 and (" x" .. e.count) or "") end
+    print_("Unopened: " .. table.concat(parts, ", "))
+  elseif cmd == "" then O.Open()
+  else help() end
+end
+
+function O.OnEvent(_, e)
+  if e == "PLAYER_LOGIN" then O.Init()
+  elseif e == "BAG_UPDATE_DELAYED" then O.Scan()
+  elseif e == "PLAYER_REGEN_ENABLED" then O.Flush()
+  end
+end
+
+function O.Init()
+  OpenwiseDB = OpenwiseDB or {}
+  for k, v in pairs(defaults) do if OpenwiseDB[k] == nil then OpenwiseDB[k] = v end end
+  O.db = OpenwiseDB
+  O.Scan(true)
+  SLASH_OPENWISE1 = "/open"; SLASH_OPENWISE2 = "/openwise"
+  SlashCmdList.OPENWISE = O.Slash
+end
+
+O.frame = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED" }) do O.frame:RegisterEvent(e) end
+O.frame:SetScript("OnEvent", O.OnEvent)

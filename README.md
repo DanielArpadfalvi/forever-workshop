@@ -72,6 +72,7 @@ Website: https://forever-workshop.pages.dev
 | **Friendwise** | When did I last see my friends online? Last seen, level and zone per friend; a note when one levels up. | `/fw` |
 | **Spotwise** | Coordinates under the minimap, saved spots with distance and direction; share a spot on command. | `/spot` |
 | **Savewise** | How far am I from my mount money? Gold goal with progress, hours of play left, and a note when reached. | `/goal` |
+| **Openwise** | What is still unopened in my bags? Note when an openable item arrives; /open opens them one by one. | `/open` |
 
 ### For Hungarian players (magyar játékosoknak)
 

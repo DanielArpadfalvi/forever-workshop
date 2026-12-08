@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Openwise 0.1.0 (2026-12-08)
+Unopened containers.
+- Out-of-combat note when a new openable item (hasLoot) lands in your bags; lockboxes and junkboxes skipped.
+- /open opens the next one on command, refusing while vendor, bank, trade, mail or auction windows are open; /open list.
+
 ## New: Savewise 0.1.0 (2026-12-08)
 Gold goal.
 - /goal <amount> [name] (90g, 12g 50s, 75s); progress with percent and remaining.

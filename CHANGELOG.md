@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Goldflow 0.1.0 (2026-12-08)
+Income and spending by source.
+- PLAYER_MONEY changes sorted by open window: loot, quest reward, vendor, repairs (RepairAllItems), trainer, flights, mail, auction house, trade, other.
+- /gf session with gold per hour, /gf today per character.
+
 ## New: Hearthbook 0.1.0 (2026-12-08)
 Hearthstone binds on every character.
 - Bind location and hearthstone cooldown per character (login, bind, cooldown, logout).

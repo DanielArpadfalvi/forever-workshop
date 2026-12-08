@@ -54,6 +54,7 @@ Website: https://forever-workshop.pages.dev
 | **Cooldowner** | Which crafting cooldowns are ready, on all your characters? A note at login and a full list. | `/cds` |
 | **Backlog** | Whispers you missed while AFK or in combat: one line when you are back, and a list. | `/backlog` |
 | **Hearthbook** | Where is each character bound, and when is their hearthstone ready? | `/hs` |
+| **Goldflow** | Where does your money come from and go? Income and spending by source, per session and day. | `/gf` |
 
 ### For Hungarian players (magyar játékosoknak)
 

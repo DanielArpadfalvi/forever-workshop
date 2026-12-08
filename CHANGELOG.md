@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Roomwise 0.1.0 (2026-12-08)
+What to drop when your bags are full.
+- Warns once, out of combat, at 3 free slots or fewer (configurable), with the cheapest stack.
+- /room lists stacks by vendor value; quest items, no-price items and special bags left out; keep list.
+
 ## New: Catchbook 0.1.0 (2026-12-08)
 Fishing catch tables from your own catches.
 - Counts every fishing loot per zone (IsFishingLoot), with each item and quantity.

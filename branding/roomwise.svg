@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#3a2c14"/><stop offset="1" stop-color="#120c04"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- bag -->
+  <path d="M110 150 Q100 330 200 335 Q300 330 290 150 Z" fill="#8a6430" stroke="url(#gold)" stroke-width="8"/>
+  <path d="M120 150 Q200 120 280 150" fill="none" stroke="url(#gold)" stroke-width="10" stroke-linecap="round"/>
+  <path d="M170 135 Q200 70 230 135" fill="none" stroke="#c0a060" stroke-width="9" stroke-linecap="round"/>
+  <!-- slot grid -->
+  <g stroke="#2a1a08" stroke-width="5">
+    <rect x="140" y="185" width="36" height="36" rx="5" fill="#c0a060"/><rect x="182" y="185" width="36" height="36" rx="5" fill="#c0a060"/><rect x="224" y="185" width="36" height="36" rx="5" fill="#c0a060"/>
+    <rect x="140" y="227" width="36" height="36" rx="5" fill="#c0a060"/><rect x="182" y="227" width="36" height="36" rx="5" fill="#c0a060"/><rect x="224" y="227" width="36" height="36" rx="5" fill="#1a1208"/>
+    <rect x="161" y="269" width="36" height="36" rx="5" fill="#1a1208"/><rect x="203" y="269" width="36" height="36" rx="5" fill="#9d9d9d"/>
+  </g>
+  <!-- arrow out -->
+  <path d="M300 250 L350 250 M335 232 L352 250 L335 268" fill="none" stroke="#ff8040" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

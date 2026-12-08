@@ -659,6 +659,22 @@ const ADDONS = [
     commands: [["/catch", "This zone's catches"], ["/catch <item>", "Where it bites best"], ["/catch zones", "Zones you fished"], ["/catch tooltip off", "No tooltip line"], ["/catch forget", "Forget everything"]],
     faq: [["Does it count normal loot?", "No. Only loot the game marks as fishing loot."], ["Is it shared between characters?", "Yes, all characters add to the same book."]],
   },
+  {
+    slug: "roomwise", name: "Roomwise", color: "#c0a060", tag: "For levelers",
+    short: "Bags full? Warns out of combat when space runs low and lists the stacks worth the least, so you know what to drop.",
+    title: "Roomwise – full bags: what to drop first | WoW: Forever",
+    lead: "Two free slots and a pile of loot on the ground? Roomwise warns you before your bags fill up and lists the stacks worth the least, so you can decide in seconds.",
+    why: "Small bags are part of leveling, and the choice of what to drop always comes at the worst moment. Roomwise works out the vendor value of every stack for you and only speaks out of combat.",
+    features: [
+      ["Low-space warning", "One line when you reach 3 free slots or fewer, with your cheapest stack; never in combat."],
+      ["Cheapest stacks", "/room lists the stacks worth the least at a vendor, price times stack size."],
+      ["Left out", "Quest items, items without a vendor price and special bags like quivers."],
+      ["Keep list", "/room keep <item> hides an item from the list for good."],
+      ["Only advice", "Roomwise never deletes or sells anything."],
+    ],
+    commands: [["/room", "Free slots and cheapest stacks"], ["/room warn <n|off>", "When to warn"], ["/room keep <item>", "Never list it"], ["/room unkeep <item>", "List it again"]],
+    faq: [["Does it delete items?", "No. It only tells you what is worth the least."], ["Does it warn during a fight?", "No. The warning waits until combat ends."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -866,7 +882,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Forty-six free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Forty-seven free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

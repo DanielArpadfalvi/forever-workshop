@@ -1428,11 +1428,34 @@ function addonPage(a) {
 `;
 }
 
+// Homepage grouping: readers browse by what they want to do; the featured list is the most-downloaded addons.
+const GROUPS = [
+  { id: "g-groups", title: "Groups & raids", slugs: ["escortcheck", "rollcall", "questmates", "muster", "pacekeeper", "doorcheck", "watchers-ledger", "slotwatch", "stonewise", "rezwise", "guildwise", "goodcompany", "talkkeys", "pugbook", "rollbook"] },
+  { id: "g-leveling", title: "Leveling & questing", slugs: ["hearthglow", "trainwise", "secondwind", "dingdiary", "packwise", "breather", "roomwise", "logkeeper", "edgewise", "rewardwise", "pointwise", "rankwise", "zonewise", "campwise", "alarmwise", "questscribe", "hearthbook", "runlog", "backlog", "altwise", "boonwise", "selfcheck", "pathwise"] },
+  { id: "g-gear", title: "Gear & professions", slugs: ["clownsuit", "gearwise", "ilvlwise", "wearwise", "coatwise", "recipepocket", "cooldowner", "skillcap", "craftlore", "haul", "catchbook", "petwise", "shardwise"] },
+  { id: "g-economy", title: "Economy & inventory", slugs: ["vendorwise", "lootlore", "rarelore", "townlore", "repwise", "grindwise", "dustbag", "supplywise", "goldflow", "stashbook", "tradebook", "mailroom", "mailclock", "restock", "flightbook"] },
+  { id: "g-social", title: "Social & fun", slugs: ["wanderlust", "epitaph", "accents", "voicebox", "postcards", "reallifebuffs", "friendwise", "spotwise", "savewise", "openwise", "duelwise", "podium", "honorwise"] },
+  { id: "g-hu", title: "Magyar játékosoknak", slugs: ["ekezetfix", "magyarlfg", "pugszotar", "gyorsmondat", "magyarora"] },
+];
+const FEATURED = ["podium", "accents", "clownsuit", "voicebox", "escortcheck", "epitaph"];
+
 function indexPage() {
-  const cards = ADDONS.map((a, i) => `<a class="card addon-card" style="--c:${a.color}" href="${a.slug}.html">
+  const card = (a) => `<a class="card addon-card" style="--c:${a.color}" href="${a.slug}.html">
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
-      </a>` + ((i + 1) % 6 === 0 ? `\n      ${adSlot(ADDONS[(i + 1) % ADDONS.length], "inline")}` : "")).join("\n      ");
+      </a>`;
+  const grouped = new Set(GROUPS.flatMap((g) => g.slugs));
+  const missing = ADDONS.filter((a) => !grouped.has(a.slug)).map((a) => a.slug);
+  if (missing.length) console.warn("ungrouped addons:", missing.join(", "));
+  const featured = FEATURED.map((sl) => ADDONS.find((x) => x.slug === sl)).filter(Boolean).map(card).join("\n      ");
+  const groupNav = GROUPS.map((g) => `<a class="chip" href="#${g.id}">${esc(g.title)}</a>`).join("");
+  const groupsHtml = GROUPS.map((g) => {
+    const list = g.slugs.map((sl) => ADDONS.find((x) => x.slug === sl)).filter(Boolean);
+    return `<h3 class="group-title" id="${g.id}">${esc(g.title)} <span class="mut">(${list.length})</span></h3>
+    <div class="grid">
+      ${list.map(card).join("\n      ")}
+    </div>`;
+  }).join("\n      ");
   return `${head("Forever Workshop – small, free addons for WoW: Forever", "Eighty-four free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, a weapon skill checker, crafting cooldowns on every character, a missed-whispers keeper, hearthstone binds for all characters, income and spending by source, flight times on the flight map, a vendor shopping list, durability and repair costs, hunter pet happiness, rested XP across your alts, poison and weapon oil timers, item counts across your alts and bank, expiring mail on your alts, dungeon run times and XP per hour, profession cap reminders, quest reward vendor prices, who is missing your class buff, unspent talent points and saved builds, old spell ranks on your action bars, when your friends were last online, coordinates and saved map spots, a gold goal for your mount, unopened clams and satchels, zone level ranges, item level on tooltips, soul shard reminders, duel records, soulstone tracking, trade logs, guild news, honor per player, personal timers, logout rested checks, gear sets, resurrection lists, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
@@ -1448,9 +1471,12 @@ function indexPage() {
       <img class="hero-logo" src="assets/logos/wanderlust.svg" alt="" width="320" height="320">
     </section>
     <h2 id="addons">The addons</h2>
+    <nav class="chips">${groupNav}</nav>
+    <h3 class="group-title">Most popular</h3>
     <div class="grid">
-      ${cards}
+      ${featured}
     </div>
+    ${groupsHtml}
     <h2>Our promise</h2>
     <div class="grid">
       <div class="card"><h3>Free, always</h3><p class="mut">Every feature is free. Nothing is ever locked behind a payment.</p></div>

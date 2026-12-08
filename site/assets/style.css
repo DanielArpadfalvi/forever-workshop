@@ -121,3 +121,9 @@ code { background: var(--surface-2); border: 1px solid var(--line); border-radiu
   .ad-side .house-ad img { width: 100%; height: auto; }
   .ad-inline { display: none; }
 }
+
+/* Homepage addon groups */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 8px; }
+.chip { font-size: 13px; padding: 6px 12px; border: 1px solid rgba(255,255,255,.12); border-radius: 999px; color: inherit; text-decoration: none; background: rgba(255,255,255,.03); }
+.chip:hover { border-color: var(--accent, #f0b44c); }
+.group-title { margin: 36px 0 14px; scroll-margin-top: 80px; font-size: 20px; }

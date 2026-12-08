@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#2e2c18"/><stop offset="1" stop-color="#0c0b05"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff8c0" stop-opacity="0.9"/><stop offset="1" stop-color="#f0f0a0" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- five party heads, one dim -->
+  <g stroke="url(#gold)" stroke-width="5">
+    <circle cx="80" cy="250" r="34" fill="#f0f0a0"/>
+    <circle cx="160" cy="250" r="34" fill="#f0f0a0"/>
+    <circle cx="240" cy="250" r="34" fill="#3a3828"/>
+    <circle cx="320" cy="250" r="34" fill="#f0f0a0"/>
+  </g>
+  <text x="240" y="265" text-anchor="middle" font-family="Georgia" font-weight="bold" font-size="44" fill="#ffd060">!</text>
+  <!-- blessing hand / glow -->
+  <circle cx="200" cy="120" r="80" fill="url(#glow)"/>
+  <path d="M200 60 L212 108 L260 120 L212 132 L200 180 L188 132 L140 120 L188 108 Z" fill="url(#gold)"/>
+</svg>

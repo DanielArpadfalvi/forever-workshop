@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Boonwise 0.1.0 (2026-12-08)
+Who is missing your class buff.
+- /boon lists group members in range missing your Fortitude, Mark of the Wild, Arcane Intellect or own blessing, and those under 3 minutes.
+- Intellect only for mana users; group versions count; dead, offline and out-of-range listed apart; parties and raids.
+
 ## New: Rewardwise 0.1.0 (2026-12-08)
 Quest reward vendor prices.
 - On QUEST_COMPLETE with several choices: vendor price (x stack) on each reward button, gold $ on the most valuable.

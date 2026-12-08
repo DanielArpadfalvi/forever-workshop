@@ -1360,7 +1360,7 @@ const footer = `${rxp}
   <footer class="site-footer">
     <div class="wrap">
       <span>Forever Workshop is a fan project, not affiliated with or endorsed by Blizzard Entertainment. All addons are free and open source.</span>
-      <span><a href="index.html">All addons</a> · <a class="is-hidden" data-link="discord">Discord</a> · <a class="is-hidden" data-link="support">Support us (Ko-fi)</a> · <a class="is-hidden" data-link="source">Source code</a></span>
+      <span><a href="index.html">All addons</a> · <a href="privacy.html">Privacy</a> · <a class="is-hidden" data-link="discord">Discord</a> · <a class="is-hidden" data-link="support">Support us (Ko-fi)</a> · <a class="is-hidden" data-link="source">Source code</a></span>
     </div>
   </footer>
   <script src="assets/config.js"></script>
@@ -1465,6 +1465,45 @@ function indexPage() {
 `;
 }
 
+function privacyPage() {
+  return `${head("Privacy – Forever Workshop", "What Forever Workshop collects: aggregate page views and anonymous affiliate clicks. No cookies, no accounts.", "privacy")}
+<body>
+  ${header("")}
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="kicker">Legal</div>
+        <h1>Privacy</h1>
+        <p class="lead">Forever Workshop collects very little. Here is exactly what, why, and who processes it.</p>
+      </div>
+    </section>
+    <h2>Short version</h2>
+    <p>We set no cookies and no accounts. We count page views and outbound clicks in aggregate. Nothing identifies you personally, and the addons themselves send nothing anywhere.</p>
+    <h2>What we collect</h2>
+    <ul class="feature-list">
+      <li><strong>Page views:</strong> Cloudflare Web Analytics. It is cookie-free and does not fingerprint visitors. It shows totals such as pages viewed and countries.</li>
+      <li><strong>Clicks on affiliate and addon links:</strong> when you click, your browser sends the page path, a short label for the link (for example <code>restedxp-banner-8</code> or <code>curseforge:escortcheck</code>) and the time. These go to a database run by Supabase. We do not store your IP address, a cookie ID or anything else about you in that table.</li>
+    </ul>
+    <h2>What we do not collect</h2>
+    <p class="need"><strong>Nothing from the game.</strong> The addons keep their data on your own computer and never send it to us.</p>
+    <h2>Processors</h2>
+    <ul class="feature-list">
+      <li><strong>Cloudflare:</strong> hosting and page-view analytics.</li>
+      <li><strong>Supabase:</strong> aggregate click counts.</li>
+    </ul>
+    <p class="mut">Like any web server, these providers may keep short-lived technical logs, such as IP addresses for security. Their own privacy policies apply to those logs.</p>
+    <h2>Affiliate and advertising</h2>
+    <p>The RestedXP links are affiliate links, and we earn a commission if you buy. Once you follow one, RestedXP's site and privacy policy apply. The advertising spaces on the site currently show our own addon cards, not third-party ads. If we ever add third-party ads, we will ask for consent first and update this page.</p>
+    <h2>Your rights</h2>
+    <p>Under the GDPR you can ask what we hold about you. Because we store nothing that identifies you, there is usually nothing to show. To ask anything, contact us on <a href="https://discord.gg/GB6FY7TFdR" rel="noopener">Discord</a>.</p>
+    <p class="mut">Last updated: 2026-12-08.</p>
+  </main>
+  ${footer}
+</body>
+</html>
+`;
+}
+
 fs.mkdirSync(path.join(SITE, "assets", "logos"), { recursive: true });
 for (const a of ADDONS) {
   fs.copyFileSync(path.join(ROOT, "branding", a.slug + ".svg"), path.join(SITE, "assets", "logos", a.slug + ".svg"));
@@ -1472,6 +1511,7 @@ for (const a of ADDONS) {
   fs.writeFileSync(path.join(SITE, a.slug + ".html"), addonPage(a));
 }
 fs.writeFileSync(path.join(SITE, "index.html"), indexPage());
+fs.writeFileSync(path.join(SITE, "privacy.html"), privacyPage());
 const cfg = path.join(SITE, "assets", "config.js");
 if (!fs.existsSync(cfg)) {
   fs.writeFileSync(cfg, `// Fill in each CurseForge link once the project is live; the download button appears by itself.

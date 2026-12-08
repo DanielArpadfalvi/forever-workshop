@@ -15,7 +15,7 @@ local function hasSecret(...)
 end
 Rollbook = {}
 local R = Rollbook
-R.VERSION = "0.1.3"
+R.VERSION = "0.1.4"
 R.MAX_RUNS = 30
 R.MIN_QUALITY = 2   -- uncommon and better
 
@@ -30,6 +30,29 @@ local function pattern(fmt)
   return "^" .. fmt .. "$"
 end
 
+-- The "no spam" loot strings use positions ("%1$s won: %3$s (Need - %2$d)"): any %s, %d or %n$s/%n$d
+-- becomes a capture, and the link and the name are told apart afterwards.
+local function anyPattern(fmt)
+  fmt = fmt:gsub("%%%d%$([sd])", "%%%1")                      -- "%1$s" -> "%s"
+  fmt = fmt:gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1")
+  fmt = fmt:gsub("%%s", ""):gsub("%%d", "")
+  fmt = fmt:gsub("", "(.+)"):gsub("", "(%%d+)")
+  return "^" .. fmt .. "$"
+end
+R.AnyPattern = anyPattern
+
+local function pick(...)
+  local link, who
+  for i = 1, select("#", ...) do
+    local v = select(i, ...)
+    if type(v) == "string" then
+      if v:find("|H", 1, true) then link = link or v
+      elseif not v:match("^%d+$") then who = who or v end
+    end
+  end
+  return link, who
+end
+
 -- Returns winner, item link for a won roll, or nil.
 function R.Parse(msg)
   local you = LOOT_ROLL_YOU_WON or "You won: %s"
@@ -37,6 +60,20 @@ function R.Parse(msg)
   if link then return UnitName("player"), link end
   local who, item = msg:match(pattern(LOOT_ROLL_WON or "%s won: %s"))
   if who then return who, item end
+  for _, key in ipairs({ "LOOT_ROLL_YOU_WON_NO_SPAM_NEED", "LOOT_ROLL_YOU_WON_NO_SPAM_GREED", "LOOT_ROLL_YOU_WON_NO_SPAM_DE" }) do
+    local fmt = _G[key]
+    if type(fmt) == "string" then
+      local l = pick(msg:match(anyPattern(fmt)))
+      if l then return UnitName("player"), l end
+    end
+  end
+  for _, key in ipairs({ "LOOT_ROLL_WON_NO_SPAM_NEED", "LOOT_ROLL_WON_NO_SPAM_GREED", "LOOT_ROLL_WON_NO_SPAM_DE" }) do
+    local fmt = _G[key]
+    if type(fmt) == "string" then
+      local l, w = pick(msg:match(anyPattern(fmt)))
+      if l and w then return w, l end
+    end
+  end
 end
 
 local function quality(link)
@@ -51,9 +88,21 @@ local function quality(link)
   return color and map[color:lower()] or 1
 end
 
+function R.Zone()
+  local inInstance = IsInInstance()
+  return (inInstance and (GetRealZoneText and GetRealZoneText() or GetZoneText())) or (IsInGroup() and "Group" or nil)
+end
+
+-- The last saved run, but only while it is still the run you are in.
+function R.LastIfCurrent()
+  local run = R.db.runs[#R.db.runs]
+  local zone = R.Zone()
+  if not run or not zone or run.zone ~= zone or time() - run.last > 2 * 3600 then return nil, run end
+  return run
+end
+
 function R.Current()
-  local inInstance, kind = IsInInstance()
-  local zone = (inInstance and (GetRealZoneText and GetRealZoneText() or GetZoneText())) or (IsInGroup() and "Group" or nil)
+  local zone = R.Zone()
   if not zone then return nil end
   local run = R.db.runs[#R.db.runs]
   local now = time()
@@ -118,12 +167,34 @@ end
 
 local function linkName(link) return link:match("%[(.-)%]") or link end
 
+-- One chat line (255 at most): the players with the most items first, then "and N more".
+function R.ShareText(run)
+  local order, by = R.ByPlayer(run)
+  local head = string.format("Loot this run (%s): ", run.zone)
+  local parts, text = {}, nil
+  for i, who in ipairs(order) do
+    local short = who:match("^([^%-]+)") or who
+    parts[#parts + 1] = string.format("%s %d", short, #by[who])
+    local rest = #order - i
+    local candidate = head .. table.concat(parts, ", ") .. (rest > 0 and (", and " .. rest .. " more") or "")
+    if #candidate > 255 then
+      parts[#parts] = nil
+      local more = #order - #parts
+      text = head .. table.concat(parts, ", ") .. ", and " .. more .. " more"
+      break
+    end
+    text = candidate
+  end
+  if #text > 255 then text = text:sub(1, 255) end
+  return text
+end
+
 local function help() print_("/won  this run by player  ·  /won <name>  what they won with you  ·  /won runs  ·  /won share  post this run to your group  ·  /won clear") end
 
 function R.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
   local cmd = text:lower()
-  local last = R.db.runs[#R.db.runs]
+  local last, previous = R.LastIfCurrent()
   if cmd == "help" then help()
   elseif cmd == "clear" then R.db.runs = {}; print_("Cleared all runs.")
   elseif cmd == "runs" then
@@ -133,15 +204,16 @@ function R.Slash(msg)
       print_(string.format("   %s, %s: %d item%s", r.zone, date("%m-%d %H:%M", r.start), #r.wins, #r.wins == 1 and "" or "s"))
     end
   elseif cmd == "share" then
-    if not last or #last.wins == 0 then print_("Nothing won in this run yet."); return end
     if not IsInGroup() then print_("You are not in a group."); return end
-    local order, by = R.ByPlayer(last)
-    local parts = {}
-    for _, who in ipairs(order) do parts[#parts + 1] = string.format("%s %d", who, #by[who]) end
+    if not last or #last.wins == 0 then print_("Nothing won in this run yet."); return end
     local channel = (IsInRaid and IsInRaid()) and "RAID" or "PARTY"
-    SendChatMessage(string.format("Loot this run (%s): %s", last.zone, table.concat(parts, ", ")), channel)
+    SendChatMessage(R.ShareText(last), channel)
   elseif cmd == "" then
-    if not last or #last.wins == 0 then print_("Nothing won by roll in this run yet (uncommon and better)."); return end
+    if not last or #last.wins == 0 then
+      print_("Nothing won by roll in this run yet (uncommon and better).")
+      if previous and #previous.wins > 0 then print_(("Last run: %s, %d items. /won runs lists them."):format(previous.zone, #previous.wins)) end
+      return
+    end
     local order, by = R.ByPlayer(last)
     print_(string.format("%s, %d items:", last.zone, #last.wins))
     for _, who in ipairs(order) do

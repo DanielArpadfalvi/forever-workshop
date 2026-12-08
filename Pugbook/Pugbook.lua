@@ -4,7 +4,7 @@
 -- combat, and their tooltip shows the history. Nothing is sent to anyone. Account-wide.
 Pugbook = {}
 local B = Pugbook
-B.VERSION = "0.1.1"
+B.VERSION = "0.1.2"
 B.MAX_PLACES = 6
 B.SESSION_GAP = 900   -- a /reload or a short relog in the same group keeps the group session (no double count, no repeat greeting)
 
@@ -17,14 +17,44 @@ B.print = print_
 
 local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
 
+-- Your own realm, as the game writes it in "Name-Realm" (no spaces or dashes).
+local function homeRealm()
+  local r = GetNormalizedRealmName and GetNormalizedRealmName()
+  if secret(r) or type(r) ~= "string" or r == "" then
+    r = GetRealmName and GetRealmName()
+    if secret(r) or type(r) ~= "string" then return nil end
+    r = r:gsub("[%s%-]", "")
+  end
+  return r ~= "" and r or nil
+end
+B.HomeRealm = homeRealm
+
+-- Always "Name-Realm": the book is shared by all your characters, on every realm.
 local function fullName(unit)
   local name, realm = UnitName(unit)
   if secret(name) or type(name) ~= "string" or name == "" or name == UNKNOWNOBJECT or name == "Unknown" then return nil end
   if secret(realm) then realm = nil end
+  if not realm or realm == "" then realm = homeRealm() end
   if realm and realm ~= "" then return name .. "-" .. realm end
   return name
 end
 B.FullName = fullName
+local function short(name) return (type(name) == "string" and name:match("^([^%-]+)")) or name end
+B.Short = short
+
+-- The record for a player; one saved under the bare name (before 0.1.2) moves to the full name.
+function B.Get(name, create)
+  local players = B.db.players
+  local p = players[name]
+  if not p then
+    local bare = short(name)
+    if bare ~= name and players[bare] then
+      p = players[bare]; players[bare] = nil; players[name] = p
+    end
+  end
+  if not p and create then p = { groups = 0, places = {} }; players[name] = p end
+  return p
+end
 
 function B.Units()
   local out = {}
@@ -63,14 +93,14 @@ function B.Roster()
   group.seen = now
   B.db.session = group
   local added = 0
-  local me = UnitName("player")
+  local me = fullName("player")
   for _, unit in ipairs(B.Units()) do
     local name = UnitExists(unit) and fullName(unit)
     if name and name ~= me and not group.members[name] then
       group.members[name] = true
-      local p = B.db.players[name]
+      local p = B.Get(name)
       local metBefore = p ~= nil
-      if not p then p = { groups = 0, places = {} }; B.db.players[name] = p end
+      if not p then p = B.Get(name, true) end
       if metBefore and B.db.greet then pendingGreet[name] = true end
       p.prevLast = p.last
       p.groups, p.last = p.groups + 1, now
@@ -124,11 +154,30 @@ function B.EnterZone()
   end
 end
 
+-- Returns the one player that fits, or nil and the list when several do (then nothing is changed).
 function B.Find(text)
   text = (text or ""):match("^%s*(.-)%s*$"):lower()
   if text == "" then return nil end
-  for name in pairs(B.db.players) do if name:lower() == text then return name end end
-  for name in pairs(B.db.players) do if name:lower():find(text, 1, true) == 1 then return name end end
+  local exact, prefix = {}, {}
+  for name in pairs(B.db.players) do
+    local l = name:lower()
+    if l == text then return name end
+    if short(l) == text then exact[#exact + 1] = name
+    elseif l:find(text, 1, true) == 1 then prefix[#prefix + 1] = name end
+  end
+  local list = #exact > 0 and exact or prefix
+  if #list == 1 then return list[1] end
+  if #list > 1 then table.sort(list); return nil, list end
+end
+
+local function notFound(text, list)
+  if list then
+    local shown = {}
+    for i = 1, math.min(8, #list) do shown[i] = list[i] end
+    print_(("\"%s\" fits %d players: %s%s. Type more of the name."):format(text, #list, table.concat(shown, ", "), #list > 8 and ", ..." or ""))
+  else
+    print_("No player called \"" .. tostring(text) .. "\" in your book.")
+  end
 end
 
 function B.TooltipUnit(tt)
@@ -136,7 +185,7 @@ function B.TooltipUnit(tt)
   local okU, _, unit = pcall(tt.GetUnit, tt)
   if not okU or not unit or secret(unit) or not UnitIsPlayer(unit) then return end
   local name = fullName(unit)
-  local p = name and B.db.players[name]
+  local p = name and (B.db.players[name] or B.db.players[short(name)])
   if p then tt:AddLine("Pugbook: " .. B.Summary(p), 0.62, 0.82, 0.63) end
 end
 
@@ -150,14 +199,15 @@ function B.Slash(msg)
   elseif lc == "greet" then B.db.greet = rest:lower() ~= "off"; print_("Join messages " .. (B.db.greet and "on" or "off"))
   elseif lc == "note" then
     local who, note = rest:match("^(%S+)%s*(.-)$")
-    local name = who and B.Find(who)
-    if not name then print_("No player called \"" .. tostring(who) .. "\" in your book."); return end
+    local name, list = nil, nil
+    if who then name, list = B.Find(who) end
+    if not name then notFound(who, list); return end
     B.db.players[name].note = note ~= "" and note or nil
     print_(note ~= "" and ("Note for " .. name .. " saved.") or ("Note for " .. name .. " removed."))
   elseif lc == "forget" then
-    local name = B.Find(rest)
     if rest == "" then print_("Whom? /pugbook forget <name>"); return end
-    if name then B.db.players[name] = nil; print_("Forgot " .. name .. ".") else print_("Not in your book: " .. rest) end
+    local name, list = B.Find(rest)
+    if name then B.db.players[name] = nil; print_("Forgot " .. name .. ".") else notFound(rest, list) end
   elseif text == "" then
     local list = {}
     for name, p in pairs(B.db.players) do list[#list + 1] = { name = name, p = p } end
@@ -169,8 +219,8 @@ function B.Slash(msg)
       print_(string.format("   %s: %s", e.name, B.Summary(e.p)))
     end
   else
-    local name = B.Find(text)
-    if not name then print_("No player called \"" .. text .. "\" in your book."); return end
+    local name, list = B.Find(text)
+    if not name then notFound(text, list); return end
     local p = B.db.players[name]
     print_(string.format("|cffffffff%s|r (%s %s): %s", name, p.class or "?", p.level or "?", B.Summary(p)))
     for i = #p.places, 1, -1 do print_(string.format("   %s, %s", p.places[i].zone, B.Ago(time() - p.places[i].t))) end
@@ -179,6 +229,7 @@ end
 
 function B.OnEvent(_, e)
   if e == "PLAYER_LOGIN" then B.Init()
+  elseif not B.db then return -- a group event during the loading screen, before the saved data is there
   elseif e == "GROUP_ROSTER_UPDATE" then B.Roster()
   elseif e == "PLAYER_ENTERING_WORLD" or e == "ZONE_CHANGED_NEW_AREA" then B.Roster(); B.EnterZone()
   elseif e == "PLAYER_REGEN_ENABLED" then B.Greet()
@@ -192,7 +243,14 @@ function B.Init()
   B.db = PugbookDB
   -- a group session from just before a /reload goes on
   local s = B.db.session
-  if type(s) == "table" and type(s.members) == "table" and time() - (s.seen or 0) <= B.SESSION_GAP then group = s
+  if type(s) == "table" and type(s.members) == "table" and time() - (s.seen or 0) <= B.SESSION_GAP then
+    group = s
+    local realm = homeRealm()
+    if realm then
+      local fixed = {}
+      for name in pairs(s.members) do fixed[name:find("-", 1, true) and name or (name .. "-" .. realm)] = true end
+      s.members = fixed
+    end
   else B.db.session = nil end
   -- the Forever client (12.x) has no OnTooltipSetUnit; it uses TooltipDataProcessor
   if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then

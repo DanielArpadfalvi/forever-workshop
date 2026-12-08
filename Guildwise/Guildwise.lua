@@ -4,7 +4,7 @@
 -- Reads the roster only; nothing is sent, nothing is changed.
 Guildwise = {}
 local G = Guildwise
-G.VERSION = "0.1.1"
+G.VERSION = "0.1.2"
 
 local defaults = { notify = true, rosters = {}, news = {} }
 local done = false       -- compared once this session
@@ -38,8 +38,10 @@ function G.Compare(old, new)
     local o = old[name]
     if not o then d.joined[#d.joined + 1] = name
     else
-      if m.ri and o.ri and m.ri < o.ri then d.up[#d.up + 1] = { name = name, rank = m.r }
-      elseif m.ri and o.ri and m.ri > o.ri then d.down[#d.down + 1] = { name = name, rank = m.r } end
+      -- the same rank name at a new index means a rank was added or removed above it, not a promotion
+      local sameRank = m.r and o.r and m.r == o.r
+      if not sameRank and m.ri and o.ri and m.ri < o.ri then d.up[#d.up + 1] = { name = name, rank = m.r }
+      elseif not sameRank and m.ri and o.ri and m.ri > o.ri then d.down[#d.down + 1] = { name = name, rank = m.r } end
       if m.l and o.l and m.l > o.l then d.levels[#d.levels + 1] = { name = name, from = o.l, to = m.l } end
     end
   end

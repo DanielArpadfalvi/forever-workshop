@@ -8,12 +8,12 @@ local UnitBuff = UnitBuff or function(unit, i)
   if not a then return nil end
   local function hide(v) if issecretvalue and issecretvalue(v) then return nil end return v end
   -- a hidden name stays a (blank) string so aura loops go on to the next aura
-  return hide(a.name) or "", a.icon, hide(a.applications), a.dispelName, hide(a.duration), hide(a.expirationTime), hide(a.sourceUnit), nil, nil, hide(a.spellId)
+  return hide(a.name) or "", a.icon, hide(a.applications), a.dispelName, hide(a.duration), hide(a.expirationTime), a.sourceUnit, nil, nil, hide(a.spellId) -- a hidden caster stays secret: B.Left tells it apart from none
 end
 local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
 Boonwise = {}
 local B = Boonwise
-B.VERSION = "0.1.2"
+B.VERSION = "0.1.3"
 B.SOON = 180
 
 -- class -> { buff names that count (single and group versions), who needs it ("all" or "mana") }
@@ -73,12 +73,15 @@ function B.Left(unit, def, now)
     local name, _, _, _, _, expires, source, _, _, id = UnitBuff(unit, i)
     if not name then break end
     if secret(name) then name = "" end
-    if secret(source) then source = nil end
+    local sourceHidden = secret(source)
+    if sourceHidden then source = nil end
     if secret(id) then id = nil end
     if name == "" and not id then hidden = true
     elseif matches(def, name, source, id) then
       if secret(expires) or type(expires) ~= "number" or expires == 0 then return math.huge end
       return expires - now
+    elseif def.mine and sourceHidden and matches(def, name, "player", id) then
+      hidden = true -- your kind of blessing, but whose cannot be read: not certainly missing
     end
   end
   return nil, hidden
@@ -92,6 +95,15 @@ local function needs(def, unit)
   if secret(pt) or secret(pm) then return true end
   return (pt or 0) == 0 and (pm or 0) > 0
 end
+
+-- Unit state that may be hidden in instances: a hidden or failing answer gives the default.
+local function flag(fn, u, default)
+  if not fn then return default end
+  local ok, v = pcall(fn, u)
+  if not ok or secret(v) or v == nil then return default end
+  return v and true or false
+end
+B.Flag = flag
 
 local function isMe(u)
   if u == "player" then return true end
@@ -109,9 +121,9 @@ function B.Scan(now)
     if UnitExists(u) and needs(def, u) then
       local name = UnitName(u)
       if (issecretvalue and issecretvalue(name)) or not name then name = u end
-      if UnitIsDeadOrGhost(u) or not UnitIsConnected(u) then
+      if flag(UnitIsDeadOrGhost, u, false) or not flag(UnitIsConnected, u, true) then
         -- skip
-      elseif isMe(u) or not UnitInRange or UnitInRange(u) then
+      elseif isMe(u) or flag(UnitInRange, u, true) then
         r.total = r.total + 1
         local left, hidden = B.Left(u, def, now)
         if not left and hidden then r.unknown[#r.unknown + 1] = name

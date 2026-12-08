@@ -2,6 +2,43 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Pugbook 0.1.2 (2026-12-08)
+- /pugbook note, forget and lookups no longer pick a random player when a short name fits several: they list the matches and change nothing.
+- Players are stored as Name-Realm, so two different "Bob"s on your realms are no longer mixed. Older records move over when you meet the player again.
+- No Lua error when the game reports the group before your saved data has loaded.
+
+## Update: Rollbook 0.1.4 (2026-12-08)
+- /won share always fits in one message: the top winners, then "and N more".
+- /won and /won share no longer show the previous dungeon's loot to a new group.
+- Wins are also read from the game's short ("no spam") loot roll messages.
+
+## Update: Boonwise 0.1.3 (2026-12-08)
+- Paladins: a blessing whose caster the game hides is listed as "check by hand", not as missing.
+- Hidden dead, online or range states inside instances no longer cause Lua errors.
+
+## Update: Stonewise 0.1.3 (2026-12-08)
+- A soulstone whose aura the game hides in combat or instances is kept, instead of being reported as gone.
+- Hidden online or visible states no longer cause Lua errors.
+
+## Update: EscortCheck 0.1.4 (2026-12-08)
+- Reading another quest no longer changes the open escort window, so "Ask party" and "Not an escort" stay about the escort.
+- When your quest log cannot be checked, the prompt says so and no wrong "needs it" answer is sent.
+
+## Update: GoodCompany 0.1.4 (2026-12-08)
+- Releasing after a wipe no longer ends the run and shows the card in the middle of the dungeon.
+- The run survives /reload; a group that breaks up ends it.
+- Party members are also remembered from outside the dungeon, where their names can be read.
+
+## Update: RollCall 0.1.4 (2026-12-08)
+- The announcement always fits in one message: long flagged or tie lists are shortened, and a long item link becomes its name if needed.
+- While you are in a group, rolls from players outside it are ignored.
+
+## Update: Guildwise 0.1.2 (2026-12-08)
+- A rank added or removed above others no longer shows the whole guild as promoted or demoted.
+
+## Update: Rewardwise 0.1.2 (2026-12-08)
+- Prices for a quest you already turned in no longer appear on the next quest's reward buttons.
+
 ## Update: Mailroom 0.1.2 (2026-12-08)
 - A mail the game will not hand over (a Unique item you already carry, gold over the cap) is tried a few times and then left in the mail. Before, Collect all retried it forever and never reached the mails below it.
 - Free space in the reagent bag counts.

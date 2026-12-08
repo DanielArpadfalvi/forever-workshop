@@ -10,7 +10,7 @@ end
 
 local EC = {}
 _G.EscortCheck = EC
-EC.VERSION = "0.1.3"
+EC.VERSION = "0.1.4"
 
 local PREFIX = "EscortCheck"
 local DEFAULTS = { enabled = true, sound = true, known = {}, ignored = {} }
@@ -23,7 +23,8 @@ EC.PATTERNS = {
 }
 
 local db
-local lastQuest -- { id = number, title = string }
+local lastQuest -- { id = number, title = string }: the quest window read last
+local shownQuest -- the quest the escort window is about (reading another quest later does not change it)
 local replies = {} -- [playerName] = "READY" | "WAIT" | "HAVE" | "NEED"
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffe0a040EscortCheck:|r " .. msg) end
@@ -121,9 +122,9 @@ local function statusText(m)
 end
 
 function EC.Refresh()
-  if not frame or not lastQuest then return end
-  frame.title:SetText("Escort: " .. (lastQuest.title or "?"))
-  local list = EC.PartyStatus(lastQuest.id)
+  if not frame or not shownQuest then return end
+  frame.title:SetText("Escort: " .. (shownQuest.title or "?"))
+  local list = EC.PartyStatus(shownQuest.id)
   for i = 1, 4 do
     local m = list[i]
     if m then rows[i]:SetText(m.name .. "  " .. statusText(m)) else rows[i]:SetText("") end
@@ -183,7 +184,7 @@ local function buildFrame()
 
   askBtn = button(frame, "Ask party", 14, function() EC.AskParty() end)
   button(frame, "Not an escort", 126, function()
-    if lastQuest and lastQuest.id and lastQuest.id > 0 then db.ignored[lastQuest.id] = true; db.known[lastQuest.id] = nil end
+    if shownQuest and shownQuest.id and shownQuest.id > 0 then db.ignored[shownQuest.id] = true; db.known[shownQuest.id] = nil end
     frame:Hide()
     say("ok, I won't flag this quest again.")
   end)
@@ -198,27 +199,27 @@ end
 
 function EC.Show(questID, title)
   buildFrame()
-  if not lastQuest or lastQuest.id ~= questID then replies = {} end
-  lastQuest = { id = questID, title = title }
+  if not shownQuest or shownQuest.id ~= questID then replies = {} end
+  shownQuest = { id = questID, title = title }
   EC.Refresh()
   frame:Show()
 end
 
 -- Asking the party (button click only) ---------------------------------------------------
 function EC.AskParty()
-  if not lastQuest then return end
+  if not shownQuest then return end
   if not (IsInGroup and IsInGroup()) then say("you are not in a party."); return end
-  local missing = EC.Missing(EC.PartyStatus(lastQuest.id))
+  local missing = EC.Missing(EC.PartyStatus(shownQuest.id))
   local msg
   if #missing == 0 then
-    msg = ("[EscortCheck] Starting the escort \"%s\" in a few seconds, stay close!"):format(lastQuest.title)
+    msg = ("[EscortCheck] Starting the escort \"%s\" in a few seconds, stay close!"):format(shownQuest.title)
   else
     msg = ("[EscortCheck] I'm about to start the escort \"%s\". %s, please pick it up first. Say when you're ready!")
-      :format(lastQuest.title, table.concat(missing, ", "))
+      :format(shownQuest.title, table.concat(missing, ", "))
   end
   SendChatMessage(msg, "PARTY")
   if C_ChatInfo and C_ChatInfo.SendAddonMessage then
-    C_ChatInfo.SendAddonMessage(PREFIX, "ASK\t" .. tostring(lastQuest.id) .. "\t" .. (lastQuest.title:gsub("\t", " ")), "PARTY")
+    C_ChatInfo.SendAddonMessage(PREFIX, "ASK\t" .. tostring(shownQuest.id) .. "\t" .. (shownQuest.title:gsub("\t", " ")), "PARTY")
   end
 end
 
@@ -251,10 +252,11 @@ local function showPrompt(sender, questID, title)
     local ok, v = pcall(C_QuestLog.IsOnQuest, questID)
     if ok and not secret(v) then has = v and true or false end
   end
-  local line = has and "|cff60d060You have it.|r" or "|cffff5050You don't have it yet: grab it from the NPC!|r"
+  local line = (has == nil and "|cffffd100Could not check your quest log.|r")
+    or (has and "|cff60d060You have it.|r") or "|cffff5050You don't have it yet: grab it from the NPC!|r"
   prompt.text:SetText(("%s wants to start the escort \"%s\".\n%s"):format(sender, title, line))
   prompt:Show()
-  if C_ChatInfo and C_ChatInfo.SendAddonMessage then
+  if has ~= nil and C_ChatInfo and C_ChatInfo.SendAddonMessage then -- unknown: no answer rather than a wrong one
     C_ChatInfo.SendAddonMessage(PREFIX, has and "HAVE" or "NEED", "PARTY")
   end
 end

@@ -5,7 +5,7 @@
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Rewardwise = {}
 local R = Rewardwise
-R.VERSION = "0.1.1"
+R.VERSION = "0.1.2"
 R.RETRIES = 3
 
 local defaults = { line = true, tags = true }
@@ -58,12 +58,16 @@ end
 
 function R.ClearTags() for _, fs in pairs(tags) do fs:Hide() end end
 
-function R.Show(try)
+-- Bumped whenever a reward window opens or closes: a retry for an older window is dropped.
+R.window = 0
+function R.Show(try, window)
   try = try or 0
+  if window and window ~= R.window then return 0 end
   local list, best, missing = R.Choices()
   if #list < 2 then return 0 end
   if missing and try < R.RETRIES and C_Timer and C_Timer.After then
-    C_Timer.After(0.4, function() R.Show(try + 1) end)
+    local w = R.window
+    C_Timer.After(0.4, function() R.Show(try + 1, w) end)
     return 0
   end
   if R.db.tags then
@@ -95,8 +99,8 @@ end
 
 function R.OnEvent(_, e)
   if e == "PLAYER_LOGIN" then R.Init()
-  elseif e == "QUEST_COMPLETE" then R.ClearTags(); R.Show()
-  elseif e == "QUEST_FINISHED" then R.ClearTags()
+  elseif e == "QUEST_COMPLETE" then R.window = R.window + 1; R.ClearTags(); R.Show()
+  elseif e == "QUEST_FINISHED" then R.window = R.window + 1; R.ClearTags()
   end
 end
 

@@ -9,7 +9,7 @@ end
 
 local RC = {}
 _G.RollCall = RC
-RC.VERSION = "0.1.3"
+RC.VERSION = "0.1.4"
 local DEFAULTS = { window = 30, commentary = true, me = { n = 0, sum = 0, hundreds = 0, ones = 0 }, log = {} }
 local MAX_LOG = 100
 local db
@@ -30,6 +30,23 @@ function RC.Parse(msg)
   local name, roll, low, high = msg:match(RC.PATTERN)
   if not name then return nil end
   return name, tonumber(roll), tonumber(low), tonumber(high)
+end
+
+-- Is this roller in your group? Solo, or when the game will not say, the roll counts.
+function RC.InGroup(name)
+  if not (IsInGroup and IsInGroup()) then return true end
+  if name == UnitName("player") then return true end
+  local answered = false
+  for _, fn in ipairs({ UnitInRaid, UnitInParty }) do
+    if fn then
+      local ok, v = pcall(fn, name)
+      if ok and not (issecretvalue and issecretvalue(v)) then
+        if v then return true end
+        answered = true
+      end
+    end
+  end
+  return not answered
 end
 
 -- Session ------------------------------------------------------------------------------
@@ -56,6 +73,7 @@ function RC.Record(name, roll, low, high)
 
   if not session then return end
   if GetTime() - session.started > db.window then return end
+  if not RC.InGroup(name) then return end -- a stranger rolling nearby is not part of your roll
   local r = session.rolls[name]
   if r then
     r.extra[#r.extra + 1] = roll
@@ -93,18 +111,41 @@ function RC.Results()
   return list
 end
 
+-- "A, B and C", or "A, B, C and 4 more" when the full list would not fit in `room` bytes.
+local function nameList(list, room, joinLast)
+  local n = #list
+  for shown = n, 1, -1 do
+    local s
+    if shown == n then
+      s = n == 1 and list[1] or (table.concat(list, ", ", 1, n - 1) .. (joinLast and " and " or ", ") .. list[n])
+    else
+      s = table.concat(list, ", ", 1, shown) .. " and " .. (n - shown) .. " more"
+    end
+    if #s <= room or shown == 1 then return s end
+  end
+  return ""
+end
+
+-- One chat message (255 at most): long lists are shortened, and a long item link becomes its name.
 function RC.AnnounceText()
   local res = RC.Results()
   if not res[1] or not res[1].valid then return nil end
-  if res.tie then
-    local names = table.concat(res.tie, ", ", 1, #res.tie - 1) .. " and " .. res.tie[#res.tie]
-    return ("[RollCall] Tie for %s at %d between %s: roll again!"):format(session.item, res[1].roll, names)
+  local item = session.item
+  local function build(it)
+    if res.tie then
+      local head = ("[RollCall] Tie for %s at %d between "):format(it, res[1].roll)
+      return head .. nameList(res.tie, 255 - #head - #": roll again!", true) .. ": roll again!"
+    end
+    local text = ("[RollCall] %s wins %s with %d"):format(res[1].name, it, res[1].roll)
+    local flagged = {}
+    for _, r in ipairs(res) do if #r.notes > 0 then flagged[#flagged + 1] = r.name end end
+    if #flagged > 0 then text = text .. " (flagged: " .. nameList(flagged, 255 - #text - #" (flagged: ).", false) .. ")" end
+    return text .. "."
   end
-  local text = ("[RollCall] %s wins %s with %d"):format(res[1].name, session.item, res[1].roll)
-  local flagged = {}
-  for _, r in ipairs(res) do if #r.notes > 0 then flagged[#flagged + 1] = r.name end end
-  if #flagged > 0 then text = text .. " (flagged: " .. table.concat(flagged, ", ") .. ")" end
-  return text .. "."
+  local text = build(item)
+  if #text > 255 then text = build(item:match("%[(.-)%]") or item) end
+  if #text > 255 then text = text:sub(1, 252) .. "..." end
+  return text
 end
 
 -- Only to the people rolling with you: never to /say, where strangers would read the names.

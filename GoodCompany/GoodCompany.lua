@@ -9,10 +9,12 @@ end
 
 local GC = {}
 _G.GoodCompany = GC
-GC.VERSION = "0.1.3"
+GC.VERSION = "0.1.4"
 
 local PREFIX = "GoodCompany"
 local MIN_RUN = 8 * 60      -- seconds inside together before we offer the card
+local KEEP_RUN = 2 * 3600   -- a saved run older than this is not resumed after /reload
+local PARTY_FRESH = 15 * 60 -- the group as seen outside counts for a run started this soon after
 local MAX_LOG = 100
 local DEFAULTS = { enabled = true, whisper = true, signature = true, sound = true,
   received = {}, given = {}, log = {}, lastFrom = {} }
@@ -58,32 +60,74 @@ local function instanceName()
 end
 
 -- Run tracking -----------------------------------------------------------------------
-function GC.SnapshotGroup()
-  if not run then return end
+-- Names can be hidden inside instances, so the group is also read outside (on every roster
+-- change and when leaving) and merged into the run.
+local function snapshotInto(members)
   for i = 1, 4 do
     local unit = "party" .. i
     if UnitExists(unit) then
       local fn = fullName(unit)
       if fn then
         local _, class = UnitClass(unit)
-        run.members[fn] = { name = fn:match("^[^-]+"), class = text(class) }
+        members[fn] = { name = fn:match("^[^-]+"), class = text(class) }
       end
     end
   end
 end
 
+function GC.SnapshotGroup()
+  if run then snapshotInto(run.members); run.seen = time() end
+  if db and not inPartyInstance() and GetNumGroupMembers() > 0 then
+    local party = { at = time(), members = {} }
+    snapshotInto(party.members)
+    if next(party.members) then db.party = party end
+  end
+end
+
+local function setRun(r)
+  run = r
+  if db then db.run = r end
+end
+
+local function isDead()
+  if not UnitIsDeadOrGhost then return false end
+  local ok, v = pcall(UnitIsDeadOrGhost, "player")
+  return ok and not secret(v) and v and true or false
+end
+
+local function finish()
+  local finished = run
+  setRun(nil)
+  if not finished then return end
+  snapshotInto(finished.members)
+  if time() - finished.start >= MIN_RUN and next(finished.members) then
+    GC.ShowCard(finished)
+  end
+end
+GC.Finish = finish
+
 function GC.CheckInstance()
   local inside = inPartyInstance()
-  if inside and not run and GetNumGroupMembers() > 0 then
-    run = { place = instanceName(), start = time(), members = {} }
+  if inside and run and run.place ~= instanceName() then finish() end -- on to another dungeon
+  if inside and run then
+    run.outside = nil
+  elseif inside and GetNumGroupMembers() > 0 then
+    setRun({ place = instanceName(), start = time(), members = {} })
+    if db.party and time() - (db.party.at or 0) <= PARTY_FRESH then
+      for k, v in pairs(db.party.members) do run.members[k] = v end
+    end
     GC.SnapshotGroup()
   elseif not inside and run then
-    local finished = run
-    run = nil
-    if time() - finished.start >= MIN_RUN and next(finished.members) then
-      GC.ShowCard(finished)
-    end
+    -- released after a wipe: the graveyard is outside, but the run goes on
+    if isDead() then run.outside = run.outside or time(); return end
+    finish()
   end
+end
+
+-- A group that breaks up ends the run (the card still comes when it was long enough).
+function GC.OnRoster()
+  if run and GetNumGroupMembers() == 0 and not inPartyInstance() then finish(); return end
+  GC.SnapshotGroup()
 end
 
 -- Sending kudos -------------------------------------------------------------------------
@@ -243,13 +287,17 @@ ev:SetScript("OnEvent", function(_, event, ...)
     db = GoodCompanyDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = (type(v) == "table") and {} or v end end
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(PREFIX) end
+    -- a run from before /reload goes on
+    local r = db.run
+    if type(r) == "table" and type(r.members) == "table" and r.start and time() - (r.seen or r.start) <= KEEP_RUN then run = r
+    else db.run = nil end
     return
   end
   if not db or not db.enabled then return end
   if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
     GC.CheckInstance()
   elseif event == "GROUP_ROSTER_UPDATE" then
-    if run then GC.SnapshotGroup() end
+    GC.OnRoster()
   elseif event == "CHAT_MSG_ADDON" then
     local prefix, msg, _, sender = ...
     if secret(prefix) or prefix ~= PREFIX then return end

@@ -18,7 +18,7 @@ local function hasSecret(...)
 end
 Stonewise = {}
 local S = Stonewise
-S.VERSION = "0.1.2"
+S.VERSION = "0.1.3"
 S.IDS = { [20707] = true, [20762] = true, [20763] = true, [20764] = true, [20765] = true }
 
 local defaults = { notify = true }
@@ -41,11 +41,16 @@ function S.Units()
 end
 
 -- Soulstone on a unit: caster name, expiration time (GetTime based), or nil.
+-- nil, true when some aura could not be read: then "no stone" is not certain.
 function S.Stone(unit)
+  local hidden = false
   for i = 1, 40 do
     local name, _, _, _, _, expires, source, _, _, id = UnitBuff(unit, i)
-    if not name then return nil end
-    if S.IDS[id] then
+    if not name then return nil, hidden end
+    if issecretvalue and issecretvalue(id) then id = nil end
+    if id == nil then hidden = true end
+    if issecretvalue and issecretvalue(expires) then expires = nil end
+    if id and S.IDS[id] then
       local by = source and UnitName(source)
       if issecretvalue and issecretvalue(by) then by = nil end   -- hidden caster name
       return by or "?", expires or 0
@@ -55,10 +60,14 @@ function S.Stone(unit)
 end
 
 -- Buffs of a group member who is far away or offline cannot be read: their stone is kept as it was.
+local function flag(fn, u)
+  if not fn then return true end
+  local ok, v = pcall(fn, u)
+  if not ok or v == nil or (issecretvalue and issecretvalue(v)) then return true end -- unknown: assume yes
+  return v and true or false
+end
 local function readable(u)
-  if UnitIsConnected and not UnitIsConnected(u) then return false end
-  if UnitIsVisible and not UnitIsVisible(u) then return false end
-  return true
+  return flag(UnitIsConnected, u) and flag(UnitIsVisible, u)
 end
 
 function S.Scan()
@@ -70,10 +79,16 @@ function S.Scan()
     if issecretvalue and issecretvalue(name) then name = nil end   -- hidden names are skipped
     if name and not present[name] then
       present[name] = true
+      local by, expires, hidden
       if readable(u) then
-        local by, expires = S.Stone(u)
-        if by then seen[name] = { by = by, expires = expires } end
-      elseif stones[name] and not (stones[name].expires and stones[name].expires > 0 and stones[name].expires < now) then
+        local a, b = S.Stone(u)
+        if a then by, expires = a, b else hidden = b end
+      end
+      if by then
+        seen[name] = { by = by, expires = expires }
+      elseif hidden and stones[name] then
+        seen[name] = stones[name] -- hidden aura ids (in combat or instances): keep the stone we knew about
+      elseif not readable(u) and stones[name] and not (stones[name].expires and stones[name].expires > 0 and stones[name].expires < now) then
         seen[name] = stones[name]
       end
     end

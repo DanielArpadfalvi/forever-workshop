@@ -5,7 +5,7 @@
 -- still missing from it, top tier first. Nothing is learned for you. Per character.
 Pointwise = {}
 local P = Pointwise
-P.VERSION = "0.2.0"
+P.VERSION = "0.2.1"
 P.MIN_LEVEL = 10
 
 local defaults = { chars = {}, remind = true }
@@ -19,7 +19,7 @@ P.print = print_
 local function call(f, ...)
   if type(f) ~= "function" then return nil end
   local ok, a = pcall(f, ...)
-  if ok then return a end
+  if ok and not (issecretvalue and issecretvalue(a)) then return a end
 end
 
 function P.TraitConfig()
@@ -149,12 +149,15 @@ function P.Trees()
   return out
 end
 
-function P.Save(name)
+function P.Save(name, force)
   local b = P.Build()
   local plan, total = {}, 0
   for _, list in pairs(b) do
     for _, tl in pairs(list) do if tl.rank > 0 then plan[tl.key] = tl.rank; total = total + tl.rank end end
   end
+  -- right after a respec nothing is spent: never overwrite a saved build with an empty one by accident
+  local old = P.char.builds[name]
+  if total == 0 and old and (old.total or 0) > 0 and not force then return nil, old.total end
   P.char.builds[name] = { ranks = plan, total = total }
   return total
 end
@@ -202,12 +205,18 @@ function P.Slash(msg)
     print_("No talent trees to read right now. Open the talent window (N) once, then try again." .. (n > 0 and string.format("  |cffffd060(%d unspent)|r", n) or ""))
   elseif cmd == "remind" then P.db.remind = rest:lower() ~= "off"; print_("Reminder " .. (P.db.remind and "on" or "off"))
   elseif cmd == "save" then
-    local n = P.Save(bname)
-    print_(string.format("Saved build \"%s\" (%d points).", bname, n))
+    local n, had = P.Save(bname)
+    if not n then
+      print_(string.format("No talent points are spent right now, so \"%s\" (%d points) was kept. Spend your points first, or save under another name.", bname, had))
+    else
+      print_(string.format("Saved build \"%s\" (%d points).", bname, n))
+    end
   elseif cmd == "builds" then
-    local any = false
-    for n, b in pairs(P.char.builds) do any = true; print_(string.format("   %s: %d points", n, b.total)) end
-    if not any then print_("No saved builds. /points save <name> stores the current one.") end
+    local names = {}
+    for n in pairs(P.char.builds) do names[#names + 1] = n end
+    table.sort(names)
+    for _, n in ipairs(names) do print_(string.format("   %s: %d points", n, P.char.builds[n].total)) end
+    if #names == 0 then print_("No saved builds. /points save <name> stores the current one.") end
   elseif cmd == "forget" then
     if P.char.builds[bname] then P.char.builds[bname] = nil; print_("Forgot \"" .. bname .. "\".") else print_("No build \"" .. bname .. "\".") end
   elseif cmd == "next" then

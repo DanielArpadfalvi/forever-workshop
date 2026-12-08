@@ -2,6 +2,10 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Pointwise 0.2.1 (2026-12-08)
+- Pointwise 0.2.1: `/points save <name>` right after a respec (no points spent) no longer wipes the build you saved under that name; it is kept and you get a note. `/points builds` is sorted by name. Hidden values from the talent functions are treated as missing.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (plus the smoke test).
+
 ## Update: Trainwise 0.1.2 and Doorcheck 0.2.2 (2026-12-08)
 - Trainwise 0.1.2 and Doorcheck 0.2.2: one entry per character. Right after login the game can leave the realm out of the character's name, which could create a second entry ("Name-" next to "Name-Realm") in the alts list; the realm name is now filled in and the stray entry is taken over (Trainwise) or removed (Doorcheck).
 Tested with the classic functions, with the C_ namespaces only, and with secret values (Trainwise 36 checks, Doorcheck 50 checks, plus the smoke test).

@@ -20,7 +20,7 @@ local function hasSecret(...)
   return false
 end
 local C = _G.Cuewise
-C.VERSION = "0.1.2"
+C.VERSION = "0.1.3"
 
 local db
 local state = { targets = {}, lastCue = {}, done = {}, marked = {}, skills = {} }
@@ -32,7 +32,7 @@ C.say = say
 
 function C.Norm(s)
   if type(s) ~= "string" then return "" end
-  s = s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+  s = s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:|]*:", ""):gsub("|r", "")
   return (s:lower():gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", ""))
 end
 

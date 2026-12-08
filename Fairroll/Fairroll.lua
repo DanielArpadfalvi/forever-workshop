@@ -16,7 +16,7 @@ local function hasSecret(...)
   return false
 end
 local F = _G.Fairroll
-F.VERSION = "0.1.2"
+F.VERSION = "0.1.3"
 F.PREFIX = "FAIRROLL"
 F.PROTO = 1
 F.SEND_GAP = 5
@@ -42,7 +42,7 @@ local function shortName(name)
 end
 F.shortName = shortName
 
-local function plain(s) return ((s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H.-|h", ""):gsub("|h", "")) end
+local function plain(s) return ((s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:|]*:", ""):gsub("|r", ""):gsub("|H.-|h", ""):gsub("|h", "")) end
 F.plain = plain
 
 -- Messages ------------------------------------------------------------------------------------------------

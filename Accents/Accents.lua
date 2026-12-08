@@ -10,7 +10,7 @@ end
 
 local AC = {}
 _G.Accents = AC
-AC.VERSION = "0.1.3"
+AC.VERSION = "0.1.4"
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff7ee0d4Accents:|r " .. msg) end
 
@@ -70,7 +70,7 @@ end
 
 -- Item, spell and quest links, color codes and raid icons ({skull}) must reach the server
 -- untouched, or the message is refused. Split the text into plain parts and such codes.
-local PROTECT = { "|c%x%x%x%x%x%x%x%x|H.-|h.-|h|r", "|H.-|h.-|h", "|c%x%x%x%x%x%x%x%x", "|r", "{[^{}]*}" }
+local PROTECT = { "|c%x%x%x%x%x%x%x%x|H.-|h.-|h|r", "|cn[^:|]*:|H.-|h.-|h|r", "|H.-|h.-|h", "|c%x%x%x%x%x%x%x%x", "|cn[^:|]*:", "|r", "{[^{}]*}" }
 function AC.Pieces(text)
   local out, i = {}, 1
   while i <= #text do

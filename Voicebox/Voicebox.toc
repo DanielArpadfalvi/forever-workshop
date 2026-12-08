@@ -2,7 +2,7 @@
 ## Title: Voicebox
 ## Notes: Chat gets real WoW voice lines in the speaker's race and gender: hi, ty, lol, gg, oom, help... /vb
 ## Author: Forever Workshop
-## Version: 0.2.1
+## Version: 0.2.2
 ## SavedVariables: VoiceboxDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/voicebox

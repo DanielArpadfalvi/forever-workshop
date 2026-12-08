@@ -4,7 +4,7 @@
 
 local VB = {}
 _G.Voicebox = VB
-VB.VERSION = "0.2.1"
+VB.VERSION = "0.2.2"
 
 local DEFAULTS = {
   enabled = true, self = true, combat = false, sound = "Dialog",
@@ -110,7 +110,7 @@ local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffc9a7ffVoicebox:|r " .
 -- Text clean-up ---------------------------------------------------------------------------------
 function VB.Clean(text)
   local t = text or ""
-  t = t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+  t = t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:|]*:", ""):gsub("|r", "")
   t = t:gsub("|H.-|h%[?(.-)%]?|h", "%1")          -- item / spell links -> their name
   t = t:gsub("|T.-|t", ""):gsub("|A.-|a", "")       -- textures
   t = t:gsub("{%w+}", "")                           -- raid icons

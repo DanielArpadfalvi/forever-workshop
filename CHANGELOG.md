@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: 12.x item links (2026-12-08)
+On the 12.x client item links start with a quality code ("|cnIQ4:") instead of a hex colour. These addons only removed the hex form, so the code stayed in names and text:
+- Reservewise 0.1.3: a reserve made with a linked item now matches the same item typed by name.
+- Fairroll 0.1.3, Cuewise 0.1.3, Keyward 0.1.3, Weekwise 0.1.2, Pug Szotar 0.1.2, Voicebox 0.2.2: linked items are read as plain names again (Keyward's group line is sent clean; Voicebox no longer reads the code aloud). Cuewise: a small UI guard.
+- Accents 0.1.4: such links are kept whole, so an accented message with an item link is no longer refused by the server.
+- Rollbook 0.1.3: wins with uncached items are no longer dropped as "common"; /won <start of a name> asks which player when it fits several, instead of mixing their loot.
+
 ## Update: Rezwise 0.1.1 (2026-12-08)
 - Hunters playing dead are no longer listed as dead.
 - Someone who already has a resurrection on the way is listed as "being resurrected", and the dead out of sight as "far away", so the "to resurrect" list holds only the ones you can reach.

@@ -2,7 +2,7 @@
 ## Title: Pug-szótár
 ## Notes: A chat angol rövidítései és szlengje (LF1M, OOM, BRB, CC, kite...) magyar magyarázattal. /szotar
 ## Author: Forever Workshop
-## Version: 0.1.1
+## Version: 0.1.2
 ## SavedVariables: PugSzotarDB
 ## OptionalDeps: Ekezetfix
 ## X-License: MIT

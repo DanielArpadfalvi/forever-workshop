@@ -16,7 +16,7 @@ local function hasSecret(...)
   return false
 end
 local K = _G.Keyward
-K.VERSION = "0.1.2"
+K.VERSION = "0.1.3"
 K.PREFIX = "KEYWARD"
 K.PROTO = 1
 K.SEND_GAP = 5
@@ -39,7 +39,7 @@ end
 -- Text ---------------------------------------------------------------------------------------------
 function K.Norm(s)
   if type(s) ~= "string" then return "" end
-  s = s:lower():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+  s = s:lower():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:|]*:", ""):gsub("|r", "")
   s = s:gsub("[^%w%s]", " "):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
   return s
 end
@@ -567,7 +567,7 @@ function K.Slash(input)
     if not inst then say("Which dungeon? e.g. /kw tell scholo") return end
     local kind = groupKind()
     if not kind then say("You are not in a group.") return end
-    SendChatMessage("[Keyward] " .. K.GroupLine(inst):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""), kind)
+    SendChatMessage("[Keyward] " .. K.GroupLine(inst):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:|]*:", ""):gsub("|r", ""), kind)
   elseif cmd == "alts" then
     for _, a in ipairs(K.Alts()) do
       local have = {}

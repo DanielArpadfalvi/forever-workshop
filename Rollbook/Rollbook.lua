@@ -15,7 +15,7 @@ local function hasSecret(...)
 end
 Rollbook = {}
 local R = Rollbook
-R.VERSION = "0.1.2"
+R.VERSION = "0.1.3"
 R.MAX_RUNS = 30
 R.MIN_QUALITY = 2   -- uncommon and better
 
@@ -42,7 +42,10 @@ end
 local function quality(link)
   local info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
   local q = info and select(3, info(link))
-  if q then return q end
+  if type(q) == "number" then return q end
+  -- the 12.x client colours links by quality code ("|cnIQ4:"); older ones by hex colour
+  local iq = link:match("|cnIQ(%d):")
+  if iq then return tonumber(iq) end
   local color = link:match("|c(%x%x%x%x%x%x%x%x)")
   local map = { ff9d9d9d = 0, ffffffff = 1, ff1eff00 = 2, ff0070dd = 3, ffa335ee = 4, ffff8000 = 5 }
   return color and map[color:lower()] or 1
@@ -83,15 +86,31 @@ function R.ByPlayer(run)
   return order, by
 end
 
+-- Wins of one player. An exact name wins; otherwise the start of a name, but only when it fits one player
+-- (returns nil and the candidates when it fits several).
 function R.PlayerHistory(name)
   name = name:lower()
-  local out, who = {}, nil
+  local exact, starts = nil, {}
   for _, run in ipairs(R.db.runs) do
     for _, w in ipairs(run.wins) do
-      if w.who:lower() == name or w.who:lower():find(name, 1, true) == 1 then
-        who = w.who
-        out[#out + 1] = { link = w.link, zone = run.zone, t = w.t }
-      end
+      local l = w.who:lower()
+      if l == name or l:match("^([^%-]+)") == name then exact = exact or w.who
+      elseif l:find(name, 1, true) == 1 then starts[w.who] = true end
+    end
+  end
+  local who = exact
+  if not who then
+    local list = {}
+    for k in pairs(starts) do list[#list + 1] = k end
+    table.sort(list)
+    if #list > 1 then return {}, nil, list end
+    who = list[1]
+  end
+  local out = {}
+  if not who then return out, nil end
+  for _, run in ipairs(R.db.runs) do
+    for _, w in ipairs(run.wins) do
+      if w.who == who then out[#out + 1] = { link = w.link, zone = run.zone, t = w.t } end
     end
   end
   return out, who
@@ -131,7 +150,8 @@ function R.Slash(msg)
       print_(string.format("   |cffffffff%s|r (%d): %s", who, #names, table.concat(names, ", ")))
     end
   else
-    local list, who = R.PlayerHistory(text)
+    local list, who, several = R.PlayerHistory(text)
+    if several then print_("Which one? " .. table.concat(several, ", ")); return end
     if #list == 0 then print_("No wins recorded for \"" .. text .. "\"."); return end
     print_(string.format("|cffffffff%s|r won %d item%s with you:", who, #list, #list == 1 and "" or "s"))
     for i = #list, math.max(1, #list - 9), -1 do
@@ -143,7 +163,7 @@ end
 function R.OnEvent(_, e, msg)
   if hasSecret(msg) then return end
   if e == "PLAYER_LOGIN" then R.Init()
-  elseif e == "CHAT_MSG_LOOT" then R.OnLoot(msg or "")
+  elseif e == "CHAT_MSG_LOOT" and R.db then R.OnLoot(msg or "")
   end
 end
 

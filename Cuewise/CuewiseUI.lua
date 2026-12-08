@@ -58,7 +58,7 @@ local function button(parent, label, w, h, onClick)
   local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
   b:SetSize(w, h); b:SetText(label); b:SetScript("OnClick", onClick)
   local fs = b.GetFontString and b:GetFontString()
-  if fs and fs.SetFont then fs:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 16, "") end
+  if type(fs) == "table" and fs.SetFont then fs:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 16, "") end
   return b
 end
 

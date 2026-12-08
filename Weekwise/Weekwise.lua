@@ -12,7 +12,7 @@ local function hasSecret(...)
   return false
 end
 local W = _G.Weekwise
-W.VERSION = "0.1.1"
+W.VERSION = "0.1.2"
 W.WARN_BEFORE = 12 * 3600   -- warn about losing In Demand this long before the weekly reset
 W.WARN_EVERY = 3 * 3600
 W.DAY, W.WEEK = 86400, 7 * 86400
@@ -29,7 +29,7 @@ local function InCombat() return InCombatLockdown and InCombatLockdown() or fals
 
 function W.Norm(s)
   if type(s) ~= "string" then return "" end
-  s = s:lower():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+  s = s:lower():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:|]*:", ""):gsub("|r", "")
   return (s:gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", ""))
 end
 

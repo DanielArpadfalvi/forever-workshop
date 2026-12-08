@@ -5,7 +5,7 @@
 
 local P = {}
 _G.PugSzotar = P
-P.VERSION = "0.1.1"
+P.VERSION = "0.1.2"
 local DEFAULTS = { on = true, always = false, cooldown = 600, max = 2, known = {}, ekezet = false, shown = 0 }
 local db
 local seen = {}   -- [szó] = mikor magyarázta utoljára
@@ -84,7 +84,7 @@ end
 
 -- Item, spell and quest links are names, not chat: their words are never explained.
 local function clean(msg)
-  return (msg:gsub("|H.-|h.-|h", " "):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""):gsub("{%w+}", " "))
+  return (msg:gsub("|H.-|h.-|h", " "):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:|]*:", ""):gsub("|r", ""):gsub("|T.-|t", ""):gsub("{%w+}", " "))
 end
 
 -- Egy üzenethez tartozó magyarázatok (legfeljebb db.max, a már ismert és frissen magyarázott szavak nélkül).

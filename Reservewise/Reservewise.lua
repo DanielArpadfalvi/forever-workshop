@@ -18,7 +18,7 @@ local function hasSecret(...)
   return false
 end
 local R = _G.Reservewise
-R.VERSION = "0.1.2"
+R.VERSION = "0.1.3"
 R.PREFIX = "RESERVEWISE"
 R.PROTO = 1
 R.MAX_LOG = 200
@@ -44,7 +44,7 @@ R.shortName = shortName
 
 function R.Norm(s)
   if type(s) ~= "string" then return "" end
-  s = s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H[^|]*|h", ""):gsub("|h", "")
+  s = s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:|]*:", ""):gsub("|r", ""):gsub("|H[^|]*|h", ""):gsub("|h", "")
   s = s:lower():gsub("[%[%]]", ""):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
   return s
 end

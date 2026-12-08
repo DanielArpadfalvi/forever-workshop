@@ -4,12 +4,18 @@
 -- your level, and how far your corpse is, with a rough run time. It never clicks anything for you.
 SecondWind = {}
 local S = SecondWind
-S.VERSION = "0.1.0"
+S.VERSION = "0.1.1"
 S.LOSS = 0.25        -- durability lost on every equipped item
 S.GHOST_SPEED = 7    -- yards per second, rough
 S.LOW = 0.2          -- below this share the item shows yellow/red in the game
 
-local defaults = { announce = true, deaths = 0, runs = 0, healers = 0 }
+local defaults = { announce = true, deaths = 0, runs = 0, healers = 0, rezzes = 0 }
+S.SICKNESS_ID = 15007
+S.WINDOW = 120       -- seconds: the spirit healer talk or a res offer counts for the next coming back to life
+S.DELAY = 1.5        -- after release the game moves you to the graveyard; read the distance from there
+
+local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
+local function num(v) if type(v) == "number" and not secret(v) then return v end end
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff8fe3d0Second Wind|r " .. msg) end
 S.print = print_
@@ -31,12 +37,13 @@ function S.Durability()
   local items, broken, low = {}, {}, {}
   local cur, max, after = 0, 0, 0
   for _, slot in ipairs(S.ORDER) do
-    local c, m = GetInventoryItemDurability(slot)
+    local okd, c, m = pcall(GetInventoryItemDurability, slot)
+    c, m = okd and num(c), okd and num(m)
     if c and m and m > 0 then
       local a = math.max(0, c - math.floor(m * S.LOSS))
       local name = S.SLOTS[slot]
       local link = GetInventoryItemLink and GetInventoryItemLink("player", slot)
-      if link then name = link end
+      if type(link) == "string" and not secret(link) then name = link end
       local it = { slot = slot, name = name, cur = c, max = m, after = a }
       items[#items + 1] = it
       cur, max, after = cur + c, max + m, after + a
@@ -60,7 +67,14 @@ end
 -- Yards from you to your corpse, or nil when unknown.
 function S.CorpseDistance()
   if not (C_Map and C_Map.GetBestMapForUnit and C_DeathInfo and C_DeathInfo.GetCorpseMapPosition) then return nil end
+  local ok, d = pcall(S.RawDistance)
+  if ok and num(d) then return d end
+  return nil
+end
+
+function S.RawDistance()
   local map = C_Map.GetBestMapForUnit("player")
+  if not map or secret(map) then return nil end
   if not map then return nil end
   local corpse = C_DeathInfo.GetCorpseMapPosition(map)
   local me = C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(map, "player")
@@ -84,7 +98,7 @@ S.span = span
 
 -- The comparison, as data.
 function S.Compare()
-  local level = UnitLevel("player") or 1
+  local level = num(UnitLevel("player")) or 1
   local d = S.Durability()
   local dist = S.CorpseDistance()
   local r = {
@@ -155,10 +169,52 @@ function S.Slash(msg)
   if cmd == "" then if S.Toggle then S.Toggle() end
   elseif cmd == "check" then print_((S.Summary()))
   elseif cmd == "stats" then
-    print_(string.format("Deaths: %d. Corpse runs: %d. Spirit healer: %d.", S.db.deaths, S.db.runs, S.db.healers))
+    print_(string.format("Deaths: %d. Corpse runs: %d. Spirit healer: %d. Resurrected as a ghost: %d.", S.db.deaths, S.db.runs, S.db.healers, S.db.rezzes))
   elseif cmd == "announce" then
     S.db.announce = arg ~= "off"; print_("Messages on release " .. (S.db.announce and "on" or "off"))
   else help() end
+end
+
+-- Does the player have resurrection sickness? nil when the game does not say.
+function S.Sick()
+  if C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID then
+    local ok, a = pcall(C_UnitAuras.GetPlayerAuraBySpellID, S.SICKNESS_ID)
+    if ok then return a ~= nil end
+    return nil
+  end
+  if UnitDebuff then
+    for i = 1, 40 do
+      local name, _, _, _, _, _, _, _, _, id = UnitDebuff("player", i)
+      if not name then return false end
+      if num(id) == S.SICKNESS_ID then return true end
+    end
+    return false
+  end
+  return nil
+end
+
+-- How did we come back? "healer", "rez" (someone resurrected you) or "run".
+function S.HowBack(now, level)
+  if S.rezAt and now - S.rezAt <= S.WINDOW then
+    if not (S.healerAt and S.healerAt > S.rezAt) then return "rez" end
+  end
+  if S.healerAt and now - S.healerAt <= S.WINDOW then
+    -- talking to the spirit healer and walking away is still a corpse run; sickness (above level 10) tells them apart
+    local sick = S.Sick()
+    if sick == nil or sick or S.SicknessMinutes(level) == 0 then return "healer" end
+  end
+  return "run"
+end
+
+local function inBattleground()
+  local ok, inside, kind = pcall(IsInInstance)
+  return ok and inside and (kind == "pvp" or kind == "arena")
+end
+
+function S.Announce()
+  if not (UnitIsGhost and UnitIsGhost("player")) then return end
+  if S.db.announce and not inBattleground() then print_((S.Summary())) end
+  if S.Refresh then S.Refresh() end
 end
 
 local released = false
@@ -169,18 +225,23 @@ function S.OnEvent(_, e, ...)
     released = false
   elseif e == "PLAYER_ALIVE" then
     -- fires on release (now a ghost) and on some resurrections
-    if UnitIsGhost and UnitIsGhost("player") then
+    if UnitIsGhost and UnitIsGhost("player") and not released then
       released = true
-      if S.db.announce then print_((S.Summary())) end
-      if S.Refresh then S.Refresh() end
+      S.healerAt, S.rezAt = nil, nil
+      if C_Timer and C_Timer.After then C_Timer.After(S.DELAY, S.Announce) else S.Announce() end
     end
   elseif e == "CONFIRM_XP_LOSS" then
     -- talking to the spirit healer
     if S.Show then S.Show() end
-    S.atHealer = true
+    S.healerAt = GetTime()
+  elseif e == "RESURRECT_REQUEST" then
+    S.rezAt = GetTime()
   elseif e == "PLAYER_UNGHOST" then
-    if S.atHealer then S.db.healers = S.db.healers + 1 else S.db.runs = S.db.runs + 1 end
-    S.atHealer, released = false, false
+    local how = S.HowBack(GetTime(), num(UnitLevel("player")) or 1)
+    if how == "healer" then S.db.healers = S.db.healers + 1
+    elseif how == "rez" then S.db.rezzes = S.db.rezzes + 1
+    else S.db.runs = S.db.runs + 1 end
+    S.healerAt, S.rezAt, released = nil, nil, false
     if S.Hide then S.Hide() end
   end
 end
@@ -194,5 +255,5 @@ function S.Init()
 end
 
 S.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "CONFIRM_XP_LOSS" }) do S.frame:RegisterEvent(e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "CONFIRM_XP_LOSS", "RESURRECT_REQUEST" }) do S.frame:RegisterEvent(e) end
 S.frame:SetScript("OnEvent", S.OnEvent)

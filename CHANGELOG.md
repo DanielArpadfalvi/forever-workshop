@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Second Wind 0.1.1 (2026-12-08)
+- The release message now waits a moment until you stand at the graveyard, so the corpse distance is measured from there.
+- Opening the spirit healer dialog and then running back anyway counts as a corpse run (resurrection sickness tells them apart).
+- Being resurrected by a player while a ghost is counted on its own in /wind stats.
+- No release message in battlegrounds and arenas; one message per release.
+- Hidden (secret) durability or map values are skipped quietly.
+
 ## Update: Boonwise 0.1.2 (2026-12-08)
 - Buffs are recognised by spell id (every rank), so /boon works in any client language; the English names stay as a fallback.
 - Arcane Intellect: a druid in bear or cat form still counts as a mana user; warriors and rogues never do.

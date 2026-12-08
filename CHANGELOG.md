@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Pathwise 0.1.0 (2026-12-08)
+Travel times learned from your journeys.
+- Stores the time between places, on foot and mounted; flights, portals, hearthstones, ghost runs and loading screens are left out.
+- /path <place> finds the quickest known route from where you are, with an estimate.
+- Account-wide.
+
 ## Questscribe 0.2.0 (2026-12-08)
 - Quests are timed from accepting to turning in (within one session) with the experience they gave.
 - /scribe fast ranks quests near your level by experience per minute; /scribe fast all for every level.

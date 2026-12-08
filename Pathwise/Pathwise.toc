@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: Pathwise
+## Notes: How long does it take to get there? Learns travel times between places on foot and mounted, and finds the quickest known route.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: PathwiseDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/pathwise
+
+Pathwise.lua

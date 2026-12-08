@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Boonwise 0.1.2 (2026-12-08)
+- Buffs are recognised by spell id (every rank), so /boon works in any client language; the English names stay as a fallback.
+- Arcane Intellect: a druid in bear or cat form still counts as a mana user; warriors and rogues never do.
+- Paladins: Blessing of Protection, Freedom and Sacrifice no longer count as your long blessing.
+- In a raid you are never listed as "out of range" yourself; a buff under a minute shows as "<1 min".
+- When the game hides someone's buffs, they are listed as "check by hand" instead of "missing".
+
 ## Update: Stonewise 0.1.2 (2026-12-08)
 - A stone on someone who is far away or offline is kept on the list instead of being reported as "gone" (the game cannot show their buffs from there).
 - When the holder leaves the group, no "your soulstone is gone" note.

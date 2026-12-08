@@ -2,6 +2,10 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Runlog 0.1.1 (2026-12-08)
+- Runlog 0.1.1: a /reload or disconnect during a long raid no longer splits the run in two. At level 60 a raid gives no experience, so the run's "last active" time could be 30+ minutes old, and the run was closed and a new one started. The time is now kept fresh while you are inside, and the run length includes the quiet parts.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (21 checks, including a simulated /reload 90 minutes into Molten Core; plus the smoke test).
+
 ## Update: Slotwatch 0.1.2 (2026-12-08)
 - Slotwatch 0.1.2: a /reload (or a disconnect) after more than 30 minutes inside a dungeon no longer counts that dungeon as a new instance. The "last seen inside" time is now kept up to date while you are in it, so only a real new instance uses a slot.
 - The group post stays within one chat line in a full raid.

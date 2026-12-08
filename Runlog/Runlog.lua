@@ -4,7 +4,7 @@
 -- sums it up. /runs lists your recent runs and, per dungeon, the average time and experience per hour. Per character.
 Runlog = {}
 local R = Runlog
-R.VERSION = "0.1.0"
+R.VERSION = "0.1.1"
 R.RESUME = 30 * 60
 R.MAX_RUNS = 60
 
@@ -104,6 +104,10 @@ function R.OnMoney()
   lastMoney = m
 end
 
+function R.Keepalive()
+  if inside and R.char and R.char.run then R.char.run.last = time() end
+end
+
 function R.OnDead() if inside and R.char.run then R.char.run.deaths = R.char.run.deaths + 1 end end
 
 -- Per dungeon: runs, average seconds, average XP per hour.
@@ -161,6 +165,9 @@ function R.Init()
   R.char = R.db.chars[key]
   lastXP, lastMax, lastLevel, lastMoney = UnitXP("player"), UnitXPMax("player"), UnitLevel("player"), GetMoney()
   SLASH_RUNLOG1 = "/runs"; SLASH_RUNLOG2 = "/runlog"
+  -- While inside, keep the run's "last seen" time fresh. A raid at level 60 gives no experience, so without this
+  -- a /reload or disconnect after 30 quiet minutes would split one run in two.
+  if C_Timer and C_Timer.NewTicker and not R.ticker then R.ticker = C_Timer.NewTicker(30, R.Keepalive) end
   SlashCmdList.RUNLOG = R.Slash
 end
 

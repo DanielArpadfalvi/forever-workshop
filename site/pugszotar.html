@@ -9,7 +9,7 @@
   <link rel="icon" href="assets/logos/pugszotar-32.png" sizes="32x32">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=1796723189191">
+  <link rel="stylesheet" href="assets/style.css?v=1796723579198">
 </head>
 <body style="--accent:#8fd18f">
   <header class="site-header">
@@ -186,5 +186,6 @@
   <script>{const c=window.FW_CONFIG||{};for(const a of document.querySelectorAll("[data-link]")){const u=c[a.dataset.link];if(u){a.href=u;a.classList.remove("is-hidden");}}for(const a of document.querySelectorAll("[data-cf]")){const u=c.curseforge&&c.curseforge[a.dataset.cf];if(u){a.href=u;a.classList.remove("is-hidden");const s=document.getElementById("soon-"+a.dataset.cf);if(s)s.classList.add("is-hidden");}}
 if(c.adsEnabled)for(const s of document.querySelectorAll("[data-ad]"))s.classList.remove("is-hidden");const r=c.restedxp,bs=c.restedxpBanners||[];if(r)for(const box of document.querySelectorAll("[data-rxp-slot]")){box.classList.remove("is-hidden");for(const a of box.querySelectorAll("[data-rxp-link]"))a.href=r;const b=bs[Math.floor(Math.random()*bs.length)];if(b){const a=document.createElement("a");a.href=r+"?creative="+b.id;a.rel="sponsored noopener";a.target="_blank";a.dataset.track="restedxp-banner-"+b.id;const i=document.createElement("img");i.src=b.img;i.alt="RestedXP levelling guides";i.width=320;i.height=365;i.loading="lazy";a.appendChild(i);box.querySelector("[data-rxp-banner]")?.appendChild(a);}}
 document.addEventListener("click",(e)=>{const a=e.target.closest&&e.target.closest("a[href]");if(!a||!c.supabaseUrl)return;let t=a.dataset.track;if(!t&&a.dataset.cf)t="curseforge:"+a.dataset.cf;if(!t&&a.href.includes("restedxp.com/ref/"))t="restedxp-button";if(!t)return;try{fetch(c.supabaseUrl+"/rest/v1/rpc/track_click",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json",apikey:c.supabaseKey,Authorization:"Bearer "+c.supabaseKey},body:JSON.stringify({p_site:"forever-workshop",p_page:location.pathname.slice(0,120),p_target:t.slice(0,40)})}).catch(()=>{});}catch(_){}},true);}</script>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b49d01870ec141489d58416c5267976c"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

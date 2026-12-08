@@ -1364,7 +1364,8 @@ const footer = `${rxp}
     </div>
   </footer>
   <script src="assets/config.js"></script>
-  ${siteScript}`;
+  ${siteScript}
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b49d01870ec141489d58416c5267976c"}'></script><!-- End Cloudflare Web Analytics -->`;
 
 function addonPage(a) {
   const features = a.features.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join("\n        ");

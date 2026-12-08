@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Magyar LFG closes your ad at once (2026-12-08)
+- Magyar LFG 0.1.2: "Betelt" (group full) goes out right away. Before, the 30-second wait between ads also held back the full notice, so a group that filled quickly stayed listed.
+- A "|" in the goal no longer breaks the ad, and a long note is shortened so the whole ad fits the game's 255-character limit.
+- Your own ad has no "Jelentkezem" (apply) button in the list.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (a new 38-check suite, plus the smoke test).
+
 ## Update: Gyorsmondat pages your own phrases (2026-12-08)
 - Gyorsmondat 0.1.2: the Custom tab pages through your own phrases. Before, only the first 12 were shown on the panel.
 - Your target's name goes into a sentence only in group chat; in /say the sentence goes out without it ("Thanks!" instead of "Thanks, Bob!").

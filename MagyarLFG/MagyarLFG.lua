@@ -10,7 +10,7 @@ end
 
 local L = {}
 _G.MagyarLFG = L
-L.VERSION = "0.1.1"
+L.VERSION = "0.1.2"
 L.CHANNEL = "MagyarLFG"
 L.TAG = "[MLFG]"
 local DEFAULTS = { autojoin = true, hide = true, notify = true, sound = true, roles = {}, ttl = 1800, ekezet = false }
@@ -73,22 +73,32 @@ function L.Parse(msg)
   return e
 end
 
+-- "|" would break the message (and the field separator), so it becomes "/".
+local function clean(s) return ((s or ""):gsub("|", "/")) end
+
 function L.Format(kind, goal, roles, level, size, note)
   local labels = {}
   for _, r in ipairs(roles or {}) do labels[#labels + 1] = L.ROLE_LABEL[r] or r end
   local parts
   if kind == "group" then
-    parts = { "Csoport: " .. goal }
+    parts = { "Csoport: " .. clean(goal) }
     if #labels > 0 then parts[#parts + 1] = "Keresünk: " .. table.concat(labels, ", ") end
     if level and level ~= "" then parts[#parts + 1] = "Szint: " .. level end
     if size and size ~= "" then parts[#parts + 1] = "Létszám: " .. size end
   else
-    parts = { "Játékos: " .. goal }
+    parts = { "Játékos: " .. clean(goal) }
     if #labels > 0 then parts[#parts + 1] = "Szerep: " .. table.concat(labels, ", ") end
     if level and level ~= "" then parts[#parts + 1] = "Szint: " .. level end
   end
-  if note and note ~= "" then parts[#parts + 1] = (note:gsub("|", "/")) end
-  return L.TAG .. " " .. table.concat(parts, " | ")
+  local text = L.TAG .. " " .. table.concat(parts, " | ")
+  if note and note ~= "" then
+    -- the game allows 255 characters: the note is shortened to fit
+    local room = 255 - #text - 3
+    note = clean(note)
+    if #note > room then note = note:sub(1, math.max(0, room)):gsub("[\192-\255][\128-\191]*$", "") end
+    if note ~= "" then text = text .. " | " .. note end
+  end
+  return text
 end
 
 local function matchesMyRole(e)
@@ -152,15 +162,18 @@ function L.ChannelIndex()
   if type(id) == "number" and id > 0 then return id end
 end
 
-function L.Send(text)
+function L.Send(text, urgent)
   local id = L.ChannelIndex()
   if not id then
     say("még nem vagy bent a csatornában. Belépek, utána próbáld újra.")
     L.Join(); return false
   end
   local now = GetTime()
-  if now - lastPost < 30 then say(("várj még %d mp-et a következő hirdetésig."):format(math.ceil(30 - (now - lastPost)))); return false end
-  lastPost = now
+  -- a "Betelt" (full) notice always goes out at once: it ends your own ad
+  if not urgent then
+    if now - lastPost < 30 then say(("várj még %d mp-et a következő hirdetésig."):format(math.ceil(30 - (now - lastPost)))); return false end
+    lastPost = now
+  end
   SendChatMessage(text, "CHANNEL", nil, id)
   return true
 end
@@ -185,7 +198,7 @@ function L.PostPlayer(goal, roles, note)
   return L.Send(L.Format("player", goal, roles, lvl > 0 and tostring(lvl) or "", nil, note))
 end
 
-function L.Close() return L.Send(L.TAG .. " Betelt") end
+function L.Close() return L.Send(L.TAG .. " Betelt", true) end
 
 function L.Join()
   if JoinChannelByName then pcall(JoinChannelByName, L.CHANNEL) end
@@ -231,6 +244,7 @@ function L.Refresh()
       row.text:SetText(S(("%s%s |cffffffff%s|r  %s: %s  %s%s  |cff999999%s, %s|r"):format(
         fit and "|cff7cff7c>|r " or "", what, e.goal, e.kind == "group" and "keres" or "szerep", need,
         e.level and ("szint " .. e.level .. "  ") or "", e.size and (e.size .. "  ") or "", who, age(e.t))))
+      row.btn:SetShown(who ~= (UnitName and UnitName("player")))   -- no "apply" on your own ad
       row:Show()
     else
       row:Hide()
@@ -319,6 +333,7 @@ end
 L.Filter = filter
 
 local ev = CreateFrame("Frame")
+L.events = ev
 for _, e in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "CHAT_MSG_CHANNEL" }) do ev:RegisterEvent(e) end
 ev:SetScript("OnEvent", function(_, event, msg, author, ...)
   if event == "ADDON_LOADED" then

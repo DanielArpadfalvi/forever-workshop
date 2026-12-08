@@ -7,11 +7,12 @@
 - **Tooltip:** item tooltips show "Dropped for you by:" with up to three creatures, best drop rate first, with the counts behind the percentage.
 - **Look up a creature:** `/ll defias thug` lists everything it dropped for you, by rate.
 - **Look up an item:** `/ll bandana` shows who dropped it and how often.
+- **Worth farming:** coins and the vendor value of the items are averaged per corpse; `/ll best` ranks the creatures with at least five looted corpses (`/ll best zone` for this zone only).
 - **Account-wide:** every character adds to the same numbers.
 - **No shipped database:** drop rate sites come from the original game; Forever reworked items and loot. Lootlore only shows what you saw.
 
 ## Commands
-`/ll <creature or item>` · `/ll stats` · `/ll tooltip on|off` · `/ll forget` · `/ll help` (also `/lootlore`)
+`/ll <creature or item>` · `/ll best [zone]` · `/ll stats` · `/ll tooltip on|off` · `/ll forget` · `/ll help` (also `/lootlore`)
 
 ## Notes
 - Creature names are learned when you target or mouse over them.

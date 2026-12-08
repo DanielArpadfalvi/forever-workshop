@@ -435,7 +435,7 @@ const ADDONS = [
   },
   {
     slug: "lootlore", name: "Lootlore", color: "#e0a060", tag: "For everyone",
-    short: "Your own drop rates: which creatures dropped an item for you and how often, right in the item tooltip.",
+    short: "Your own drop rates: which creatures dropped an item for you and how often, in the tooltip, and which ones are worth farming.",
     title: "Lootlore – your own drop rates, learned from your loot | WoW: Forever",
     lead: "Which mob drops the Red Linen Bandana, and how often? Lootlore counts every corpse you loot and every item it held, and shows it in the tooltip: \"Defias Thug 33% (2/6)\".",
     why: "Drop rate databases come from the original game, and Forever reworked items, zones and loot tables. Lootlore ships no data: the numbers are yours, from Forever as it is, and they get better the more you play.",
@@ -444,9 +444,10 @@ const ADDONS = [
       ["Tooltip", "\"Dropped for you by:\" with up to three creatures, best drop rate first, with the counts behind it."],
       ["Look up a creature", "/ll defias thug lists everything it dropped for you, by rate."],
       ["Look up an item", "/ll bandana shows who dropped it and how often."],
+      ["Worth farming", "Coins and the vendor value of the items, per corpse; /ll best ranks the creatures you looted most."],
       ["Account-wide", "Every character adds to the same numbers."],
     ],
-    commands: [["/ll <creature>", "What it dropped for you"], ["/ll <item>", "Who dropped it"], ["/ll stats", "How much is recorded"], ["/ll tooltip off", "Hide tooltip lines"], ["/ll forget", "Clear the counts"]],
+    commands: [["/ll <creature>", "What it dropped for you"], ["/ll <item>", "Who dropped it"], ["/ll best [zone]", "What is worth farming"], ["/ll stats", "How much is recorded"], ["/ll tooltip off", "Hide tooltip lines"], ["/ll forget", "Clear the counts"]],
     faq: [["Why only a few kills?", "It only knows what you looted since installing it. Small numbers are shown with the counts so you can judge them."], ["Does it share data?", "No. Everything stays in your own saved variables."]],
   },
   {

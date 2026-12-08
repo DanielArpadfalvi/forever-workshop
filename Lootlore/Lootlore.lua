@@ -1,10 +1,12 @@
 -- Lootlore: your own drop rates.
 -- Every corpse you loot is counted once per creature type, with every item it dropped. Item tooltips then show
 -- which creatures dropped it for you and how often ("Defias Thug 38% (21/55)"). Learned from Forever as it is,
--- account-wide. Fishing and chests are left out.
+-- account-wide. Fishing and chests are left out. Coins and the vendor value of the items are added up per creature,
+-- so /ll best can rank what is worth farming.
 Lootlore = {}
 local L = Lootlore
-L.VERSION = "0.1.0"
+L.VERSION = "0.2.0"
+L.BEST_MIN = 5   -- corpses needed before a creature is ranked by /ll best
 L.TOOLTIP_MAX = 3
 
 local defaults = { tooltip = true, mobs = {}, drops = {}, names = {} }
@@ -44,9 +46,12 @@ function L.OnLoot()
   for slot = 1, GetNumLootItems() do
     local link = GetLootSlotLink(slot)
     local id = itemId(link)
+    local isMoney = GetLootSlotType and LOOT_SLOT_MONEY and GetLootSlotType(slot) == LOOT_SLOT_MONEY
+    local each = 0
+    if id and GetItemInfo then each = select(11, GetItemInfo(link)) or 0 end
     local sources = { GetLootSourceInfo(slot) }
     for i = 1, #sources, 2 do
-      local guid = sources[i]
+      local guid, qty = sources[i], sources[i + 1] or 0
       local npc = L.NpcId(guid)
       if npc then
         if not seen[guid] then
@@ -58,6 +63,12 @@ function L.OnLoot()
           counted = counted + 1
           items[guid] = {}
         end
+        local m = L.db.mobs[npc]
+        if isMoney and items[guid] and not items[guid].money then
+          items[guid].money = true
+          m.copper = (m.copper or 0) + qty
+        end
+        if id and items[guid] and each > 0 then m.value = (m.value or 0) + each * math.max(qty, 1) end
         if id and items[guid] and not items[guid][id] then
           items[guid][id] = true
           L.db.drops[id] = L.db.drops[id] or {}
@@ -69,6 +80,33 @@ function L.OnLoot()
     end
   end
   return counted
+end
+
+function L.Money(c)
+  c = math.floor(c + 0.5)
+  local g, si, co = math.floor(c / 10000), math.floor(c / 100) % 100, c % 100
+  if g > 0 then return string.format("%dg %ds", g, si) end
+  if si > 0 then return string.format("%ds %dc", si, co) end
+  return co .. "c"
+end
+
+-- Average coins and item vendor value per corpse.
+function L.PerCorpse(m)
+  if not m or m.loots == 0 then return 0, 0 end
+  return (m.copper or 0) / m.loots, (m.value or 0) / m.loots
+end
+
+-- Creatures ranked by coins + vendor value per corpse (zone optional).
+function L.Best(zone)
+  local out = {}
+  for npc, m in pairs(L.db.mobs) do
+    if m.loots >= L.BEST_MIN and (not zone or m.zone == zone) then
+      local c, v = L.PerCorpse(m)
+      out[#out + 1] = { npc = npc, name = L.Name(npc), coins = c, value = v, total = c + v, loots = m.loots, zone = m.zone }
+    end
+  end
+  table.sort(out, function(a, b) return a.total > b.total end)
+  return out
 end
 
 function L.Name(npc) return L.db.names[npc] or ("Creature " .. npc) end
@@ -140,7 +178,7 @@ local function findItem(text)
 end
 
 local function help()
-  print_("/ll <creature>  what it dropped for you  ·  /ll <item>  who dropped it  ·  /ll stats  ·  /ll tooltip on|off  ·  /ll forget")
+  print_("/ll <creature>  what it dropped for you  ·  /ll <item>  who dropped it  ·  /ll best [zone]  worth farming  ·  /ll stats  ·  /ll tooltip on|off  ·  /ll forget")
 end
 
 function L.Slash(msg)
@@ -151,13 +189,23 @@ function L.Slash(msg)
     local nm, nl = 0, 0
     for _, m in pairs(L.db.mobs) do nm = nm + 1; nl = nl + m.loots end
     print_(string.format("%d creature types, %d corpses looted.", nm, nl))
+  elseif cmd == "best" then
+    local zone = arg == "zone" and GetZoneText() or nil
+    local list = L.Best(zone)
+    if #list == 0 then print_(string.format("Nothing to rank yet: a creature needs %d looted corpses%s.", L.BEST_MIN, zone and (" in " .. zone) or "")); return end
+    print_("Worth farming, per corpse (coins + vendor value of items):")
+    for i, b in ipairs(list) do
+      if i > 8 then break end
+      print_(string.format("   %s, %s: |cffffffff%s|r (coins %s, items %s) over %d", b.name, b.zone or "?", L.Money(b.total), L.Money(b.coins), L.Money(b.value), b.loots))
+    end
   elseif cmd == "tooltip" then L.db.tooltip = arg ~= "off"; print_("Tooltip lines " .. (L.db.tooltip and "on" or "off"))
   elseif cmd == "forget" then L.db.mobs, L.db.drops, L.db.itemNames = {}, {}, {}; print_("Forgot all drops.")
   else
     local npc = findMob(text)
     if npc then
       local list, m = L.MobTable(npc)
-      print_(string.format("|cffffffff%s|r: %d looted", L.Name(npc), m.loots))
+      local c, v = L.PerCorpse(m)
+      print_(string.format("|cffffffff%s|r: %d looted, %s per corpse (coins %s, items %s)", L.Name(npc), m.loots, L.Money(c + v), L.Money(c), L.Money(v)))
       for i, d in ipairs(list) do
         if i > 8 then print_(string.format("   +%d more", #list - 8)); break end
         print_(string.format("   %s %d%% (%d)", d.name, math.floor(d.rate * 100 + 0.5), d.drops))

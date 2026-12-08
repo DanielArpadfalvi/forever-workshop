@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Lootlore 0.2.0 (2026-12-08)
+Which creature is worth farming?
+- Coins and the vendor value of looted items are added up per creature and shown per corpse.
+- /ll best ranks creatures with at least five looted corpses; /ll best zone for the current zone.
+
 ## New: Townlore 0.1.0 (2026-12-08)
 Nearest services learned from the game.
 - Remembers repair, merchant, bank, flight master, mailbox, auction house, stable master, trainers and innkeeper where you used them.

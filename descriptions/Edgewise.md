@@ -12,7 +12,7 @@
 `/edge` · `/edge warn on|off` · `/edge help` (also `/edgewise`)
 
 ## Notes
-- **Forever client:** it does not show weapon skills to addons at the moment, so Edgewise has nothing to read there; since 0.1.1 it says so instead of raising an error.
+- **Forever client:** since 0.1.2 Edgewise reads the skill list through C_SkillInfo, so it works there.
 - Keep the Weapon Skills section of the skill panel expanded so Edgewise can read it.
 - Nothing is printed in combat and nothing is sent to anyone. Free and open source (MIT).
 

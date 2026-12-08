@@ -1,10 +1,18 @@
 -- Recipe Pocket: which of your characters knows, or can learn, a recipe.
 -- Leaves the profession window alone. It remembers what each character knows when
 -- you open their profession window, then adds one or two lines to item tooltips.
+-- Forever client (12.x engine): these functions moved into C_ namespaces; the old globals are used where they still exist.
+local GetNumSkillLines = GetNumSkillLines or (C_SkillInfo and C_SkillInfo.GetNumSkillLines)
+local GetSkillLineInfo = GetSkillLineInfo or (C_SkillInfo and C_SkillInfo.GetSkillLineInfo and function(i)
+  local d = C_SkillInfo.GetSkillLineInfo(i)
+  if not d then return nil end
+  return d.name, d.isHeader, not d.isCollapsed, d.rank, d.tempPoints, d.modifier, d.maxRank, d.isAbandonable,
+    d.stepCost, d.rankCost, d.minLevel, d.costType, d.description
+end)
 
 local RP = {}
 _G.RecipePocket = RP
-RP.VERSION = "0.1.1"
+RP.VERSION = "0.1.2"
 local db, me
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff7ad1ffRecipe Pocket:|r " .. msg) end

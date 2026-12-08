@@ -2,6 +2,14 @@
 -- Marks the mobs your quests still need above their nameplates, cues (large text, sound, optional speech) when your
 -- cursor touches a quest item or object, a herb, ore or fishing pool you can gather, or anything you add yourself,
 -- and reads quest progress aloud. It only shows and plays things on your own screen.
+-- Forever client (12.x engine): these functions moved into C_ namespaces; the old globals are used where they still exist.
+local GetNumSkillLines = GetNumSkillLines or (C_SkillInfo and C_SkillInfo.GetNumSkillLines)
+local GetSkillLineInfo = GetSkillLineInfo or (C_SkillInfo and C_SkillInfo.GetSkillLineInfo and function(i)
+  local d = C_SkillInfo.GetSkillLineInfo(i)
+  if not d then return nil end
+  return d.name, d.isHeader, not d.isCollapsed, d.rank, d.tempPoints, d.modifier, d.maxRank, d.isAbandonable,
+    d.stepCost, d.rankCost, d.minLevel, d.costType, d.description
+end)
 
 -- The Forever client hides some values from addons during combat ("secret" values): they cannot be
 -- compared, joined or used in arithmetic. Events carrying one are skipped instead of raising errors.
@@ -12,7 +20,7 @@ local function hasSecret(...)
   return false
 end
 local C = _G.Cuewise
-C.VERSION = "0.1.1"
+C.VERSION = "0.1.2"
 
 local db
 local state = { targets = {}, lastCue = {}, done = {}, marked = {}, skills = {} }

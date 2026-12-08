@@ -2,9 +2,17 @@
 -- Professions stop at 75, 150 and 225 until you learn the next rank, and crafting or gathering at the cap gives no
 -- points. Out of combat, one line tells you when a profession is 5 points from its cap and again when it reaches it,
 -- with the rank to learn next and the level it needs. /skillcap lists all your professions.
+-- Forever client (12.x engine): these functions moved into C_ namespaces; the old globals are used where they still exist.
+local GetNumSkillLines = GetNumSkillLines or (C_SkillInfo and C_SkillInfo.GetNumSkillLines)
+local GetSkillLineInfo = GetSkillLineInfo or (C_SkillInfo and C_SkillInfo.GetSkillLineInfo and function(i)
+  local d = C_SkillInfo.GetSkillLineInfo(i)
+  if not d then return nil end
+  return d.name, d.isHeader, not d.isCollapsed, d.rank, d.tempPoints, d.modifier, d.maxRank, d.isAbandonable,
+    d.stepCost, d.rankCost, d.minLevel, d.costType, d.description
+end)
 Skillcap = {}
 local S = Skillcap
-S.VERSION = "0.1.1"
+S.VERSION = "0.1.2"
 S.NEAR = 5
 
 S.PROFESSIONS = { Alchemy = true, Blacksmithing = true, Enchanting = true, Engineering = true, Herbalism = true,

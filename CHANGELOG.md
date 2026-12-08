@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: talents and skills on the Forever client (2026-12-08)
+Correction: the earlier notes said the Forever client hides talent trees and weapon skills from addons. That was wrong. It gives them through newer functions: talents through C_Traits / C_ClassTalents, the skill list through C_SkillInfo.
+- Pointwise 0.2.0: reads your trees, saved builds, `next` and unspent points through C_Traits on Forever (classic functions elsewhere). Builds are keyed by talent node, so they survive a respec. If nothing is found, open the talent window (N) once.
+- Edgewise 0.1.2: weapon skills through C_SkillInfo, so the weapon-skill warning and list work on Forever.
+- Skillcap 0.1.2, Cuewise 0.1.2 and Recipe Pocket 0.1.2: read the skill list through C_SkillInfo too (Skillcap now sees secondary skills again, not only the two professions).
+Tested with the classic functions, with the C_ namespaces only, and with secret values; the C_Traits layer is modelled on the published API and checked for one tree per spec as well as one tree split into sub-trees.
+
 ## Update: second round of Forever client API fixes, 30 addons (2026-12-08)
 A check of every function the addons call against the current WoW API list found more classic functions that moved on the 12.x engine. Each one is now looked up in its new place first, with the old one kept as a fallback:
 - Accents, Assignwise, Attendwise, Clown Suit, DingDiary, Doorcheck, Epitaph, EscortCheck, Fairroll, Good Company, Gyorsmondat, Keyward, Magyar LFG, Pacekeeper, Podium MVP, Prepwise, Reservewise, RollCall, Rollbook, Slotwatch and Spotwise: chat output goes through C_ChatInfo.SendChatMessage. Before, a command that posts to chat could stop with a Lua error where the old SendChatMessage is gone.

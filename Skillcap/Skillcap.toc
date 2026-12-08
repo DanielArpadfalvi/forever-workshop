@@ -2,7 +2,7 @@
 ## Title: Skillcap
 ## Notes: A note out of combat before a profession hits its 75/150/225 cap, with the rank to learn next and the level it needs.
 ## Author: Forever Workshop
-## Version: 0.1.1
+## Version: 0.1.2
 ## SavedVariables: SkillcapDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/skillcap

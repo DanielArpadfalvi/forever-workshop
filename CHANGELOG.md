@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Packwise 0.1.0 (2026-12-08)
+How many come along with each pull.
+- Counts enemies on nameplates fighting you, your pet or party in the first four seconds of combat, stored for the creature you targeted.
+- Tooltip "Pulls usually 2 (1-3)", /pack biggest pulls in this zone, /pack <creature>.
+
 ## New: Rollbook 0.1.0 (2026-12-08)
 Who won what, run by run.
 - Reads the game's own roll-won messages (any language); uncommon and better items, kept per run.

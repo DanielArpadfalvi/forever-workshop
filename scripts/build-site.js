@@ -611,6 +611,22 @@ const ADDONS = [
     commands: [["/won", "This run by player"], ["/won <name>", "What they won with you"], ["/won runs", "Recent runs"], ["/won share", "Post this run's counts"], ["/won clear", "Clear everything"]],
     faq: [["Does everyone need it?", "No. It reads the loot messages your own game shows."], ["Does it post by itself?", "Never. Only /won share sends a line, to your party or raid."]],
   },
+  {
+    slug: "packwise", name: "Packwise", color: "#e08080", tag: "For levelers",
+    short: "How many come along when you pull this one? Learns pull sizes from your own fights and shows them on tooltips.",
+    title: "Packwise – how many enemies come with each pull | WoW: Forever",
+    lead: "One thug, or three? Packwise remembers how many enemies joined each time you pulled a creature, and puts the answer on its tooltip before you pull again.",
+    why: "Most leveling deaths are an extra add or two, and Forever's reworked camps don't always pull the way you remember. Packwise learns each creature's pull size from your own fights, so the tooltip tells you before you find out the hard way.",
+    features: [
+      ["Learns from your fights", "When combat starts it counts, for four seconds, the enemies on nameplates fighting you, your pet or your party."],
+      ["Tooltip", "\"Pulls usually 2 (1-3)\" on the enemy tooltip; three or more in red."],
+      ["This zone", "/pack lists the creatures with the biggest pulls in your zone."],
+      ["Lookup", "/pack thug shows the pulls of a creature by name."],
+      ["Keeps up", "The last 12 pulls of each creature count, so changed camps update themselves."],
+    ],
+    commands: [["/pack", "Biggest pulls in this zone"], ["/pack <creature>", "Its pulls"], ["/pack tooltip off", "No tooltip line"], ["/pack forget", "Forget everything"]],
+    faq: [["Why do I need nameplates?", "Adds are counted from enemy nameplates; turn them on with V."], ["Does it print in combat?", "No. It only counts during the fight; text appears only when you type /pack."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -818,7 +834,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Forty-three free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Forty-four free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

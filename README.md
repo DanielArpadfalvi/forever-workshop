@@ -44,6 +44,7 @@ Website: https://forever-workshop.pages.dev
 | **Pathwise** | How long does it take to get there? Learns travel times between places and finds the quickest known route. | `/path` |
 | **Pugbook** | Have I grouped with this player before? Groups and instances per player, with your notes. | `/pugbook` |
 | **Rollbook** | Who won what in this run? The group's loot rolls per run and per player. | `/won` |
+| **Packwise** | How many come along when you pull this one? Pull sizes learned from your fights, on tooltips. | `/pack` |
 
 ### For Hungarian players (magyar játékosoknak)
 

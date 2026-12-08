@@ -1,0 +1,271 @@
+-- Trainwise: what can I train, and what will it cost?
+-- Forever reworked spell ranks, so Trainwise does not ship a spell list. It learns your class trainer's list
+-- from the game when you visit a trainer, and tells you at every level up what is new and what it costs.
+Trainwise = {}
+local W = Trainwise
+W.VERSION = "0.1.0"
+
+local defaults = { notify = true, chars = {} }
+
+local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff9fd36bTrainwise|r " .. msg) end
+W.print = print_
+
+function W.Money(c)
+  c = math.floor(c or 0)
+  local g, s, k = math.floor(c / 10000), math.floor(c % 10000 / 100), c % 100
+  local out = {}
+  if g > 0 then out[#out + 1] = g .. "g" end
+  if s > 0 then out[#out + 1] = s .. "s" end
+  if k > 0 or #out == 0 then out[#out + 1] = k .. "c" end
+  return table.concat(out, " ")
+end
+
+function W.Key()
+  local n, r = UnitFullName("player")
+  return (n or "?") .. "-" .. (r or "")
+end
+
+function W.Me()
+  local key = W.Key()
+  local c = W.db.chars[key]
+  if not c then
+    c = { spells = {} }
+    W.db.chars[key] = c
+  end
+  local _, class = UnitClass("player")
+  c.class = class
+  c.level = UnitLevel("player") or c.level or 1
+  c.money = GetMoney and GetMoney() or c.money
+  c.seen = time()
+  return c
+end
+
+-- Read the trainer window with every filter on, then put the filters back.
+local scanning = false
+function W.Scan()
+  if scanning then return false end
+  if IsTradeskillTrainer and IsTradeskillTrainer() then return false end
+  if not GetNumTrainerServices then return false end
+  scanning = true
+  local saved = {}
+  local types = { "available", "unavailable", "used" }
+  if GetTrainerServiceTypeFilter and SetTrainerServiceTypeFilter then
+    for _, t in ipairs(types) do
+      local v = GetTrainerServiceTypeFilter(t)
+      saved[t] = (v == true or v == 1)
+      if not saved[t] then SetTrainerServiceTypeFilter(t, 1) end
+    end
+  end
+  local spells = {}
+  local count = 0
+  for i = 1, GetNumTrainerServices() do
+    local name, rank, category = GetTrainerServiceInfo(i)
+    if name and category ~= "header" then
+      local level = GetTrainerServiceLevelReq and GetTrainerServiceLevelReq(i) or 0
+      local cost = GetTrainerServiceCost and GetTrainerServiceCost(i) or 0
+      local key = name .. "|" .. (rank or "")
+      spells[key] = { name = name, rank = (rank ~= "" and rank) or nil, level = level or 0, cost = cost or 0, learned = category == "used" }
+      count = count + 1
+    end
+  end
+  if GetTrainerServiceTypeFilter and SetTrainerServiceTypeFilter then
+    for _, t in ipairs(types) do
+      if not saved[t] then SetTrainerServiceTypeFilter(t, 0) end
+    end
+  end
+  scanning = false
+  if count == 0 then return false end
+  local c = W.Me()
+  c.spells = spells
+  c.scanned = time()
+  if W.Refresh then W.Refresh() end
+  return true
+end
+
+local function label(s) return s.rank and (s.name .. " (" .. s.rank .. ")") or s.name end
+W.Label = label
+
+local function sorted(list)
+  table.sort(list, function(a, b)
+    if a.level ~= b.level then return a.level < b.level end
+    return label(a) < label(b)
+  end)
+  return list
+end
+
+-- Spells you can train now.
+function W.Pending(c)
+  c = c or W.Me()
+  local out, total = {}, 0
+  for _, s in pairs(c.spells or {}) do
+    if not s.learned and s.level <= (c.level or 1) then out[#out + 1] = s; total = total + s.cost end
+  end
+  return sorted(out), total
+end
+
+-- Spells that unlock at one exact level.
+function W.AtLevel(level, c)
+  c = c or W.Me()
+  local out, total = {}, 0
+  for _, s in pairs(c.spells or {}) do
+    if not s.learned and s.level == level then out[#out + 1] = s; total = total + s.cost end
+  end
+  return sorted(out), total
+end
+
+-- Upcoming levels with something to train: { {level, spells, total}, ... }
+function W.Upcoming(n, c)
+  c = c or W.Me()
+  local byLevel = {}
+  for _, s in pairs(c.spells or {}) do
+    if not s.learned and s.level > (c.level or 1) then
+      byLevel[s.level] = byLevel[s.level] or { level = s.level, spells = {}, total = 0 }
+      table.insert(byLevel[s.level].spells, s)
+      byLevel[s.level].total = byLevel[s.level].total + s.cost
+    end
+  end
+  local out = {}
+  for _, v in pairs(byLevel) do sorted(v.spells); out[#out + 1] = v end
+  table.sort(out, function(a, b) return a.level < b.level end)
+  while n and #out > n do table.remove(out) end
+  return out
+end
+
+-- Gold needed to train everything up to a level, pending included.
+function W.CostThrough(level, c)
+  c = c or W.Me()
+  local total = 0
+  for _, s in pairs(c.spells or {}) do
+    if not s.learned and s.level <= level then total = total + s.cost end
+  end
+  return total
+end
+
+local function names(list, max)
+  local out = {}
+  for i, s in ipairs(list) do
+    if i > max then out[#out + 1] = "+" .. (#list - max) .. " more"; break end
+    out[#out + 1] = label(s)
+  end
+  return table.concat(out, ", ")
+end
+W.Names = names
+
+function W.PendingLine()
+  local c = W.Me()
+  if not c.scanned then return "Visit your class trainer once and Trainwise will remember the list." end
+  local list, total = W.Pending(c)
+  if #list == 0 then
+    local up = W.Upcoming(1, c)[1]
+    if up then return string.format("Nothing to train now. Next: level %d, %d spells, %s.", up.level, #up.spells, W.Money(up.total)) end
+    return "Nothing to train now."
+  end
+  local afford = (c.money or 0) >= total and "|cff60ff80" or "|cffff7060"
+  return string.format("%d to train: %s. Cost %s%s|r (you have %s).", #list, names(list, 4), afford, W.Money(total), W.Money(c.money or 0))
+end
+
+function W.OnLevelUp(newLevel)
+  local c = W.Me()
+  c.level = newLevel or c.level
+  if not W.db.notify then return end
+  if not c.scanned then
+    print_("Level " .. c.level .. ". " .. W.PendingLine())
+    return
+  end
+  local list, total = W.AtLevel(c.level, c)
+  if #list > 0 then
+    print_(string.format("Level %d: new at your trainer: %s (%s).", c.level, names(list, 5), W.Money(total)))
+  end
+  local all, allTotal = W.Pending(c)
+  if #all > #list then
+    print_(string.format("Waiting in total: %d spells, %s.", #all, W.Money(allTotal)))
+  elseif #list == 0 then
+    print_("Level " .. c.level .. ": nothing new at your trainer.")
+  end
+end
+
+-- A spell was learned: mark the pending entries with that name.
+function W.OnLearned(spellID)
+  local name = GetSpellInfo and GetSpellInfo(spellID)
+  if C_Spell and C_Spell.GetSpellName and not name then name = C_Spell.GetSpellName(spellID) end
+  if not name then return end
+  local c = W.Me()
+  for _, s in pairs(c.spells or {}) do
+    if s.name == name and not s.learned and s.level <= (c.level or 1) then s.learned = true end
+  end
+  if W.Refresh then W.Refresh() end
+end
+
+function W.AltLines()
+  local out, keys = {}, {}
+  for k in pairs(W.db.chars) do keys[#keys + 1] = k end
+  table.sort(keys)
+  for _, k in ipairs(keys) do
+    local c = W.db.chars[k]
+    local who = Ambiguate(k, "none")
+    if not c.scanned then
+      out[#out + 1] = string.format("%s  %d  |cff808080no trainer visit yet|r", who, c.level or 0)
+    else
+      local list, total = W.Pending(c)
+      if #list > 0 then
+        out[#out + 1] = string.format("%s  %d  |cffffd060%d to train, %s|r", who, c.level or 0, #list, W.Money(total))
+      else
+        out[#out + 1] = string.format("%s  %d  |cff60ff80up to date|r", who, c.level or 0)
+      end
+    end
+  end
+  return out
+end
+
+local function help()
+  print_("/tw  window  ·  /tw list  ·  /tw next  ·  /tw save 30 (cost through level 30)  ·  /tw alts  ·  /tw notify on|off")
+end
+
+function W.Slash(msg)
+  local cmd, arg = (msg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
+  if cmd == "" then if W.Toggle then W.Toggle() end
+  elseif cmd == "list" or cmd == "status" then print_(W.PendingLine())
+  elseif cmd == "next" then
+    local up = W.Upcoming(5)
+    if #up == 0 then print_(W.Me().scanned and "Nothing more on your trainer's list." or W.PendingLine()) end
+    for _, u in ipairs(up) do print_(string.format("Level %d: %s (%s)", u.level, names(u.spells, 4), W.Money(u.total))) end
+  elseif cmd == "save" then
+    local lvl = tonumber(arg)
+    if not lvl then print_("Usage: /tw save 30"); return end
+    print_(string.format("Everything through level %d: %s.", lvl, W.Money(W.CostThrough(lvl))))
+  elseif cmd == "alts" then for _, l in ipairs(W.AltLines()) do print_(l) end
+  elseif cmd == "notify" then
+    W.db.notify = arg ~= "off"; print_("Level-up messages " .. (W.db.notify and "on" or "off"))
+  else help() end
+end
+
+local announced = false
+function W.OnEvent(_, e, ...)
+  if e == "PLAYER_LOGIN" then W.Init()
+  elseif e == "TRAINER_SHOW" or e == "TRAINER_UPDATE" then W.Scan()
+  elseif e == "PLAYER_LEVEL_UP" then W.OnLevelUp(...)
+  elseif e == "LEARNED_SPELL_IN_TAB" or e == "LEARNED_SPELL_IN_SKILL_LINE" then W.OnLearned(...)
+  elseif e == "PLAYER_MONEY" then if W.db then W.Me() end
+  elseif e == "PLAYER_ENTERING_WORLD" then
+    if not announced and W.db and W.db.notify then
+      announced = true
+      local c = W.Me()
+      if c.scanned and #(W.Pending(c)) > 0 then print_(W.PendingLine()) end
+    end
+  end
+end
+
+function W.Init()
+  TrainwiseDB = TrainwiseDB or {}
+  for k, v in pairs(defaults) do if TrainwiseDB[k] == nil then TrainwiseDB[k] = (type(v) == "table") and {} or v end end
+  W.db = TrainwiseDB
+  W.Me()
+  SLASH_TRAINWISE1 = "/tw"; SLASH_TRAINWISE2 = "/trainwise"
+  SlashCmdList.TRAINWISE = W.Slash
+end
+
+W.frame = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "TRAINER_SHOW", "TRAINER_UPDATE", "PLAYER_LEVEL_UP", "LEARNED_SPELL_IN_TAB", "LEARNED_SPELL_IN_SKILL_LINE", "PLAYER_MONEY" }) do
+  W.frame:RegisterEvent(e)
+end
+W.frame:SetScript("OnEvent", W.OnEvent)

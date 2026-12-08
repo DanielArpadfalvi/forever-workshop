@@ -27,6 +27,7 @@ Website: https://forever-workshop.pages.dev
 | **Slotwatch** | The instance cap for you, your alts and your group: slots left this hour, when the next one frees up, and a reset button that warns first. | `/sw` |
 | **Pacekeeper** | Raid night pace for raid leaders: projected finish against the planned end, average time per boss, wipes and a shared break timer. | `/pace` |
 | **Doorcheck** | Who in the group can enter tonight's raid: Drakefire Amulet in the bags for Onyxia, level 60, and a reminder when your amulet is in the bank. | `/dc` |
+| **Trainwise** | Learns your class trainer's list from the game and tells you at every level up what is new at your trainer and what it costs. | `/tw` |
 
 ### For Hungarian players (magyar játékosoknak)
 

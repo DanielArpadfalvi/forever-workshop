@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#20361a"/><stop offset="1" stop-color="#0a1208"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3e6c4"/><stop offset="1" stop-color="#d8c494"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- open spellbook -->
+  <path d="M200 120 Q140 92 58 104 L58 300 Q140 288 200 316 Z" fill="url(#page)" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M200 120 Q260 92 342 104 L342 300 Q260 288 200 316 Z" fill="url(#page)" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round"/>
+  <line x1="200" y1="120" x2="200" y2="316" stroke="#b98a2e" stroke-width="6"/>
+  <g stroke="#9a8558" stroke-width="6" stroke-linecap="round">
+    <line x1="84" y1="146" x2="172" y2="152"/><line x1="84" y1="178" x2="172" y2="184"/><line x1="84" y1="210" x2="150" y2="214"/>
+  </g>
+  <!-- rising rank bars -->
+  <g fill="#5fae3e">
+    <rect x="226" y="236" width="22" height="40" rx="4"/>
+    <rect x="256" y="206" width="22" height="70" rx="4"/>
+    <rect x="286" y="170" width="22" height="106" rx="4" fill="#9fd36b"/>
+  </g>
+  <path d="M232 214 L262 186 L292 150" fill="none" stroke="#2f5d20" stroke-width="6" stroke-linecap="round"/>
+  <path d="M280 146 L298 142 L296 160" fill="none" stroke="#2f5d20" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- coin -->
+  <circle cx="110" cy="290" r="44" fill="url(#gold)" stroke="#7a5a1a" stroke-width="5"/>
+  <circle cx="110" cy="290" r="31" fill="none" stroke="#7a5a1a" stroke-width="4"/>
+  <text x="110" y="304" text-anchor="middle" font-family="Georgia, serif" font-weight="bold" font-size="40" fill="#5a3f0e">g</text>
+</svg>

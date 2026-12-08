@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Trainwise 0.1.0 (2026-12-08)
+Trainer reminder built for Forever's reworked spell ranks.
+- Reads your class trainer's full list from the game (later levels included); ships no spell data.
+- Level-up message with what is new and the cost, plus what is waiting in total.
+- Window: train now, the next levels, savings goal, and training waiting on your characters.
+
 ## New: Doorcheck 0.1.0 (2026-12-08)
 Raid entry check for the group.
 - One click asks everyone with Doorcheck where their Drakefire Amulet is (bags, bank, none) and their level; problems are listed first.

@@ -334,6 +334,23 @@ const ADDONS = [
     commands: [["/dc", "Open the window"], ["/dc check", "Ask the group (or /dc check hyjal)"], ["/dc post", "Post the result to group chat"], ["/dc alts", "Your characters and their amulets"], ["/dc raid ony", "Pick the raid: ony, hyjal, barrow"], ["/dc bankwarn off", "Turn off the bank reminder"]],
     faq: [["Does everyone need it?", "The leader sees levels for everyone. The amulet is only known for players who have Doorcheck."], ["Does it post in chat?", "Only /dc post and the Post button. Checks travel as hidden addon messages."], ["What if Forever changes the amulet?", "Doorcheck looks for item 16309 and the final attunement quests from the original game. If Forever changes them, tell us and we will update it."]],
   },
+  {
+    slug: "trainwise", name: "Trainwise", color: "#9fd36b", tag: "For levelers",
+    short: "Learns your class trainer's list from the game and tells you at every level up what is new at your trainer and what it costs.",
+    title: "Trainwise – what to train at every level up, with cost | WoW: Forever",
+    lead: "You hit a new level in the middle of a zone. Is there anything worth the trip back, and can you afford it? Forever reworked spell ranks, so lists from the original game are no longer reliable. Trainwise reads your own class trainer's list from the game and tells you at every level up what is new and what it costs.",
+    why: "Trainer-reminder addons ship a spell list from the original game. On Forever, with reworked ranks and levels, that list is wrong. Trainwise ships no list: it reads yours from the trainer, so it is right for Forever as it is today and after every patch.",
+    features: [
+      ["Learns from the game", "The first trainer visit reads the whole list, spells for later levels included, with level and cost."],
+      ["Level-up message", "\"Level 12: new at your trainer: Conjure Water (Rank 3), Fireball (Rank 5) (33s).\" Plus what is still waiting in total."],
+      ["Train now", "What you can learn and the total cost, red when you are short of gold."],
+      ["Coming up", "The next levels with something new, and how much to save to train everything through a level."],
+      ["Your characters", "Which of your characters have training waiting, and the cost."],
+      ["Keeps itself correct", "Learned spells are crossed off; every trainer visit refreshes the list."],
+    ],
+    commands: [["/tw", "Open the window"], ["/tw list", "What you can train now"], ["/tw next", "The next levels with new spells"], ["/tw save 30", "Cost of everything through level 30"], ["/tw alts", "Training waiting on your characters"], ["/tw notify off", "Turn off level-up messages"]],
+    faq: [["Why do I need to visit a trainer first?", "Trainwise has no built-in spell list. One visit is enough; after that it knows what comes at every level."], ["Does it touch my trainer filters?", "It turns on the unavailable and used filters for a moment to read the full list, then puts yours back."], ["Professions?", "Not yet: this is for class spells."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -541,7 +558,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Twenty-six free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Twenty-seven free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

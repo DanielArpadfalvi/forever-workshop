@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Rollbook 0.1.0 (2026-12-08)
+Who won what, run by run.
+- Reads the game's own roll-won messages (any language); uncommon and better items, kept per run.
+- /won by player, /won <name> history, /won runs; /won share posts counts only when typed.
+
 ## New: Pugbook 0.1.0 (2026-12-08)
 A book of the players you grouped with.
 - Counts every group per member and records the dungeons and raids you entered together; realm names kept.

@@ -43,6 +43,7 @@ Website: https://forever-workshop.pages.dev
 | **Supplywise** | How long will your arrows, food, water and reagents last? Learns your rate per hour of play. | `/supply` |
 | **Pathwise** | How long does it take to get there? Learns travel times between places and finds the quickest known route. | `/path` |
 | **Pugbook** | Have I grouped with this player before? Groups and instances per player, with your notes. | `/pugbook` |
+| **Rollbook** | Who won what in this run? The group's loot rolls per run and per player. | `/won` |
 
 ### For Hungarian players (magyar játékosoknak)
 

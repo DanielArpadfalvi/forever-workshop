@@ -95,6 +95,7 @@ Website: https://forever-workshop.pages.dev
 | **Attendwise** | Raid attendance for guilds: roster snapshots through the night and at boss kills, the bench, late and early flags, attendance % over the weeks, CSV export. | `/attend` |
 | **Cuewise** | Accessibility cues for players who see the screen poorly: large markers on quest mobs, big text, sound and optional speech for quest items, herbs, ores and pools, spoken quest progress. | `/cue` |
 | **Recapwise** | Death recap without a combat log: damage by school, biggest hit, crits, heals, how fast your health fell, who was attacking, debuffs and careful hints; for your party too, shared only on click. | `/recap` |
+| **Assignwise** | Raid assignments as plain lines (names, classes, groups, everyone), checked against your raid, sent to raiders with the addon and shown as "your job"; chat posts and whispers only on click. | `/assign` |
 
 ### For Hungarian players (magyar játékosoknak)
 

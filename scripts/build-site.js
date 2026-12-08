@@ -1373,6 +1373,23 @@ const ADDONS = [
     commands: [["/recap", "Your last death"], ["/recap list", "Recent deaths and your nemesis"], ["/recap 3", "A death from the list"], ["/recap share", "One line to party or raid"], ["/recap popup", "Open the window on death on/off"], ["/recap party", "Recap party deaths on/off"]],
     faq: [["How does it work without a combat log?", "The client still reports hits and heals on you and your party, and health. Recapwise keeps the last 20 seconds of them."], ["Why is the attacker unknown?", "Names come from enemy nameplates. Turn them on in the game's options."], ["Does it post anything?", "Only when you click Share."]],
   },
+  {
+    slug: "assignwise", name: "Assignwise", color: "#7fb2ff", tag: "Raids",
+    short: "Raid assignments written as plain lines, checked against your raid, sent once, and shown to every raider as their own job.",
+    title: "Assignwise – raid assignments for WoW: Forever",
+    lead: "Write the jobs as plain lines, check them against your raid, send them once. Every raider with the addon gets their own job on screen.",
+    why: "Forever's raids open on December 9, and every night starts with who tanks skull, who heals whom, who decurses and who kicks. Pasted into raid chat it scrolls away in seconds. Assignwise keeps the plan, checks it and shows each player the part that is theirs.",
+    features: [
+      ["Plain lines", "'{skull}: Tankone', 'Heal tanks: Priestone, Druidone', 'Decurse: mages', 'Dispel: g1, g2', 'Everyone: ...'. Raid icons show as icons."],
+      ["Checked against the raid", "Names not in the group, offline players, open slots, jobs nobody can do, and who has no job, by class."],
+      ["Your job on screen", "Each raider gets a small frame with their own lines, a chat line and a sound; it comes back at every ready check."],
+      ["Who has it", "The sender sees who received the plan and who has no addon; late joiners get it automatically."],
+      ["Chat and whispers", "Post the plan line by line in raid chat, or whisper their lines to raiders without the addon. Only on click."],
+      ["Templates", "Trash, Boss and Onyxia to start from; plans are saved for next week."],
+    ],
+    commands: [["/assign", "Open the window"], ["/assign new Ony onyxia", "A plan from a template"], ["/assign send", "Send to the raid"], ["/assign post", "Post in raid chat"], ["/assign whisper", "Whisper raiders without the addon"], ["/assign me", "Your own lines"]],
+    faq: [["Does every raider need it?", "No. Raiders with it see their job on screen; the others can get a whisper or read the chat post."], ["Who can send?", "Only the raid leader and assistants. Plans from anyone else are ignored."], ["Does it post anything by itself?", "No. Chat posts and whispers happen only when you click."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -1600,7 +1617,7 @@ function addonPage(a) {
 
 // Homepage grouping: readers browse by what they want to do; the featured list is the most-downloaded addons.
 const GROUPS = [
-  { id: "g-groups", title: "Groups & raids", slugs: ["escortcheck", "rollcall", "questmates", "muster", "pacekeeper", "doorcheck", "keyward", "watchers-ledger", "slotwatch", "stonewise", "rezwise", "guildwise", "goodcompany", "talkkeys", "pugbook", "rollbook", "fairroll", "reservewise", "prepwise", "attendwise"] },
+  { id: "g-groups", title: "Groups & raids", slugs: ["escortcheck", "rollcall", "questmates", "muster", "pacekeeper", "doorcheck", "keyward", "watchers-ledger", "slotwatch", "stonewise", "rezwise", "guildwise", "goodcompany", "talkkeys", "pugbook", "rollbook", "fairroll", "reservewise", "prepwise", "attendwise", "assignwise"] },
   { id: "g-leveling", title: "Leveling & questing", slugs: ["hearthglow", "trainwise", "secondwind", "dingdiary", "packwise", "breather", "roomwise", "logkeeper", "edgewise", "rewardwise", "pointwise", "rankwise", "zonewise", "campwise", "alarmwise", "questscribe", "hearthbook", "runlog", "backlog", "altwise", "boonwise", "selfcheck", "pathwise", "weekwise", "cuewise", "recapwise"] },
   { id: "g-gear", title: "Gear & professions", slugs: ["halftier", "clownsuit", "gearwise", "ilvlwise", "wearwise", "coatwise", "recipepocket", "cooldowner", "skillcap", "craftlore", "haul", "catchbook", "petwise", "shardwise"] },
   { id: "g-economy", title: "Economy & inventory", slugs: ["cratewise", "vendorwise", "lootlore", "rarelore", "townlore", "repwise", "grindwise", "dustbag", "supplywise", "goldflow", "stashbook", "tradebook", "mailroom", "mailclock", "restock", "flightbook"] },

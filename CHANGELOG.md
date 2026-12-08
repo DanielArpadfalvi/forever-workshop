@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Assignwise 0.1.0 (2026-12-08)
+Raid assignments for the Forever raids.
+- Plans as plain lines: '{skull}: Tankone', 'Heal tanks: Priestone, Druidone', class words ('mages'), groups ('g1'), 'Everyone:' lines and notes; Trash, Boss and Onyxia templates.
+- Checked against your raid: names not in the group, offline players, open slots, jobs nobody can do, and who has no job, by class.
+- Send to raid (leader or assistant only): each raider with the addon gets a 'your job' frame and chat line, again at every ready check; late joiners get the plan automatically; the sender sees who has it.
+- Post in raid chat line by line and whisper their lines to raiders without the addon, only on click. 175 automated checks.
+
 ## New: Recapwise 0.1.0 (2026-12-08)
 A death recap for Forever, which has no combat log.
 - Keeps the last 20 seconds of hits, heals and avoids on you and your party; on death shows the last 10: damage by school, biggest hit, crits and crushing blows, heals, and how fast health fell.

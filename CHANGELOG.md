@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Spotwise 0.1.0 (2026-12-08)
+Coordinates and saved spots.
+- Coordinates label under the minimap (C_Map), updated four times a second.
+- /spot add/del/all; /spot lists this zone's spots nearest first with yards and compass direction; /spot party|say <n> shares on command.
+
 ## New: Friendwise 0.1.0 (2026-12-08)
 Friends last seen and level-ups.
 - FRIENDLIST_UPDATE: last time each friend was seen online, with level, class and zone; removed friends are forgotten.

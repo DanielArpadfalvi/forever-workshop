@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#16302a"/><stop offset="1" stop-color="#050d0b"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- map -->
+  <path d="M60 110 L150 80 L250 110 L340 80 L340 310 L250 340 L150 310 L60 340 Z" fill="#c8b88a" stroke="url(#gold)" stroke-width="7" stroke-linejoin="round"/>
+  <g stroke="#a8986a" stroke-width="4"><line x1="150" y1="80" x2="150" y2="310"/><line x1="250" y1="110" x2="250" y2="340"/></g>
+  <path d="M100 280 Q160 220 200 240 T300 170" stroke="#6a5a3a" stroke-width="5" fill="none" stroke-dasharray="12 10"/>
+  <!-- pin -->
+  <path d="M300 90 Q340 90 340 130 Q340 160 300 210 Q260 160 260 130 Q260 90 300 90 Z" fill="#70e0b0" stroke="#1a4a3a" stroke-width="6"/>
+  <circle cx="300" cy="130" r="14" fill="#1a4a3a"/>
+  <!-- you -->
+  <circle cx="100" cy="280" r="14" fill="#ffd060" stroke="#5a3e10" stroke-width="4"/>
+</svg>

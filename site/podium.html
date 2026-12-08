@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Podium – battleground MVP and awards for both teams | WoW: Forever</title>
-  <meta name="description" content="An MVP screen after every battleground: awards for both teams from the final scoreboard, and your trophy shelf.">
+  <meta name="description" content="An MVP screen after every battleground: awards for both teams, your match history, record per battleground and personal bests.">
   <link rel="icon" href="assets/logos/podium.svg" type="image/svg+xml">
   <link rel="icon" href="assets/logos/podium-32.png" sizes="32x32">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=1796747750699">
+  <link rel="stylesheet" href="assets/style.css?v=1796772552055">
 </head>
 <body style="--accent:#ffc94d">
   <header class="site-header">
@@ -141,6 +141,7 @@
     <ul class="feature-list">
         <li><strong>Fair MVP</strong>Killing blows, damage, healing, objectives and honorable kills each count as a share of the match total, so every role can win.</li>
         <li><strong>Seven awards</strong>Executioner, Field Medic, Wrecking Ball, Objective Hunter, Everywhere at Once, Iron Skin and the Graveyard Regular.</li>
+        <li><strong>Your record</strong>The last 100 matches, win and loss per battleground, honor per hour and your personal bests, one click away in the window.</li>
         <li><strong>Trophy shelf</strong>Your battlegrounds, wins, MVPs and every award you collected, with /podium shelf.</li>
         <li><strong>Forever-safe</strong>Reads only the final scoreboard after the match, never the combat log. Hidden values count as zero instead of causing errors.</li>
     </ul>
@@ -155,8 +156,10 @@
         <tr><th>Command</th><th>What it does</th></tr>
         <tr><td><code>/podium</code></td><td>Show the last match again</td></tr>
         <tr><td><code>/podium now</code></td><td>Read the scoreboard that is open right now</td></tr>
+        <tr><td><code>/podium record</code></td><td>Your record: last matches, maps, bests</td></tr>
+        <tr><td><code>/podium history · maps · best</code></td><td>The same in chat</td></tr>
         <tr><td><code>/podium shelf</code></td><td>Your trophy shelf</td></tr>
-        <tr><td><code>/podium share · auto</code></td><td>Post the podium to chat, open it after every match on/off</td></tr>
+        <tr><td><code>/podium share · auto</code></td><td>Post the podium to your group&#39;s chat, open it after every match on/off</td></tr>
     </table>
 
     <aside class="rxp-mini is-hidden" data-rxp-slot>
@@ -175,6 +178,7 @@
     <h2>Questions</h2>
       <h3>Does it work in world PvP?</h3><p class="mut">No, it needs a battleground scoreboard.</p>
       <h3>Why is a healer MVP?</h3><p class="mut">Because healing counts as much as damage. That is the point.</p>
+      <h3>Does sharing post names to strangers?</h3><p class="mut">No. It only posts to the battleground or group chat; outside a group nothing is sent.</p>
   </main>
   <section class="wrap rxp is-hidden" id="rxp" data-rxp-slot>
     <div class="rxp-text">

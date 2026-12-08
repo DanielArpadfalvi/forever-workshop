@@ -177,18 +177,19 @@ const ADDONS = [
   },
   {
     slug: "podium", name: "Podium", color: "#ffc94d", tag: "For PvP",
-    short: "An MVP screen after every battleground: awards for both teams from the final scoreboard, and your trophy shelf.",
+    short: "An MVP screen after every battleground: awards for both teams, your match history, record per battleground and personal bests.",
     title: "Podium – battleground MVP and awards for both teams | WoW: Forever",
     lead: "The match ends and a podium appears: MVP, second and third, plus awards like Executioner, Field Medic, Objective Hunter and Graveyard Regular, for players on both teams.",
     why: "Battleground recaps on Forever show you your own numbers. Podium looks at everyone: a healer or a flag runner can be MVP too, because each stat counts as a share of the match, not raw damage.",
     features: [
       ["Fair MVP", "Killing blows, damage, healing, objectives and honorable kills each count as a share of the match total, so every role can win."],
       ["Seven awards", "Executioner, Field Medic, Wrecking Ball, Objective Hunter, Everywhere at Once, Iron Skin and the Graveyard Regular."],
+      ["Your record", "The last 100 matches, win and loss per battleground, honor per hour and your personal bests, one click away in the window."],
       ["Trophy shelf", "Your battlegrounds, wins, MVPs and every award you collected, with /podium shelf."],
       ["Forever-safe", "Reads only the final scoreboard after the match, never the combat log. Hidden values count as zero instead of causing errors."],
     ],
-    commands: [["/podium", "Show the last match again"], ["/podium now", "Read the scoreboard that is open right now"], ["/podium shelf", "Your trophy shelf"], ["/podium share · auto", "Post the podium to chat, open it after every match on/off"]],
-    faq: [["Does it work in world PvP?", "No, it needs a battleground scoreboard."], ["Why is a healer MVP?", "Because healing counts as much as damage. That is the point."]],
+    commands: [["/podium", "Show the last match again"], ["/podium now", "Read the scoreboard that is open right now"], ["/podium record", "Your record: last matches, maps, bests"], ["/podium history · maps · best", "The same in chat"], ["/podium shelf", "Your trophy shelf"], ["/podium share · auto", "Post the podium to your group's chat, open it after every match on/off"]],
+    faq: [["Does it work in world PvP?", "No, it needs a battleground scoreboard."], ["Why is a healer MVP?", "Because healing counts as much as damage. That is the point."], ["Does sharing post names to strangers?", "No. It only posts to the battleground or group chat; outside a group nothing is sent."]],
   },
   {
     slug: "recipepocket", name: "Recipe Pocket", color: "#7ad1ff", tag: "For crafters",
@@ -719,7 +720,7 @@ const ADDONS = [
       ["Every language", "Skill names come from the game itself."],
     ],
     commands: [["/edge", "Your weapon skills"], ["/edge warn off", "No warnings"]],
-    faq: [["Why does it show nothing?", "Keep the Weapon Skills section of the skill panel expanded."], ["Does it print in combat?", "No, only after the fight."]],
+    faq: [["Does it work on the Forever client?", "Yes. Since 0.1.2 it reads the skill list through C_SkillInfo, the way the Forever client gives it to addons (0.1.1 wrongly said it could not)."], ["Why does it show nothing?", "Keep the Weapon Skills section of the skill panel expanded."], ["Does it print in combat?", "No, only after the fight."]],
   },
   {
     slug: "cooldowner", name: "Cooldowner", color: "#b0e0a0", tag: "For crafters",
@@ -855,17 +856,18 @@ const ADDONS = [
   },
   {
     slug: "coatwise", name: "Coatwise", color: "#80ff80", tag: "For rogues and melee",
-    short: "Is my poison, oil or sharpening stone about to wear off? A note out of combat before it does, and what's in your bags.",
+    short: "Is my poison, oil or sharpening stone about to wear off? A small on-screen tracker per weapon, a note out of combat before it runs out, and what's in your bags.",
     title: "Coatwise – poison, oil and sharpening stone timers | WoW: Forever",
-    lead: "Your poison wore off halfway through the pull? Coatwise watches the temporary enchants on your weapons and tells you, out of combat, before they run out.",
+    lead: "Your poison wore off halfway through the pull? Coatwise watches the temporary enchants on your weapons, shows them in a small on-screen tracker, and tells you, out of combat, before they run out.",
     why: "Poisons, oils and stones last 30 minutes and the only sign they are gone is a tiny buff icon on the weapon. Coatwise gives you a heads-up between fights, when you can still reapply.",
     features: [
+      ["On-screen tracker", "One bar per coated weapon: icon, time left and charges; yellow when it runs low, red once it wore off. Clicks pass through it."],
       ["Before it wears off", "One line out of combat under 3 minutes left, or at 5 charges."],
       ["When it's gone", "One line when a coating wore off; after the fight if it happened in combat."],
       ["What you carry", "Every warning and /coat list the poisons, oils and stones in your bags."],
     ],
-    commands: [["/coat", "Both hands and coatings in your bags"], ["/coat warn off", "No warnings"]],
-    faq: [["Does it apply poisons for me?", "No. It only reads the enchant timers and tells you."], ["Is it only for rogues?", "No: wizard and mana oils, sharpening stones and weightstones work too."]],
+    commands: [["/coat", "Both hands and coatings in your bags"], ["/coat unlock", "Drag the tracker, then /coat lock"], ["/coat show always", "Tracker even without a coating (auto, off)"], ["/coat warn off", "No warnings"]],
+    faq: [["Does it apply poisons for me?", "No. It only reads the enchant timers and tells you."], ["Doesn't the built-in Cooldown Manager do this?", "It does not track weapon coatings such as poisons; Coatwise does."], ["Is it only for rogues?", "No: wizard and mana oils, sharpening stones and weightstones work too."]],
   },
   {
     slug: "stashbook", name: "Stashbook", color: "#e0b060", tag: "For everyone",
@@ -963,7 +965,7 @@ const ADDONS = [
       ["Saved builds", "/points save, then /points next lists the missing talents, top tier first."],
     ],
     commands: [["/points", "Points per tree"], ["/points save pve", "Save the current build"], ["/points next pve", "What to fill to match it"]],
-    faq: [["Does it spend points for me?", "No. It only reminds you and lists what to fill."], ["Can I plan a build I don't have yet?", "Save it on a character that has it; builds are stored per character for now."]],
+    faq: [["Do saved builds work on Forever?", "Yes, since 0.2.0: Pointwise reads your talents through C_Traits, the talent system the Forever client uses. If it finds nothing, open the talent window (N) once and try again."], ["Does it spend points for me?", "No. It only reminds you and lists what to fill."], ["Can I plan a build I don't have yet?", "Save it on a character that has it; builds are stored per character for now."]],
   },
   {
     slug: "rankwise", name: "Rankwise", color: "#b0a0ff", tag: "For levelers",
@@ -1605,7 +1607,7 @@ const GROUPS = [
   { id: "g-gear", title: "Gear & professions", slugs: ["halftier", "clownsuit", "gearwise", "ilvlwise", "wearwise", "coatwise", "recipepocket", "cooldowner", "skillcap", "craftlore", "haul", "catchbook", "petwise", "shardwise"] },
   { id: "g-economy", title: "Economy & inventory", slugs: ["cratewise", "vendorwise", "lootlore", "rarelore", "townlore", "repwise", "grindwise", "dustbag", "supplywise", "goldflow", "stashbook", "tradebook", "mailroom", "mailclock", "restock", "flightbook"] },
   { id: "g-social", title: "Social & fun", slugs: ["wanderlust", "epitaph", "accents", "voicebox", "postcards", "reallifebuffs", "friendwise", "spotwise", "savewise", "openwise", "duelwise", "podium", "honorwise"] },
-  { id: "g-hu", title: "Magyar játékosoknak", slugs: ["ekezetfix", "magyarlfg", "pugszotar", "gyorsmondat", "magyarora"] },
+  { id: "g-hu", title: "For Hungarian players", slugs: ["ekezetfix", "magyarlfg", "pugszotar", "gyorsmondat", "magyarora"] },
 ];
 // Real CurseForge download counts, read from the author dashboard on 2026-12-08.
 // Slugs missing from this list are still awaiting CurseForge approval, so they show "Új" instead of a count.
@@ -1617,16 +1619,16 @@ const POPULAR_AT = 5; // a "Népszerű" badge needs at least this many downloads
 const FEATURED = Object.entries(CF_DOWNLOADS.counts).filter(([, n]) => n >= POPULAR_AT).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([sl]) => sl);
 const dlLine = (a) => {
   const n = CF_DOWNLOADS.counts[a.slug];
-  if (n === undefined) return `<p class="dl"><span class="badge badge-new">Új</span></p>`;
-  const pop = n >= POPULAR_AT ? `<span class="badge badge-pop">Népszerű</span> ` : "";
-  return `<p class="dl">${pop}${n} letöltés</p>`;
+  if (n === undefined) return `<p class="dl"><span class="badge badge-new">New</span></p>`;
+  const pop = n >= POPULAR_AT ? `<span class="badge badge-pop">Popular</span> ` : "";
+  return `<p class="dl">${pop}${n} download${n === 1 ? "" : "s"}</p>`;
 };
 
 
 function indexPage() {
   const card = (a) => `<a class="card addon-card" style="--c:${a.color}" href="${a.slug}.html">
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
-        <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p>${dlLine(a)}</div>
+        <div><div class="tag">${esc(a.lang === "hu" ? "For Hungarian players" : a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p>${dlLine(a)}</div>
       </a>`;
   const grouped = new Set(GROUPS.flatMap((g) => g.slugs));
   const missing = ADDONS.filter((a) => !grouped.has(a.slug)).map((a) => a.slug);
@@ -1660,7 +1662,7 @@ function indexPage() {
     <div class="grid">
       ${featured}
     </div>
-    <p class="mut small">Download counts: CurseForge, as of ${CF_DOWNLOADS.asOf}. “Népszerű” = at least ${POPULAR_AT} downloads. “Új” = not yet approved on CurseForge.</p>
+    <p class="mut small">Download counts: CurseForge, as of ${CF_DOWNLOADS.asOf}. “Popular” = at least ${POPULAR_AT} downloads. “New” = not yet approved on CurseForge.</p>
     ${groupsHtml}
     <h2>Our promise</h2>
     <div class="grid">

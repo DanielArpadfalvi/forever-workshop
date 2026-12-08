@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Coatwise – poison, oil and sharpening stone timers | WoW: Forever</title>
-  <meta name="description" content="Is my poison, oil or sharpening stone about to wear off? A note out of combat before it does, and what&#39;s in your bags.">
+  <meta name="description" content="Is my poison, oil or sharpening stone about to wear off? A small on-screen tracker per weapon, a note out of combat before it runs out, and what&#39;s in your bags.">
   <link rel="icon" href="assets/logos/coatwise.svg" type="image/svg+xml">
   <link rel="icon" href="assets/logos/coatwise-32.png" sizes="32x32">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=1796747750737">
+  <link rel="stylesheet" href="assets/style.css?v=1796772552097">
 </head>
 <body style="--accent:#80ff80">
   <header class="site-header">
@@ -125,7 +125,7 @@
       <div>
         <div class="kicker">For rogues and melee · free addon for WoW: Forever</div>
         <h1>Coatwise</h1>
-        <p class="lead">Your poison wore off halfway through the pull? Coatwise watches the temporary enchants on your weapons and tells you, out of combat, before they run out.</p>
+        <p class="lead">Your poison wore off halfway through the pull? Coatwise watches the temporary enchants on your weapons, shows them in a small on-screen tracker, and tells you, out of combat, before they run out.</p>
         <div class="actions">
           <a class="btn btn-primary is-hidden" data-cf="coatwise" rel="noopener" target="_blank">Download on CurseForge</a>
           <span class="mut" id="soon-coatwise">Coming to CurseForge soon.</span>
@@ -139,6 +139,7 @@
 
     <h2>What it does</h2>
     <ul class="feature-list">
+        <li><strong>On-screen tracker</strong>One bar per coated weapon: icon, time left and charges; yellow when it runs low, red once it wore off. Clicks pass through it.</li>
         <li><strong>Before it wears off</strong>One line out of combat under 3 minutes left, or at 5 charges.</li>
         <li><strong>When it&#39;s gone</strong>One line when a coating wore off; after the fight if it happened in combat.</li>
         <li><strong>What you carry</strong>Every warning and /coat list the poisons, oils and stones in your bags.</li>
@@ -153,6 +154,8 @@
     <table>
         <tr><th>Command</th><th>What it does</th></tr>
         <tr><td><code>/coat</code></td><td>Both hands and coatings in your bags</td></tr>
+        <tr><td><code>/coat unlock</code></td><td>Drag the tracker, then /coat lock</td></tr>
+        <tr><td><code>/coat show always</code></td><td>Tracker even without a coating (auto, off)</td></tr>
         <tr><td><code>/coat warn off</code></td><td>No warnings</td></tr>
     </table>
 
@@ -171,6 +174,7 @@
 
     <h2>Questions</h2>
       <h3>Does it apply poisons for me?</h3><p class="mut">No. It only reads the enchant timers and tells you.</p>
+      <h3>Doesn&#39;t the built-in Cooldown Manager do this?</h3><p class="mut">It does not track weapon coatings such as poisons; Coatwise does.</p>
       <h3>Is it only for rogues?</h3><p class="mut">No: wizard and mana oils, sharpening stones and weightstones work too.</p>
   </main>
   <section class="wrap rxp is-hidden" id="rxp" data-rxp-slot>

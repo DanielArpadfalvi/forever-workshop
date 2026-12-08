@@ -3,8 +3,16 @@
 -- and a warning before the reset takes an unfinished In Demand away. Reads the quest log and saved
 -- instances; never posts, never accepts or turns in anything.
 
+-- The Forever client hides some values from addons during combat ("secret" values): they cannot be
+-- compared, joined or used in arithmetic. Events carrying one are skipped instead of raising errors.
+local function isSecret(v) return issecretvalue ~= nil and issecretvalue(v) == true end
+local function hasSecret(...)
+  if issecretvalue == nil then return false end
+  for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
+  return false
+end
 local W = _G.Weekwise
-W.VERSION = "0.1.0"
+W.VERSION = "0.1.1"
 W.WARN_BEFORE = 12 * 3600   -- warn about losing In Demand this long before the weekly reset
 W.WARN_EVERY = 3 * 3600
 W.DAY, W.WEEK = 86400, 7 * 86400
@@ -528,6 +536,7 @@ for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "Q
   "UPDATE_INSTANCE_INFO", "PLAYER_LEVEL_UP", "PLAYER_REGEN_ENABLED", "ZONE_CHANGED_NEW_AREA" }) do f:RegisterEvent(e) end
 
 f:SetScript("OnEvent", function(_, event, ...)
+  if hasSecret(...) then return end
   if event == "ADDON_LOADED" then
     if ... == "Weekwise" then
       W.Init()

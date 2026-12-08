@@ -3,8 +3,16 @@
 -- bank, adds up the gold you still need, checks keys, reputation and Tier 0 pieces, and shows your
 -- party which dungeons help the most people. It never clicks, buys or posts anything for you.
 
+-- The Forever client hides some values from addons during combat ("secret" values): they cannot be
+-- compared, joined or used in arithmetic. Events carrying one are skipped instead of raising errors.
+local function isSecret(v) return issecretvalue ~= nil and issecretvalue(v) == true end
+local function hasSecret(...)
+  if issecretvalue == nil then return false end
+  for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
+  return false
+end
 local H = _G.Halftier
-H.VERSION = "0.1.0"
+H.VERSION = "0.1.1"
 H.PREFIX = "HALFTIER"
 H.PROTO = 1
 H.SEND_GAP = 5      -- seconds between our party broadcasts
@@ -789,6 +797,7 @@ function H.Greet()
 end
 
 f:SetScript("OnEvent", function(_, event, ...)
+  if hasSecret(...) then return end
   if event == "ADDON_LOADED" then
     if ... == "Halftier" then
       H.Init()

@@ -3,8 +3,16 @@
 -- bench, and turns the nights into attendance per player: attended, late, left early, bosses seen, % over weeks.
 -- Sends nothing to chat except answers to "bench" whispers while you record.
 
+-- The Forever client hides some values from addons during combat ("secret" values): they cannot be
+-- compared, joined or used in arithmetic. Events carrying one are skipped instead of raising errors.
+local function isSecret(v) return issecretvalue ~= nil and issecretvalue(v) == true end
+local function hasSecret(...)
+  if issecretvalue == nil then return false end
+  for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
+  return false
+end
 local A = _G.Attendwise
-A.VERSION = "0.1.0"
+A.VERSION = "0.1.1"
 
 local db
 local state = { current = nil, outsideSince = nil, gen = 0, lastBoss = {} }
@@ -34,7 +42,7 @@ function A.Roster()
   if not A.InRaidGroup() then return out end
   for i = 1, (GetNumGroupMembers and GetNumGroupMembers() or 0) do
     local name, _, _, _, _, class, zone, online = GetRaidRosterInfo(i)
-    if name then out[#out + 1] = { name = shortName(name), class = class, zone = zone, online = online and true or false } end
+    if name and not isSecret(name) then out[#out + 1] = { name = shortName(name), class = class, zone = (not isSecret(zone)) and zone or nil, online = online and true or false } end
   end
   return out
 end
@@ -444,6 +452,7 @@ for _, e in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_
   "ENCOUNTER_END", "BOSS_KILL", "CHAT_MSG_WHISPER" }) do f:RegisterEvent(e) end
 
 f:SetScript("OnEvent", function(_, event, ...)
+  if hasSecret(...) then return end
   if event == "ADDON_LOADED" then
     if ... == "Attendwise" then
       A.Init()

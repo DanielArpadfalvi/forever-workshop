@@ -3,8 +3,16 @@
 -- notices new crates as you loot them, adds crate lines to material tooltips and tracks Merchant's Favor toward a goal.
 -- It only reads; it never moves, buys or mails anything.
 
+-- The Forever client hides some values from addons during combat ("secret" values): they cannot be
+-- compared, joined or used in arithmetic. Events carrying one are skipped instead of raising errors.
+local function isSecret(v) return issecretvalue ~= nil and issecretvalue(v) == true end
+local function hasSecret(...)
+  if issecretvalue == nil then return false end
+  for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
+  return false
+end
 local C = _G.Cratewise
-C.VERSION = "0.1.0"
+C.VERSION = "0.1.1"
 local db, me
 local session = { dirty = {}, scanned = false }
 C.session = session
@@ -446,6 +454,7 @@ for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "BANK
   "CURRENCY_DISPLAY_UPDATE", "PLAYER_REGEN_ENABLED", "PLAYER_LEVEL_UP" }) do f:RegisterEvent(e) end
 
 f:SetScript("OnEvent", function(_, event, ...)
+  if hasSecret(...) then return end
   if event == "ADDON_LOADED" then
     if ... == "Cratewise" then
       C.Init()

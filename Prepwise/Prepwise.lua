@@ -4,8 +4,16 @@
 -- yourself after a resurrection which consumables to take again, with how many you still carry.
 -- Writes to raid chat only on /prep post (counts, never names) and whispers only on /prep whisper.
 
+-- The Forever client hides some values from addons during combat ("secret" values): they cannot be
+-- compared, joined or used in arithmetic. Events carrying one are skipped instead of raising errors.
+local function isSecret(v) return issecretvalue ~= nil and issecretvalue(v) == true end
+local function hasSecret(...)
+  if issecretvalue == nil then return false end
+  for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
+  return false
+end
 local P = _G.Prepwise
-P.VERSION = "0.1.0"
+P.VERSION = "0.1.1"
 P.PREFIX = "PREPWISE"
 P.WHISPER_GAP = 0.3
 
@@ -35,11 +43,13 @@ local function auraAt(unit, i)
   if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
     local a = C_UnitAuras.GetAuraDataByIndex(unit, i, "HELPFUL")
     if not a then return nil end
-    return a.name, a.expirationTime
+    if isSecret(a.name) then return "", nil end
+    return a.name, (not isSecret(a.expirationTime)) and a.expirationTime or nil
   end
   if UnitBuff then
     local name, _, _, _, _, expires = UnitBuff(unit, i)
-    return name, expires
+    if name ~= nil and isSecret(name) then return "", nil end
+    return name, (not isSecret(expires)) and expires or nil
   end
 end
 
@@ -149,7 +159,7 @@ function P.Check(profile)
   local rows = {}
   for _, unit in ipairs(P.Units()) do
     local name = UnitName(unit)
-    if name then
+    if name and not isSecret(name) then
       name = shortName(name)
       local row = { name = name, unit = unit, class = select(2, UnitClass(unit)) }
       if UnitIsConnected and not UnitIsConnected(unit) then
@@ -312,7 +322,8 @@ end
 function P.Remember()
   if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return end
   -- At the moment of death the buffs can leave before the game marks you dead.
-  if UnitHealth and (UnitHealth("player") or 1) <= 0 then return end
+  local hp = UnitHealth and UnitHealth("player")
+  if hp ~= nil and not isSecret(hp) and hp <= 0 then return end
   local scan = P.ScanUnit("player")
   session.mine = scan.list
 end
@@ -357,7 +368,8 @@ local function trusted(name)
   local kind = P.GroupKind()
   if not kind then return false end
   for _, unit in ipairs(P.Units()) do
-    if UnitName(unit) and shortName(UnitName(unit)) == name then
+    local un = UnitName(unit)
+    if un and not isSecret(un) and shortName(un) == name then
       return (UnitIsGroupLeader and UnitIsGroupLeader(unit)) or (UnitIsGroupAssistant and UnitIsGroupAssistant(unit)) or false
     end
   end
@@ -475,6 +487,7 @@ for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "CHAT_MSG_ADDON", "READY_CH
   "UNIT_AURA", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "GROUP_ROSTER_UPDATE" }) do f:RegisterEvent(e) end
 
 f:SetScript("OnEvent", function(_, event, ...)
+  if hasSecret(...) then return end
   if event == "ADDON_LOADED" then
     if ... == "Prepwise" then
       P.Init()

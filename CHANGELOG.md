@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: 0.1.1 for ten addons (2026-12-08)
+Halftier, Keyward, Cratewise, Fairroll, Weekwise, Reservewise, Prepwise, Attendwise, Cuewise and Assignwise 0.1.1.
+- The Forever client hides some values from addons in combat ("secret" values: health, damage, some names and chat). Events and API results carrying one are now skipped instead of raising Lua errors. Each addon has new automated checks that feed it secret values.
+- Prepwise: auras with a hidden name or duration are skipped; the death check no longer compares hidden health.
+- Cuewise: hidden tooltip titles and nameplate names are ignored instead of matched.
+- Assignwise: plans are sent between pulls; in combat the Send button says so.
+
 ## New: Assignwise 0.1.0 (2026-12-08)
 Raid assignments for the Forever raids.
 - Plans as plain lines: '{skull}: Tankone', 'Heal tanks: Priestone, Druidone', class words ('mages'), groups ('g1'), 'Everyone:' lines and notes; Trash, Boss and Onyxia templates.

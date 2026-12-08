@@ -1,8 +1,16 @@
 -- Assignwise: raid assignments written as plain lines ("{skull}: Tankone"), checked against the roster,
 -- sent to the raid by addon message, and shown to every player as "your job". Posts to chat or whispers only on click.
 
+-- The Forever client hides some values from addons during combat ("secret" values): they cannot be
+-- compared, joined or used in arithmetic. Events carrying one are skipped instead of raising errors.
+local function isSecret(v) return issecretvalue ~= nil and issecretvalue(v) == true end
+local function hasSecret(...)
+  if issecretvalue == nil then return false end
+  for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
+  return false
+end
 local A = _G.Assignwise
-A.VERSION = "0.1.0"
+A.VERSION = "0.1.1"
 
 local db
 local state = { incoming = {}, acks = {}, sentId = nil, sentTo = {}, queue = {}, pumping = false, lastAnswer = {}, wasInGroup = false, myIds = {} }
@@ -105,14 +113,14 @@ function A.Roster()
   if kind == "RAID" then
     for i = 1, (GetNumGroupMembers and GetNumGroupMembers() or 0) do
       local name, rank, sub, _, _, class, _, online = GetRaidRosterInfo(i)
-      if name then out[#out + 1] = { name = shortName(name), key = key(name), class = class, group = sub or 1, online = online and true or false, lead = (rank or 0) >= 1 } end
+      if name and not isSecret(name) then out[#out + 1] = { name = shortName(name), key = key(name), class = class, group = sub or 1, online = online and true or false, lead = (rank or 0) >= 1 } end
     end
   else
     local units = { "player" }
     if kind == "PARTY" then for i = 1, 4 do units[#units + 1] = "party" .. i end end
     for _, u in ipairs(units) do
       local name = UnitName(u)
-      if name then
+      if name and not isSecret(name) then
         local _, class = UnitClass(u)
         out[#out + 1] = { name = shortName(name), key = key(name), class = class, group = 1,
           online = (u == "player") or not UnitIsConnected or UnitIsConnected(u) and true or false,
@@ -274,6 +282,8 @@ function A.Send(name)
   local kind = A.GroupKind()
   if not kind then say("You are not in a group.") return false end
   if not A.IsLead() then say("Only the leader or an assistant can send assignments.") return false end
+  -- the client limits addon messages in combat: send between pulls
+  if InCombatLockdown and InCombatLockdown() then say("In combat: send the plan between pulls.") return false end
   local id = sendPlan(name, text, kind)
   state.sentId, state.acks, state.sentAt, state.sentName = id, {}, now(), name
   state.acks[key(UnitName("player"))] = true
@@ -525,6 +535,7 @@ function A.OnRoster()
 end
 
 f:SetScript("OnEvent", function(_, event, ...)
+  if hasSecret(...) then return end
   if event == "ADDON_LOADED" then
     if ... == "Assignwise" then
       A.Init()

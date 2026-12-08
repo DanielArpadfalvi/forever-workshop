@@ -4,8 +4,16 @@
 -- reserved it, and the leader can start a roll that only counts the reservers' /rolls.
 -- Posts to raid chat and answers whispers only while you run a session you started.
 
+-- The Forever client hides some values from addons during combat ("secret" values): they cannot be
+-- compared, joined or used in arithmetic. Events carrying one are skipped instead of raising errors.
+local function isSecret(v) return issecretvalue ~= nil and issecretvalue(v) == true end
+local function hasSecret(...)
+  if issecretvalue == nil then return false end
+  for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
+  return false
+end
 local R = _G.Reservewise
-R.VERSION = "0.1.0"
+R.VERSION = "0.1.1"
 R.PREFIX = "RESERVEWISE"
 R.PROTO = 1
 R.MAX_LOG = 200
@@ -130,7 +138,7 @@ function R.Roster()
     for i = 1, n do
       local unit = (kind == "RAID") and ("raid" .. i) or ("party" .. i)
       local name = UnitName(unit)
-      if name then list[shortName(name)] = true end
+      if name and not isSecret(name) then list[shortName(name)] = true end
     end
   end
   return list
@@ -419,7 +427,8 @@ local function trusted(name)
   local n = GetNumGroupMembers and GetNumGroupMembers() or 0
   for i = 1, n do
     local unit = (kind == "RAID") and ("raid" .. i) or ("party" .. i)
-    if UnitName(unit) and shortName(UnitName(unit)) == name then
+    local un = UnitName(unit)
+    if un and not isSecret(un) and shortName(un) == name then
       return (UnitIsGroupLeader and UnitIsGroupLeader(unit)) or (UnitIsGroupAssistant and UnitIsGroupAssistant(unit)) or false
     end
   end
@@ -748,6 +757,7 @@ for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "CHAT_MSG_WHISPER", "CHAT_M
   "LOOT_OPENED", "START_LOOT_ROLL", "GROUP_ROSTER_UPDATE" }) do f:RegisterEvent(e) end
 
 f:SetScript("OnEvent", function(_, event, ...)
+  if hasSecret(...) then return end
   if event == "ADDON_LOADED" then
     if ... == "Reservewise" then
       R.Init()

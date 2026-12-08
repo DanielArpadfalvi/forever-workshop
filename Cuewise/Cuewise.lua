@@ -3,8 +3,16 @@
 -- cursor touches a quest item or object, a herb, ore or fishing pool you can gather, or anything you add yourself,
 -- and reads quest progress aloud. It only shows and plays things on your own screen.
 
+-- The Forever client hides some values from addons during combat ("secret" values): they cannot be
+-- compared, joined or used in arithmetic. Events carrying one are skipped instead of raising errors.
+local function isSecret(v) return issecretvalue ~= nil and issecretvalue(v) == true end
+local function hasSecret(...)
+  if issecretvalue == nil then return false end
+  for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
+  return false
+end
 local C = _G.Cuewise
-C.VERSION = "0.1.0"
+C.VERSION = "0.1.1"
 
 local db
 local state = { targets = {}, lastCue = {}, done = {}, marked = {}, skills = {} }
@@ -127,7 +135,7 @@ end
 
 -- What a name under the cursor means to you: a target entry, or nil.
 function C.Match(name)
-  if type(name) ~= "string" or name == "" then return nil end
+  if isSecret(name) or type(name) ~= "string" or name == "" then return nil end
   local hit = state.targets[C.Norm(name)]
   if hit then return hit end
   if db.gather then
@@ -188,7 +196,7 @@ function C.OnTooltip(tt)
   if tt.GetSpell and tt:GetSpell() then return nil end
   local line = _G[(tt.GetName and tt:GetName() or "GameTooltip") .. "TextLeft1"]
   local name = line and line.GetText and line:GetText()
-  if not name then return nil end
+  if not name or isSecret(name) then return nil end
   local hit = C.Match(name)
   if not hit then return nil end
   if hit.kind == "mob" and UnitIsDead and UnitIsDead("mouseover") then return nil end
@@ -242,6 +250,7 @@ function C.MarkUnit(unit)
   local plate = C.PlateFor(unit)
   if not plate then return false end
   local name = UnitName(unit)
+  if isSecret(name) then name = nil end
   local hit = db.plates and name and state.targets[C.Norm(name)]
   local show = hit and (hit.kind == "mob" or hit.kind == "watch") and not (UnitIsDead and UnitIsDead(unit))
   if show then
@@ -371,6 +380,7 @@ function C.WatchTooltip(elapsed)
   acc = 0
   if not db or not GameTooltip or not GameTooltip:IsShown() then lastLine = nil return end
   local line = GameTooltipTextLeft1 and GameTooltipTextLeft1:GetText()
+  if isSecret(line) then lastLine = nil return end
   if line ~= lastLine then
     lastLine = line
     return C.OnTooltip(GameTooltip)
@@ -385,6 +395,7 @@ for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "QUEST_LOG_UPDATE", "UI_INF
   "NAME_PLATE_UNIT_REMOVED", "SKILL_LINES_CHANGED", "UNIT_HEALTH" }) do f:RegisterEvent(e) end
 
 f:SetScript("OnEvent", function(_, event, ...)
+  if hasSecret(...) then return end
   if event == "ADDON_LOADED" then
     if ... == "Cuewise" then
       C.Init()

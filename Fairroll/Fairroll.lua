@@ -2,8 +2,16 @@
 -- Reads the game's own loot roll messages and item data. It only tells you; it posts to group chat
 -- only when you type /fr tell (the rule itself, never a name).
 
+-- The Forever client hides some values from addons during combat ("secret" values): they cannot be
+-- compared, joined or used in arithmetic. Events carrying one are skipped instead of raising errors.
+local function isSecret(v) return issecretvalue ~= nil and issecretvalue(v) == true end
+local function hasSecret(...)
+  if issecretvalue == nil then return false end
+  for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
+  return false
+end
 local F = _G.Fairroll
-F.VERSION = "0.1.0"
+F.VERSION = "0.1.1"
 F.PREFIX = "FAIRROLL"
 F.PROTO = 1
 F.SEND_GAP = 5
@@ -694,6 +702,7 @@ for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "Z
 end
 
 f:SetScript("OnEvent", function(_, event, ...)
+  if hasSecret(...) then return end
   if event == "ADDON_LOADED" then
     if ... == "Fairroll" then
       F.Init()

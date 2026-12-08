@@ -2,8 +2,16 @@
 -- Reads bags, keyring, bank and quests; shows chain progress; tells the group who carries which key;
 -- warns before you abandon a quest that holds a key. It never posts to chat unless you type /kw tell.
 
+-- The Forever client hides some values from addons during combat ("secret" values): they cannot be
+-- compared, joined or used in arithmetic. Events carrying one are skipped instead of raising errors.
+local function isSecret(v) return issecretvalue ~= nil and issecretvalue(v) == true end
+local function hasSecret(...)
+  if issecretvalue == nil then return false end
+  for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
+  return false
+end
 local K = _G.Keyward
-K.VERSION = "0.1.0"
+K.VERSION = "0.1.1"
 K.PREFIX = "KEYWARD"
 K.PROTO = 1
 K.SEND_GAP = 5
@@ -587,6 +595,7 @@ for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "Z
   "CHAT_MSG_ADDON", "PLAYER_REGEN_ENABLED", "PLAYER_LEVEL_UP" }) do f:RegisterEvent(e) end
 
 f:SetScript("OnEvent", function(_, event, ...)
+  if hasSecret(...) then return end
   if event == "ADDON_LOADED" then
     if ... == "Keyward" then
       K.Init()

@@ -180,7 +180,7 @@ F.OnChange(function() F.Refresh() end)
 local function addUnit(tt)
   if not F.db or not F.db.opts.tooltip or not tt or not tt.GetUnit then return end
   local name, unit = tt:GetUnit()
-  if not name or (unit and UnitIsPlayer and not UnitIsPlayer(unit)) then return end
+  if not name or (issecretvalue and issecretvalue(name)) or (unit and UnitIsPlayer and not UnitIsPlayer(unit)) then return end
   local line = F.PlayerLine(F.shortName(name))
   if line then tt:AddLine("Fairroll: " .. line, 0.88, 0.69, 0.31, true) end
 end

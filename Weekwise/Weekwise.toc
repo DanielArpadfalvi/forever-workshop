@@ -2,7 +2,7 @@
 ## Title: Weekwise
 ## Notes: Weekly and daily chores of every character on one board: In Demand and this week's dungeons, Craftsman's Writs, Field of Honor, raid lockouts, timed events and a warning before the reset takes an unfinished In Demand away.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: WeekwiseDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/weekwise

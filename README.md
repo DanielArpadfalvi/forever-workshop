@@ -81,6 +81,7 @@ Website: https://forever-workshop.pages.dev
 | **Tradebook** | A log of your trades: with whom, what you gave and what you got, items and money. | `/trades` |
 | **Guildwise** | What happened in the guild while you were away: who joined, left, was promoted or levelled up. | `/gnews` |
 | **Honorwise** | Is this player still worth honor today? Kills per player on enemy tooltips, next kill value, daily honor. | `/honor` |
+| **Alarmwise** | Personal timers and alarms: /timer 7m rare respawn, /timer at 20:30 raid. Chat line, screen message and sound, only for you. | `/timer` |
 
 ### For Hungarian players (magyar játékosoknak)
 

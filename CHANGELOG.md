@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Alarmwise 0.1.0 (2026-12-08)
+Personal timers and alarms.
+- /timer with durations (7m, 1h30m, 90s, 2:30) or a clock time (at 20:30); up to ten, kept across reloads and logouts.
+- Chat line, center-screen message and sound on your side only; in combat the alarm waits until the fight ends.
+
 ## New: Honorwise 0.1.0 (2026-12-08)
 Diminishing honor per player.
 - Counts honorable kills per player from the game's honor lines (patterns from COMBATLOG_HONORGAIN), until the daily reset.

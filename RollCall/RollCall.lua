@@ -9,7 +9,7 @@ end
 
 local RC = {}
 _G.RollCall = RC
-RC.VERSION = "0.1.2"
+RC.VERSION = "0.1.3"
 local DEFAULTS = { window = 30, commentary = true, me = { n = 0, sum = 0, hundreds = 0, ones = 0 }, log = {} }
 local MAX_LOG = 100
 local db
@@ -77,14 +77,18 @@ function RC.Results()
     local valid = (r.low == 1 and r.high == 100)
     if not valid then notes[#notes + 1] = ("wrong range %d-%d"):format(r.low, r.high) end
     if #r.extra > 0 then notes[#notes + 1] = "rerolled (" .. table.concat(r.extra, ", ") .. "), first roll counts" end
-    list[#list + 1] = { name = name, roll = r.first, valid = valid, notes = notes }
+    list[#list + 1] = { name = name, roll = r.first, valid = valid, notes = notes, at = #list + 1 }
   end
   table.sort(list, function(a, b)
     if a.valid ~= b.valid then return a.valid end
-    return a.roll > b.roll
+    if a.roll ~= b.roll then return a.roll > b.roll end
+    return a.at < b.at -- same roll: whoever rolled first is listed first
   end)
   if list[2] and list[1].valid and list[2].valid and list[1].roll == list[2].roll then
-    list.tie = true
+    list.tie = { list[1].name }
+    for i = 2, #list do
+      if list[i].valid and list[i].roll == list[1].roll then list.tie[#list.tie + 1] = list[i].name end
+    end
   end
   return list
 end
@@ -93,7 +97,8 @@ function RC.AnnounceText()
   local res = RC.Results()
   if not res[1] or not res[1].valid then return nil end
   if res.tie then
-    return ("[RollCall] Tie for %s at %d between %s and %s: roll again!"):format(session.item, res[1].roll, res[1].name, res[2].name)
+    local names = table.concat(res.tie, ", ", 1, #res.tie - 1) .. " and " .. res.tie[#res.tie]
+    return ("[RollCall] Tie for %s at %d between %s: roll again!"):format(session.item, res[1].roll, names)
   end
   local text = ("[RollCall] %s wins %s with %d"):format(res[1].name, session.item, res[1].roll)
   local flagged = {}
@@ -102,10 +107,18 @@ function RC.AnnounceText()
   return text .. "."
 end
 
+-- Only to the people rolling with you: never to /say, where strangers would read the names.
+function RC.Channel()
+  if IsInGroup and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end
+  if IsInRaid and IsInRaid() then return "RAID" end
+  if IsInGroup and IsInGroup() then return "PARTY" end
+end
+
 function RC.Announce()
   local text = RC.AnnounceText()
   if not text then say("no valid rolls yet."); return end
-  local channel = (IsInRaid and IsInRaid()) and "RAID" or ((IsInGroup and IsInGroup()) and "PARTY" or "SAY")
+  local channel = RC.Channel()
+  if not channel then say("you are not in a group, so nothing was sent. " .. text); return end
   SendChatMessage(text, channel)
 end
 
@@ -152,6 +165,7 @@ end
 
 -- Events -------------------------------------------------------------------------------------
 local ev = CreateFrame("Frame")
+RC.events = ev
 ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("CHAT_MSG_SYSTEM")
 ev:SetScript("OnEvent", function(_, event, arg1)
@@ -159,11 +173,16 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     if arg1 ~= "RollCall" then return end
     RollCallDB = RollCallDB or {}
     db = RollCallDB
-    for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = v end end
+    for k, v in pairs(DEFAULTS) do
+      if db[k] == nil then
+        if type(v) == "table" then local c = {}; for kk, vv in pairs(v) do c[kk] = vv end; db[k] = c else db[k] = v end
+      end
+    end
     RC.PATTERN = RC.MakePattern(RANDOM_ROLL_RESULT)
     buildFrame()
   elseif event == "CHAT_MSG_SYSTEM" and db then
-    local name, roll, low, high = RC.Parse(arg1 or "")
+    if (issecretvalue and issecretvalue(arg1)) or type(arg1) ~= "string" then return end
+    local name, roll, low, high = RC.Parse(arg1)
     if name then RC.Record(name, roll, low, high) end
   end
 end)

@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: RollCall announces to your group only (2026-12-08)
+- RollCall 0.1.3: "Announce winner" posts only to the raid, party or instance chat. Before, outside a group it fell back to /say, where strangers would read the player names; now nothing is sent and the result is shown only to you. Instance groups (INSTANCE_CHAT) are handled too.
+- A tie between three or more players names all of them, in the order they rolled.
+- Hidden system messages from the 12.x client are skipped instead of raising an error.
+Tested with the classic functions, with the C_ namespaces only, and with secret values (a new 29-check suite, plus the smoke test).
+
 ## Update: Clown Suit scores low levels fairly (2026-12-08)
 - Clown Suit 0.1.4: an empty head or shoulder slot only counts from level 25. Those items are rare before the mid twenties, so a level 10-20 character got up to 16 points for nothing.
 - Only real random-enchant suffixes count toward the clash ("of the Monkey", "of the Bear", "of Stamina", "of Shadow Wrath"). Before, named items such as "Belt of Arugal" or "Robe of the Archmage" were counted as animals. A mix of animal and stat suffixes is now called "different suffixes".

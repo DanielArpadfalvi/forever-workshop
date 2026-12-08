@@ -1437,12 +1437,26 @@ const GROUPS = [
   { id: "g-social", title: "Social & fun", slugs: ["wanderlust", "epitaph", "accents", "voicebox", "postcards", "reallifebuffs", "friendwise", "spotwise", "savewise", "openwise", "duelwise", "podium", "honorwise"] },
   { id: "g-hu", title: "Magyar játékosoknak", slugs: ["ekezetfix", "magyarlfg", "pugszotar", "gyorsmondat", "magyarora"] },
 ];
-const FEATURED = ["podium", "accents", "clownsuit", "voicebox", "escortcheck", "epitaph"];
+// Real CurseForge download counts, read from the author dashboard on 2026-12-08.
+// Slugs missing from this list are still awaiting CurseForge approval, so they show "Új" instead of a count.
+const CF_DOWNLOADS = {
+  asOf: "2026-12-08",
+  counts: { podium: 25, accents: 14, clownsuit: 9, voicebox: 9, escortcheck: 8, epitaph: 7, goodcompany: 6, hearthglow: 6, reallifebuffs: 6, wanderlust: 5, postcards: 5, rollcall: 5, haul: 3, ekezetfix: 2, gyorsmondat: 2, magyarlfg: 2, magyarora: 2, mailroom: 2, muster: 2, pugszotar: 2, recipepocket: 2, talkkeys: 2, "watchers-ledger": 1, alarmwise: 0, altwise: 0, backlog: 0, campwise: 0, duelwise: 0, gearwise: 0, honorwise: 0, ilvlwise: 0, zonewise: 0 },
+};
+const POPULAR_AT = 5; // a "Népszerű" badge needs at least this many downloads
+const FEATURED = Object.entries(CF_DOWNLOADS.counts).filter(([, n]) => n >= POPULAR_AT).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([sl]) => sl);
+const dlLine = (a) => {
+  const n = CF_DOWNLOADS.counts[a.slug];
+  if (n === undefined) return `<p class="dl"><span class="badge badge-new">Új</span></p>`;
+  const pop = n >= POPULAR_AT ? `<span class="badge badge-pop">Népszerű</span> ` : "";
+  return `<p class="dl">${pop}${n} letöltés</p>`;
+};
+
 
 function indexPage() {
   const card = (a) => `<a class="card addon-card" style="--c:${a.color}" href="${a.slug}.html">
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
-        <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
+        <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p>${dlLine(a)}</div>
       </a>`;
   const grouped = new Set(GROUPS.flatMap((g) => g.slugs));
   const missing = ADDONS.filter((a) => !grouped.has(a.slug)).map((a) => a.slug);
@@ -1472,10 +1486,11 @@ function indexPage() {
     </section>
     <h2 id="addons">The addons</h2>
     <nav class="chips">${groupNav}</nav>
-    <h3 class="group-title">Most popular</h3>
+    <h3 class="group-title">Most downloaded</h3>
     <div class="grid">
       ${featured}
     </div>
+    <p class="mut small">Download counts: CurseForge, as of ${CF_DOWNLOADS.asOf}. “Népszerű” = at least ${POPULAR_AT} downloads. “Új” = not yet approved on CurseForge.</p>
     ${groupsHtml}
     <h2>Our promise</h2>
     <div class="grid">

@@ -482,6 +482,22 @@ const ADDONS = [
     commands: [["/town", "What is known nearby"], ["/town repair", "Nearest repair (also bank, flight, mail, ah, inn, stable, trainer, prof, vendor)"], ["/town pin off", "No map pins"], ["/town forget", "Clear everything"]],
     faq: [["Why does it not know my town?", "It learns a service when you use it, so the first visit is up to you."], ["Does it share data?", "No. Everything stays in your own saved variables."]],
   },
+  {
+    slug: "repwise", name: "Repwise", color: "#7fe0a0", tag: "For everyone",
+    short: "What gives reputation and how many more kills or quests to Honored? Learned from your own reputation gains.",
+    title: "Repwise – kills and quests left to the next reputation standing | WoW: Forever",
+    lead: "400 to Honored. Is that 80 more Defias Pillagers, or two quests? Repwise remembers what gave you reputation and how much, and works out the rest.",
+    why: "The reputation bar says how far you are, not what gets you there, and old reputation guides list values from the original game. Repwise learns the real gains on Forever from your own kills and turn-ins.",
+    features: [
+      ["Credits the source", "Each gain goes to the quest you just turned in or the creature you just killed."],
+      ["How many more", "/rep stormwind: every source with its average gain and how many are left to the next standing."],
+      ["Overview", "/rep lists the factions you gained with, with the best source for each."],
+      ["Any language", "Reads the game's own reputation message, so it works in every client language."],
+      ["Account-wide", "What one character learned, all your characters know."],
+    ],
+    commands: [["/rep", "Factions and the best source"], ["/rep <faction>", "Sources and how many are left"], ["/rep forget", "Clear everything"]],
+    faq: [["Why is a gain listed as Other?", "Nothing was turned in or killed just before it, for example a reputation item or a group kill without a target."], ["Does it share data?", "No. Everything stays in your own saved variables."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -689,7 +705,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Thirty-five free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Thirty-six free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Repwise 0.1.0 (2026-12-08)
+Kills and quests left to the next reputation standing.
+- Credits each reputation gain to the quest just turned in or the creature just killed; works in every client language.
+- /rep <faction> lists sources with average gain and how many are left; /rep gives an overview with the best source.
+- Account-wide. No shipped reputation values.
+
 ## Lootlore 0.2.0 (2026-12-08)
 Which creature is worth farming?
 - Coins and the vendor value of looted items are added up per creature and shown per corpse.

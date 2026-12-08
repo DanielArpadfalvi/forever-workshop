@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#173a2a"/><stop offset="1" stop-color="#06120c"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- banner -->
+  <path d="M120 60 L280 60 L280 250 L200 300 L120 250 Z" fill="#2f6b4a" stroke="url(#gold)" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M200 110 L214 142 L248 145 L222 167 L230 200 L200 182 L170 200 L178 167 L152 145 L186 142 Z" fill="url(#gold)"/>
+  <rect x="104" y="46" width="192" height="16" rx="8" fill="url(#gold)"/>
+  <!-- rep bar -->
+  <rect x="60" y="320" width="280" height="34" rx="17" fill="#0c1f15" stroke="#7fe0a0" stroke-width="5"/>
+  <rect x="68" y="327" width="190" height="20" rx="10" fill="#7fe0a0"/>
+  <path d="M290 337 L320 337 M308 325 L320 337 L308 349" stroke="#f4d58a" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

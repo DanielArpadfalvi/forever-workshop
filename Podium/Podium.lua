@@ -10,7 +10,7 @@ end
 
 local PD = {}
 _G.Podium = PD
-PD.VERSION = "0.2.0"
+PD.VERSION = "0.2.1"
 PD.HISTORY_MAX = 100
 local DEFAULTS = { auto = true, shelf = {}, matches = 0, wins = 0, mvps = 0, history = {}, maps = {}, best = {} }
 local db
@@ -26,6 +26,25 @@ end
 local function str(v)
   if secret(v) or type(v) ~= "string" or v == "" then return nil end
   return v
+end
+
+local function short(name)
+  if type(name) ~= "string" then return name end
+  return (name:match("^([^%-]+)") or name)
+end
+PD.Short = short
+
+-- Your own row: by GUID when the scoreboard gives one, else by name without the realm
+-- (the 12.x scoreboard may write your own name as "Name-Realm").
+function PD.IsMe(r)
+  if not r then return false end
+  if r.guid and UnitGUID then
+    local g = UnitGUID("player")
+    if g and not secret(g) then return r.guid == g end
+  end
+  local me = UnitName("player")
+  if not me or secret(me) then return false end
+  return short(r.name) == short(me)
 end
 
 -- The 12.x engine dropped the old "rank" column from GetBattlefieldScore, so damage and
@@ -55,7 +74,7 @@ function PD.ReadScoreboard()
         for _, st in ipairs(type(s.stats) == "table" and s.stats or {}) do obj = obj + num(st.pvpStatValue) end
         r = { name = s.name, team = num(s.faction), kb = num(s.killingBlows), hk = num(s.honorableKills),
           deaths = num(s.deaths), honor = num(s.honorGained), dmg = num(s.damageDone), heal = num(s.healingDone),
-          obj = obj, class = str(s.classToken) }
+          obj = obj, class = str(s.classToken), guid = str(s.guid) }
       end
     end
     if not r and GetBattlefieldScore then
@@ -189,7 +208,7 @@ PD.Winner = winnerTeam
 function PD.Record(rows, winner, map, dur, now)
   local me = UnitName("player")
   local mine, rank
-  for i, r in ipairs(rows) do if r.name == me then mine, rank = r, i end end
+  for i, r in ipairs(rows) do if PD.IsMe(r) then mine, rank = r, i end end
   db.matches = db.matches + 1
   local won
   if winner ~= nil and mine then won = (winner == mine.team) end
@@ -283,13 +302,13 @@ function PD.MatchText(rows)
   local me = UnitName("player")
   local lines = {}
   for _, a in ipairs(awards) do
-    local who = a.row.name == me and ("|cff66ff66" .. a.row.name .. " (you)|r") or a.row.name
+    local who = PD.IsMe(a.row) and ("|cff66ff66" .. a.row.name .. " (you)|r") or a.row.name
     local val = a.award.key and (" (" .. fmt(a.row[a.award.key]) .. ")") or ""
     lines[#lines + 1] = ("|cffffd100%s|r: %s%s\n   %s"):format(a.award.title, who, val, a.award.what)
   end
   local myTeam
   for i, r in ipairs(rows) do
-    if r.name == me then
+    if PD.IsMe(r) then
       myTeam = r.team
       lines[#lines + 1] = ("\nYou finished |cffffd100#%d of %d|r."):format(i, #rows)
     end
@@ -369,12 +388,21 @@ function PD.ShowRecord()
 end
 PD.Frame = function() return frame end
 
-function PD.ShareText()
-  if not last then return nil end
-  local mvp, awards = PD.Awards(last.rows)
+function PD.ShareText(rows)
+  rows = rows or (last and last.rows)
+  if not rows then return nil end
+  local mvp, awards = PD.Awards(rows)
+  -- names without the realm, and awards dropped from the end until the line fits in one message
   local parts = {}
-  for i = 1, math.min(4, #awards) do parts[#parts + 1] = awards[i].award.title .. ": " .. awards[i].row.name end
-  return ("[Podium] MVP: %s. %s."):format(mvp.name, table.concat(parts, ", "))
+  for i = 1, math.min(4, #awards) do parts[#parts + 1] = awards[i].award.title .. ": " .. short(awards[i].row.name) end
+  local text
+  repeat
+    text = #parts > 0 and ("[Podium] MVP: %s. %s."):format(short(mvp.name), table.concat(parts, ", "))
+      or ("[Podium] MVP: %s."):format(short(mvp.name))
+    if #text > 255 then table.remove(parts) end
+  until #text <= 255 or #parts == 0
+  if #text > 255 then text = text:sub(1, 252) .. "..." end
+  return text
 end
 
 -- Only to the people you played with: never to /say, where strangers would read the names.
@@ -394,19 +422,44 @@ end
 
 -- Match end ----------------------------------------------------------------------------------
 local done = false
+local pending, tries = false, 0
+PD.MAX_TRIES = 5
+PD.SAME_MATCH = 30 * 60
+
+-- The same final scoreboard read twice (a /reload on the score screen) is one match, not two.
+function PD.MatchKey(rows, map)
+  local names = {}
+  for _, r in ipairs(rows) do
+    names[#names + 1] = ("%s:%d:%d:%d:%d"):format(tostring(r.name), r.kb or 0, r.dmg or 0, r.heal or 0, r.honor or 0)
+  end
+  table.sort(names)
+  return map .. "|" .. #rows .. "|" .. table.concat(names, ",")
+end
+
 function PD.MatchOver()
+  pending = false
   if done or not db then return end
   local rows = PD.ReadScoreboard()
-  if #rows < 2 then return end
+  if #rows < 2 then
+    tries = tries + 1
+    if tries >= PD.MAX_TRIES then done = true end -- unreadable board: stop asking until the next battleground
+    return
+  end
   done = true
+  local map = mapName()
+  local key = PD.MatchKey(rows, map)
+  if db.lastKey == key and db.lastAt and time() - db.lastAt < PD.SAME_MATCH then
+    last = db.last or { rows = rows }
+    return
+  end
   local winner = winnerTeam()
   PD.Awards(rows)
-  local rec, news = PD.Record(rows, winner, mapName(), matchSeconds(), time())
+  local rec, news = PD.Record(rows, winner, map, matchSeconds(), time())
   last = { rows = rows, winner = winner, won = rec.won, news = news }
-  local me = UnitName("player")
+  db.lastKey, db.lastAt, db.last = key, time(), last
   local _, awards = PD.Awards(rows)
   for _, a in ipairs(awards) do
-    if a.row.name == me then db.shelf[a.award.title] = (db.shelf[a.award.title] or 0) + 1 end
+    if PD.IsMe(a.row) then db.shelf[a.award.title] = (db.shelf[a.award.title] or 0) + 1 end
   end
   if db.auto then PD.Show(rows) else for _, n in ipairs(news) do say(n) end end
 end
@@ -424,10 +477,13 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     db = PodiumDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = type(v) == "table" and {} or v end end
     PD.db = db
+    if type(db.last) == "table" and type(db.last.rows) == "table" then last = db.last end
   elseif event == "PLAYER_ENTERING_WORLD" then
-    done = false
-  elseif db and not done then
+    done, pending, tries = false, false, 0
+  elseif db and not done and not pending then
+    -- one score request and one pending read at a time: the request itself fires UPDATE_BATTLEFIELD_SCORE
     if event == "PVP_MATCH_COMPLETE" or winnerTeam() ~= nil then
+      pending = true
       if RequestBattlefieldScoreData then pcall(RequestBattlefieldScoreData) end
       C_Timer.After(1, PD.MatchOver)
     end
@@ -461,6 +517,7 @@ SlashCmdList.PODIUM = function(input)
     if rest == "yes" then
       db.history, db.maps, db.best, db.shelf = {}, {}, {}, {}
       db.matches, db.wins, db.mvps = 0, 0, 0
+      db.last, db.lastKey, db.lastAt = nil, nil, nil
       last = nil
       say("record, history and trophies cleared.")
     else say("this clears your record, history, bests and trophies. Type /podium reset yes to do it.") end

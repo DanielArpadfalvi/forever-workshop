@@ -11,7 +11,7 @@ local function hasSecret(...)
 end
 local M = {}
 _G.Muster = M
-M.VERSION = "0.1.2"
+M.VERSION = "0.1.3"
 M.PREFIX = "MUSTER"
 M.AMULET_ID = 16309 -- Drakefire Amulet
 M.AMULET_NAME = "Drakefire Amulet"
@@ -47,8 +47,9 @@ local DEFAULTS = {
 local db
 local session          -- see M.NewSession
 local lastReply = {}   -- [name] = GetTime()
-local asked = {}       -- [name] = GetTime() we asked for a role
-local amuletAsked = {} -- [name] = true, whispered about the amulet
+local asked = {}       -- [name] = GetTime() we asked for a role (kept in session.asked so a reload keeps it)
+local amuletAsked = {} -- [name] = true, whispered about the amulet (kept in session.amuletAsked)
+M.STALE_AFTER = 3 * 3600 -- a saved session untouched this long is a finished raid, not one to resume
 
 local function now() return GetTime() end
 local function plain(v) if v == nil or (issecretvalue and issecretvalue(v)) then return nil end return v end
@@ -95,6 +96,18 @@ function M.Norm(name)
   return name
 end
 
+-- A name the leader typed ("bob", "BOB-Stormrage") written the way the game writes it ("Bob").
+function M.TypedName(name)
+  if type(name) ~= "string" then return nil end
+  name = name:match("^%s*(.-)%s*$")
+  if name == "" then return nil end
+  local base, realm = name:match("^([^%-]+)(%-.*)$")
+  base = base or name
+  local first, rest = base:match("^([%z\1-\127\194-\244][\128-\191]*)(.*)$")
+  if not first then return M.Norm(name) end
+  return M.Norm(first:upper() .. rest:lower() .. (realm or ""))
+end
+
 -- Parsing a whisper -------------------------------------------------------------------------
 local ROLE_WORDS = {
   tank = { "tank", "tanking", "tanky", "prot", "protection", "bear", "mt", "ot", "maintank", "offtank" },
@@ -111,6 +124,10 @@ local CLASS_WORDS = {
 }
 local WORD_ROLE = {}
 for role, words in pairs(ROLE_WORDS) do for _, w in ipairs(words) do WORD_ROLE[w] = role end end
+-- Words that may sit next to a bare role in a short join whisper ("heal pls", "me resto druid").
+local FILLER = { pls = true, plz = true, please = true, lf = true, me = true, i = true, im = true, m = true, am = true,
+  can = true, a = true, an = true, as = true, ["or"] = true, ["and"] = true, here = true, spot = true, still = true,
+  need = true, u = true, you = true, ty = true, thx = true, hi = true, hey = true, hello = true, lvl = true }
 local PURE_DPS = { HUNTER = true, ROGUE = true, MAGE = true, WARLOCK = true }
 
 -- Returns isRequest, role (or nil), classToken (or nil).
@@ -144,7 +161,14 @@ function M.ParseRequest(msg, keywords, roleOnly)
       if not (k == "+" and msg:find("%d%+")) then request = true end -- "60+" is not a request
     end
   end
-  if not request and roleOnly and role and #words <= 4 and #msg <= 40 then request = true end
+  if not request and roleOnly and role and #words <= 4 and #msg <= 40 then
+    -- only when every word is a role, a class or filler: "holy cow lol" and "my cat died" are chat
+    local all = true
+    for _, w in ipairs(words) do
+      if not (WORD_ROLE[w] or CLASS_WORDS[w] or FILLER[w] or w:match("^%d+$")) then all = false; break end
+    end
+    if all then request = true end
+  end
   if text:find(" no ") or text:find(" not ") or text:find(" nvm ") then
     if not text:find("[^%a]inv") then request = false end
   end
@@ -162,15 +186,53 @@ function M.Raid(key)
   return r
 end
 
+local function attach(s)
+  session = s
+  if s then
+    s.asked = s.asked or {}; s.amuletAsked = s.amuletAsked or {}
+    asked, amuletAsked = s.asked, s.amuletAsked
+  else
+    asked, amuletAsked = {}, {}
+  end
+  if db then db.session = s end
+end
+
 function M.NewSession(raidKey)
-  session = { raid = raidKey, recruiting = true, started = now(), members = {}, order = {}, posted = nil }
+  attach({ raid = raidKey, recruiting = true, started = now(), wall = time(), members = {}, order = {}, posted = nil })
   db.raid = raidKey
   M.ScanRoster()
   M.Changed()
   return session
 end
 function M.Session() return session end
-function M.SetSession(s) session = s end
+function M.SetSession(s) attach(s) end
+
+-- After /reload or a disconnect the saved session comes back. GetTime() keeps counting across a reload;
+-- if the computer restarted, it starts again near zero, so the stored stamps are moved along with it.
+function M.Restore()
+  local s = db and db.session
+  if type(s) ~= "table" or type(s.members) ~= "table" or type(s.order) ~= "table" then
+    if db then db.session = nil end
+    return nil
+  end
+  if time() - (s.lastWall or s.wall or 0) > M.STALE_AFTER then
+    attach(s)
+    local n = M.Finish()
+    if n and n > 0 then say(("the %s raid from earlier was saved (%d players remembered)."):format(M.Raid(s.raid).name, n)) end
+    return nil
+  end
+  local shift = 0
+  if s.lastGT and now() < s.lastGT then shift = now() - s.lastGT end
+  if shift ~= 0 then
+    for _, k in ipairs({ "started", "posted" }) do if s[k] then s[k] = s[k] + shift end end
+    for _, m in pairs(s.members) do
+      for _, k in ipairs({ "ts", "invitedAt", "offeredAt", "joinedAt", "leftAt" }) do if m[k] then m[k] = m[k] + shift end end
+    end
+    for k, v in pairs(s.asked or {}) do s.asked[k] = v + shift end
+  end
+  attach(s)
+  return s
+end
 
 function M.Stop()
   if not session then return end
@@ -300,10 +362,16 @@ function M.OnWhisper(msg, sender)
   end
 
   if not session.recruiting or (m and m.status == "joined") then return end
+  if m and (m.status == "removed" or m.status == "blocked") then return end -- the leader took them off this run
 
   if m and m.status == "offered" then
     if lower:find("inv") or hasWord(lower, "yes", "y", "yep", "yea", "yeah", "sure", "ok", "okay", "+") then
-      if hasRoom(m.role) then M.InviteMember(m, "Spot is yours! Inviting you") end
+      if hasRoom(m.role) then
+        M.InviteMember(m, "Spot is yours! Inviting you")
+      else
+        m.status = "waitlist"; m.offeredAt = nil -- keeps its old ts, so the place in line stays
+        whisper(name, "Sorry, that spot was just taken. You keep your place on the waitlist.", true)
+      end
       M.Changed()
       return
     elseif hasWord(lower, "no", "nope", "pass", "nah") then
@@ -358,6 +426,11 @@ function M.OfferFreeSpots()
       local nextUp
       for _, w in ipairs(M.Waitlist(role)) do if w.status == "waitlist" then nextUp = w; break end end
       if not nextUp then break end
+      -- an open offer already has this spot in mind: wait for the answer before offering it again
+      local open = 0
+      for _, w in ipairs(M.Waitlist(role)) do if w.status == "offered" then open = open + 1 end end
+      local need = M.Needs()
+      if not db.autoInvite and (open >= need[role] or open >= need.total) then break end
       if db.autoInvite then
         M.InviteMember(nextUp, "A spot opened up. Inviting you")
       else
@@ -390,9 +463,11 @@ end
 
 function M.ScanRoster()
   if not session then return end
-  local present = {}
+  local present, unreadable = {}, false
   for _, u in ipairs(units()) do
-    local name = M.Norm(GetUnitName and GetUnitName(u.unit, true) or UnitName(u.unit))
+    local raw = GetUnitName and GetUnitName(u.unit, true) or UnitName(u.unit)
+    if raw ~= nil and issecretvalue and issecretvalue(raw) then raw = nil; unreadable = true end
+    local name = M.Norm(raw)
     if name then
       present[name] = u
       local m = member(name)
@@ -414,7 +489,7 @@ function M.ScanRoster()
   local freed = false
   for _, name in ipairs(session.order) do
     local m = session.members[name]
-    if not present[name] then
+    if not present[name] and not unreadable then -- a hidden name is not someone who left
       m.unit, m.index, m.group = nil, nil, nil
       if m.status == "joined" then m.status = "left"; m.leftAt = now(); freed = true end
     end
@@ -642,9 +717,13 @@ end
 local arranging = 0
 function M.Arrange(start)
   if not session or not InRaid() then return false end
-  if InCombatLockdown() then say("can't move groups in combat."); return false end
-  if not CanInvite() then say("you need to be leader or assistant to move groups."); return false end
-  if start then arranging = 12 end
+  if InCombatLockdown() then
+    if start or arranging > 0 then say("can't move groups in combat. Click Arrange again after the fight.") end
+    arranging = 0
+    return false
+  end
+  if not CanInvite() then say("you need to be leader or assistant to move groups."); arranging = 0; return false end
+  if start then arranging = 40 end
   if arranging <= 0 then return false end
   arranging = arranging - 1
   local list = {}
@@ -658,6 +737,7 @@ function M.Arrange(start)
   if kind == "move" then SetRaidSubgroup(a.index, b)
   elseif kind == "swap" then SwapRaidSubgroup(a.index, b.index)
   else arranging = 0; say("groups arranged."); return false end
+  if arranging == 0 then say("stopped after 40 moves; click Arrange again to carry on.") end
   return true
 end
 
@@ -676,19 +756,25 @@ function M.Finish()
   end
   table.insert(db.history, 1, { raid = session.raid, at = time(), names = names })
   while #db.history > 30 do table.remove(db.history) end
-  session = nil
+  attach(nil)
   M.Changed()
   return #names
 end
 
 function M.Block(name, note)
-  name = M.Norm(name)
+  name = M.TypedName(name)
   if not name then return end
   db.blocked[name] = note or ""
   if session and session.members[name] and session.members[name].status ~= "joined" then session.members[name].status = "blocked" end
   M.Changed()
 end
-function M.Unblock(name) name = M.Norm(name); if name then db.blocked[name] = nil; M.Changed() end end
+function M.Unblock(name)
+  name = M.TypedName(name)
+  if not name then return end
+  db.blocked[name] = nil
+  for k in pairs(db.blocked) do if k:lower() == name:lower() then db.blocked[k] = nil end end -- older lower-case entries
+  M.Changed()
+end
 
 function M.SetRole(name, role)
   local m = session and session.members[name]
@@ -719,17 +805,21 @@ end
 -- Manually add someone (target or name) to the list with a role.
 function M.Add(name, role)
   if not session then return end
-  name = M.Norm(name)
+  name = M.TypedName(name)
   if not name then return end
   local m = member(name)
   m.role = role or m.role
+  if m.status == "removed" or m.status == "blocked" then m.status = "new" end
   if m.status == "joined" then M.Changed(); return end
   if m.role and hasRoom(m.role) then M.InviteMember(m) else m.status = "waitlist"; m.ts = now() end
   M.Changed()
 end
 
 -- Change notification -----------------------------------------------------------------------
-function M.Changed() if M.Refresh then M.Refresh() end end
+function M.Changed()
+  if session then session.lastGT = now(); session.lastWall = time() end
+  if M.Refresh then M.Refresh() end
+end
 
 -- Events ----------------------------------------------------------------------------------
 local f = CreateFrame("Frame")
@@ -739,6 +829,7 @@ f:RegisterEvent("CHAT_MSG_WHISPER")
 f:RegisterEvent("CHAT_MSG_SYSTEM")
 f:RegisterEvent("CHAT_MSG_ADDON")
 f:RegisterEvent("GROUP_ROSTER_UPDATE")
+f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
   if hasSecret(a1, a2, a3, a4) then return end
   if event == "ADDON_LOADED" then
@@ -749,8 +840,15 @@ f:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
     M.db = db
     local reg = api(C_ChatInfo, "RegisterAddonMessagePrefix")
     if reg then reg(M.PREFIX) end
+    -- the blocked list used to keep names as typed ("bob"); whispers arrive as "Bob"
+    local fixed = {}
+    for k, v in pairs(db.blocked) do fixed[M.TypedName(k) or k] = v end
+    db.blocked = fixed
+    if M.Restore() then say(("your %s session is back. /muster done when the raid is over."):format(M.Raid().name)) end
     if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(5, M.Expire) end
     if M.BuildUI then M.BuildUI() end
+  elseif event == "PLAYER_ENTERING_WORLD" then
+    if session then M.ScanRoster(); M.Changed() end
   elseif event == "CHAT_MSG_WHISPER" then
     M.OnWhisper(a1, a2)
   elseif event == "CHAT_MSG_SYSTEM" then
@@ -792,6 +890,7 @@ SlashCmdList.MUSTER = function(input)
   elseif cmd == "stop" then
     M.Stop(); say("recruiting paused. Whispers are ignored until /muster start.")
   elseif cmd == "done" or cmd == "finish" then
+    if not session then say("no raid in progress."); return end
     local n = M.Finish(); say(("raid saved (%d players remembered)."):format(n or 0))
   elseif cmd == "comp" then
     local t, h, d = rest:match("^(%d+)%s+(%d+)%s+(%d+)")
@@ -805,16 +904,25 @@ SlashCmdList.MUSTER = function(input)
   elseif cmd == "add" then
     local name, role = rest:match("^(%S+)%s*(%a*)")
     if not session then say("start a raid first: /muster start <raid>."); return end
-    if name == "%t" or not name then name = UnitName("target") end
-    role = role and role:lower() or ""
-    role = WORD_ROLE[role] or nil
+    if name == "%t" or not name then
+      if not (UnitExists and UnitExists("target") and UnitIsPlayer and UnitIsPlayer("target")) then
+        say("usage: /muster add <name> <tank|heal|dps> (or target a player)."); return
+      end
+      name = UnitName("target")
+      if name == nil or (issecretvalue and issecretvalue(name)) then say("can't read the target's name; type it instead."); return end
+    end
+    local word = role and role:lower() or ""
+    role = WORD_ROLE[word]
+    if not role then say(("add %s with a role: /muster add %s tank|heal|dps."):format(name, name)); return end
     M.Add(name, role)
+    say(("%s added as %s."):format(M.TypedName(name), M.ROLE_LABEL[role]))
   elseif cmd == "block" then
     local name, note = rest:match("^(%S+)%s*(.*)$")
     if not name then say("usage: /muster block <name> [note]"); return end
-    M.Block(name, note); say(name .. " blocked: their whispers are ignored.")
+    M.Block(name, note); say(M.TypedName(name) .. " blocked: their whispers are ignored.")
   elseif cmd == "unblock" then
-    M.Unblock(rest); say(rest .. " unblocked.")
+    if rest == "" then say("usage: /muster unblock <name>"); return end
+    M.Unblock(rest); say(M.TypedName(rest) .. " unblocked.")
   elseif cmd == "ad" then
     db.adExtra = rest; say("LFM line: " .. M.AdText())
   elseif cmd == "channel" then

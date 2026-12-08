@@ -161,27 +161,41 @@ function AC.Transform(style, text)
   return out
 end
 
-local CHANNELS = { s = "SAY", say = "SAY", y = "YELL", yell = "YELL", p = "PARTY", party = "PARTY",
-  g = "GUILD", guild = "GUILD", r = "RAID", raid = "RAID", i = "INSTANCE_CHAT", e = "EMOTE", emote = "EMOTE" }
+-- Channel words. Single letters that are also ordinary first words ("I", "y'all", "e") are left out,
+-- and a leading slash form ("/p", "/raid") is accepted too, so "/pirate I need a drink" stays a sentence.
+local CHANNELS = { s = "SAY", say = "SAY", yell = "YELL", p = "PARTY", party = "PARTY",
+  g = "GUILD", guild = "GUILD", raid = "RAID", instance = "INSTANCE_CHAT", emote = "EMOTE", o = "OFFICER", officer = "OFFICER",
+  ["/s"] = "SAY", ["/y"] = "YELL", ["/p"] = "PARTY", ["/g"] = "GUILD", ["/r"] = "RAID", ["/ra"] = "RAID",
+  ["/i"] = "INSTANCE_CHAT", ["/e"] = "EMOTE", ["/o"] = "OFFICER" }
 local ALLOWED = { SAY = true, YELL = true, PARTY = true, GUILD = true, RAID = true, INSTANCE_CHAT = true, EMOTE = true, OFFICER = true }
+AC.CHANNELS = CHANNELS
 
+-- Returns the channel and text, or nil when the open chat type cannot carry the line
+-- (a whisper or a numbered channel): then nothing is sent rather than guessing a public channel.
 function AC.Channel(input)
   local first, rest = input:match("^%s*(%S+)%s+(.+)$")
   if first and CHANNELS[first:lower()] then return CHANNELS[first:lower()], rest end
   local current = DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.editBox and DEFAULT_CHAT_FRAME.editBox:GetAttribute("chatType")
-  if current and ALLOWED[current] then return current, input end
-  return "SAY", input
+  if current == nil or current == "" then return "SAY", input end
+  if ALLOWED[current] then return current, input end
+  return nil, input, current
 end
 
 function AC.Speak(style, input)
   if not input or input:match("^%s*$") then
-    say(("usage: /%s [s|p|g|r|y] your message. Try: /%s Hello friend!"):format(style, style))
+    say(("usage: /%s [s|p|g|raid|instance|yell|emote] your message. Try: /%s p Hello friend!"):format(style, style))
     return
   end
-  local channel, text = AC.Channel(input)
+  local channel, text, current = AC.Channel(input)
   local out = AC.Transform(style, text)
   if not out then return end
   out = AC.Cut(out, 255)
+  if not channel then
+    say(("your chat is set to %s, which accents cannot use. Not sent - start with a channel, e.g. /%s p ..."):format(
+      tostring(current):lower(), style))
+    say("preview: " .. out)
+    return out, nil
+  end
   SendChatMessage(out, channel)
   return out, channel
 end

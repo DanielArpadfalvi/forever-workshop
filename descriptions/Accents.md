@@ -11,7 +11,7 @@
 - `/gnome`: Per the schematics, this is a statistically significant engineering challenge.
 
 ## How it works
-- The message goes to the channel your chat box is set to (say, party, guild, raid…), or name one: `/pirate p Hi all`.
+- The message goes to the channel your chat box is set to (say, party, guild, raid…), or name one: `/pirate p Hi all`, `/pirate raid ...`, `/pirate /i ...`. If your chat box is on a whisper or a numbered channel, nothing is sent: you see the line yourself, never as /say.
 - `/accents pirate Hello!` previews the result in your own chat without sending it.
 - The same sentence always comes out the same way, so it never surprises you.
 - Item links, color codes and raid icons like {skull} pass through untouched, so `/pirate WTS [Gold Ring]` still links the ring. Long messages are cut at a space, never inside a link.

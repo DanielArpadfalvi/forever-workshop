@@ -4,7 +4,7 @@
 
 local VB = {}
 _G.Voicebox = VB
-VB.VERSION = "0.2.2"
+VB.VERSION = "0.2.3"
 
 local DEFAULTS = {
   enabled = true, self = true, combat = false, sound = "Dialog",
@@ -165,7 +165,24 @@ local lastBySender = {}
 local MIN_GAP = 0.8        -- between any two lines
 local SENDER_GAP = 1.5     -- other players: one line per person per 1.5 s (your own lines always play)
 local MAX_QUEUE = 3
+local MAX_AGE = 3          -- a queued line older than this is dropped: it belongs to a moment that has passed
+VB.MAX_AGE = MAX_AGE
 local reported = {}
+local soundOffNoted = false
+
+-- PlaySound also says "no" when the player turned sound (or that volume channel) off; that is not a missing sound.
+local SOUND_CVAR = { Dialog = "Sound_EnableDialog", SFX = "Sound_EnableSFX" }
+function VB.SoundOff()
+  if not GetCVarBool then return false end
+  local ok, all = pcall(GetCVarBool, "Sound_EnableAllSound")
+  if ok and all == false then return true end
+  local cv = SOUND_CVAR[(db and db.sound) or "Dialog"]
+  if cv then
+    local ok2, on = pcall(GetCVarBool, cv)
+    if ok2 and on == false then return true end
+  end
+  return false
+end
 
 local function playKit(kit)
   if not kit or not PlaySound then return false end
@@ -183,6 +200,13 @@ function VB.Play(kit, line, gender)
     for _, k in ipairs({ VB.KitFor(line, "Human", gender), VB.KitFor(line, "Human", g2) }) do
       if k ~= kit and playKit(k) then return true end
     end
+    if VB.SoundOff() then
+      if not soundOffNoted then
+        soundOffNoted = true
+        say("game sound (or its " .. ((db and db.sound) or "Dialog") .. " channel) is off, so voice lines are silent.")
+      end
+      return false
+    end
     if not reported[line] then
       reported[line] = true
       say(("the game would not play the \"%s\" voice line (sound %s). Tell the author, please."):format(line:lower(), tostring(kit)))
@@ -192,6 +216,7 @@ function VB.Play(kit, line, gender)
 end
 
 function VB.Pump()
+  while #queue > 0 and queue[1].at and GetTime() - queue[1].at > MAX_AGE do table.remove(queue, 1) end
   if #queue == 0 or GetTime() < nextAt then return end
   if db and not db.combat and InCombatLockdown and InCombatLockdown() then return end
   local item = table.remove(queue, 1)
@@ -236,7 +261,7 @@ function VB.OnChat(kind, text, sender, guid)
   local kit = VB.KitFor(line, race, gender)
   if not kit then return end
   if #queue >= MAX_QUEUE then table.remove(queue, 1) end   -- drop the oldest, never fall behind
-  queue[#queue + 1] = { kit = kit, line = line, who = short, gender = gender }
+  queue[#queue + 1] = { kit = kit, line = line, who = short, gender = gender, at = GetTime() }
   VB.Pump()
 end
 
@@ -253,8 +278,17 @@ ev:SetScript("OnEvent", function(_, event, ...)
     for k, v in pairs(DEFAULTS) do
       if db[k] == nil then
         if type(v) == "table" then db[k] = {}; for a, b in pairs(v) do db[k][a] = b end else db[k] = v end
+      elseif type(v) == "table" and type(db[k]) == "table" then
+        for a, b in pairs(v) do if db[k][a] == nil then db[k][a] = b end end -- keys added in a later version
       end
     end
+    -- mutes saved with a realm ("name-realm") never matched; keep the name part
+    local realmed = {}
+    for k in pairs(db.muted) do
+      local n = type(k) == "string" and k:match("^([^-]+)%-")
+      if n then realmed[k] = n end
+    end
+    for k, n in pairs(realmed) do db.muted[k] = nil; db.muted[n] = true end
     -- settings from 0.1.x (computer voices) are no longer used
     db.map, db.volume, db.rate, db.maxLen, db.legacy = nil, nil, nil, nil, nil
     if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(0.25, VB.Pump) end
@@ -291,9 +325,11 @@ SlashCmdList.VOICEBOX = function(input)
     if db.channels[k] == nil then say("channels: say, yell, party, raid, guild, whisper, emote, instance"); return end
     db.channels[k] = not db.channels[k]; say(a:lower() .. " " .. (db.channels[k] and "on" or "off"))
   elseif cmd == "mute" and a ~= "" then
-    db.muted[a:lower()] = true; say("muted " .. a)
+    local n = (a:match("^[^-]+") or a):lower() -- chat compares names without the realm
+    db.muted[n] = true; say("muted " .. n)
   elseif cmd == "unmute" and a ~= "" then
-    db.muted[a:lower()] = nil; say("unmuted " .. a)
+    local n = (a:match("^[^-]+") or a):lower()
+    db.muted[n] = nil; db.muted[a:lower()] = nil; say("unmuted " .. n)
   elseif cmd == "combat" then
     db.combat = not db.combat; say("voice lines in combat " .. (db.combat and "on" or "off"))
   elseif cmd == "sound" then

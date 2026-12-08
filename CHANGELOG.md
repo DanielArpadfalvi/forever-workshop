@@ -2,6 +2,32 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Muster 0.1.3 (2026-12-08)
+- The recruiting session survives /reload and disconnects: members, roles, the waitlist and amulet answers come back. A session left untouched for hours is saved as a finished raid.
+- Hidden group member names inside raids no longer cause Lua errors or mark players as "left".
+- With auto-invite off, one free spot is offered to one player at a time. A player whose spot was taken in the meantime is told so and keeps their place in line.
+- /muster block, unblock and add match names regardless of how you type them ("bob" is Bob).
+- Players you removed from the run are not auto-invited again by a whisper.
+- Short whispers like "holy cow lol" or "my cat died" are no longer read as join requests.
+- Arrange keeps going for 40 moves (enough for 40 players), tells you if it stops early, and warns about combat only once.
+- /muster add needs a role and a player target; /muster done without a raid says so.
+
+## Update: Accents 0.1.5 (2026-12-08)
+- Whispers and numbered channels are never sent as /say any more: the line is shown to you only, with a hint to pick a channel.
+- Ordinary first words ("I", "r", "y", "e") are no longer read as channel shortcuts. Use p, g, s, raid, instance, yell, emote, officer, or the slash forms /p, /g, /r, /i, /y, /e, /o.
+
+## Update: Podium 0.2.1 (2026-12-08)
+- A /reload on the final scoreboard no longer counts the same match twice, and the window keeps the last match.
+- The scoreboard is requested once per match, with a few retries at most, instead of in a loop when it cannot be read.
+- The shared line always fits in one message (names without realms).
+- Your own row is found by GUID, or by name when the scoreboard adds your realm.
+
+## Update: Voicebox 0.2.3 (2026-12-08)
+- Voice lines queued just before combat are dropped instead of playing when the fight ends.
+- With game sound off, Voicebox says so once instead of asking you to report a bug for each line.
+- /vb mute works with names copied as "Name-Realm".
+- Instance chat can be turned on even with settings saved by an older version.
+
 ## Update: WatchersLedger 0.1.2 (2026-12-08)
 - Group members with hidden names no longer cause Lua errors in raids.
 - Status requests are answered through the throttle, so a raid zoning in together no longer floods addon messages.

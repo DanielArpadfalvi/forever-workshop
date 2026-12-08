@@ -134,6 +134,8 @@
         <li><strong>Share on command</strong>/spot party &lt;n&gt; posts a spot to your group, only when you type it.</li>
     </ul>
 
+    <aside class="ad-slot is-hidden" data-ad aria-label="Advertisement"><span class="ad-label">Advertisement</span></aside>
+
     <h2>Why we made it</h2>
     <div class="need"><p style="margin:0">The game shows no coordinates, and guides and players talk in them all the time. Saving a spot with a note beats trying to remember which hill it was.</p></div>
 
@@ -144,6 +146,12 @@
         <tr><td><code>/spot</code></td><td>Spots in this zone</td></tr>
         <tr><td><code>/spot party 2</code></td><td>Post spot #2 to your group</td></tr>
     </table>
+
+    <aside class="rxp-mini is-hidden" data-rxp-slot>
+    <p><strong>Levelling this in Forever?</strong> <span class="mut">RestedXP's step-by-step guides show the route.</span></p>
+    <a class="btn" data-rxp-link rel="sponsored noopener" target="_blank">See the guides</a>
+    <div data-rxp-banner></div>
+  </aside>
 
     <h2 id="install">Install</h2>
     <ol>
@@ -156,7 +164,7 @@
       <h3>Does it work in dungeons?</h3><p class="mut">No, instances have no coordinates.</p>
       <h3>Does it post anything by itself?</h3><p class="mut">No, only /spot party or /spot say send a message.</p>
   </main>
-  <section class="wrap rxp is-hidden" id="rxp">
+  <section class="wrap rxp is-hidden" id="rxp" data-rxp-slot>
     <div class="rxp-text">
       <div class="kicker">Levelling in Forever?</div>
       <h2>Skip the route planning</h2>
@@ -174,7 +182,7 @@
   </footer>
   <script src="assets/config.js"></script>
   <script>{const c=window.FW_CONFIG||{};for(const a of document.querySelectorAll("[data-link]")){const u=c[a.dataset.link];if(u){a.href=u;a.classList.remove("is-hidden");}}for(const a of document.querySelectorAll("[data-cf]")){const u=c.curseforge&&c.curseforge[a.dataset.cf];if(u){a.href=u;a.classList.remove("is-hidden");const s=document.getElementById("soon-"+a.dataset.cf);if(s)s.classList.add("is-hidden");}}
-const r=c.restedxp,bs=c.restedxpBanners||[],box=document.getElementById("rxp");if(r&&box){box.classList.remove("is-hidden");for(const a of box.querySelectorAll("[data-rxp-link]"))a.href=r;const b=bs[Math.floor(Math.random()*bs.length)];if(b){const a=document.createElement("a");a.href=r+"?creative="+b.id;a.rel="sponsored noopener";a.target="_blank";a.dataset.track="restedxp-banner-"+b.id;const i=document.createElement("img");i.src=b.img;i.alt="RestedXP levelling guides";i.width=320;i.height=365;i.loading="lazy";a.appendChild(i);box.querySelector("[data-rxp-banner]").appendChild(a);}}
+if(c.adsEnabled)for(const s of document.querySelectorAll("[data-ad]"))s.classList.remove("is-hidden");const r=c.restedxp,bs=c.restedxpBanners||[];if(r)for(const box of document.querySelectorAll("[data-rxp-slot]")){box.classList.remove("is-hidden");for(const a of box.querySelectorAll("[data-rxp-link]"))a.href=r;const b=bs[Math.floor(Math.random()*bs.length)];if(b){const a=document.createElement("a");a.href=r+"?creative="+b.id;a.rel="sponsored noopener";a.target="_blank";a.dataset.track="restedxp-banner-"+b.id;const i=document.createElement("img");i.src=b.img;i.alt="RestedXP levelling guides";i.width=320;i.height=365;i.loading="lazy";a.appendChild(i);box.querySelector("[data-rxp-banner]")?.appendChild(a);}}
 document.addEventListener("click",(e)=>{const a=e.target.closest&&e.target.closest("a[href]");if(!a||!c.supabaseUrl)return;let t=a.dataset.track;if(!t&&a.dataset.cf)t="curseforge:"+a.dataset.cf;if(!t&&a.href.includes("restedxp.com/ref/"))t="restedxp-button";if(!t)return;try{fetch(c.supabaseUrl+"/rest/v1/rpc/track_click",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json",apikey:c.supabaseKey,Authorization:"Bearer "+c.supabaseKey},body:JSON.stringify({p_site:"forever-workshop",p_page:location.pathname.slice(0,120),p_target:t.slice(0,40)})}).catch(()=>{});}catch(_){}},true);}</script>
 </body>
 </html>

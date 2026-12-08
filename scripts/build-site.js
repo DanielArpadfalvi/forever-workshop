@@ -1329,7 +1329,7 @@ function header(current) {
   </header>`;
 }
 
-const rxp = `<section class="wrap rxp is-hidden" id="rxp">
+const rxp = `<section class="wrap rxp is-hidden" id="rxp" data-rxp-slot>
     <div class="rxp-text">
       <div class="kicker">Levelling in Forever?</div>
       <h2>Skip the route planning</h2>
@@ -1340,9 +1340,19 @@ const rxp = `<section class="wrap rxp is-hidden" id="rxp">
     <div class="rxp-banner" data-rxp-banner></div>
   </section>`;
 
+// Second RestedXP placement: text link only, so it stays light.
+const rxpMini = `<aside class="rxp-mini is-hidden" data-rxp-slot>
+    <p><strong>Levelling this in Forever?</strong> <span class="mut">RestedXP's step-by-step guides show the route.</span></p>
+    <a class="btn" data-rxp-link rel="sponsored noopener" target="_blank">See the guides</a>
+    <div data-rxp-banner></div>
+  </aside>`;
+
+// Reserved ad space: stays hidden until config.adsEnabled is set after a network approves the site.
+const adSlot = () => `<aside class="ad-slot is-hidden" data-ad aria-label="Advertisement"><span class="ad-label">Advertisement</span></aside>`;
+
 // Fills config links, the RestedXP block, and counts outbound clicks (site, page and link only; no personal data).
 const siteScript = `<script>{const c=window.FW_CONFIG||{};for(const a of document.querySelectorAll("[data-link]")){const u=c[a.dataset.link];if(u){a.href=u;a.classList.remove("is-hidden");}}for(const a of document.querySelectorAll("[data-cf]")){const u=c.curseforge&&c.curseforge[a.dataset.cf];if(u){a.href=u;a.classList.remove("is-hidden");const s=document.getElementById("soon-"+a.dataset.cf);if(s)s.classList.add("is-hidden");}}
-const r=c.restedxp,bs=c.restedxpBanners||[],box=document.getElementById("rxp");if(r&&box){box.classList.remove("is-hidden");for(const a of box.querySelectorAll("[data-rxp-link]"))a.href=r;const b=bs[Math.floor(Math.random()*bs.length)];if(b){const a=document.createElement("a");a.href=r+"?creative="+b.id;a.rel="sponsored noopener";a.target="_blank";a.dataset.track="restedxp-banner-"+b.id;const i=document.createElement("img");i.src=b.img;i.alt="RestedXP levelling guides";i.width=320;i.height=365;i.loading="lazy";a.appendChild(i);box.querySelector("[data-rxp-banner]").appendChild(a);}}
+if(c.adsEnabled)for(const s of document.querySelectorAll("[data-ad]"))s.classList.remove("is-hidden");const r=c.restedxp,bs=c.restedxpBanners||[];if(r)for(const box of document.querySelectorAll("[data-rxp-slot]")){box.classList.remove("is-hidden");for(const a of box.querySelectorAll("[data-rxp-link]"))a.href=r;const b=bs[Math.floor(Math.random()*bs.length)];if(b){const a=document.createElement("a");a.href=r+"?creative="+b.id;a.rel="sponsored noopener";a.target="_blank";a.dataset.track="restedxp-banner-"+b.id;const i=document.createElement("img");i.src=b.img;i.alt="RestedXP levelling guides";i.width=320;i.height=365;i.loading="lazy";a.appendChild(i);box.querySelector("[data-rxp-banner]")?.appendChild(a);}}
 document.addEventListener("click",(e)=>{const a=e.target.closest&&e.target.closest("a[href]");if(!a||!c.supabaseUrl)return;let t=a.dataset.track;if(!t&&a.dataset.cf)t="curseforge:"+a.dataset.cf;if(!t&&a.href.includes("restedxp.com/ref/"))t="restedxp-button";if(!t)return;try{fetch(c.supabaseUrl+"/rest/v1/rpc/track_click",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json",apikey:c.supabaseKey,Authorization:"Bearer "+c.supabaseKey},body:JSON.stringify({p_site:"forever-workshop",p_page:location.pathname.slice(0,120),p_target:t.slice(0,40)})}).catch(()=>{});}catch(_){}},true);}</script>`;
 
 const footer = `${rxp}
@@ -1385,6 +1395,8 @@ function addonPage(a) {
         ${features}
     </ul>
 
+    ${adSlot()}
+
     <h2>${T.why}</h2>
     ${a.need ? `<div class="need">
       <strong>Players asked for it.</strong>
@@ -1397,6 +1409,8 @@ function addonPage(a) {
         <tr><th>${T.cmd}</th><th>${T.does}</th></tr>
         ${cmds}
     </table>
+
+    ${rxpMini}
 
     <h2 id="install">${T.install}</h2>
     <ol>

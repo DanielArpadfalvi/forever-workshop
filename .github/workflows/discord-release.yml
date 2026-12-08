@@ -31,11 +31,14 @@ jobs:
             echo "::notice::DISCORD_WEBHOOK secret is not set; skipping the Discord post."
             exit 0
           fi
+          # tolerate stray spaces, quotes or a label around the URL in the secret
+          HOOK=$(printf %s "$DISCORD_WEBHOOK" | tr -d '[:space:]"' | grep -oE 'https://[a-z.]*discord(app)?[.]com/api/webhooks/[0-9]+/[A-Za-z0-9_-]+' | head -n 1)
+          if [ -z "$HOOK" ]; then echo "::error::DISCORD_WEBHOOK does not contain a discord.com/api/webhooks/... URL (length ${#DISCORD_WEBHOOK})"; exit 1; fi
           # Keep the message short: first 600 characters of the release notes.
           BODY=$(printf '%s' "$REL_BODY" | head -c 600)
           CONTENT=$(printf '**New release: %s** (%s)\n%s\n\nDownload: %s' "${REL_NAME:-$REL_TAG}" "$REL_TAG" "$BODY" "$REL_URL")
           PAYLOAD=$(jq -n --arg content "$CONTENT" '{content: $content, allowed_mentions: {parse: []}}')
-          curl -sS -X POST -H "Content-Type: application/json" -d "$PAYLOAD" "$DISCORD_WEBHOOK"
+          curl -sS -X POST -H "Content-Type: application/json" -d "$PAYLOAD" "$HOOK"
 
   backfill:
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.backfill == 'yes'
@@ -51,6 +54,9 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           if [ -z "$DISCORD_WEBHOOK" ]; then echo "::error::DISCORD_WEBHOOK secret is not set"; exit 1; fi
+          # tolerate stray spaces, quotes or a label around the URL in the secret
+          HOOK=$(printf %s "$DISCORD_WEBHOOK" | tr -d '[:space:]"' | grep -oE 'https://[a-z.]*discord(app)?[.]com/api/webhooks/[0-9]+/[A-Za-z0-9_-]+' | head -n 1)
+          if [ -z "$HOOK" ]; then echo "::error::DISCORD_WEBHOOK does not contain a discord.com/api/webhooks/... URL (length ${#DISCORD_WEBHOOK})"; exit 1; fi
           gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | select(.draft == false) | [.created_at, .tag_name] | @tsv' | sort > releases.tsv
           echo "$(wc -l < releases.tsv) releases to post"
           posted=0
@@ -62,7 +68,7 @@ jobs:
             CONTENT=$(printf '**New release: %s** (%s)\n%s\n\nDownload: %s' "$NAME" "$tag" "$BODY" "$URL")
             PAYLOAD=$(jq -n --arg content "$CONTENT" '{content: $content, allowed_mentions: {parse: []}}')
             for try in 1 2 3 4 5; do
-              code=$(curl -sS -o resp.json -w '%{http_code}' -X POST -H "Content-Type: application/json" -d "$PAYLOAD" "$DISCORD_WEBHOOK" < /dev/null)
+              code=$(curl -sS -o resp.json -w '%{http_code}' -X POST -H "Content-Type: application/json" -d "$PAYLOAD" "$HOOK" < /dev/null)
               if [ "$code" = "429" ]; then
                 wait=$(jq -r '.retry_after // 5' resp.json); sleep "$(printf '%.0f' "$wait")"; sleep 1
               else break; fi

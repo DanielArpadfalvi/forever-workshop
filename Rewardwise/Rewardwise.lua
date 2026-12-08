@@ -1,9 +1,11 @@
 -- Rewardwise: which quest reward is worth the most?
 -- When a quest lets you choose a reward, each choice gets its vendor price on the button and the most valuable one a
 -- gold mark, and one line sums them up. Handy when none of the rewards is for you. Nothing is chosen for you.
+-- Forever client (12.x engine): these functions moved into C_ namespaces; the old globals are used where they still exist.
+local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Rewardwise = {}
 local R = Rewardwise
-R.VERSION = "0.1.0"
+R.VERSION = "0.1.1"
 R.RETRIES = 3
 
 local defaults = { line = true, tags = true }

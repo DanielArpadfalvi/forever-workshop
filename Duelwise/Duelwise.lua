@@ -3,9 +3,15 @@
 -- name you) and keeps a record per opponent: wins, losses, flights, last duel, class and level when known.
 -- After each duel one line out of combat: "You beat Thrall (3-1 against him overall)." /duels lists your record.
 -- Nothing is sent to anyone.
+-- The Forever client hides some event payloads ("secret" values); events carrying one are skipped.
+local function hasSecret(...)
+  if issecretvalue == nil then return false end
+  for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
+  return false
+end
 Duelwise = {}
 local D = Duelwise
-D.VERSION = "0.1.0"
+D.VERSION = "0.1.1"
 
 local defaults = { notify = true, foes = {} }
 local queue = {}
@@ -136,6 +142,7 @@ function D.Slash(msg)
 end
 
 function D.OnEvent(_, e, msg)
+  if hasSecret(msg) then return end
   if e == "PLAYER_LOGIN" then D.Init()
   elseif e == "CHAT_MSG_SYSTEM" then
     local w, l, fled = D.Parse(msg or "")

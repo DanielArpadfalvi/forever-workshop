@@ -2,7 +2,7 @@
 ## Title: Pointwise
 ## Notes: A reminder out of combat when you have unspent talent points, and saved builds to follow after a respec.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: PointwiseDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/pointwise

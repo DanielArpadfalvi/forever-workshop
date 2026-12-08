@@ -3,9 +3,15 @@
 -- Honorwise counts your honorable kills per player from the game's own "dies, honorable kill" lines, shows on enemy
 -- player tooltips how many times you killed them today and what the next kill is worth, and tells you once, out of
 -- combat, when someone is worth nothing more. /honor: today's kills, estimated honor and the players you farm most.
+-- The Forever client hides some event payloads ("secret" values); events carrying one are skipped.
+local function hasSecret(...)
+  if issecretvalue == nil then return false end
+  for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
+  return false
+end
 Honorwise = {}
 local H = Honorwise
-H.VERSION = "0.1.0"
+H.VERSION = "0.1.1"
 
 local defaults = { notify = true, tooltip = true, day = { kills = {}, honor = 0, n = 0, ends = 0 } }
 local queue = {}
@@ -122,6 +128,7 @@ function H.Slash(msg)
 end
 
 function H.OnEvent(_, e, msg)
+  if hasSecret(msg) then return end
   if e == "PLAYER_LOGIN" then H.Init()
   elseif e == "CHAT_MSG_COMBAT_HONOR_GAIN" then
     local name, honor = H.Parse(msg or "")

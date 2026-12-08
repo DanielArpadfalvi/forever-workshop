@@ -2,9 +2,23 @@
 -- Watches the Soulstone Resurrection buff on you and your group (by spell id, so it works in any language).
 -- /stones lists who holds one, who placed it and the minutes left; useful for raid leaders and healers too.
 -- For warlocks: one line out of combat when a stone you placed is gone, saying whether it ran out or was used.
+-- Forever client (12.x engine): these functions moved into C_ namespaces; the old globals are used where they still exist.
+local UnitBuff = UnitBuff or function(unit, i)
+  local a = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex and C_UnitAuras.GetAuraDataByIndex(unit, i, "HELPFUL")
+  if not a then return nil end
+  local function hide(v) if issecretvalue and issecretvalue(v) then return nil end return v end
+  -- a hidden name stays a (blank) string so aura loops go on to the next aura
+  return hide(a.name) or "", a.icon, hide(a.applications), a.dispelName, hide(a.duration), hide(a.expirationTime), hide(a.sourceUnit), nil, nil, hide(a.spellId)
+end
+-- The Forever client hides some event payloads ("secret" values); events carrying one are skipped.
+local function hasSecret(...)
+  if issecretvalue == nil then return false end
+  for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
+  return false
+end
 Stonewise = {}
 local S = Stonewise
-S.VERSION = "0.1.0"
+S.VERSION = "0.1.1"
 S.IDS = { [20707] = true, [20762] = true, [20763] = true, [20764] = true, [20765] = true }
 
 local defaults = { notify = true }
@@ -29,7 +43,11 @@ function S.Stone(unit)
   for i = 1, 40 do
     local name, _, _, _, _, expires, source, _, _, id = UnitBuff(unit, i)
     if not name then return nil end
-    if S.IDS[id] then return source and UnitName(source) or "?", expires or 0 end
+    if S.IDS[id] then
+      local by = source and UnitName(source)
+      if issecretvalue and issecretvalue(by) then by = nil end   -- hidden caster name
+      return by or "?", expires or 0
+    end
   end
   return nil
 end
@@ -38,6 +56,7 @@ function S.Scan()
   local seen, me, now = {}, UnitName("player"), GetTime()
   for _, u in ipairs(S.Units()) do
     local name = UnitExists(u) and UnitName(u)
+    if issecretvalue and issecretvalue(name) then name = nil end   -- hidden names are skipped
     if name and not seen[name] then
       local by, expires = S.Stone(u)
       if by then seen[name] = { by = by, expires = expires } end
@@ -94,6 +113,7 @@ function S.Slash(msg)
 end
 
 function S.OnEvent(_, e, unit)
+  if hasSecret(unit) then return end
   if e == "PLAYER_LOGIN" then S.Init()
   elseif e == "UNIT_AURA" then
     if unit == "player" or (unit and (unit:find("^party") or unit:find("^raid"))) then S.Scan() end

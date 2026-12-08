@@ -2,7 +2,7 @@
 ## Title: Selfcheck
 ## Notes: Did you forget your own buffs? One line out of combat when a self-buff you know is missing. Never casts for you.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: SelfcheckDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/selfcheck

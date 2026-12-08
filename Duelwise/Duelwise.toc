@@ -2,7 +2,7 @@
 ## Title: Duelwise
 ## Notes: Your duel record per opponent: wins, losses, flights, last duel. One line after each duel, out of combat (/duels).
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: DuelwiseDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/duelwise

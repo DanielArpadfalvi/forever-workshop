@@ -2,9 +2,11 @@
 -- Out of combat, Roomwise tells you once when your free bag slots drop to a few, and /room lists the stacks that are
 -- worth the least at a vendor, so you know what to drop or sell first. Quest items and items without a vendor price
 -- are left out. Nothing is deleted or sold for you.
+-- Forever client (12.x engine): these functions moved into C_ namespaces; the old globals are used where they still exist.
+local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Roomwise = {}
 local R = Roomwise
-R.VERSION = "0.1.0"
+R.VERSION = "0.1.1"
 R.SHOW = 6
 
 local defaults = { warnAt = 3, keep = {} }

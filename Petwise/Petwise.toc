@@ -2,7 +2,7 @@
 ## Title: Petwise
 ## Notes: For hunters: a note out of combat when your pet's happiness drops, and which foods in your bags it accepts.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: PetwiseDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/petwise

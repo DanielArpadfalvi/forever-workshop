@@ -2,7 +2,7 @@
 ## Title: Rankwise
 ## Notes: Tells you, out of combat, which action bar buttons still use an old spell rank; /ranks fix updates them.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: RankwiseDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/rankwise

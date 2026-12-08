@@ -2,9 +2,15 @@
 -- Every "Reputation with X increased by N" is credited to its source: the quest you just turned in, or the creature
 -- you just killed. From that it estimates how many kills or quests are left to the next standing. Learned from the
 -- game, account-wide; nothing is sent anywhere.
+-- The Forever client hides some event payloads ("secret" values); events carrying one are skipped.
+local function hasSecret(...)
+  if issecretvalue == nil then return false end
+  for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
+  return false
+end
 Repwise = {}
 local R = Repwise
-R.VERSION = "0.1.0"
+R.VERSION = "0.1.1"
 R.QUEST_WINDOW = 3    -- seconds after a turn-in that a gain counts as from the quest
 R.KILL_WINDOW = 10    -- seconds after a kill that a gain counts as from that creature
 
@@ -131,6 +137,7 @@ function R.Slash(msg)
 end
 
 function R.OnEvent(_, e, a1)
+  if hasSecret(a1) then return end
   if e == "PLAYER_LOGIN" then R.Init()
   elseif e == "CHAT_MSG_COMBAT_FACTION_CHANGE" then
     local faction, amount = R.Parse(a1 or "")

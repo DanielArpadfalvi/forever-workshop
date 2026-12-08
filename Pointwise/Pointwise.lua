@@ -4,7 +4,7 @@
 -- still missing from it, top tier first. Nothing is learned for you. Per character.
 Pointwise = {}
 local P = Pointwise
-P.VERSION = "0.1.0"
+P.VERSION = "0.1.1"
 P.MIN_LEVEL = 10
 
 local defaults = { chars = {}, remind = true }
@@ -85,6 +85,10 @@ function P.Slash(msg)
   cmd = cmd:lower()
   local bname = rest ~= "" and rest:lower() or "default"
   if cmd == "help" then help()
+  elseif not (GetNumTalentTabs and GetTalentInfo) and (cmd == "" or cmd == "save" or cmd == "next") then
+    -- Forever client: no talent-tree functions for addons, so only the reminder works.
+    local n = P.Unspent()
+    print_("This client does not show talent trees to addons, so builds cannot be read or saved; the unspent-point reminder still works." .. (n > 0 and string.format("  |cffffd060(%d unspent)|r", n) or ""))
   elseif cmd == "remind" then P.db.remind = rest:lower() ~= "off"; print_("Reminder " .. (P.db.remind and "on" or "off"))
   elseif cmd == "save" then
     local n = P.Save(bname)

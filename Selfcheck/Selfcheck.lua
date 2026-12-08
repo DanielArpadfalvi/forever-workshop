@@ -2,9 +2,18 @@
 -- Out of combat, Selfcheck looks for the self-buffs your class can cast and you have learned (Arcane Intellect, an armor,
 -- Inner Fire, Mark of the Wild, an aspect, ...). If one is missing it says so in one line, at most every few minutes per
 -- buff. A buff from someone else counts too. It never casts anything for you.
+-- Forever client (12.x engine): these functions moved into C_ namespaces; the old globals are used where they still exist.
+local GetSpellInfo = GetSpellInfo or function(id) if id and C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end end
+local UnitBuff = UnitBuff or function(unit, i)
+  local a = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex and C_UnitAuras.GetAuraDataByIndex(unit, i, "HELPFUL")
+  if not a then return nil end
+  local function hide(v) if issecretvalue and issecretvalue(v) then return nil end return v end
+  -- a hidden name stays a (blank) string so aura loops go on to the next aura
+  return hide(a.name) or "", a.icon, hide(a.applications), a.dispelName, hide(a.duration), hide(a.expirationTime), hide(a.sourceUnit), nil, nil, hide(a.spellId)
+end
 Selfcheck = {}
 local S = Selfcheck
-S.VERSION = "0.1.0"
+S.VERSION = "0.1.1"
 S.REPEAT = 300        -- seconds before the same missing buff is mentioned again
 
 -- Each group is satisfied by any of its spells. Spell IDs are rank 1; names come from the game in your language.

@@ -2,9 +2,23 @@
 -- The quest log is small and fills up with quests that turned gray while you leveled. After each level up Logkeeper
 -- tells you, out of combat, which quests just went gray. /qlog shows how full the log is, the gray quests, the ones
 -- ready to turn in and the group quests. It warns once when the log is nearly full. It never abandons anything.
+-- Forever client (12.x engine): these functions moved into C_ namespaces; the old globals are used where they still exist.
+local GetNumQuestLogEntries = GetNumQuestLogEntries or function() return (C_QuestLog.GetNumQuestLogEntries()) end
+local GetQuestLogTitle = GetQuestLogTitle or function(i)
+  local q = C_QuestLog.GetInfo(i)
+  if not q then return nil end
+  local done = q.questID and C_QuestLog.IsComplete and C_QuestLog.IsComplete(q.questID) and 1 or nil
+  return q.title, q.level, q.suggestedGroup, q.isHeader, q.isCollapsed, done, q.frequency, q.questID
+end
+-- The Forever client hides some event payloads ("secret" values); events carrying one are skipped.
+local function hasSecret(...)
+  if issecretvalue == nil then return false end
+  for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
+  return false
+end
 Logkeeper = {}
 local L = Logkeeper
-L.VERSION = "0.1.0"
+L.VERSION = "0.1.1"
 
 local defaults = { notify = true }
 local known = {}        -- quests already gray when last checked
@@ -105,6 +119,7 @@ function L.Slash(msg)
 end
 
 function L.OnEvent(_, e, arg1)
+  if hasSecret(arg1) then return end
   if e == "PLAYER_LOGIN" then L.Init()
   elseif e == "PLAYER_LEVEL_UP" then L.Check(arg1)
   elseif e == "PLAYER_REGEN_ENABLED" then if pending then L.Check() end

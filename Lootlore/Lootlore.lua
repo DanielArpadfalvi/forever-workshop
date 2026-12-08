@@ -3,9 +3,11 @@
 -- which creatures dropped it for you and how often ("Defias Thug 38% (21/55)"). Learned from Forever as it is,
 -- account-wide. Fishing and chests are left out. Coins and the vendor value of the items are added up per creature,
 -- so /ll best can rank what is worth farming.
+-- Forever client (12.x engine): these functions moved into C_ namespaces; the old globals are used where they still exist.
+local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Lootlore = {}
 local L = Lootlore
-L.VERSION = "0.2.0"
+L.VERSION = "0.2.1"
 L.BEST_MIN = 5   -- corpses needed before a creature is ranked by /ll best
 L.TOOLTIP_MAX = 3
 

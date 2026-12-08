@@ -2,6 +2,16 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Forever client API fixes for 27 addons (2026-12-08)
+The Forever client runs on the modern (12.x) engine, where several classic functions moved into C_ namespaces (C_Item, C_Spell, C_UnitAuras, C_QuestLog, C_SpellBook) or are gone. A new test layer removes the old functions and checks every addon against the modern ones; these addons failed it and are fixed:
+- Boonwise, Dustbag, Ilvlwise, Logkeeper, Lootlore, Petwise, Restock, Rewardwise, Roomwise, Selfcheck, Stonewise 0.1.1 and Craftlore 0.2.1: item, spell, aura and quest-log lookups now use the C_ functions (the old ones are still used where they exist). Before this, some raised a Lua error at login or on every tooltip, and some silently found nothing.
+- Rankwise 0.1.1: reads the spellbook through C_SpellBook and also listens for LEARNED_SPELL_IN_SKILL_LINE.
+- Skillcap 0.1.1: reads professions through GetProfessions when the skill-line list is missing.
+- Edgewise 0.1.1 and Pointwise 0.1.1: the Forever client does not show weapon skills or talent trees to addons. Instead of erroring, Edgewise says so and stays quiet; Pointwise keeps the unspent-point reminder and says that builds cannot be read.
+- Cooldowner, Craftlore, Petwise, Rankwise, Recipe Pocket, Townlore and Trainwise: events that no longer exist (CRAFT_SHOW, UNIT_HAPPINESS, TRADE_SKILL_UPDATE, LEARNED_SPELL_IN_TAB and similar) are registered safely, so loading the addon no longer stops with "unknown event".
+- DingDiary, Duelwise, Grindwise, Honorwise, Muster, Repwise, Rollbook, Craftlore, Logkeeper, Stonewise and Trainwise: events whose payload is a hidden ("secret") value are skipped instead of raising errors; Stonewise and Boonwise also skip hidden unit and caster names.
+All 72 addons pass their own tests with the classic functions, with the modern ones, and with secret values fed into every event.
+
 ## Update: 0.1.1 for ten addons (2026-12-08)
 Halftier, Keyward, Cratewise, Fairroll, Weekwise, Reservewise, Prepwise, Attendwise, Cuewise and Assignwise 0.1.1.
 - The Forever client hides some values from addons in combat ("secret" values: health, damage, some names and chat). Events and API results carrying one are now skipped instead of raising Lua errors. Each addon has new automated checks that feed it secret values.

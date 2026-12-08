@@ -2,9 +2,15 @@
 -- Each kill's experience is read from the game's own "X dies, you gain N experience" message, and the fight time is
 -- measured from when you targeted it alive to its death. Stored per creature and per your level, account-wide.
 -- /grind ranks creatures by experience per minute of fighting and says how many kills are left to your next level.
+-- The Forever client hides some event payloads ("secret" values); events carrying one are skipped.
+local function hasSecret(...)
+  if issecretvalue == nil then return false end
+  for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
+  return false
+end
 Grindwise = {}
 local G = Grindwise
-G.VERSION = "0.1.0"
+G.VERSION = "0.1.1"
 G.MAX_FIGHT = 300     -- longer "fights" (you wandered off) are not timed
 
 local defaults = { mobs = {} }
@@ -122,6 +128,7 @@ function G.Slash(msg)
 end
 
 function G.OnEvent(_, e, a1)
+  if hasSecret(a1) then return end
   if e == "PLAYER_LOGIN" then G.Init()
   elseif e == "PLAYER_TARGET_CHANGED" then G.OnTarget()
   elseif e == "CHAT_MSG_COMBAT_XP_GAIN" then

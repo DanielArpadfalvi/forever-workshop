@@ -1,9 +1,15 @@
 -- Ding Diary: a short story of every level.
 -- While you level, Ding Diary keeps a page for the current level: time played, XP from quests and from everything
 -- else, quests, deaths, gold earned, zones and dungeons. At every level up you get the page as a card, with records.
+-- The Forever client hides some event payloads ("secret" values); events carrying one are skipped.
+local function hasSecret(...)
+  if issecretvalue == nil then return false end
+  for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
+  return false
+end
 DingDiary = {}
 local D = DingDiary
-D.VERSION = "0.1.0"
+D.VERSION = "0.1.1"
 
 local defaults = { card = true, chars = {} }
 
@@ -203,6 +209,7 @@ function D.Slash(msg)
 end
 
 function D.OnEvent(_, e, ...)
+  if hasSecret(...) then return end
   if e == "PLAYER_LOGIN" then D.Init()
   elseif e == "PLAYER_XP_UPDATE" then D.OnXP()
   elseif e == "PLAYER_MONEY" then D.OnMoney()

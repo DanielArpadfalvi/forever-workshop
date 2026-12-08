@@ -2,9 +2,17 @@
 -- For priests, druids, mages and paladins. /boon lists the group members who do not have your class buff (Fortitude,
 -- Mark of the Wild, Arcane Intellect, or a blessing from you), and those whose buff runs out within 3 minutes.
 -- Arcane Intellect is only asked for players with mana. Out of combat only; nothing is cast for you, nothing is sent.
+-- Forever client (12.x engine): these functions moved into C_ namespaces; the old globals are used where they still exist.
+local UnitBuff = UnitBuff or function(unit, i)
+  local a = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex and C_UnitAuras.GetAuraDataByIndex(unit, i, "HELPFUL")
+  if not a then return nil end
+  local function hide(v) if issecretvalue and issecretvalue(v) then return nil end return v end
+  -- a hidden name stays a (blank) string so aura loops go on to the next aura
+  return hide(a.name) or "", a.icon, hide(a.applications), a.dispelName, hide(a.duration), hide(a.expirationTime), hide(a.sourceUnit), nil, nil, hide(a.spellId)
+end
 Boonwise = {}
 local B = Boonwise
-B.VERSION = "0.1.0"
+B.VERSION = "0.1.1"
 B.SOON = 180
 
 -- class -> { buff names that count (single and group versions), who needs it ("all" or "mana") }
@@ -66,7 +74,8 @@ function B.Scan(now)
   local r = { missing = {}, soon = {}, out = {}, total = 0, label = def.label }
   for _, u in ipairs(B.Units()) do
     if UnitExists(u) and needs(def, u) then
-      local name = UnitName(u) or u
+      local name = UnitName(u)
+      if (issecretvalue and issecretvalue(name)) or not name then name = u end
       if UnitIsDeadOrGhost(u) or not UnitIsConnected(u) then
         -- skip
       elseif not UnitInRange or UnitInRange(u) or u == "player" then

@@ -2,9 +2,17 @@
 -- Each craft is recorded with your skill at that moment; a "Your skill in X has increased" right after it counts as a
 -- point for that recipe. /craft then ranks the recipes you have made by their chance near your current skill.
 -- Learned from your own crafting, account-wide.
+-- Forever client (12.x engine): these functions moved into C_ namespaces; the old globals are used where they still exist.
+local GetSpellInfo = GetSpellInfo or function(id) if id and C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end end
+-- The Forever client hides some event payloads ("secret" values); events carrying one are skipped.
+local function hasSecret(...)
+  if issecretvalue == nil then return false end
+  for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
+  return false
+end
 Craftlore = {}
 local C = Craftlore
-C.VERSION = "0.2.0"
+C.VERSION = "0.2.1"
 C.POINT_WINDOW = 3   -- seconds after a craft that a skill-up counts for it
 C.NEAR = 5           -- skill levels around yours used for the estimate
 
@@ -139,6 +147,7 @@ function C.Slash(msg)
 end
 
 function C.OnEvent(_, e, a1, a2, a3)
+  if hasSecret(a1, a2, a3) then return end
   if e == "PLAYER_LOGIN" then C.Init()
   elseif e == "TRADE_SKILL_SHOW" then tradeOpen = true
   elseif e == "TRADE_SKILL_CLOSE" then tradeOpen = false
@@ -166,5 +175,5 @@ function C.Init()
 end
 
 C.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_UPDATE", "CRAFT_SHOW", "CRAFT_CLOSE", "CRAFT_UPDATE", "UNIT_SPELLCAST_SUCCEEDED", "CHAT_MSG_SKILL" }) do C.frame:RegisterEvent(e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_UPDATE", "CRAFT_SHOW", "CRAFT_CLOSE", "CRAFT_UPDATE", "UNIT_SPELLCAST_SUCCEEDED", "CHAT_MSG_SKILL" }) do pcall(C.frame.RegisterEvent, C.frame, e) end
 C.frame:SetScript("OnEvent", C.OnEvent)

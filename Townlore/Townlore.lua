@@ -4,7 +4,7 @@
 -- /town repair then names the nearest one in your zone with a direction, and pins it on the map if the game allows.
 Townlore = {}
 local T_ = Townlore
-T_.VERSION = "0.1.0"
+T_.VERSION = "0.1.1"
 T_.SAME_SPOT = 1.5   -- map percent: two objects closer than this are the same mailbox
 
 T_.KINDS = {
@@ -177,5 +177,5 @@ end
 
 T_.frame = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "MERCHANT_SHOW", "BANKFRAME_OPENED", "TAXIMAP_OPENED", "MAIL_SHOW", "AUCTION_HOUSE_SHOW",
-  "PET_STABLE_SHOW", "TRAINER_SHOW", "CONFIRM_BINDER" }) do T_.frame:RegisterEvent(e) end
+  "PET_STABLE_SHOW", "TRAINER_SHOW", "CONFIRM_BINDER" }) do pcall(T_.frame.RegisterEvent, T_.frame, e) end
 T_.frame:SetScript("OnEvent", T_.OnEvent)

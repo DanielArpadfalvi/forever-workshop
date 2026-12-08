@@ -1,9 +1,15 @@
 -- Trainwise: what can I train, and what will it cost?
 -- Forever reworked spell ranks, so Trainwise does not ship a spell list. It learns your class trainer's list
 -- from the game when you visit a trainer, and tells you at every level up what is new and what it costs.
+-- The Forever client hides some event payloads ("secret" values); events carrying one are skipped.
+local function hasSecret(...)
+  if issecretvalue == nil then return false end
+  for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
+  return false
+end
 Trainwise = {}
 local W = Trainwise
-W.VERSION = "0.1.0"
+W.VERSION = "0.1.1"
 
 local defaults = { notify = true, chars = {} }
 
@@ -241,6 +247,7 @@ end
 
 local announced = false
 function W.OnEvent(_, e, ...)
+  if hasSecret(...) then return end
   if e == "PLAYER_LOGIN" then W.Init()
   elseif e == "TRAINER_SHOW" or e == "TRAINER_UPDATE" then W.Scan()
   elseif e == "PLAYER_LEVEL_UP" then W.OnLevelUp(...)
@@ -266,6 +273,6 @@ end
 
 W.frame = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "TRAINER_SHOW", "TRAINER_UPDATE", "PLAYER_LEVEL_UP", "LEARNED_SPELL_IN_TAB", "LEARNED_SPELL_IN_SKILL_LINE", "PLAYER_MONEY" }) do
-  W.frame:RegisterEvent(e)
+  pcall(W.frame.RegisterEvent, W.frame, e)
 end
 W.frame:SetScript("OnEvent", W.OnEvent)

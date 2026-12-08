@@ -2,9 +2,24 @@
 -- When you learn a new rank, buttons that hold the old one stay on it. Out of combat, Rankwise tells you which buttons
 -- use a lower rank than you know, and /ranks fix replaces them with the highest rank, only when you type it. Spells you
 -- keep at a low rank on purpose can be left alone with /ranks keep <spell>. Per character.
+-- Forever client (12.x engine): these functions moved into C_ namespaces; the old globals are used where they still exist.
+local GetSpellInfo = GetSpellInfo or function(id) if id and C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end end
+local BOOK = C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines and C_SpellBook
+local BANK = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 0
+local GetNumSpellTabs = GetNumSpellTabs or (BOOK and function() return (BOOK.GetNumSpellBookSkillLines()) end)
+local GetSpellTabInfo = GetSpellTabInfo or (BOOK and function(t)
+  local l = BOOK.GetSpellBookSkillLineInfo(t)
+  if l then return l.name, l.iconID, l.itemIndexOffset or 0, l.numSpellBookItems or 0 end
+end)
+local GetSpellBookItemName = GetSpellBookItemName or (BOOK and function(i) return BOOK.GetSpellBookItemName(i, BANK) end)
+local GetSpellBookItemInfo = GetSpellBookItemInfo or (BOOK and function(i)
+  local info = BOOK.GetSpellBookItemInfo(i, BANK)
+  if info then return info.itemType, info.spellID or info.actionID end
+end)
+local GetSpellSubtext = GetSpellSubtext or (C_Spell and C_Spell.GetSpellSubtext)
 Rankwise = {}
 local R = Rankwise
-R.VERSION = "0.1.0"
+R.VERSION = "0.1.1"
 R.SLOTS = 120
 
 local defaults = { chars = {}, notify = true }
@@ -108,7 +123,7 @@ end
 
 function R.OnEvent(_, e)
   if e == "PLAYER_LOGIN" then R.Init()
-  elseif e == "LEARNED_SPELL_IN_TAB" or e == "SPELLS_CHANGED" then
+  elseif e == "LEARNED_SPELL_IN_TAB" or e == "LEARNED_SPELL_IN_SKILL_LINE" or e == "SPELLS_CHANGED" then
     if C_Timer and C_Timer.After then C_Timer.After(1, R.Notify) else R.Notify() end
   elseif e == "PLAYER_REGEN_ENABLED" then if pending then R.Notify() end
   end
@@ -126,5 +141,5 @@ function R.Init()
 end
 
 R.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "LEARNED_SPELL_IN_TAB", "SPELLS_CHANGED", "PLAYER_REGEN_ENABLED" }) do R.frame:RegisterEvent(e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "LEARNED_SPELL_IN_TAB", "LEARNED_SPELL_IN_SKILL_LINE", "SPELLS_CHANGED", "PLAYER_REGEN_ENABLED" }) do pcall(R.frame.RegisterEvent, R.frame, e) end
 R.frame:SetScript("OnEvent", R.OnEvent)

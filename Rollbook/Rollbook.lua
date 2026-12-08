@@ -2,9 +2,15 @@
 -- Reads the game's own "X won: [item]" loot messages (any client language) and keeps a list per run: one run per
 -- instance visit, or per group outdoors. /won shows the current run by player; /won <name> shows everything a player
 -- won while you were there. Nothing is posted; /won share prints a summary only when you ask, to your group.
+-- The Forever client hides some event payloads ("secret" values); events carrying one are skipped.
+local function hasSecret(...)
+  if issecretvalue == nil then return false end
+  for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
+  return false
+end
 Rollbook = {}
 local R = Rollbook
-R.VERSION = "0.1.0"
+R.VERSION = "0.1.1"
 R.MAX_RUNS = 30
 R.MIN_QUALITY = 2   -- uncommon and better
 
@@ -129,6 +135,7 @@ function R.Slash(msg)
 end
 
 function R.OnEvent(_, e, msg)
+  if hasSecret(msg) then return end
   if e == "PLAYER_LOGIN" then R.Init()
   elseif e == "CHAT_MSG_LOOT" then R.OnLoot(msg or "")
   end

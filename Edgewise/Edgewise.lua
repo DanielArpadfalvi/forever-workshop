@@ -2,9 +2,12 @@
 -- A new weapon type starts at a low skill, and a low weapon skill means more misses, glancing blows and resists.
 -- Edgewise tells you once, out of combat, when the skill of a weapon you have equipped is 15 or more points behind its
 -- maximum. /edge lists all your weapon skills, the gap and how many points you gained this session.
+-- Forever client (12.x engine): these functions moved into C_ namespaces; the old globals are used where they still exist.
+local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+local GetSpellInfo = GetSpellInfo or function(id) if id and C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end end
 Edgewise = {}
 local E = Edgewise
-E.VERSION = "0.1.0"
+E.VERSION = "0.1.1"
 E.GAP = 15
 
 -- Weapon item subclass -> spell ID of the matching weapon skill (the spell name equals the skill name in any language).
@@ -31,6 +34,7 @@ end
 -- Weapon skills the character has: name -> { rank, max }.
 function E.Skills()
   local out, w = {}, names()
+  if not (GetNumSkillLines and GetSkillLineInfo) then return out end   -- this client has no skill-line list
   for i = 1, GetNumSkillLines() do
     local name, isHeader, _, rank, _, _, max = GetSkillLineInfo(i)
     if not isHeader and name and w[name] then out[name] = { rank = rank or 0, max = max or 0 } end
@@ -79,7 +83,7 @@ function E.Slash(msg)
     for _, n in ipairs(E.Equipped()) do held[n] = true end
     local list = {}
     for name, s in pairs(skills) do list[#list + 1] = { name = name, rank = s.rank, max = s.max } end
-    if #list == 0 then print_("No weapon skills found."); return end
+    if #list == 0 then print_(GetNumSkillLines and "No weapon skills found." or "This client does not show weapon skills to addons, so Edgewise has nothing to track."); return end
     table.sort(list, function(a, b) if (a.max - a.rank) ~= (b.max - b.rank) then return (a.max - a.rank) > (b.max - b.rank) end return a.name < b.name end)
     local mins = startTime and (GetTime() - startTime) / 60 or 0
     print_("Weapon skills, furthest behind first:")

@@ -2,9 +2,11 @@
 -- The classic client shows no item level. Ilvlwise adds it to item tooltips, compared with what you wear in that slot
 -- ("Item level 34  (+6 vs equipped)"); for rings and trinkets it compares with the weaker of the
 -- two. /ilvl shows the average item level of your gear and your three weakest slots. Item level is a rough guide.
+-- Forever client (12.x engine): these functions moved into C_ namespaces; the old globals are used where they still exist.
+local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Ilvlwise = {}
 local I = Ilvlwise
-I.VERSION = "0.1.0"
+I.VERSION = "0.1.1"
 
 local defaults = { tooltip = true }
 

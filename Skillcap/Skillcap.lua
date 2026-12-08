@@ -4,7 +4,7 @@
 -- with the rank to learn next and the level it needs. /skillcap lists all your professions.
 Skillcap = {}
 local S = Skillcap
-S.VERSION = "0.1.0"
+S.VERSION = "0.1.1"
 S.NEAR = 5
 
 S.PROFESSIONS = { Alchemy = true, Blacksmithing = true, Enchanting = true, Engineering = true, Herbalism = true,
@@ -27,6 +27,18 @@ S.print = print_
 
 function S.Skills()
   local out = {}
+  if not GetNumSkillLines and GetProfessions and GetProfessionInfo then
+    -- Forever client: professions come from GetProfessions (some slots may be empty).
+    local slots = { GetProfessions() }
+    for k = 1, 6 do
+      local idx = slots[k]
+      if idx then
+        local name, _, rank, maxRank = GetProfessionInfo(idx)
+        if name and S.PROFESSIONS[name] then out[#out + 1] = { name = name, rank = rank or 0, max = maxRank or 0 } end
+      end
+    end
+    return out
+  end
   for i = 1, (GetNumSkillLines and GetNumSkillLines() or 0) do
     local name, isHeader, _, rank, _, _, maxRank = GetSkillLineInfo(i)
     if name and not isHeader and S.PROFESSIONS[name] then out[#out + 1] = { name = name, rank = rank or 0, max = maxRank or 0 } end

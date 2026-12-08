@@ -4,7 +4,7 @@
 
 local RP = {}
 _G.RecipePocket = RP
-RP.VERSION = "0.1.0"
+RP.VERSION = "0.1.1"
 local db, me
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff7ad1ffRecipe Pocket:|r " .. msg) end
@@ -207,8 +207,8 @@ local ev = CreateFrame("Frame")
 ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("PLAYER_LOGIN")
 ev:RegisterEvent("TRADE_SKILL_SHOW")
-ev:RegisterEvent("TRADE_SKILL_LIST_UPDATE")
-ev:RegisterEvent("CRAFT_SHOW")
+pcall(ev.RegisterEvent, ev, "TRADE_SKILL_LIST_UPDATE")
+pcall(ev.RegisterEvent, ev, "CRAFT_SHOW")
 ev:RegisterEvent("SKILL_LINES_CHANGED")
 local pending = false
 ev:SetScript("OnEvent", function(_, event, arg1)

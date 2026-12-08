@@ -3,9 +3,15 @@
 -- offers freed spots to the next in line, writes a live LFM line and checks Onyxia amulets.
 -- Nothing is posted to public channels without a click.
 
+-- The Forever client hides some event payloads ("secret" values); events carrying one are skipped.
+local function hasSecret(...)
+  if issecretvalue == nil then return false end
+  for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
+  return false
+end
 local M = {}
 _G.Muster = M
-M.VERSION = "0.1.0"
+M.VERSION = "0.1.1"
 M.PREFIX = "MUSTER"
 M.AMULET_ID = 16309 -- Drakefire Amulet
 M.AMULET_NAME = "Drakefire Amulet"
@@ -724,6 +730,7 @@ f:RegisterEvent("CHAT_MSG_SYSTEM")
 f:RegisterEvent("CHAT_MSG_ADDON")
 f:RegisterEvent("GROUP_ROSTER_UPDATE")
 f:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
+  if hasSecret(a1, a2, a3, a4) then return end
   if event == "ADDON_LOADED" then
     if a1 ~= "Muster" then return end
     MusterDB = MusterDB or {}

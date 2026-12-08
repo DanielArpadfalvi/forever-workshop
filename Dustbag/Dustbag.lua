@@ -2,9 +2,11 @@
 -- Every bag change is compared with the last one: an item whose count changes is "touched". /dusty lists items untouched
 -- for a number of days with their vendor value. At a merchant, /dusty sell sells only the dusty poor (gray) items,
 -- and only when you type it. Per character.
+-- Forever client (12.x engine): these functions moved into C_ namespaces; the old globals are used where they still exist.
+local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Dustbag = {}
 local D = Dustbag
-D.VERSION = "0.1.0"
+D.VERSION = "0.1.1"
 D.DAYS = 7
 
 local defaults = { days = 7, chars = {}, keep = {} }

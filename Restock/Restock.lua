@@ -2,9 +2,11 @@
 -- Set how many of an item you want to carry (/restock add Rough Arrow 400). When you open a vendor that sells something
 -- you are short of, one line says what is missing and what it costs. /restock buy buys exactly that, only when you type
 -- it. Per character.
+-- Forever client (12.x engine): these functions moved into C_ namespaces; the old globals are used where they still exist.
+local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Restock = {}
 local R = Restock
-R.VERSION = "0.1.0"
+R.VERSION = "0.1.1"
 
 local defaults = { chars = {} }
 local merchantOpen = false

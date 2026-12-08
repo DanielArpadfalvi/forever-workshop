@@ -2,9 +2,11 @@
 -- For hunters. When your pet's happiness drops (content, then unhappy), one line tells you, out of combat. Every time
 -- you feed your pet and its happiness goes up, the food you used is remembered for that pet, so /petwise can list the
 -- foods in your bags it accepts. Nothing is cast or fed for you.
+-- Forever client (12.x engine): these functions moved into C_ namespaces; the old globals are used where they still exist.
+local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Petwise = {}
 local P = Petwise
-P.VERSION = "0.1.0"
+P.VERSION = "0.1.1"
 P.WINDOW = 30            -- seconds between using a food and the happiness rise
 P.STATE = { "unhappy", "content", "happy" }
 
@@ -142,5 +144,5 @@ function P.Init()
 end
 
 P.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "UNIT_HAPPINESS", "UNIT_POWER_UPDATE", "UNIT_PET", "PLAYER_REGEN_ENABLED" }) do P.frame:RegisterEvent(e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "UNIT_HAPPINESS", "UNIT_POWER_UPDATE", "UNIT_PET", "PLAYER_REGEN_ENABLED" }) do pcall(P.frame.RegisterEvent, P.frame, e) end
 P.frame:SetScript("OnEvent", P.OnEvent)

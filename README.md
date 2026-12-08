@@ -88,6 +88,7 @@ Website: https://forever-workshop.pages.dev
 | **Halftier** | Tier 0.5 (Dungeon Set 2) planner: your step from the quest log, shopping list from bags and bank, gold left, keys, reputation, class bosses and which dungeon helps your group. | `/half` |
 | **Keyward** | Dungeon keys and attunements for every character and your group: who carries the key, chain progress, zone-in line, abandon warning. | `/kw` |
 | **Cratewise** | Waylaid Supply Crates: the bundle you can fill now from bags, bank or alts, new-crate notice, material tooltips, Merchant's Favor goal. | `/crate` |
+| **Fairroll** | Fair loot rolls: a shared group loot rule, a hint on every roll window, a private note when someone Needs against the rule, and a run log of who won what. | `/fr` |
 
 ### For Hungarian players (magyar játékosoknak)
 

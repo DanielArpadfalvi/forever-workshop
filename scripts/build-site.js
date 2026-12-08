@@ -1254,6 +1254,23 @@ const ADDONS = [
     commands: [["/crate", "Open the window"], ["/crate list", "Your crates"], ["/crate apprentice herbs", "One crate's bundles"], ["/crate find thorium bar", "Which crates take an item"], ["/crate goal kodo", "Set a Favor goal"], ["/crate alts", "Every character"]],
     faq: [["Does it mail or buy anything?", "No. It only reads bags, bank and currency."], ["Does it replace WaylaidMaster?", "No, they fit together: WaylaidMaster plans Craftsman's Writs, Cratewise fills crates."], ["What if a crate differs in game?", "The crate's own label wins. The data comes from public guides; please report differences."]],
   },
+  {
+    slug: "fairroll", name: "Fairroll", color: "#e0b050", tag: "Loot rules",
+    short: "Fair loot rolls: a shared group loot rule, a hint on every roll window, a private note when someone Needs against the rule, and a log of who won what.",
+    title: "Fairroll – fair Need and Greed rolls for your group | WoW: Forever",
+    lead: "Agree on a loot rule before the first boss, see on every roll window whether Need is fair for you, and get a private note when someone Needs against the rule.",
+    why: "Need-roll arguments are the oldest fight in group play, and they start because nobody said the rule out loud. Fairroll shares the leader's rule with the group and checks every Need against class proficiencies, armor type, stats and BoE, from the game's own roll messages.",
+    features: [
+      ["One group rule", "Need what you can use, Need for your main gear, Greed on BoE, or free for all. The leader's rule is shared with everyone running Fairroll; /fr tell posts it in chat."],
+      ["Roll window hint", "\"Need fits you\" or \"Greed: Warrior wears plate, this is leather\", plus who in the group could fairly Need it."],
+      ["Every Need checked", "Weapon and armor proficiencies, armor type by level, caster stats on melee and melee stats on casters, BoE. Hybrids are never flagged on stats."],
+      ["Private notes", "Only you see who Needed against the rule. Fairroll never posts a name."],
+      ["Run log", "Every roll of every run: Need, Greed, Pass, roll numbers, the winner and a who-got-what summary."],
+      ["Players you rolled with", "Needs seen and how many broke the rule, also on the unit tooltip. /fr forget deletes a record."],
+    ],
+    commands: [["/fr", "Open the window"], ["/fr rule main", "Set the rule (use, main, boe, ffa)"], ["/fr tell", "Post the rule in group chat"], ["/fr last", "Last rolls of this run"], ["/fr player Bob", "What you saw from a player"], ["/fr forget Bob", "Delete a record"]],
+    faq: [["Does it roll or block rolls?", "No. It only reads the game's roll messages and tells you."], ["Does it shame people in chat?", "No. Notes about players are private; /fr tell posts only the rule."], ["What if Forever changes a class?", "The game's own Need button wins. Open an issue and the class table gets updated."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -1481,7 +1498,7 @@ function addonPage(a) {
 
 // Homepage grouping: readers browse by what they want to do; the featured list is the most-downloaded addons.
 const GROUPS = [
-  { id: "g-groups", title: "Groups & raids", slugs: ["escortcheck", "rollcall", "questmates", "muster", "pacekeeper", "doorcheck", "keyward", "watchers-ledger", "slotwatch", "stonewise", "rezwise", "guildwise", "goodcompany", "talkkeys", "pugbook", "rollbook"] },
+  { id: "g-groups", title: "Groups & raids", slugs: ["escortcheck", "rollcall", "questmates", "muster", "pacekeeper", "doorcheck", "keyward", "watchers-ledger", "slotwatch", "stonewise", "rezwise", "guildwise", "goodcompany", "talkkeys", "pugbook", "rollbook", "fairroll"] },
   { id: "g-leveling", title: "Leveling & questing", slugs: ["hearthglow", "trainwise", "secondwind", "dingdiary", "packwise", "breather", "roomwise", "logkeeper", "edgewise", "rewardwise", "pointwise", "rankwise", "zonewise", "campwise", "alarmwise", "questscribe", "hearthbook", "runlog", "backlog", "altwise", "boonwise", "selfcheck", "pathwise"] },
   { id: "g-gear", title: "Gear & professions", slugs: ["halftier", "clownsuit", "gearwise", "ilvlwise", "wearwise", "coatwise", "recipepocket", "cooldowner", "skillcap", "craftlore", "haul", "catchbook", "petwise", "shardwise"] },
   { id: "g-economy", title: "Economy & inventory", slugs: ["cratewise", "vendorwise", "lootlore", "rarelore", "townlore", "repwise", "grindwise", "dustbag", "supplywise", "goldflow", "stashbook", "tradebook", "mailroom", "mailclock", "restock", "flightbook"] },

@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Fairroll 0.1.0 (2026-12-08)
+Fair Need and Greed rolls.
+- Four loot rules (Need what you can use, Need for your main gear, Greed on BoE, free for all); the leader's rule is shared with group members running Fairroll, and /fr tell posts it in chat.
+- A hint beside every roll window: whether Need fits you and who in the group could fairly Need it.
+- Every Need checked against class weapon and armor proficiencies, armor type by level, caster or melee stats on pure classes, and BoE; private notes only, never a name in chat.
+- Run log with every choice, roll number and winner, a who-got-what summary, and per-player history on the unit tooltip. 749 automated checks.
+
 ## New: Cratewise 0.1.0 (2026-12-08)
 Waylaid Supply Crates.
 - All 30 crates with their bundles; for every crate you hold the bundles are ranked: fill now, needs the bank, needs a same-faction alt, or how many short.

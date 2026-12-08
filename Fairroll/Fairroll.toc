@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Fairroll
+## Notes: Fair loot rolls for Forever: a shared group loot rule, a hint on every roll window, a private note when someone Needs against the rule, and a log of who won what.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: FairrollDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/fairroll
+
+Data.lua
+Fairroll.lua
+FairrollUI.lua

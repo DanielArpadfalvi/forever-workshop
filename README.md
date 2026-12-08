@@ -80,6 +80,7 @@ Website: https://forever-workshop.pages.dev
 | **Stonewise** | Who in the group has a soulstone, from whom and for how long; warlocks get a note when their stone is gone. | `/stones` |
 | **Tradebook** | A log of your trades: with whom, what you gave and what you got, items and money. | `/trades` |
 | **Guildwise** | What happened in the guild while you were away: who joined, left, was promoted or levelled up. | `/gnews` |
+| **Honorwise** | Is this player still worth honor today? Kills per player on enemy tooltips, next kill value, daily honor. | `/honor` |
 
 ### For Hungarian players (magyar játékosoknak)
 

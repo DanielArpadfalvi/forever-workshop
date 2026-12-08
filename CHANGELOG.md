@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Honorwise 0.1.0 (2026-12-08)
+Diminishing honor per player.
+- Counts honorable kills per player from the game's honor lines (patterns from COMBATLOG_HONORGAIN), until the daily reset.
+- Enemy tooltip line with the next kill's value; out-of-combat note at the fourth kill; /honor summary.
+
 ## New: Guildwise 0.1.0 (2026-12-08)
 Guild news.
 - Compares the guild roster with the previous login per character and guild: joins, departures, promotions, demotions, level-ups.

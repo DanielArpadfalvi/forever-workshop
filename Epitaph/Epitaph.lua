@@ -9,7 +9,7 @@ end
 
 local EP = {}
 _G.Epitaph = EP
-EP.VERSION = "0.1.2"
+EP.VERSION = "0.1.3"
 local MAX_GRAVES = 300
 local DEFAULTS = { enabled = true, sound = true, graves = {} }
 
@@ -73,9 +73,16 @@ function EP.Pick(kind, ctx, avoid)
   return line
 end
 
+-- Names the 12.x client hides ("secret" values) are treated as unknown.
+local function text(v)
+  if issecretvalue and issecretvalue(v) then return nil end
+  if type(v) == "string" and v ~= "" then return v end
+end
+EP.Text = text
+
 function EP.Context()
   local ctx = {
-    name = UnitName("player") or "Adventurer",
+    name = text(UnitName("player")) or "Adventurer",
     level = UnitLevel("player"),
     class = (UnitClass("player")),
     zone = (GetSubZoneText and GetSubZoneText() ~= "" and GetSubZoneText()) or (GetRealZoneText and GetRealZoneText()) or "Azeroth",
@@ -85,8 +92,8 @@ function EP.Context()
   local kind = "generic"
   if IsFalling and IsFalling() then kind = "fall"
   elseif IsSwimming and IsSwimming() then kind = "water"
-  elseif UnitExists("target") and UnitCanAttack("player", "target") then
-    ctx.killer = UnitName("target")
+  elseif UnitExists("target") and UnitCanAttack("player", "target") and text(UnitName("target")) then
+    ctx.killer = text(UnitName("target"))
     kind = "killer"
   end
   ctx.kind = kind
@@ -167,10 +174,14 @@ function EP.ShareText(g)
   return ("[Epitaph] Here lies %s, level %d: \"%s\""):format(g.name, g.level or 0, g.line)
 end
 
+-- Only to your group: the epitaph can name another player, so it never goes to /say.
 function EP.Share()
   if not lastGrave then return end
-  local channel = (IsInGroup and IsInGroup()) and "PARTY" or "SAY"
-  SendChatMessage(EP.ShareText(lastGrave), channel)
+  if not (IsInGroup and IsInGroup()) then
+    say("you are not in a group, so nothing was sent. " .. EP.ShareText(lastGrave))
+    return
+  end
+  SendChatMessage(EP.ShareText(lastGrave), "PARTY")
 end
 
 function EP.OnDeath()
@@ -201,6 +212,7 @@ end
 
 -- Events ----------------------------------------------------------------------------------
 local ev = CreateFrame("Frame")
+EP.events = ev
 ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("PLAYER_DEAD")
 ev:SetScript("OnEvent", function(_, event, arg1)

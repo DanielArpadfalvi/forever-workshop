@@ -1220,6 +1220,23 @@ const ADDONS = [
     commands: [["/half", "Open the window"], ["/half status", "Where you are"], ["/half list", "What is left to collect"], ["/half check", "Keys, reputation, pieces, gold"], ["/half party", "Dungeons for your group"], ["/half done 8", "Mark earlier steps done"]],
     faq: [["Does it buy or click anything?", "No. It reads your quest log, bags and bank, and only sends silent addon messages to your group (turn off with /half sync)."], ["What if the guide data is wrong?", "While a step is in your quest log Halftier shows the game's own objectives. Steps where guides disagree carry a Check note. Please report anything that differs."], ["I did part of the chain before installing.", "Halftier usually works it out from your quest log and pieces. If not, use /half done with the last step you finished."]],
   },
+  {
+    slug: "keyward", name: "Keyward", color: "#7fc8f8", tag: "Keys & attunements",
+    short: "Dungeon keys and attunements for every character and your group: who carries the Skeleton Key, chain progress, one line when you zone in.",
+    title: "Keyward – dungeon keys and attunements | WoW: Forever",
+    lead: "Standing at the Scholomance gate and nobody has the key? In Forever every key and attunement is per character. Keyward tracks them on all your characters and tells your group who carries what, before you get to the door.",
+    why: "Keys are easy to forget in the bank or on an alt, a new Dalaran sewer key vanishes if you abandon its quest, and pick-up groups only find out at the door. Keyward reads bags, keyring, bank and quests, and shares the answer with the group silently.",
+    features: [
+      ["Every key", "Crescent Key, Skeleton Key, Seal of Ascension, Shadowforge and Prison Cell keys, Scarlet Key, Dalaran Sewer Key, Drakefire Amulet and more, in bags, keyring or bank."],
+      ["Chain progress", "Your step in the Seal of Ascension, Skeleton Key, Shadowforge Key, Scepter of Celebras, Dalaran and Drakefire Amulet chains."],
+      ["Group check", "Who carries the key, whether one is enough, who still needs their own, and when a Rogue or an Engineer can open the door instead."],
+      ["Zone-in line", "One line when you enter a locked dungeon: is the group covered?"],
+      ["Abandon warning", "Warns before you abandon Heart of Disruption (it holds the Dalaran key) or a step of a key chain."],
+      ["Alts, tooltips, new keys", "All characters in one list, tooltips that say what a key opens, and unknown keyring items listed."],
+    ],
+    commands: [["/kw", "Open the window"], ["/kw status", "Your keys"], ["/kw group", "Your group's keys"], ["/kw scholo", "One dungeon in detail"], ["/kw tell scholo", "Post the group line in party chat"], ["/kw alts", "Every character"]],
+    faq: [["Does it post in chat?", "Only when you type /kw tell. Group sharing uses silent addon messages; /kw sync turns it off."], ["Does a key in the bank count?", "It is listed, marked as in the bank, but not counted for the group: it does not open a door from there."], ["What if Forever changes a key?", "Keyward matches items by name and lists any keyring item it does not know. Unsure entries carry a Check note."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -1447,7 +1464,7 @@ function addonPage(a) {
 
 // Homepage grouping: readers browse by what they want to do; the featured list is the most-downloaded addons.
 const GROUPS = [
-  { id: "g-groups", title: "Groups & raids", slugs: ["escortcheck", "rollcall", "questmates", "muster", "pacekeeper", "doorcheck", "watchers-ledger", "slotwatch", "stonewise", "rezwise", "guildwise", "goodcompany", "talkkeys", "pugbook", "rollbook"] },
+  { id: "g-groups", title: "Groups & raids", slugs: ["escortcheck", "rollcall", "questmates", "muster", "pacekeeper", "doorcheck", "keyward", "watchers-ledger", "slotwatch", "stonewise", "rezwise", "guildwise", "goodcompany", "talkkeys", "pugbook", "rollbook"] },
   { id: "g-leveling", title: "Leveling & questing", slugs: ["hearthglow", "trainwise", "secondwind", "dingdiary", "packwise", "breather", "roomwise", "logkeeper", "edgewise", "rewardwise", "pointwise", "rankwise", "zonewise", "campwise", "alarmwise", "questscribe", "hearthbook", "runlog", "backlog", "altwise", "boonwise", "selfcheck", "pathwise"] },
   { id: "g-gear", title: "Gear & professions", slugs: ["halftier", "clownsuit", "gearwise", "ilvlwise", "wearwise", "coatwise", "recipepocket", "cooldowner", "skillcap", "craftlore", "haul", "catchbook", "petwise", "shardwise"] },
   { id: "g-economy", title: "Economy & inventory", slugs: ["vendorwise", "lootlore", "rarelore", "townlore", "repwise", "grindwise", "dustbag", "supplywise", "goldflow", "stashbook", "tradebook", "mailroom", "mailclock", "restock", "flightbook"] },

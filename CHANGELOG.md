@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Keyward 0.1.0 (2026-12-08)
+Dungeon keys and attunements.
+- Reads bags, keyring and bank on every character: Workshop, Scarlet, Dalaran Sewer, Shadowforge, Prison Cell, Crescent, Skeleton keys, Key to the City, Mallet of Zul'Farrak, Scepter of Celebras, Seal of Ascension, Drakefire Amulet, Brooch of the Wardens; unknown keyring items listed.
+- Chain progress from the quest log and completed quests; Heart of Disruption counts as the Dalaran key while in the log.
+- Silent group sync: one-per-group vs everyone-needs-one, Rogue lockpick and Seaforium hints, one line on zone-in; /kw tell posts it only when asked.
+- Warns before abandoning Heart of Disruption or a key-chain step. Tooltips and alts. 606 automated checks.
+
 ## New: Halftier 0.1.0 (2026-12-08)
 Tier 0.5 (Dungeon Set 2) planner.
 - All 29 steps in four stages; the current step comes from the quest log (quest IDs are learned, turn-ins and completed flags are noticed) and from Tier 0.5 pieces in bags, bank and gear.

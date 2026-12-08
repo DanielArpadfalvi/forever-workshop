@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#1e3420"/><stop offset="1" stop-color="#081008"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- hourglass -->
+  <rect x="110" y="70" width="180" height="22" rx="8" fill="url(#gold)"/>
+  <rect x="110" y="308" width="180" height="22" rx="8" fill="url(#gold)"/>
+  <path d="M135 92 L265 92 Q262 160 212 200 Q262 240 265 308 L135 308 Q138 240 188 200 Q138 160 135 92 Z" fill="#e8f4ff" fill-opacity="0.25" stroke="#e8f4ff" stroke-width="6"/>
+  <path d="M160 120 L240 120 Q232 160 200 185 Q168 160 160 120 Z" fill="#b0e0a0"/>
+  <path d="M150 296 L250 296 Q240 260 200 246 Q160 260 150 296 Z" fill="#b0e0a0"/>
+  <path d="M200 185 L200 246" stroke="#b0e0a0" stroke-width="5"/>
+  <!-- check badge -->
+  <circle cx="300" cy="290" r="46" fill="#40a040" stroke="url(#gold)" stroke-width="7"/>
+  <path d="M278 290 L295 308 L324 272" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

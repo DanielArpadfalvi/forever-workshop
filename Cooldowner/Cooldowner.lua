@@ -1,0 +1,115 @@
+-- Cooldowner: which crafting cooldowns are ready, on all my characters?
+-- When you open a profession window, Cooldowner notes every recipe that has a cooldown (Mooncloth, transmutes and the
+-- like) and when it will be ready. When you log in, it tells you once which ones are ready on any character, and /cds
+-- lists them all. Account-wide; only recipes that have shown a cooldown are tracked.
+Cooldowner = {}
+local C = Cooldowner
+C.VERSION = "0.1.0"
+
+local defaults = { login = true, chars = {} }
+
+local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffb0e0a0Cooldowner|r " .. msg) end
+C.print = print_
+
+function C.Key() return (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?") end
+
+-- Read the open trade skill (or craft) window and store cooldown recipes for this character.
+function C.Scan(now)
+  now = now or time()
+  local me = C.db.chars[C.Key()] or {}
+  C.db.chars[C.Key()] = me
+  local n = 0
+  if GetNumTradeSkills then
+    for i = 1, GetNumTradeSkills() do
+      local name, kind = GetTradeSkillInfo(i)
+      if name and kind ~= "header" then
+        local cd = GetTradeSkillCooldown and GetTradeSkillCooldown(i)
+        if cd and cd > 0 then
+          me[name] = now + math.floor(cd); n = n + 1
+        elseif me[name] then
+          me[name] = math.min(me[name], now)   -- known cooldown recipe, ready now
+        end
+      end
+    end
+  end
+  return n
+end
+
+-- All tracked cooldowns: { char, recipe, readyAt, ready }, ready ones first.
+function C.List(now)
+  now = now or time()
+  local out = {}
+  for char, recipes in pairs(C.db.chars) do
+    for recipe, at in pairs(recipes) do out[#out + 1] = { char = char, recipe = recipe, at = at, ready = at <= now } end
+  end
+  table.sort(out, function(a, b) if a.at ~= b.at then return a.at < b.at end if a.char ~= b.char then return a.char < b.char end return a.recipe < b.recipe end)
+  return out
+end
+
+function C.Left(sec)
+  if sec <= 0 then return "ready" end
+  local h, m = math.floor(sec / 3600), math.floor(sec / 60) % 60
+  if h >= 24 then return string.format("%dd %dh", math.floor(h / 24), h % 24) end
+  if h > 0 then return string.format("%dh %dm", h, m) end
+  return string.format("%dm", math.max(1, m))
+end
+
+local function short(char) return (char:gsub("%-.*$", "")) end
+
+function C.LoginNote(now)
+  if not C.db.login then return 0 end
+  local ready = {}
+  for _, e in ipairs(C.List(now)) do if e.ready then ready[#ready + 1] = string.format("%s (%s)", e.recipe, short(e.char)) end end
+  if #ready > 0 then print_("Ready: |cffffffff" .. table.concat(ready, ", ") .. "|r") end
+  return #ready
+end
+
+local function help() print_("/cds  all crafting cooldowns  ·  /cds login on|off  ·  /cds forget <character|recipe>") end
+
+function C.Slash(msg)
+  local text = (msg or ""):match("^%s*(.-)%s*$")
+  local cmd, arg = text:match("^(%S*)%s*(.-)$")
+  cmd = cmd:lower()
+  if cmd == "help" then help()
+  elseif cmd == "login" then C.db.login = arg:lower() ~= "off"; print_("Login message " .. (C.db.login and "on" or "off"))
+  elseif cmd == "forget" then
+    local a = arg:lower()
+    for char, recipes in pairs(C.db.chars) do
+      if short(char):lower() == a or char:lower() == a then C.db.chars[char] = nil; print_("Forgot " .. char .. "."); return end
+      for recipe in pairs(recipes) do
+        if recipe:lower():find(a, 1, true) then recipes[recipe] = nil; print_("Forgot " .. recipe .. " on " .. short(char) .. "."); return end
+      end
+    end
+    print_("Nothing called \"" .. arg .. "\".")
+  elseif cmd == "" then
+    local list, now = C.List(), time()
+    if #list == 0 then print_("No cooldowns yet. Open a profession window that has a cooldown recipe."); return end
+    for _, e in ipairs(list) do
+      print_(string.format("   %s%s|r  %s, %s", e.ready and "|cff40ff40" or "|cffffd060", C.Left(e.at - now), e.recipe, short(e.char)))
+    end
+  else help() end
+end
+
+local loginDone = false
+function C.OnEvent(_, e)
+  if e == "PLAYER_LOGIN" then C.Init()
+  elseif e == "TRADE_SKILL_SHOW" or e == "TRADE_SKILL_UPDATE" then C.Scan()
+  elseif e == "PLAYER_ENTERING_WORLD" then
+    if not loginDone then
+      loginDone = true
+      if C_Timer and C_Timer.After then C_Timer.After(5, function() if not (InCombatLockdown and InCombatLockdown()) then C.LoginNote() end end) end
+    end
+  end
+end
+
+function C.Init()
+  CooldownerDB = CooldownerDB or {}
+  for k, v in pairs(defaults) do if CooldownerDB[k] == nil then CooldownerDB[k] = (type(v) == "table") and {} or v end end
+  C.db = CooldownerDB
+  SLASH_COOLDOWNER1 = "/cds"; SLASH_COOLDOWNER2 = "/cooldowner"
+  SlashCmdList.COOLDOWNER = C.Slash
+end
+
+C.frame = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE" }) do C.frame:RegisterEvent(e) end
+C.frame:SetScript("OnEvent", C.OnEvent)

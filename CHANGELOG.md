@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Cooldowner 0.1.0 (2026-12-08)
+Crafting cooldowns on every character.
+- Learns cooldown recipes and ready times from profession windows (GetTradeSkillCooldown).
+- One login line with what is ready on any character (not in combat); /cds full list; forget by character or recipe.
+
 ## New: Edgewise 0.1.0 (2026-12-08)
 Low weapon skill warnings.
 - Out of combat, once per level, when a held weapon is 15+ points behind; weapon types mapped by item subclass and skill spell names (any language).

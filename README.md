@@ -51,6 +51,7 @@ Website: https://forever-workshop.pages.dev
 | **Logkeeper** | Keep the quest log tidy: quests that turned gray, quests ready to turn in, log size. | `/qlog` |
 | **Selfcheck** | Did you forget your own buffs? One line out of combat when a self-buff you know is missing. | `/selfcheck` |
 | **Edgewise** | Is your weapon skill behind? A warning for the weapon you hold, and all weapon skills with progress. | `/edge` |
+| **Cooldowner** | Which crafting cooldowns are ready, on all your characters? A note at login and a full list. | `/cds` |
 
 ### For Hungarian players (magyar játékosoknak)
 

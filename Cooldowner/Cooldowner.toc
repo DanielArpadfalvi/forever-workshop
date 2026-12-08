@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: Cooldowner
+## Notes: Which crafting cooldowns are ready, on all your characters? Mooncloth, transmutes and more, with a note at login.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: CooldownerDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/cooldowner
+
+Cooldowner.lua

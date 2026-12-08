@@ -721,6 +721,21 @@ const ADDONS = [
     commands: [["/edge", "Your weapon skills"], ["/edge warn off", "No warnings"]],
     faq: [["Why does it show nothing?", "Keep the Weapon Skills section of the skill panel expanded."], ["Does it print in combat?", "No, only after the fight."]],
   },
+  {
+    slug: "cooldowner", name: "Cooldowner", color: "#b0e0a0", tag: "For crafters",
+    short: "Which crafting cooldowns are ready, on all your characters? Mooncloth, transmutes and more, with a note at login.",
+    title: "Cooldowner – crafting cooldowns on all your characters | WoW: Forever",
+    lead: "Was the Mooncloth on your alt ready yesterday, or today? Cooldowner remembers the crafting cooldowns of all your characters and tells you when you log in which ones are ready.",
+    why: "Daily crafting cooldowns are steady gold, but only if you remember them on every character. Cooldowner learns them from your profession windows, with no setup.",
+    features: [
+      ["Learns by itself", "Opening a profession window stores every recipe with a cooldown and when it is ready."],
+      ["At login", "One line with the cooldowns ready on any character; never in combat."],
+      ["Everything at once", "/cds lists all cooldowns, ready ones first, with time left and character."],
+      ["Tidy up", "/cds forget <character|recipe> removes old entries."],
+    ],
+    commands: [["/cds", "All cooldowns"], ["/cds login off", "No login line"], ["/cds forget <name>", "Remove a character or recipe"]],
+    faq: [["Why is my alt missing?", "Open that character's profession window once."], ["Which recipes?", "Any recipe that showed a cooldown in its profession window."]],
+  },
   // Hungarian addons: pages in Hungarian (lang "hu").
   {
     slug: "ekezetfix", name: "Ékezetfix", folder: "Ekezetfix", lang: "hu", color: "#ffd36b", tag: "Magyar játékosoknak",
@@ -928,7 +943,7 @@ function indexPage() {
         <img src="assets/logos/${a.slug}.svg" alt="" width="88" height="88">
         <div><div class="tag">${esc(a.tag)}</div><h3>${esc(a.name)}</h3><p>${esc(a.short)}</p></div>
       </a>`).join("\n      ");
-  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Fifty free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, a weapon skill checker, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
+  return `${head("Forever Workshop – small, free addons for WoW: Forever", "Fifty-one free WoW: Forever addons: a pick-up raid builder, a Barrow Deeps brooch and Watchers reputation tracker, an instance cap tracker, a raid night pace keeper, a Drakefire Amulet raid entry check, a trainer reminder, a spirit healer advisor, a level diary, a quest chain recorder, a group quest board, a where-to-buy tooltip, a personal drop rate tooltip, rare spawn alerts with respawn times, a nearest-repair-and-mailbox finder, a kills-to-Honored reputation planner, a skill-up chance tracker, an experience-per-minute grind ranking, a dusty bag finder, a how-long-do-my-supplies-last tracker, travel times between places, a book of players you grouped with, a who-won-what loot log, a pull-size learner, a fighting-versus-resting timer, fishing catch tables, a full-bags helper, a quest log tidier, a missing self-buff reminder, a weapon skill checker, crafting cooldowns on every character, escort ready checks, thank-you cards, campfire reminders, postcards, daily adventures, tombstones, outfit roasts, a /roll referee, silly accents, real-life buffs, voice lines, battleground awards, recipe tooltips, a mailbox with receipts, gathering gold per hour, quest keys, and five for Hungarian players (proper ő and ű, a Hungarian group finder, a pug slang dictionary, quick English phrases and Hungarian time).", "wanderlust")}
 <body>
   ${header("")}
   <main class="wrap">

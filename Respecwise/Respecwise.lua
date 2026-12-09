@@ -13,7 +13,7 @@
 -- Out-of-combat trainer and money events only: no combat log, nothing sent, nothing clicked for you.
 Respecwise = {}
 local R = Respecwise
-R.VERSION = "0.1.0"
+R.VERSION = "0.1.1"
 R.DAY = 86400
 R.WEEK = 7 * 86400              -- the step length players report; replaced by what is learned
 R.MAX_HISTORY = 60
@@ -494,6 +494,23 @@ function R.CheckPaid(reason)
   return e
 end
 
+-- Another window where money is spent (trainer, vendor, mail, ...) opened after the confirmation: the player answered it.
+-- If it was cancelled ("Cancel is fine"), a later purchase of exactly the same price (a spell at the same trainer) must not
+-- be taken for the respec. A payment already made is still recognised first; a confirmation still on screen is kept.
+R.ANSWER_GAP = 2
+function R.OnOtherWindow()
+  local p = session.pending
+  if not p then return nil end
+  if clockNow() - (p.at or 0) < R.ANSWER_GAP then return nil end
+  if R.CheckPaid("money") then return nil end
+  if R.CanSeePopups and R.CanSeePopups() and R.VisiblePopup then
+    local _, which = R.VisiblePopup()
+    if which then return nil end
+  end
+  session.pending = nil
+  return true
+end
+
 -- Talents reset by the game (a hotfix refund): logged as free, the price does not move.
 function R.OnInvoluntaryReset(isPet)
   if not me then return end
@@ -952,7 +969,8 @@ local f = CreateFrame("Frame")
 R.eventFrame = f
 for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_LOGOUT", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
   "CONFIRM_TALENT_WIPE", "CONFIRM_PET_UNLEARN", "GOSSIP_CONFIRM", "GOSSIP_SHOW", "GOSSIP_CLOSED", "PLAYER_MONEY",
-  "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE", "TALENTS_INVOLUNTARILY_RESET", "ACTIVE_TALENT_GROUP_CHANGED" }) do
+  "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE", "TALENTS_INVOLUNTARILY_RESET", "ACTIVE_TALENT_GROUP_CHANGED",
+  "TRAINER_SHOW", "MERCHANT_SHOW", "MAIL_SHOW", "AUCTION_HOUSE_SHOW", "TRADE_SHOW" }) do
   pcall(f.RegisterEvent, f, e)   -- an event this client does not know is skipped
 end
 
@@ -990,7 +1008,9 @@ function R.OnEvent(_, event, ...)
   elseif event == "CONFIRM_TALENT_WIPE" then R.OnTalentWipe(...)
   elseif event == "CONFIRM_PET_UNLEARN" then R.OnConfirm("pet", (...), "pet")
   elseif event == "GOSSIP_CONFIRM" then R.OnGossipConfirm(...)
-  elseif event == "GOSSIP_SHOW" then R.OnGossipShow()
+  elseif event == "GOSSIP_SHOW" then R.OnOtherWindow(); R.OnGossipShow()
+  elseif event == "TRAINER_SHOW" or event == "MERCHANT_SHOW" or event == "MAIL_SHOW" or event == "AUCTION_HOUSE_SHOW"
+    or event == "TRADE_SHOW" then R.OnOtherWindow()
   elseif event == "GOSSIP_CLOSED" then session.intent = nil
   elseif event == "PLAYER_MONEY" then
     if session.pending then R.CheckPaid("money") else session.lastMoney = R.Money_() end

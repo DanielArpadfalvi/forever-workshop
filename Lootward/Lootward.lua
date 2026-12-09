@@ -8,7 +8,7 @@
 -- Built only on group, loot-method, encounter and chat events: no combat log.
 Lootward = {}
 local L = Lootward
-L.VERSION = "0.1.0"
+L.VERSION = "0.1.1"
 L.PREFIX = "LOOTWARD"
 L.PROTO = 1
 L.MAX_RUNS = 30
@@ -32,9 +32,20 @@ L.isSecret = isSecret
 local function str(v) if type(v) == "string" and not isSecret(v) and v ~= "" then return v end end
 local function num(v) if type(v) == "number" and not isSecret(v) then return v end end
 
-local function SendChatMessage(...)
+-- Group chat on 12.x can refuse a message (chat lockdown, "PARTY" in an instance-only group): never raise, report false.
+local function sendChat(msg, channel)
   local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
-  if f then return f(...) end
+  if type(f) ~= "function" then return false end
+  return (pcall(f, msg, channel)) == true
+end
+L.SendChat = sendChat
+
+-- True while the client blocks addon chat (12.x C_ChatInfo.InChatMessagingLockdown).
+function L.ChatLocked()
+  local f = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  if type(f) ~= "function" then return false end
+  local ok, locked = pcall(f)
+  return ok and not isSecret(locked) and locked == true
 end
 
 local db, me
@@ -108,6 +119,21 @@ local function groupKind()
   if IsInGroup and IsInGroup() then return "PARTY" end
 end
 L.groupKind = groupKind
+
+-- The chat channel for the group line: the instance group (dungeon finder, battleground) has its own channel.
+function L.ChatChannel()
+  if IsInGroup then
+    local ok, inst = pcall(IsInGroup, LE_PARTY_CATEGORY_INSTANCE or 2)
+    if ok and not isSecret(inst) and inst == true then return "INSTANCE_CHAT" end
+  end
+  return groupKind()
+end
+
+-- "Tell group" only speaks about the run in progress: an older run's heads-up would mislead the current group.
+function L.CanTell(run)
+  local cur = session.run
+  return cur ~= nil and (run == nil or run == cur)
+end
 
 local function unitName(unit)
   local ok, n = safeCall(UnitName, unit)
@@ -801,11 +827,16 @@ end
 function L.Tell(run, rec)
   if L.Paused() then return false, "paused - /lw on to resume" end
   if inCombat() then return false, "after combat: Lootward posts nothing during a fight." end
-  local kind = groupKind()
-  if not kind then return false, "You are not in a group." end
-  local line = L.TellLine(run, rec)
+  local channel = L.ChatChannel()
+  if not channel then return false, "You are not in a group." end
+  if run ~= nil and run ~= session.run then
+    return false, "That is an older run: Tell group only posts about the run in progress. Copy report works for any run."
+  end
+  if not session.run then return false, "Nothing to tell: no run in progress." end
+  local line = L.TellLine(session.run, rec)
   if not line then return false, "Nothing to tell: no flagged loot change in this run." end
-  SendChatMessage(line, kind)
+  if L.ChatLocked() then return false, "Chat is locked by the game right now; nothing was posted. Try again in a moment." end
+  if not sendChat(line, channel) then return false, "The game did not accept the message; nothing was posted." end
   return true, line
 end
 

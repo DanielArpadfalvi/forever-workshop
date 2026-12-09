@@ -114,6 +114,10 @@ function L.Refresh()
   ui.detail:SetText(ui.tab == "Items" and L.ItemsText(run) or L.ChangesText(run))
   ui.detailChild:SetHeight(math.max(1, (ui.detail.GetStringHeight and ui.detail:GetStringHeight() or 300) + 10))
   for name, b in pairs(ui.tabs) do if name == ui.tab then b:LockHighlight() else b:UnlockHighlight() end end
+  if ui.tell then
+    -- Tell group speaks only about the run in progress; Copy report works for every run
+    if L.CanTell(run) then ui.tell:Enable() else ui.tell:Disable() end
+  end
   if ui.pledge then
     if L.IsLeader() then
       ui.pledge:Show()

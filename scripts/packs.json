@@ -67,7 +67,7 @@
       "name": "Party Pack",
       "title": "Forever Workshop Party Pack",
       "summary": "Six group and social helpers in one download: friend notes, guild news, a roll log, dungeon run diary, dungeon entry checks and resurrection tracking.",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "cf": 1861206,
       "addons": [
         "Friendwise",
@@ -85,7 +85,7 @@
       "name": "Class Kit",
       "title": "Forever Workshop Class Kit",
       "summary": "A helper for every class in one download: warrior stance bars, paladin auras, hunter pets, rogue Ravenholdt and poisons, priest buffs, shaman Ankhs, mage Polymorph, warlock shards and Dreadsteed, druid form bars.",
-      "version": "2.2.0",
+      "version": "2.2.1",
       "cf": 1860939,
       "addons": [
         "Coatwise",

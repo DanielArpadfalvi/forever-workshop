@@ -2,7 +2,7 @@
 ## Title: Respecwise
 ## Notes: What your next respec costs and when it gets cheaper: reads the trainer's price, keeps the weekly step-down clock per character, shows what waiting saves beside the confirmation (dual-spec and legacy catches too), plans, receipts and every alt.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: RespecwiseDB
 ## SavedVariablesPerCharacter: RespecwiseCharDB
 ## X-License: MIT

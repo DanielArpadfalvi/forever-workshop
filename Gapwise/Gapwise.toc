@@ -2,7 +2,7 @@
 ## Title: Gapwise
 ## Notes: Does this group cost us XP? Forever's 12-level dungeon rule and the level-weighted kill XP share, shown before you pull: per member, per dungeon, on mob tooltips, and measured from your own kills.
 ## Author: Forever Workshop
-## Version: 0.1.1
+## Version: 0.1.2
 ## SavedVariables: GapwiseDB
 ## SavedVariablesPerCharacter: GapwiseCharDB
 ## X-License: MIT

@@ -10,7 +10,7 @@
 -- Nothing is sent unless you click a button; nothing runs in combat except quiet bookkeeping.
 Gapwise = {}
 local C = Gapwise
-C.VERSION = "0.1.1"
+C.VERSION = "0.1.2"
 C.GAP = 12                 -- Forever: kill XP is nullified when a member is MORE than this many levels above the enemy
 C.MIN_SEEN = 8             -- learned enemy levels needed before a dungeon's own range replaces the guide range
 C.MAX_MOBS = 3000          -- remembered enemy names (oldest dropped first)
@@ -618,11 +618,24 @@ function C.SetPaused(p)
   say(p and "paused on this character; /gap on to resume." or "on again.")
 end
 
+-- Group chat on 12.x can refuse a message (chat lockdown, "PARTY" in an instance-only group): never raise, report false.
 local function send(text, kind)
   local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
-  if f then f(text, kind) end
+  if type(f) ~= "function" then return false end
+  return (pcall(f, text, kind)) == true
 end
 C.Send = send
+
+-- True while the client blocks addon chat (12.x C_ChatInfo.InChatMessagingLockdown).
+function C.ChatLocked()
+  return safe(C_ChatInfo and C_ChatInfo.InChatMessagingLockdown) == true
+end
+
+-- The group's chat channel: a dungeon-finder or battleground group talks in INSTANCE_CHAT.
+function C.ChatChannel()
+  if safe(IsInGroup, LE_PARTY_CATEGORY_INSTANCE or 2) == true then return "INSTANCE_CHAT" end
+  return inRaid() and "RAID" or "PARTY"
+end
 
 -- Puts text into the chat box for you to send (nothing is posted automatically).
 function C.OpenChat(text)
@@ -638,7 +651,8 @@ function C.Tell()
   local s = C.Summary()
   local line = C.PartyLine(s)
   if not line then say("You are not in a group."); return nil end
-  send(line, inRaid() and "RAID" or "PARTY")
+  if C.ChatLocked() then say("chat is locked by the game right now; nothing was posted. Try again in a moment."); return nil end
+  if not send(line, C.ChatChannel()) then say("the game did not accept the message; nothing was posted."); return nil end
   return line
 end
 

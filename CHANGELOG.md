@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Fixes: respec detection and group chat (2026-12-09)
+- **Respecwise 0.1.1**: Checking the price at the trainer and pressing Cancel no longer counts as a respec when you then buy something that costs the same, such as a spell from the same trainer.
+- **Lootward 0.1.1**: Tell group now uses instance chat in dungeon-finder or battleground groups. It prints a note instead of an error when the game blocks chat, and it is greyed out when an older run is selected, so it only posts about the current run.
+- **Gapwise 0.1.2**: Tell group now uses instance chat in dungeon-finder or battleground groups, and prints a note instead of an error when the game blocks chat.
+
 ## New: Respecwise 0.1.0 (2026-12-09)
 - **Respecwise** (`/rsp`): a respec price clock per character; shows the price, the next weekly step and the savings under the trainer popup, warns about the shared dual-spec price, keeps receipts and learns the rule from prices it sees. Joins the Class Kit (2.2.0).
 

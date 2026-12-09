@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Craftward
+## Notes: Before you unlearn a profession: the recipes you would have to find again, recipes no other character of yours knows, gear and tools that need it, materials only it uses, and what it makes that you can use. A card next to the game's unlearn popup, and /cward for every character.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: CraftwardDB
+## SavedVariablesPerCharacter: CraftwardCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/craftward
+
+Craftward.lua
+CraftwardUI.lua

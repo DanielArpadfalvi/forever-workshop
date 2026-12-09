@@ -12,6 +12,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Skillcap**
 - **Batchwise**
 - **Stowwise**
+- **Craftward**
 
 ## Cooldowner: which crafting cooldowns are ready?
 
@@ -50,6 +51,20 @@ Commands: `/bw` window (batch log) · `/bw plan` · `/bw log [n]` · `/bw ticket
 Commands: `/stow` window · `/stow list` · `/stow mail` · `/stow bank` · `/stow pace` · `/stow warn on|off|<free slots>` · `/stow tooltip on|off` · `/stow auto on|off` (the mailbox and bank panel) · `/stow forget <character>` · `/stow status` · `/stow test` · `/stow off` / `/stow on` · `/stow help`
 
 `/stowwise` always works. Stowwise only takes `/stow` if no other addon is using it.
+
+## Craftward: what do I lose if I unlearn this profession?
+
+**At level 60 on WoW: Forever plenty of players are dropping a profession they regret, and the game's unlearn popup only asks "are you sure?". Craftward remembers every recipe you know, which ones came from recipe items you would have to find or buy again, which ones a trainer teaches back and for how much, and what else ties you to the profession. When the unlearn popup opens, it shows all of that in a card right under it.**
+
+Commands: - `/cward` (or `/craftward`): the window
+- `/cward <profession>`: the audit in chat (bs, lw, eng, alch, ench, tailor, or the full name)
+- `/cward <character> <profession>`: another character's audit
+- `/cward alts`: your characters' professions
+- `/cward dropped`: the recipes of professions you unlearned
+- `/cward card on|off`: the card next to the unlearn popup (on by default)
+- `/cward test`: a sample card
+- `/cward forget <character>`: delete a character's data
+- `/cward status`, `/cward off | on` (pause or resume on this character), `/cward help`
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

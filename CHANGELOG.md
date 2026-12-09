@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Craftward 0.1.0 (2026-12-09)
+- **Craftward** (`/cward`): when the unlearn-profession popup opens, a card under it lists what you would lose: recipes from recipe items (with prices seen), recipes no other character knows, cooldowns, gear and tools that need the profession, profession-only materials, and what it makes for your class. Keeps a snapshot after you unlearn. It never touches the popup. Joins the Crafter's pack (1.3.0).
+
 ## New: Relicwise 0.1.0 (2026-12-09)
 - **Relicwise** (`/relic`): for paladins, shamans and druids. Checks your equipped libram, totem or idol against your spellbook (works, needs a spell you lack, other spec only, or not checkable), and lists all 46 Forever relics for your class with effect, level, binding and source. Joins the Class Kit (2.8.0).
 

@@ -26,6 +26,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Levelward**
 - **Tallywise**
 - **Trainward**
+- **Rulewise**
 
 ## Ding Diary: the story of every level
 
@@ -155,6 +156,21 @@ Commands: - `/trains` (or `/trainward`): the window, with status, incidents and 
 - `/trains clear`: forget the log and the players (type it twice to confirm)
 - `/trains off | on`: pause or resume on this character
 - `/trains help`
+
+## Rulewise: what does Forever do differently here?
+
+**Forever looks like Classic, but many rules changed, and you usually find out the hard way: the dungeon run that gave no XP, the world buffs gone at the raid door, the respec that costs less than you expected. Rulewise tells you when it matters, once.**
+
+Commands: - `/rules` (or `/rulewise`): the rulebook. `/rules status`
+- `/rules tour`: the new notes for your level, one after another
+- `/rules new`, `/rules soon`: lists in chat
+- `/rules show <id or words>`, `/rules find <words>`, `/rules copy <id>`
+- `/rules auto on|off`: notes show by themselves when they matter (on by default)
+- `/rules sound on|off`: a sound with each automatic note (off by default)
+- `/rules reset`: show every note again (type it twice to confirm)
+- `/rules test`: a sample note
+- `/rules off | on`: pause or resume on this character
+- `/rules help`
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

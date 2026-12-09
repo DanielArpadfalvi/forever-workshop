@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Rulewise 0.1.0 (2026-12-09)
+- **Rulewise** (`/rules`): a dated rulebook of 16 ways Forever differs from Classic. Each note shows once, out of combat, when the rule starts to affect you (dungeon or raid entry, a BoE roll, the talent-reset popup, full bags, levels 40/55/60), with its confidence, source and a line about your own situation. Joins the Wayfarer pack (1.6.0).
+
 ## New: Pitchwise 0.1.0 (2026-12-09)
 - **Pitchwise** (`/pitch`): for a chosen raid or endgame dungeon, a readiness card (what blocks you, what to sort first, what helps) and one application line built from confirmed facts only. A click puts the line in the chat box as a whisper, reply or plain text; you press Enter. Joins the Party pack (1.8.0).
 

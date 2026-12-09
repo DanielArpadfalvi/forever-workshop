@@ -53,6 +53,7 @@ Website: https://forever-workshop.pages.dev
 | **Stowwise** | Where is my bag space going? Room you can make in slots: merges, special bags, grays, spent quest items, alt-only trade goods. | `/stow` |
 | **Trainward** | See mob trains coming before they turn on you, with a neutral log of fights that started right after one. | `/trains` |
 | **Pitchwise** | A readiness card and one honest application line for raid and endgame pick-up groups. | `/pitch` |
+| **Rulewise** | What does Forever do differently here? Dated rule notes shown once, when they start to matter, with sources. | `/rules` |
 | **Recipe Pocket** | Recipe tooltips say which of your characters knows it, can learn it now, or needs more skill. | `/rp` |
 | **Mailroom** | Empties the mailbox in one click, rides out "Internal mail error", and gives you a receipt. | `/mr` |
 | **Haul** | Live nodes per hour and gold per hour while gathering, priced by Auctionator if you have it. | `/haul` |

@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Rulewise
+## Notes: What does Forever do differently? A dated rulebook of Forever's changes from Classic, and the right note at the moment it matters (dungeon XP gap, Need on BoE, world buffs at the raid door, respec price), once and out of combat.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: RulewiseDB
+## SavedVariablesPerCharacter: RulewiseCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/rulewise
+
+Rulewise.lua
+RulewiseUI.lua

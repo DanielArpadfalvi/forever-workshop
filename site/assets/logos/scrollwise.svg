@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#2a1a44"/><stop offset="1" stop-color="#0a0614"/></radialGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e9c8"/><stop offset="1" stop-color="#d2b67c"/></linearGradient>
+    <linearGradient id="roll" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8d3a0"/><stop offset="0.5" stop-color="#b48a45"/><stop offset="1" stop-color="#7d5a25"/></linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#d9b8ff" stop-opacity="0.9"/><stop offset="1" stop-color="#8a4fe0" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <circle cx="200" cy="200" r="150" fill="none" stroke="#a77cf0" stroke-width="12"/>
+  <!-- the open scroll -->
+  <rect x="112" y="112" width="176" height="176" fill="url(#paper)" stroke="#8a6420" stroke-width="5"/>
+  <rect x="96" y="94" width="208" height="30" rx="15" fill="url(#roll)" stroke="#5e4219" stroke-width="5"/>
+  <rect x="96" y="276" width="208" height="30" rx="15" fill="url(#roll)" stroke="#5e4219" stroke-width="5"/>
+  <!-- left half: cipher marks -->
+  <g stroke="#6b4f22" stroke-width="7" stroke-linecap="round" fill="none">
+    <path d="M132 150 l10 -10 l10 10 l10 -10"/>
+    <path d="M132 182 h14 m8 0 h12"/>
+    <path d="M132 214 l8 8 l8 -8 l8 8"/>
+    <path d="M132 246 h10 m8 0 h16"/>
+  </g>
+  <!-- right half: the deciphered rune, glowing -->
+  <circle cx="232" cy="200" r="52" fill="url(#glow)"/>
+  <g stroke="#5a2ea6" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M232 160 L262 200 L232 240 L202 200 Z"/>
+    <path d="M232 178 L232 222"/>
+  </g>
+  <circle cx="232" cy="200" r="7" fill="#f2e2ff"/>
+</svg>

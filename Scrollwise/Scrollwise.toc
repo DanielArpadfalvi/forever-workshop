@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Scrollwise
+## Notes: Your mage scrolls, sorted: which enciphered scrolls you can decipher now and whether they still give skill, which imbues fit your weapon, your best familiar, the Saber/Blade/Wit upgrades, Study, and the scrolls your other characters carry. Read-only.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: ScrollwiseDB
+## SavedVariablesPerCharacter: ScrollwiseCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/scrollwise
+
+Scrollwise.lua
+ScrollwiseUI.lua

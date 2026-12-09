@@ -25,6 +25,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Setward**
 - **Mogward**
 - **Resistwise**
+- **Scrollwise**
 
 ## Coatwise: is my poison, oil or sharpening stone about to wear off?
 
@@ -139,6 +140,19 @@ Commands: `/mw` window · `/mw bags` · `/mw log` · `/mw check <item link>` · 
 **Shows your resistance for each school now, how much of it comes from your gear, and the most you could reach with the items already in your bags and bank, with the swaps sorted by gain. Set a target, and let your raid leader check the group, but only if you opt in.**
 
 Commands: `/resist` window · `/resist fire|frost|nature|shadow|arcane` plan in chat · `/resist target <school> <number|off>` · `/resist ask` · `/resist share on|off` · `/resist ignore <item>` · `/resist unignore <item>` · `/resist ignores` · `/resist weapons on|off` · `/resist tooltip on|off` · `/resist level <number>` · `/resist status` · `/resist test` · `/resist off` / `/resist on` · `/resist help`
+
+## Scrollwise: what is worth doing with my scroll pile?
+
+**On WoW: Forever every class loots enciphered scrolls, each one takes its own bag slot, only a mage can decipher them, and what comes out is an imbue for one weapon type, a familiar, or a rare weapon upgrade. Scrollwise sorts the pile for you: what you can decipher now, whether it still gives skill, what fits the weapon in your hand, and who on your account can use the rest.**
+
+Commands: - `/scroll` (or `/scrollwise`): the window, with Overview, Characters and Log
+- `/scroll status`: one line in chat
+- `/scroll alts`, `/scroll log`: open the window on that tab
+- `/scroll tips on|off`: tooltip lines (on by default)
+- `/scroll auto on|off`: the note about a familiar gone after a loading screen (on by default)
+- `/scroll reset`: clear this character's decipher log (type it twice to confirm)
+- `/scroll off | on`: pause or resume on this character
+- `/scroll help`
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Scrollwise 0.1.0 (2026-12-09)
+- **Scrollwise** (`/scroll`): a read-only companion for mage Comprehension scrolls. Enciphered scrolls by tier and bag slot, which deciphered imbue fits your weapon, your best familiar, base weapons for the upgrade scrolls, your own decipher log, a Study countdown and one line when a familiar is lost at a loading screen. Non-mages see which of their mages can use their scrolls. Joins the Class Kit (2.6.0).
+
 ## New: Rulewise 0.1.0 (2026-12-09)
 - **Rulewise** (`/rules`): a dated rulebook of 16 ways Forever differs from Classic. Each note shows once, out of combat, when the rule starts to affect you (dungeon or raid entry, a BoE roll, the talent-reset popup, full bags, levels 40/55/60), with its confidence, source and a line about your own situation. Joins the Wayfarer pack (1.6.0).
 

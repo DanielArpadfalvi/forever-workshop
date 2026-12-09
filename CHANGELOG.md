@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Claimward 0.1.0 (2026-12-09)
+- **Claimward** (`/claim`): remembers each quest's reward choices, stops a turn-in when the window is missing some (close and talk again, or a two-click "Complete anyway"), checks that the reward arrived and keeps receipts for support. Joins the Wayfarer pack (1.2.0).
+
 ## New: Rewindbook 0.1.0 (2026-12-09)
 - **Rewindbook** (`/rewind`): notices when a server rollback undid your progress, lists exactly what is missing (items, gold, experience, skill points, spells, quests) and gives you text for a support ticket. Joins the Wayfarer pack (1.1.0).
 

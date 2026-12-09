@@ -32,6 +32,7 @@ Website: https://forever-workshop.pages.dev
 | **Lootward** | Loot-setting witness: flags a switch to Master Loot or Free for All mid-fight or after a kill, and keeps who received what. | `/lw` |
 | **Gapwise** | Group XP rule checker: what your group's level spread does to everyone's kill XP under Forever's 12-level dungeon rule. | `/gap` |
 | **Rewindbook** | Server rollback witness: notices when the server undid your progress, lists what is missing and gives you ticket text. | `/rewind` |
+| **Claimward** | Quest reward guard: stops a turn-in when the window shows fewer reward choices than the quest promised, and keeps receipts. | `/claim` |
 | **Recipe Pocket** | Recipe tooltips say which of your characters knows it, can learn it now, or needs more skill. | `/rp` |
 | **Mailroom** | Empties the mailbox in one click, rides out "Internal mail error", and gives you a receipt. | `/mr` |
 | **Haul** | Live nodes per hour and gold per hour while gathering, priced by Auctionator if you have it. | `/haul` |

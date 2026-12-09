@@ -22,6 +22,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Hearthbook**
 - **Spotwise**
 - **Rewindbook**
+- **Claimward**
 
 ## Ding Diary: the story of every level
 
@@ -118,6 +119,12 @@ Commands: `/spot` · `/spot add <note>` · `/spot del <n>` · `/spot all` · `/s
 **A witness for server rollbacks: it notices when the server undid your progress, lists exactly what is missing (items, gold, experience, skill points, spells, quests), and gives you a report to paste into a support ticket.**
 
 Commands: `/rewind` window (journal and reports) · `/rewind report` · `/rewind last [n]` · `/rewind status` · `/rewind test` · `/rewind auto on|off` · `/rewind sound on|off` · `/rewind names on|off` · `/rewind off` / `/rewind on` · `/rewind clear` · `/rewind help`
+
+## Claimward: did the turn-in window show all your rewards?
+
+**Guards your quest reward choice: it remembers each quest's rewards, covers the Complete button when the turn-in window is missing some (or is still "Retrieving item information"), checks that the item and gold really arrived, and keeps a receipt for a support ticket.**
+
+Commands: `/claim` window (quests in your log and receipts) · `/claim check` · `/claim last [n]` · `/claim ticket [n]` · `/claim test` · `/claim status` · `/claim block on|off` · `/claim auto on|off` · `/claim sound on|off` · `/claim learn on|off` · `/claim forget <questID>` · `/claim off` / `/claim on` · `/claim clear` · `/claim help`
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

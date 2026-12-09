@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#3a2a12"/><stop offset="1" stop-color="#120b04"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5d27a"/><stop offset="1" stop-color="#b9831d"/></linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c4a6e"/><stop offset="1" stop-color="#132338"/></linearGradient>
+    <linearGradient id="slot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2f22"/><stop offset="1" stop-color="#1c150d"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <circle cx="200" cy="200" r="150" fill="none" stroke="#e0b060" stroke-width="12"/>
+  <!-- the ward: a shield -->
+  <path d="M200 62 L290 94 C292 168 262 218 200 246 C138 218 108 168 110 94 Z" fill="url(#shield)" stroke="url(#gold)" stroke-width="12" stroke-linejoin="round"/>
+  <!-- the quest turn-in mark -->
+  <path d="M174 124 C174 100 226 98 226 126 C226 146 202 148 202 170" fill="none" stroke="#ffd24a" stroke-width="16" stroke-linecap="round"/>
+  <circle cx="202" cy="198" r="10" fill="#ffd24a"/>
+  <!-- three reward slots: all three are there -->
+  <g stroke-width="7" stroke-linejoin="round">
+    <rect x="104" y="266" width="56" height="56" rx="8" fill="url(#slot)" stroke="url(#gold)"/>
+    <rect x="172" y="266" width="56" height="56" rx="8" fill="url(#slot)" stroke="url(#gold)"/>
+    <rect x="240" y="266" width="56" height="56" rx="8" fill="url(#slot)" stroke="url(#gold)"/>
+  </g>
+  <g fill="none" stroke="#7fd27f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M118 294 L128 305 L147 282"/>
+    <path d="M186 294 L196 305 L215 282"/>
+    <path d="M254 294 L264 305 L283 282"/>
+  </g>
+</svg>

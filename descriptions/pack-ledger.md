@@ -19,6 +19,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Oddsbook**
 - **Realwise**
 - **Carrybook**
+- **Loadward**
 
 ## Goldflow: where does your money go?
 
@@ -110,6 +111,14 @@ Commands: - `/cb`: the window
 - `/cb alerts on|off` (left-with-money and old-debt lines), `/cb notes on|off` (payment lines)
 - `/cb off | on`: pause or resume on this character
 - `/cb help`
+
+## Loadward: which of my addons changed since I last played?
+
+**An addon update turned something back on, and you only find out after the gold is gone. Loadward remembers your addon list per character and tells you what changed since you last checked: turned on, new, updated, no longer loading, turned off or removed. A small reminder appears next to the auction house, vendor and mailbox when a loaded addon changed this week. It only reads the list; it never turns an addon on or off.**
+
+Commands: `/ldw` window · `/ldw list` · `/ldw seen` (confirm the list) · `/ldw history` · `/ldw copy` · `/ldw auto on|off` (the reminder) · `/ldw note on|off` (one line in chat a little after login, off by default) · `/ldw ignore <addon>` · `/ldw forget <character>` (asks to confirm) · `/ldw status` · `/ldw test` · `/ldw off` / `/ldw on` · `/ldw help`
+
+`/loadward` always works. Loadward only takes `/ldw` if no other addon is using it.
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

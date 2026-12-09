@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Loadward 0.1.0 (2026-12-09)
+- **Loadward** (`/ldw`): which of your addons changed since you last played this character: turned on, new, updated, no longer loading (with the reason), turned off or removed, and client patches. A small reminder at the auction house, vendor and mailbox lists loaded addons that changed in the last 7 days. Read only. Joins the Ledger pack (1.6.0).
+
 ## New: Carrybook 0.1.0 (2026-12-09)
 - **Carrybook** (`/cb`): a ledger for level 60s who sell dungeon runs. A price per customer, payments booked from completed trades only, who still owes (one private line when they group with you again), an exact crew split by share, and averages per service. Sends nothing unless you click. Joins the Ledger pack (1.5.0).
 

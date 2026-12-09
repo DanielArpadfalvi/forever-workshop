@@ -68,6 +68,7 @@ Website: https://forever-workshop.pages.dev
 | **Loadward** | Which of your addons changed since you last played this character, with a reminder at the AH, vendor and mailbox. | `/ldw` |
 | **Closewise** | A countdown for server shutdown and restart notices, with what still fits before the deadline. | `/closing` |
 | **Everwise** | All-in-one: XP rate, quest items, durability, bags, gold by source, mail, cooldowns, group XP, server countdown and all your characters in one window. | `/ew` |
+| **Heraldwise** | World buffs land only in capitals now: announced head turn-ins with a countdown, your world buffs and where your head goes. | `/herald` |
 | **Recipe Pocket** | Recipe tooltips say which of your characters knows it, can learn it now, or needs more skill. | `/rp` |
 | **Mailroom** | Empties the mailbox in one click, rides out "Internal mail error", and gives you a receipt. | `/mr` |
 | **Haul** | Live nodes per hour and gold per hour while gathering, priced by Auctionator if you have it. | `/haul` |

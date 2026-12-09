@@ -24,6 +24,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Markward**
 - **Depthwise**
 - **Closewise**
+- **Heraldwise**
 
 ## Friendwise: when did I last see my friends online?
 
@@ -146,6 +147,20 @@ Commands: `/depth` window · `/depth teams` · `/depth soon` · `/depth who <nam
 Commands: `/closing` window · `/closing set <minutes>` · `/closing clear` · `/closing tell` · `/closing history` · `/closing copy` · `/closing auto on|off` (the bar on its own) · `/closing sound on|off` · `/closing remind on|off` · `/closing reset` (bar position) · `/closing forget` (clears the log, asks to confirm) · `/closing status` · `/closing test` · `/closing off` / `/closing on` · `/closing help`
 
 `/closewise` always works. Closewise only takes `/closing` if no other addon is using it.
+
+## Heraldwise: when is the next world buff, and are you in a capital?
+
+**Since the December 9 hotfix, Warchief's Blessing, Might of Stormwind and Rallying Cry of the Dragonslayer reach only players who are standing in one of the six capital cities when the heralds call them. Heraldwise shows the turn-ins your guild and group announced, with a countdown, and reminds you to be in a capital in time. It shows your world buffs and what will take them away, and when a head lands in your bags it tells you where it goes. It only reads; nothing goes to chat unless you click.**
+
+Commands: - `/herald`: open or close the window (`/heraldwise` always works, and `/herald` is claimed only if no other addon uses it)
+- `/herald status`: the next turn-in, your world buffs and the last drops, in chat
+- `/herald announce <minutes> [rally|warchief|stormwind]`: announce your turn-in to your guild and group; without a buff name it uses the head in your bags
+- `/herald cancel`: withdraw your announcement
+- `/herald share on|off`: share the drops you see with Heraldwise users in your guild and group (off by default, per character)
+- `/herald alerts on|off`, `/herald sound on|off`, `/herald bar on|off`, `/herald yell on|off`, `/herald leave on|off`, `/herald notes on|off`
+- `/herald forget confirm`: clear the drop log
+- `/herald off|on`: pause or resume on this character
+- `/herald help`
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

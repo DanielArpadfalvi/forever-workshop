@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Heraldwise 0.1.0 (2026-12-10)
+- **Heraldwise** (`/herald`): world buffs now reach only players in the six capitals. Turn-ins announced by guild and group members with a countdown bar and reminders to be in a capital, who takes the head in your bags, time left on your world buffs and what ends them, and a log of drops actually seen (no predictions). Chat only on a click; sharing is opt-in. Joins the Party pack (1.12.0).
+
 ## New: Everwise 0.1.0 (2026-12-10)
 - **Everwise** (`/ew`): an all-in-one companion that bundles seventeen Forever Workshop addons into nine modules in one window: levelling (XP per hour, time to level, level pages, rested), quest items, durability, bags, gold by source with a goal and trade log, mailboxes and restock, crafting cooldowns and skill caps, group level spread and the server countdown, and an alts grid. One quiet notice list; a module stays off when its standalone addon is loaded. Read only. Its own CurseForge project.
 

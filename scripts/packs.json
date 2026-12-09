@@ -82,7 +82,7 @@
       "name": "Party Pack",
       "title": "Forever Workshop Party Pack",
       "summary": "Six group and social helpers in one download: friend notes, guild news, a roll log, dungeon run diary, dungeon entry checks and resurrection tracking.",
-      "version": "1.11.0",
+      "version": "1.12.0",
       "cf": 1861206,
       "addons": [
         "Friendwise",
@@ -102,7 +102,8 @@
         "Pitchwise",
         "Markward",
         "Depthwise",
-        "Closewise"
+        "Closewise",
+        "Heraldwise"
       ]
     },
     {

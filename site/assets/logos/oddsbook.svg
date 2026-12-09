@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#1f3346"/><stop offset="1" stop-color="#0a1119"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5d27a"/><stop offset="1" stop-color="#b9831d"/></linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6ead0"/><stop offset="1" stop-color="#dcc79c"/></linearGradient>
+    <linearGradient id="die" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d8dde4"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <g>
+  <!-- the book: gold cover, two parchment pages -->
+  <path d="M40 112 L196 96 L204 96 L360 112 L360 314 L204 300 L196 300 L40 314 Z" fill="url(#gold)"/>
+  <path d="M56 122 C110 112 160 110 194 116 L194 290 C160 284 110 286 56 296 Z" fill="url(#page)"/>
+  <path d="M344 122 C290 112 240 110 206 116 L206 290 C240 284 290 286 344 296 Z" fill="url(#page)"/>
+  <path d="M200 104 L200 302" stroke="#8a5d14" stroke-width="5"/>
+  <!-- left page: then vs now -->
+  <path d="M76 262 L178 258" stroke="#6b5434" stroke-width="4" stroke-linecap="round"/>
+  <rect x="88" y="150" width="34" height="110" rx="4" fill="#40a85a"/>
+  <rect x="136" y="222" width="34" height="37" rx="4" fill="#d9503a"/>
+  <!-- right page: the die -->
+  <g transform="rotate(-12 274 200)">
+    <rect x="226" y="152" width="96" height="96" rx="16" fill="url(#die)" stroke="#2c3a48" stroke-width="5"/>
+    <circle cx="252" cy="178" r="9" fill="#2c3a48"/>
+    <circle cx="274" cy="200" r="9" fill="#d9503a"/>
+    <circle cx="296" cy="222" r="9" fill="#2c3a48"/>
+  </g>
+  </g>
+</svg>

@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Oddsbook
+## Notes: Bad luck, or did the drop rate change? Counts what your corpses, skinnings, nodes and fishing catches hold, then tests the rate before and since a day you pick, the first hour of farming against later, and the rate a guide promises, with honest statistics and "not enough data" when it is too early to tell.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: OddsbookDB
+## SavedVariablesPerCharacter: OddsbookCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/oddsbook
+
+Oddsbook.lua
+OddsbookUI.lua

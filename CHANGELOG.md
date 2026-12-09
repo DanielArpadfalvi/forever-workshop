@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Oddsbook 0.1.0 (2026-12-09)
+- **Oddsbook** (`/odds`): counts every corpse, skinning, pick pocket, gather and fishing catch once and answers "bad luck, or did the drop rate change?" with exact statistics: then vs now, first hour vs later, your rate vs a guide's rate, dry streaks and gather yield. Says "not enough data yet" when it is too early to tell. Joins the Ledger pack (1.3.0).
+
 ## New: Queuewise 0.1.0 (2026-12-09)
 - **Queuewise** (`/qw`): learns how long your own battleground queues take (per battleground, bracket, faction, alone or group, and hour) and tells you how long you most likely have before the pop. Counts missed invites, optional reminders before an invite expires, `/qw plan <min>`, opt-in guild sharing with no names. Joins the Party pack (1.6.0).
 

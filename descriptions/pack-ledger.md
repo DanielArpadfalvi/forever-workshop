@@ -16,6 +16,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Lootlore**
 - **Patchbook**
 - **Coinward**
+- **Oddsbook**
 
 ## Goldflow: where does your money go?
 
@@ -76,6 +77,12 @@ Commands: `/pb` (the log) · `/pb recent [n]` · `/pb item <name|link>` · `/pb 
 **Keeps gold from strangers out of your bags until you decide. When someone you don't know mails you gold, Coinward covers Open All and the letter's coin button and lets you send the gold back in two clicks. It also covers the Trade button when a stranger hands you gold for nothing, and it keeps a dated record you can paste into an appeal.**
 
 Commands: `/cw` window (your record and trusted names) · `/cw mail` · `/cw report [days]` · `/cw last [n]` · `/cw trust <name>` · `/cw untrust <name>` · `/cw trusted` · `/cw note <text>` · `/cw trade <gold>` · `/cw cod <n>|off` · `/cw guild on|off` · `/cw friends on|off` · `/cw block on|off` · `/cw auto on|off` · `/cw sound on|off` · `/cw test` · `/cw status` · `/cw off` / `/cw on` · `/cw clear` · `/cw help` (also `/coinward`)
+
+## Oddsbook: bad luck, or did the drop rate change?
+
+**Counts what your corpses, skinnings, herbs, veins and fishing catches hold, then tells you honestly whether a dry farm is plain bad luck or a real change: the rate before a day you pick against the rate since, the first hour of farming against later, and the rate a guide promises against what you got.**
+
+Commands: `/odds` window · `/odds <creature, node or item>` · `/odds since today|3d|7d|12-08` · `/odds expect <item> <percent>` · `/odds watch <item>` · `/odds unwatch <item>` · `/odds report [name]` · `/odds alerts on|off` · `/odds status` · `/odds forget <name>|all` · `/odds off` / `/odds on` · `/odds help` (`/oddsbook` works too; `/odds` is only taken if no other addon uses it)
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

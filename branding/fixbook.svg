@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#2a2414"/><stop offset="1" stop-color="#0b0906"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5d27a"/><stop offset="1" stop-color="#b9831d"/></linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3e6c4"/><stop offset="1" stop-color="#cdb27a"/></linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6edf2"/><stop offset="1" stop-color="#7f8e99"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <circle cx="200" cy="200" r="150" fill="none" stroke="#e0b050" stroke-width="12"/>
+  <!-- the notes: a dated page with a ring binding -->
+  <rect x="118" y="104" width="164" height="200" rx="10" fill="url(#page)" stroke="url(#gold)" stroke-width="7"/>
+  <rect x="118" y="104" width="164" height="44" rx="10" fill="#b0362a" stroke="url(#gold)" stroke-width="7"/>
+  <text x="200" y="138" font-family="Georgia, serif" font-size="28" font-weight="bold" fill="#ffe7a8" text-anchor="middle">DEC 9</text>
+  <g fill="#3a2a12"><circle cx="146" cy="104" r="7"/><circle cx="182" cy="104" r="7"/><circle cx="218" cy="104" r="7"/><circle cx="254" cy="104" r="7"/></g>
+  <g stroke="#6b4f22" stroke-width="7" stroke-linecap="round">
+    <line x1="140" y1="176" x2="214" y2="176"/>
+    <line x1="140" y1="208" x2="250" y2="208"/>
+    <line x1="140" y1="240" x2="200" y2="240"/>
+  </g>
+  <!-- the check mark: this one concerns you -->
+  <path d="M226 176 L240 192 L266 158" fill="none" stroke="#2e8b3a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- the wrench: a fix -->
+  <g transform="translate(286 284) rotate(45)">
+    <rect x="-11" y="-6" width="22" height="78" rx="9" fill="url(#steel)" stroke="#3b4650" stroke-width="4"/>
+    <path d="M-26 -30 A30 30 0 1 0 26 -30 L12 -30 L12 -48 L-12 -48 L-12 -30 Z" transform="translate(0 4)" fill="url(#steel)" stroke="#3b4650" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+</svg>

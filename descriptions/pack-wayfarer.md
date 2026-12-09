@@ -30,6 +30,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Pagewise**
 - **Grantwise**
 - **Creditward**
+- **Fixbook**
 
 ## Ding Diary: the story of every level
 
@@ -192,6 +193,20 @@ Commands: `/grant` window · `/grant check` · `/grant last [n]` · `/grant tick
 **Watches your own quest steps and tells you once, out of combat, when one did not count: an accepted quest that never reached your log, a turn-in that did not go through or did not stick, a quest you already completed still sitting in your log, finished objectives on a quest that is not complete, quest items in your bags that the quest does not count, and quests or progress lost since your last logout. Keeps ticket-ready text.**
 
 Commands: `/credit` window · `/credit check` · `/credit status` · `/credit last [n]` · `/credit ticket [n]` · `/credit test` · `/credit alert on|off` · `/credit fixed on|off` · `/credit login on|off` · `/credit sound on|off` · `/credit back on|off` · `/credit ignore <questID>` · `/credit forget <questID>` · `/credit clear` (type it twice) · `/credit off` / `/credit on` · `/credit help` (also `/creditward`)
+
+## Fixbook: which of this week's hotfixes concern you?
+
+**WoW: Forever changes almost every day, and the hotfix notes live only on the forum. Your Tea with Sugar heals 25% more but Blizzard says its tooltip will only be updated later, your paladin may still be missing Apprentice Riding, and a quest in your log can now be handed in somewhere else. Fixbook brings the notes into the game and picks out the ones that concern your character.**
+
+Commands: - `/fixes` (or `/fixbook`): open or close the window
+- `/fixes you | todo | here | everyone | all | alts`: open that list
+- `/fixes find <words>`, `/fixes show <id>`, `/fixes copy <id>`
+- `/fixes tooltip on|off`: the tooltip lines (on by default)
+- `/fixes notify on|off`: the one line when you enter a changed zone (on by default)
+- `/fixes status`
+- `/fixes reset`: mark every entry new again (type it twice to confirm)
+- `/fixes off | on`: pause or resume on this character (no tooltip lines and no zone lines while paused)
+- `/fixes help`
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

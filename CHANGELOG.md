@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Fixbook 0.1.0 (2026-12-10)
+- **Fixbook** (`/fixes`): Blizzard's WoW: Forever hotfix notes (December 1–9) in the game, sorted by what concerns your character: class, race, profession rank, items you carry, quests in your log and your zone, each with its source. To-do checks (Apprentice Riding, Mooncloth Boots, lost quest items), tooltip lines on changed items and spells, and one quiet line when you enter a changed zone. Read only. Joins the Wayfarer pack (1.10.0).
+
 ## New: Heraldwise 0.1.0 (2026-12-10)
 - **Heraldwise** (`/herald`): world buffs now reach only players in the six capitals. Turn-ins announced by guild and group members with a countdown bar and reminders to be in a capital, who takes the head in your bags, time left on your world buffs and what ends them, and a log of drops actually seen (no predictions). Chat only on a click; sharing is opt-in. Joins the Party pack (1.12.0).
 

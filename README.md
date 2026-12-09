@@ -69,6 +69,7 @@ Website: https://forever-workshop.pages.dev
 | **Closewise** | A countdown for server shutdown and restart notices, with what still fits before the deadline. | `/closing` |
 | **Everwise** | All-in-one: XP rate, quest items, durability, bags, gold by source, mail, cooldowns, group XP, server countdown and all your characters in one window. | `/ew` |
 | **Heraldwise** | World buffs land only in capitals now: announced head turn-ins with a countdown, your world buffs and where your head goes. | `/herald` |
+| **Fixbook** | Which of this week's Forever hotfixes concern your character, what to do about them, and tooltip lines on changed items. | `/fixes` |
 | **Recipe Pocket** | Recipe tooltips say which of your characters knows it, can learn it now, or needs more skill. | `/rp` |
 | **Mailroom** | Empties the mailbox in one click, rides out "Internal mail error", and gives you a receipt. | `/mr` |
 | **Haul** | Live nodes per hour and gold per hour while gathering, priced by Auctionator if you have it. | `/haul` |

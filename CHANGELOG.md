@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Oomwise 0.1.0 (2026-12-09)
+- **Oomwise** (`/oom`): a mana planner for hunters, feral druids and any mana user. How long full mana lasts against your fight length, the smallest change that makes it last, druid form round-trip costs, and a fight log with your real net mana per second. Joins the Class Kit (2.7.0).
+
 ## New: Scrollwise 0.1.0 (2026-12-09)
 - **Scrollwise** (`/scroll`): a read-only companion for mage Comprehension scrolls. Enciphered scrolls by tier and bag slot, which deciphered imbue fits your weapon, your best familiar, base weapons for the upgrade scrolls, your own decipher log, a Study countdown and one line when a familiar is lost at a loading screen. Non-mages see which of their mages can use their scrolls. Joins the Class Kit (2.6.0).
 

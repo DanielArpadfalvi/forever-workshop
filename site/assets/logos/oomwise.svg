@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#132a4a"/><stop offset="1" stop-color="#050b16"/></radialGradient>
+    <linearGradient id="mana" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc4ff"/><stop offset="1" stop-color="#1c4fc4"/></linearGradient>
+    <clipPath id="drop"><path d="M200 92 C200 92 126 186 126 238 C126 282 159 314 200 314 C241 314 274 282 274 238 C274 186 200 92 200 92 Z"/></clipPath>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- the ring as a timer: the lit part is the mana time left -->
+  <circle cx="200" cy="200" r="150" fill="none" stroke="#1f3a63" stroke-width="12"/>
+  <path d="M200 50 A150 150 0 1 1 70.1 275" fill="none" stroke="#4fa8ff" stroke-width="12" stroke-linecap="round"/>
+  <!-- the drop, two thirds full -->
+  <path d="M200 92 C200 92 126 186 126 238 C126 282 159 314 200 314 C241 314 274 282 274 238 C274 186 200 92 200 92 Z" fill="#0d1c33"/>
+  <rect x="110" y="208" width="180" height="120" fill="url(#mana)" clip-path="url(#drop)"/>
+  <path d="M126 208 Q163 196 200 208 T274 208" fill="none" stroke="#bfe3ff" stroke-width="5" clip-path="url(#drop)"/>
+  <path d="M200 92 C200 92 126 186 126 238 C126 282 159 314 200 314 C241 314 274 282 274 238 C274 186 200 92 200 92 Z" fill="none" stroke="#9fd2ff" stroke-width="8" stroke-linejoin="round"/>
+  <!-- tick marks: how far it lasts -->
+  <g stroke="#9fd2ff" stroke-width="6" stroke-linecap="round">
+    <path d="M150 260 h18"/><path d="M150 236 h12"/><path d="M150 284 h12"/>
+  </g>
+  <circle cx="226" cy="252" r="9" fill="#e6f4ff" opacity="0.85"/>
+</svg>

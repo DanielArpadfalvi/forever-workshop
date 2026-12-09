@@ -26,6 +26,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Mogward**
 - **Resistwise**
 - **Scrollwise**
+- **Oomwise**
 
 ## Coatwise: is my poison, oil or sharpening stone about to wear off?
 
@@ -153,6 +154,24 @@ Commands: - `/scroll` (or `/scrollwise`): the window, with Overview, Characters 
 - `/scroll reset`: clear this character's decipher log (type it twice to confirm)
 - `/scroll off | on`: pause or resume on this character
 - `/scroll help`
+
+## Oomwise: will my mana last this fight?
+
+**On WoW: Forever, hunters run dry halfway through long boss fights, and feral druids pay mana for every shift plus Shifting Power. Oomwise reads your own spells, costs and regen, works out how long your mana lasts for the fight length you choose, and tells you the smallest change that makes it last: which spell to drop, or how much less often to use it.**
+
+Commands: - `/oom` (or `/oomwise`): the window, with Plan, Fights and Forms
+- `/oom status`: one line in chat
+- `/oom preset`: starting plan for hunters and druids
+- `/oom add <spell> [every <seconds>]`, `/oom remove <n>`: edit the plan (a spell link works too)
+- `/oom up <n>`, `/oom down <n>`: change the priority
+- `/oom every <n> <seconds|cd>`: how often line n is used
+- `/oom fight <m:ss>`: your fight length
+- `/oom fights`, `/oom forms`: open the window on that tab
+- `/oom clear`: empty the plan; `/oom reset`: clear the fight log (each typed twice to confirm)
+- `/oom tips on|off`: the tooltip line (on by default)
+- `/oom auto on|off`: the note after a fight that ran dry (on by default)
+- `/oom off | on`: pause or resume on this character
+- `/oom help`
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

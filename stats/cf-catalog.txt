@@ -96,3 +96,4 @@
 1861127|Wearwise Gear Tracker|4
 1861410|Weekwise Weekly Chores for Alts|4
 1860703|Zonewise Level Guide|4
+1864380|Everwise|1

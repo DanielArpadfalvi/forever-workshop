@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Grantwise 0.1.0 (2026-12-09)
+- **Grantwise** (`/grant`): checks that a quest really taught the spells its reward panel promised. Reads the panel at the turn-in, checks your spellbook afterwards, says one line if a spell is still missing a minute later (and one more if it arrives late), gives ticket text, and remembers quest spells for your alts. Joins the Wayfarer pack (1.8.0).
+
 ## New: Depthwise 0.1.0 (2026-12-09)
 - **Depthwise** (`/depth`): for guild leaders and raid organisers. From the guild roster alone: active 60s as players and characters, roles, how many 10, 20 and 40 player teams fit now (every seat a different player), roughly when the next team fits, what is missing for a goal, and a recruitment line to copy. Sends nothing. Joins the Party pack (1.10.0).
 

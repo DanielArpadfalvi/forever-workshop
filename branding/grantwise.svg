@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#142a3a"/><stop offset="1" stop-color="#060d14"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5d27a"/><stop offset="1" stop-color="#b9831d"/></linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe0bd"/><stop offset="1" stop-color="#c9b083"/></linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#9fe3ff" stop-opacity="0.95"/><stop offset="1" stop-color="#2a8fd0" stop-opacity="0"/></radialGradient>
+    <linearGradient id="icon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6fd0ff"/><stop offset="1" stop-color="#1d5d9a"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <circle cx="200" cy="200" r="150" fill="none" stroke="#e0b060" stroke-width="12"/>
+  <!-- the open spellbook -->
+  <path d="M200 132 C170 112 128 110 92 118 L92 284 C128 276 170 278 200 298 Z" fill="url(#page)" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M200 132 C230 112 272 110 308 118 L308 284 C272 276 230 278 200 298 Z" fill="url(#page)" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round"/>
+  <g stroke="#8a6a3a" stroke-width="5" stroke-linecap="round" opacity="0.8">
+    <path d="M114 150 L178 156"/><path d="M114 176 L178 182"/><path d="M114 202 L178 208"/><path d="M114 228 L160 232"/>
+  </g>
+  <!-- the promised spell, arriving on the page -->
+  <circle cx="254" cy="190" r="62" fill="url(#glow)"/>
+  <rect x="222" y="158" width="64" height="64" rx="10" fill="url(#icon)" stroke="url(#gold)" stroke-width="7"/>
+  <path d="M254 168 L262 186 L280 190 L262 196 L254 214 L246 196 L228 190 L246 186 Z" fill="#ffffff" opacity="0.92"/>
+  <!-- checked -->
+  <circle cx="290" cy="262" r="32" fill="#163b1e" stroke="#7fd27f" stroke-width="7"/>
+  <path d="M275 263 L286 275 L306 250" fill="none" stroke="#7fd27f" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

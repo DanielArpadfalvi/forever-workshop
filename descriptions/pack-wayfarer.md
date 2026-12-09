@@ -28,6 +28,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Trainward**
 - **Rulewise**
 - **Pagewise**
+- **Grantwise**
 
 ## Ding Diary: the story of every level
 
@@ -178,6 +179,12 @@ Commands: - `/rules` (or `/rulewise`): the rulebook. `/rules status`
 **Barnil Stonepot's book takes 15 pages in four chapters. Pagewise counts every page in your bags, bank and mail, knows which chapters you already handed in, and tells you exactly which pages are missing and which ones are spares.**
 
 Commands: `/pages` window · `/pages list` · `/pages alts` · `/pages lf` · `/pages share on|off` · `/pages ask` · `/pages alert on|off` · `/pages card on|off` · `/pages tip on|off` · `/pages forget <character>` · `/pages test` · `/pages off` / `/pages on` · `/pages help` (`/pagewise` works too; `/pages` is only taken if no other addon uses it)
+
+## Grantwise: did the quest really teach you the spell?
+
+**Checks the spells a quest promises: it reads "You will learn" from the turn-in window, looks in your spellbook after the turn-in, tells you once if a promised spell is missing (or turns up late), and keeps ticket-ready text. Your alts also see which quests taught your other characters their spells.**
+
+Commands: `/grant` window · `/grant check` · `/grant last [n]` · `/grant ticket [n]` · `/grant test` · `/grant status` · `/grant alert on|off` · `/grant late on|off` · `/grant ding on|off` · `/grant sound on|off` · `/grant forget <questID>` · `/grant clear` (type it twice) · `/grant off` / `/grant on` · `/grant help` (also `/grantwise`)
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

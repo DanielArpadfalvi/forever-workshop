@@ -29,6 +29,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Rulewise**
 - **Pagewise**
 - **Grantwise**
+- **Creditward**
 
 ## Ding Diary: the story of every level
 
@@ -185,6 +186,12 @@ Commands: `/pages` window · `/pages list` · `/pages alts` · `/pages lf` · `/
 **Checks the spells a quest promises: it reads "You will learn" from the turn-in window, looks in your spellbook after the turn-in, tells you once if a promised spell is missing (or turns up late), and keeps ticket-ready text. Your alts also see which quests taught your other characters their spells.**
 
 Commands: `/grant` window · `/grant check` · `/grant last [n]` · `/grant ticket [n]` · `/grant test` · `/grant status` · `/grant alert on|off` · `/grant late on|off` · `/grant ding on|off` · `/grant sound on|off` · `/grant forget <questID>` · `/grant clear` (type it twice) · `/grant off` / `/grant on` · `/grant help` (also `/grantwise`)
+
+## Creditward: did that quest step count?
+
+**Watches your own quest steps and tells you once, out of combat, when one did not count: an accepted quest that never reached your log, a turn-in that did not go through or did not stick, a quest you already completed still sitting in your log, finished objectives on a quest that is not complete, quest items in your bags that the quest does not count, and quests or progress lost since your last logout. Keeps ticket-ready text.**
+
+Commands: `/credit` window · `/credit check` · `/credit status` · `/credit last [n]` · `/credit ticket [n]` · `/credit test` · `/credit alert on|off` · `/credit fixed on|off` · `/credit login on|off` · `/credit sound on|off` · `/credit back on|off` · `/credit ignore <questID>` · `/credit forget <questID>` · `/credit clear` (type it twice) · `/credit off` / `/credit on` · `/credit help` (also `/creditward`)
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

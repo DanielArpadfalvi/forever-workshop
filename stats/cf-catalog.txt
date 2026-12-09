@@ -15,7 +15,7 @@
 1860892|Crafter's Pack (Craftlore +7)|6
 1861347|Cratewise Waylaid Crate Filler|4
 1861522|Cuewise|1
-1860858|Wayfarer Pack (DingDiary +22)|6
+1860858|Wayfarer Pack (DingDiary +23)|6
 1860841|Doorcheck|6
 1860673|Duelwise|4
 1860897|Dustbag|6

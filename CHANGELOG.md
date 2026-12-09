@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Creditward 0.1.0 (2026-12-09)
+- **Creditward** (`/credit`): did that quest step count? One cautious line, out of combat and after a second look, when an accepted or shared quest never reached your log, a turn-in did not go through or was not saved, a turned-in quest came back, objectives are done but the quest is stuck, or progress is gone after a rollback. Silent when the game itself showed an error. Ticket text. Joins the Wayfarer pack (1.9.0).
+
 ## New: Skinwise 0.1.0 (2026-12-09)
 - **Skinwise** (`/skin`): can you skin Onyxia and the level 60–63 bosses? Your Skinning with gear, the most you can reach with +Skinning items in your bags and bank, a verdict per level (classic rule, labelled), corpse tooltips, one reminder, an opt-in raid check, alts and ticket text. Joins the Crafter's pack (1.4.0).
 

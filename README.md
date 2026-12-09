@@ -56,6 +56,7 @@ Website: https://forever-workshop.pages.dev
 | **Rulewise** | What does Forever do differently here? Dated rule notes shown once, when they start to matter, with sources. | `/rules` |
 | **Scrollwise** | What is worth doing with my scroll pile? Mage Comprehension scrolls by tier, weapon-fit verdicts, familiars and a decipher log. | `/scroll` |
 | **Oomwise** | Will my mana last this fight? A mana planner for hunters, feral druids and any mana user. | `/oom` |
+| **Relicwise** | Does my relic do anything for me? Libram, totem and idol checks against your spellbook, plus all 46 Forever relics with sources. | `/relic` |
 | **Recipe Pocket** | Recipe tooltips say which of your characters knows it, can learn it now, or needs more skill. | `/rp` |
 | **Mailroom** | Empties the mailbox in one click, rides out "Internal mail error", and gives you a receipt. | `/mr` |
 | **Haul** | Live nodes per hour and gold per hour while gathering, priced by Auctionator if you have it. | `/haul` |

@@ -27,6 +27,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Resistwise**
 - **Scrollwise**
 - **Oomwise**
+- **Relicwise**
 
 ## Coatwise: is my poison, oil or sharpening stone about to wear off?
 
@@ -172,6 +173,21 @@ Commands: - `/oom` (or `/oomwise`): the window, with Plan, Fights and Forms
 - `/oom auto on|off`: the note after a fight that ran dry (on by default)
 - `/oom off | on`: pause or resume on this character
 - `/oom help`
+
+## Relicwise: does my relic do anything, and which one should I get?
+
+**WoW: Forever has 46 librams, totems and idols: the classic drops, new relics from the Undermine vendor, new Enchanting relics and two class-quest relics. Several old ones now act on new spells, and the item sites disagree on where they come from. Relicwise reads your relic slot and spellbook and tells you whether your relic acts on a spell you have, which relics fit you now, and where each one comes from.**
+
+Commands: - `/relic` (or `/relicwise`): the window, with Yours, All relics and Characters
+- `/relic all`: every relic for your class
+- `/relic class paladin|shaman|druid`: another class's list
+- `/relic chars`: your characters
+- `/relic check`: is the relic you wear acting on a spell you have?
+- `/relic status`: one line in chat
+- `/relic tips on|off`: tooltip lines (on by default)
+- `/relic auto on|off`: the note about a relic that acts on nothing you have (on by default)
+- `/relic off | on`: pause or resume on this character
+- `/relic help`
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

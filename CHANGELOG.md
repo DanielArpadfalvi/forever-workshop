@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Relicwise 0.1.0 (2026-12-09)
+- **Relicwise** (`/relic`): for paladins, shamans and druids. Checks your equipped libram, totem or idol against your spellbook (works, needs a spell you lack, other spec only, or not checkable), and lists all 46 Forever relics for your class with effect, level, binding and source. Joins the Class Kit (2.8.0).
+
 ## New: Oomwise 0.1.0 (2026-12-09)
 - **Oomwise** (`/oom`): a mana planner for hunters, feral druids and any mana user. How long full mana lasts against your fight length, the smallest change that makes it last, druid form round-trip costs, and a fight log with your real net mana per second. Joins the Class Kit (2.7.0).
 

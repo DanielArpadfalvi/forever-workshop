@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Relicwise
+## Notes: Librams, totems and idols for WoW: Forever: does your relic act on a spell you have, which of the 46 relics fit you, and where each comes from (drop, Undermine vendor, Enchanting, quest). Read-only.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: RelicwiseDB
+## SavedVariablesPerCharacter: RelicwiseCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/relicwise
+
+Relicwise.lua
+RelicwiseUI.lua

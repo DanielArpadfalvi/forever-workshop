@@ -20,6 +20,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Passwise**
 - **Queuewise**
 - **Hailwise**
+- **Pitchwise**
 
 ## Friendwise: when did I last see my friends online?
 
@@ -114,6 +115,14 @@ Commands: - `/hw` (or `/hailwise`): the window. `/hw status`, `/hw list`
 - `/hw test`: a sample invite card (nothing is sent)
 - `/hw off | on`: pause or resume on this character
 - `/hw help`
+
+## Pitchwise: are you ready for this raid, and can you say so in one line?
+
+**Before you whisper a raid leader, Pitchwise checks your own character for that raid or dungeon. It flags an amulet left in the bank, an existing lockout, broken gear, full bags or no flasks, and it builds one honest line from what the game confirms: role, spec, item level, set pieces, key, lockout and consumables. You send it yourself.**
+
+Commands: `/pitch` window · `/pitch <ony|barrow|hyjal|ubrs|scholo|strat|dm|brd|lbrs>` card in chat · `/pitch line [place]` · `/pitch w <name> [place]` · `/pitch t [place]` (target) · `/pitch r [place]` (last whisper) · `/pitch role tank|heal|dps|auto` · `/pitch note <text>|clear` · `/pitch part <name> on|off` · `/pitch parts` · `/pitch alts [place]` · `/pitch forget <character>` · `/pitch status` · `/pitch test` · `/pitch off` / `/pitch on` · `/pitch help`
+
+`/pitchwise` always works. Pitchwise only takes `/pitch` if no other addon uses it.
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

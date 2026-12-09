@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Pitchwise
+## Notes: Ready for Onyxia, Hyjal, Barrow Deeps or UBRS? A readiness card from your own character (amulet, lockout, repairs, consumables) and one honest line for the raid leader that you send yourself.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: PitchwiseDB
+## SavedVariablesPerCharacter: PitchwiseCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/pitchwise
+
+Pitchwise.lua
+PitchwiseUI.lua

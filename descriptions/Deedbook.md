@@ -3,9 +3,7 @@
 **Keeps a record of what your addons do in your name: every whisper, invite, trade, chat-channel post, mail and deleted item. Each entry says which addon did it, to whom, and whether you clicked first or the addon acted on its own. When an addon follows the pattern of chat-scanning bots, Deedbook puts a quiet note in chat.**
 
 WoW: Forever players are getting silenced and suspended for automated whispers and invites. Players ask on the forums "I'm auto-inviting people, which addon is it?" and nobody can answer. Fishing, summoning and profession-request addons all make people ask "can this get me banned?". The game's own "an AddOn was blocked" message often names the wrong addon. Deedbook sends nothing and blocks nothing. It watches the outgoing actions and writes down who called them.
-
-> **Beta:** this first version has passed automated tests and an independent code review, but has not yet been tried in the live game. If something looks wrong, please tell us on GitHub.
-
+
 ## What it does
 - **Records each action your addons take in your name:** whispers (including Battle.net), /say, /yell, emotes, channel posts (by channel name, for example Trade), group invites and invite requests, kicks, leader and loot changes, group accepts, trades, gold put in a trade, mail, mail deletions and returns, destroyed items, guild invites, friend, ignore and /who, duels, summons, resurrections, auction bids, instance resets and logouts.
 - **Names the addon from the call stack.** Code from a shared library (Ace, ChatThrottleLib and others) is skipped, so the record names the addon that used it. Messages that ChatThrottleLib queues are recorded under the addon that queued them. When only a library is on the stack, the record names the addon that holds the library and marks it as unsure.

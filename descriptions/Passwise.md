@@ -3,9 +3,7 @@
 **Won the wrong item, or promised the drop to the healer? Passwise keeps your loot trade window in view: time left, who rolled, who was there. The trade is one click, and you get a quiet warning before the window closes.**
 
 On WoW: Forever, a Bind on Pickup item you loot in a group can still be traded to the players who were eligible for it, but only for a limited time. Pick-up groups rely on it all the time: whoever wins an item they don't need is expected to trade it on, and the raids that opened on December 9 add more of it. The game only shows the time in the item's tooltip. It doesn't remember who it was for, and nothing warns you before the window closes. Once it closes, the item is yours for good, and the person you promised it to is out of luck.
-
-> **Beta:** this first version has passed automated tests and an independent code review, but has not yet been tried in the live game. If something looks wrong, please tell us on GitHub.
-
+
 ## What it does
 - **Finds your tradeable loot:** every item in your bags with the "You may trade this item…" line, with the time left. It reads the game's own tooltip line rather than guessing.
 - **Remembers the drop:** the boss and zone, whether you won it by roll, every Need and Greed roll on it, and who was in your group when it dropped.

@@ -17,6 +17,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Patchbook**
 - **Coinward**
 - **Oddsbook**
+- **Realwise**
 
 ## Goldflow: where does your money go?
 
@@ -83,6 +84,14 @@ Commands: `/cw` window (your record and trusted names) · `/cw mail` · `/cw rep
 **Counts what your corpses, skinnings, herbs, veins and fishing catches hold, then tells you honestly whether a dry farm is plain bad luck or a real change: the rate before a day you pick against the rate since, the first hour of farming against later, and the rate a guide promises against what you got.**
 
 Commands: `/odds` window · `/odds <creature, node or item>` · `/odds since today|3d|7d|12-08` · `/odds expect <item> <percent>` · `/odds watch <item>` · `/odds unwatch <item>` · `/odds report [name]` · `/odds alerts on|off` · `/odds status` · `/odds forget <name>|all` · `/odds off` / `/odds on` · `/odds help` (`/oddsbook` works too; `/odds` is only taken if no other addon uses it)
+
+## Realwise: which bosses still pay you a Real today?
+
+**Tracks Tarnished Undermine Reals across all your characters. It shows which dungeon bosses still drop one for you before the daily reset, how close you are to the cap, and how many days until you can afford the item you are saving for. It learns all of this from your own loot and from the vendor's price list.**
+
+Commands: `/reals` window · `/reals today` · `/reals alts` · `/reals goal <link, ID or name>` · `/reals goal clear [item]` · `/reals goals` · `/reals shop` · `/reals notify on|off` · `/reals tooltip on|off` · `/reals cap <number|auto>` · `/reals id <currency ID|auto>` · `/reals forget <character>` · `/reals forgetboss <npc ID>` · `/reals status` · `/reals test` · `/reals off` / `/reals on` · `/reals help`
+
+`/realwise` always works. Realwise only takes `/reals` if no other addon is using it.
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Realwise
+## Notes: Which dungeon bosses still pay you a Tarnished Undermine Real today? Learned from your loot, on every character, with the cap, the daily reset and goals from the vendor's own price list.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: RealwiseDB
+## SavedVariablesPerCharacter: RealwiseCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/realwise
+
+Realwise.lua
+RealwiseUI.lua

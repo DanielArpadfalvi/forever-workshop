@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Realwise 0.1.0 (2026-12-09)
+- **Realwise** (`/reals`): tracks Tarnished Undermine Reals: which level 55+ dungeon bosses still pay you today, per character, your balance against the cap, vendor prices and how many days until you can afford your goal. Joins the Ledger pack (1.4.0).
+
 ## New: Resistwise 0.1.0 (2026-12-09)
 - **Resistwise** (`/resist`): your resistance per school split into gear and other sources, the most you can reach with items you already own (equipped, bags, bank), and the swaps that get you there, with rings, trinkets and weapons planned as sets and only items your class can wear. Targets, protection potions, tooltips and an opt-in group check. Joins the Class Kit (2.5.0).
 

@@ -47,6 +47,7 @@ Website: https://forever-workshop.pages.dev
 | **Tallywise** | Adds up what all your quests need per item and warns before a turn-in takes what another quest needs. | `/tally` |
 | **Queuewise** | Learns how long your own battleground queues take and tells you how long you most likely have before the pop. | `/qw` |
 | **Oddsbook** | Bad luck, or did the drop rate change? Counts your loot and compares rates with exact statistics. | `/odds` |
+| **Resistwise** | Resistance per school, the most you can reach with items you own, and the swaps to get there (Onyxia fire resistance). | `/resist` |
 | **Recipe Pocket** | Recipe tooltips say which of your characters knows it, can learn it now, or needs more skill. | `/rp` |
 | **Mailroom** | Empties the mailbox in one click, rides out "Internal mail error", and gives you a receipt. | `/mr` |
 | **Haul** | Live nodes per hour and gold per hour while gathering, priced by Auctionator if you have it. | `/haul` |

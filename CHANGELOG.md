@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Resistwise 0.1.0 (2026-12-09)
+- **Resistwise** (`/resist`): your resistance per school split into gear and other sources, the most you can reach with items you already own (equipped, bags, bank), and the swaps that get you there, with rings, trinkets and weapons planned as sets and only items your class can wear. Targets, protection potions, tooltips and an opt-in group check. Joins the Class Kit (2.5.0).
+
 ## New: Oddsbook 0.1.0 (2026-12-09)
 - **Oddsbook** (`/odds`): counts every corpse, skinning, pick pocket, gather and fishing catch once and answers "bad luck, or did the drop rate change?" with exact statistics: then vs now, first hour vs later, your rate vs a guide's rate, dry streaks and gather yield. Says "not enough data yet" when it is too early to tell. Joins the Ledger pack (1.3.0).
 

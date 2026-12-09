@@ -24,6 +24,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Respecwise**
 - **Setward**
 - **Mogward**
+- **Resistwise**
 
 ## Coatwise: is my poison, oil or sharpening stone about to wear off?
 
@@ -132,6 +133,12 @@ Commands: `/setward` window · `/setward check` (the same in chat) · `/setward 
 **Asks the appearance collection itself, item by item, and stands between you and losing a look you never really collected. It tells you which loot will not be saved until you train a weapon skill, checks every "added to your appearance collection" message a few seconds later, and puts a Buy back button beside the merchant when you sell an item whose look you lack.**
 
 Commands: `/mw` window · `/mw bags` · `/mw log` · `/mw check <item link>` · `/mw buyback` · `/mw back` · `/mw report [days]` · `/mw last [n]` · `/mw audit` · `/mw quality <0-5>` · `/mw tooltip on|off` · `/mw notes on|off` · `/mw sell on|off` · `/mw delete on|off` · `/mw give on|off` · `/mw auto on|off` · `/mw sound on|off` · `/mw test` · `/mw status` · `/mw off` / `/mw on` · `/mw clear` · `/mw help` (also `/mogward`)
+
+## Resistwise: enough fire resistance for Onyxia?
+
+**Shows your resistance for each school now, how much of it comes from your gear, and the most you could reach with the items already in your bags and bank, with the swaps sorted by gain. Set a target, and let your raid leader check the group, but only if you opt in.**
+
+Commands: `/resist` window · `/resist fire|frost|nature|shadow|arcane` plan in chat · `/resist target <school> <number|off>` · `/resist ask` · `/resist share on|off` · `/resist ignore <item>` · `/resist unignore <item>` · `/resist ignores` · `/resist weapons on|off` · `/resist tooltip on|off` · `/resist level <number>` · `/resist status` · `/resist test` · `/resist off` / `/resist on` · `/resist help`
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

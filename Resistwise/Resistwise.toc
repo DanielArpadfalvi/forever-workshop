@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Resistwise
+## Notes: Enough fire resistance for Onyxia? Your resistances now, the most you can reach with the gear in your bags and bank (swaps sorted by gain), a target per school, and an opt-in group check.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: ResistwiseDB
+## SavedVariablesPerCharacter: ResistwiseCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/resistwise
+
+Resistwise.lua
+ResistwiseUI.lua

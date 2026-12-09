@@ -6,7 +6,7 @@
 -- come from class quests (Voidwalker, Succubus, Felhunter, Inferno, Ritual of Doom...) when you reach
 -- their level. It never clicks, buys or posts anything by itself; the party post is a button.
 local P = Pactbook
-P.VERSION = "0.1.0"
+P.VERSION = "0.1.1"
 P.PREFIX = "PACTBOOK"
 P.PROTO = 1
 P.SEND_GAP = 5         -- seconds between our group broadcasts
@@ -150,7 +150,14 @@ local function logEntries()
     local title, qid, header, complete
     if C_QuestLog and C_QuestLog.GetInfo then
       local okk, info = pcall(C_QuestLog.GetInfo, i)
-      if okk and type(info) == "table" then title, qid, header, complete = info.title, info.questID, info.isHeader, info.isComplete end
+      if okk and type(info) == "table" then
+        title, qid, header, complete = info.title, info.questID, info.isHeader, info.isComplete
+        -- the retail QuestInfo table has no isComplete: ask C_QuestLog.IsComplete
+        if complete == nil and C_QuestLog.IsComplete and type(qid) == "number" and not isSecret(qid) then
+          local okc, c = pcall(C_QuestLog.IsComplete, qid)
+          if okc then complete = c end
+        end
+      end
     elseif GetQuestLogTitle then
       local okk, t, _, _, isHeader, _, isComplete, _, id = pcall(GetQuestLogTitle, i)
       if okk then title, qid, header, complete = t, id, isHeader, isComplete end
@@ -753,7 +760,11 @@ local f = CreateFrame("Frame")
 P.eventFrame = f
 local EVENTS = { "ADDON_LOADED", "PLAYER_LOGIN", "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "BAG_UPDATE_DELAYED",
   "BANKFRAME_OPENED", "PLAYERBANKSLOTS_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_REGEN_ENABLED", "GROUP_ROSTER_UPDATE",
-  "CHAT_MSG_ADDON", "GOSSIP_SHOW", "QUEST_GREETING", "QUEST_DETAIL", "MERCHANT_SHOW", "LEARNED_SPELL_IN_SPELLBOOK" }
+  "CHAT_MSG_ADDON", "GOSSIP_SHOW", "QUEST_GREETING", "QUEST_DETAIL", "MERCHANT_SHOW",
+  -- a newly learned spell: LEARNED_SPELL_IN_SKILL_LINE on the 12.x engine, LEARNED_SPELL_IN_TAB on classic clients
+  -- (12.0.0 removed the latter). The client skips the one it does not know.
+  "LEARNED_SPELL_IN_SKILL_LINE", "LEARNED_SPELL_IN_TAB" }
+P.EVENTS = EVENTS
 for _, e in ipairs(EVENTS) do pcall(f.RegisterEvent, f, e) end
 
 f:SetScript("OnEvent", function(_, event, ...)
@@ -784,7 +795,7 @@ f:SetScript("OnEvent", function(_, event, ...)
     local lvl = ...
     if type(lvl) == "number" then session.levelHint = lvl end
     P.Remind()
-  elseif event == "LEARNED_SPELL_IN_SPELLBOOK" then
+  elseif event == "LEARNED_SPELL_IN_SKILL_LINE" or event == "LEARNED_SPELL_IN_TAB" then
     P.SaveMe()
   elseif event == "PLAYER_REGEN_ENABLED" then
     P.Flush()

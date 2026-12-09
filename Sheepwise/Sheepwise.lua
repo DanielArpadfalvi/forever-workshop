@@ -8,7 +8,7 @@
 
 local S = {}
 _G.Sheepwise = S
-S.VERSION = "0.1.0"
+S.VERSION = "0.1.1"
 S.PREFIX = "Sheepwise"
 
 local DEFAULTS = { tooltip = true, auto = true, world = false, icon = 5, zones = {} }
@@ -347,19 +347,45 @@ end
 -- Buttons (only ever on a click or a typed command) ---------------------------------------------------------------
 S.ICONS = { "star", "circle", "diamond", "triangle", "moon", "square", "cross", "skull" }
 
--- Puts your raid icon on the target when Polymorph can take it.
-function S.MarkTarget()
+-- The 12.x engine made SetRaidTarget protected (patch 12.0.0, https://warcraft.wiki.gg/wiki/API_SetRaidTarget):
+-- an addon may then only mark through a secure button of type "raidtarget". issecretvalue exists only on that engine.
+function S.MarkProtected() return type(issecretvalue) == "function" end
+
+-- Puts your raid icon on the target when Polymorph can take it. viaButton: called by the secure Mark button,
+-- which sets the icon itself on the 12.x engine. quiet: no chat line (the button's key-down half of a click).
+function S.MarkTarget(viaButton, quiet)
   if not db then return false end
-  if not call(UnitExists, "target") then say("no target."); return false end
+  local function tell(msg) if not quiet then say(msg) end end
+  if not call(UnitExists, "target") then tell("no target."); return false end
   local info = S.ReadUnit("target")
-  if not info then say("pick a hostile mob out of combat."); return false end
+  if not info then tell("pick a hostile mob out of combat."); return false end
   local zone = S.Where()
   local z = zone and S.Zone(zone)
   local rec = (z and z[info.name]) or { t = info.t, v = S.TypeVerdict(info.t), boss = info.level and info.level < 0 or nil }
   local code, why = S.Verdict(rec)
-  if code ~= "Y" then say(info.name .. ": not a sheep target (" .. why .. ")."); return false end
+  if code ~= "Y" then tell(info.name .. ": not a sheep target (" .. why .. ")."); return false end
+  if S.MarkProtected() then
+    if viaButton then return true end
+    tell(("%s can be sheeped. The game lets addons mark only from a button: click Mark target on the sheet, or type /tm %d.")
+      :format(info.name, db.icon))
+    return false
+  end
   if SetRaidTarget then SetRaidTarget("target", db.icon) end
   return true
+end
+
+-- PreClick of the secure Mark button (12.x engine): arms it with the icon when the target can be sheeped, disarms it
+-- otherwise, so the click itself does the marking. Attributes can only change out of combat.
+function S.ArmMark(btn, down)
+  if not btn or not db or (InCombatLockdown and InCombatLockdown()) then return false end
+  local okm = S.MarkTarget(true, down)
+  if okm then
+    btn:SetAttribute("unit", "target"); btn:SetAttribute("action", "set"); btn:SetAttribute("marker", db.icon)
+    btn:SetAttribute("type", "raidtarget")
+  else
+    btn:SetAttribute("type", nil)
+  end
+  return okm
 end
 
 local function groupChannel()
@@ -500,6 +526,8 @@ ev:RegisterEvent("PLAYER_TARGET_CHANGED")
 ev:RegisterEvent("UNIT_SPELLCAST_SENT")
 ev:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
 ev:RegisterEvent("CHAT_MSG_ADDON")
+ev:RegisterEvent("PLAYER_REGEN_DISABLED")
+ev:RegisterEvent("PLAYER_REGEN_ENABLED")
 
 function S.Init()
   SheepwiseDB = type(SheepwiseDB) == "table" and SheepwiseDB or {}
@@ -527,6 +555,9 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
     return
   end
   if not db then return end
+  -- the secure Mark button leaves the sheet as a fight starts (still allowed then) and comes back after it
+  if event == "PLAYER_REGEN_DISABLED" then if S.ReleaseMark then S.ReleaseMark() end return end
+  if event == "PLAYER_REGEN_ENABLED" then if S.PlaceMark then S.PlaceMark() end return end
   if event == "UNIT_SPELLCAST_SENT" then S.OnCastSent(a1, a2, a3, a4); return end
   if event == "UNIT_SPELLCAST_SUCCEEDED" then S.OnCastSucceeded(a1, a2, a3); return end
   if paused() then return end

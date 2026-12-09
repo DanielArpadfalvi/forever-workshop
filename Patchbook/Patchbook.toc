@@ -2,7 +2,7 @@
 ## Title: Patchbook
 ## Notes: Notices silent changes: vendor sell prices, merchant and trainer prices, item levels and recipe materials, compared with what your client saw before. A dated log, a warning when it costs what you hold, and a report to share.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: PatchbookDB
 ## SavedVariablesPerCharacter: PatchbookCharDB
 ## X-License: MIT

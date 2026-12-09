@@ -13,6 +13,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Doorcheck**
 - **Rezwise**
 - **Lootward**
+- **Gapwise**
 
 ## Friendwise: when did I last see my friends online?
 
@@ -55,6 +56,12 @@ Commands: `/rez` · `/rez notify on|off` (also `/rezwise`)
 **A quiet witness for your group's loot settings: it notices when the leader switches to Master Loot or Free for All in the middle of a fight or right after a kill, keeps who received what, and hands you a report you can copy.**
 
 Commands: `/lw` log window · `/lw status` · `/lw report` · `/lw tell` · `/lw pledge` / `/lw pledge off` · `/lw auto on|off` · `/lw sound on|off` · `/lw join on|off` · `/lw off` / `/lw on` · `/lw clear` · `/lw help`
+
+## Gapwise: does this group cost us XP?
+
+**See, before the first pull, what your group's levels do to everyone's kill XP: Forever's 12-level dungeon rule, the level-weighted XP share, per member, per dungeon and on every enemy's tooltip.**
+
+Commands: `/gap` window · `/gap check` · `/gap plan <dungeon>` / `/gap plan` · `/gap dungeons` · `/gap <level>` · `/gap lfg` · `/gap tell` · `/gap stats` / `/gap stats reset` · `/gap forget` · `/gap notify on|off` · `/gap tooltip group|always|off` · `/gap off` / `/gap on` · `/gap reset` · `/gap help`
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

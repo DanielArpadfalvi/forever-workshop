@@ -2,7 +2,7 @@
 ## Title: Stancewise
 ## Notes: Warrior stance-bar check: which abilities are missing from your Battle, Defensive and Berserker bars, which sit on a stance where they cannot be used, and a note out of combat when a newly learned ability is not on its bar yet.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: StancewiseDB
 ## SavedVariablesPerCharacter: StancewiseCharDB
 ## X-License: MIT

@@ -2,6 +2,17 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Gapwise 0.1.0 (2026-12-09)
+- **Gapwise** (`/gap`): shows before the first pull what your group's level spread does to everyone's kill XP under Forever's 12-level dungeon rule. Joins the Party pack (1.2.0).
+
+## Fixes for the 12.x client (2026-12-09)
+- **Stancewise 0.1.1:** reads the stance bar through `C_ActionBar` (the old globals were removed in 12.0), so stance tracking works on the current client.
+- **Sheepwise 0.1.1:** setting a raid icon is protected on 12.x; "Mark target" is now a secure button, and `/sheep mark` tells you to click it.
+- **Pactbook 0.1.1:** notices newly learned spells on the current client, and reads quest completion through `C_QuestLog.IsComplete`.
+- **Patchbook 0.1.1:** optional and finishing reagents no longer count as recipe materials, so they cannot cause false "recipe changed" entries.
+- **Weekwise 0.1.6, Halftier 0.1.7:** quest completion is read through `C_QuestLog.IsComplete` on the current client.
+- Class Kit 2.0.1 and Ledger Pack 1.1.1 carry these fixes.
+
 ## New: Patchbook 0.1.0 and Lootward 0.1.0 (2026-12-09)
 - **Patchbook** (/pb): Hotfix price-change log: vendor, merchant and trainer prices, item levels and recipes your client has seen, with what a change cost you.
 - **Lootward** (/lw): Loot-setting witness: flags a switch to Master Loot or Free for All mid-fight or after a kill, and keeps who received what.

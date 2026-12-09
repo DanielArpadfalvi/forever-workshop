@@ -7,7 +7,7 @@
 -- clicking a missing ability in the window (out of combat) only puts it on your cursor to drop on the bar.
 Stancewise = {}
 local S = Stancewise
-S.VERSION = "0.1.0"
+S.VERSION = "0.1.1"
 S.MAX_LINES = 3          -- chat lines per notice burst
 
 -- The three stances, their spell IDs (names come from the client, so any language works) and their action pages.
@@ -175,9 +175,14 @@ function S.Known()
 end
 
 -- The stance you are in now (nil when unknown or in none).
+-- The 12.x engine moved GetBonusBarOffset / HasAction into C_ActionBar (the globals are gone since 12.0.0).
+local function bonusBarOffsetFn() return (C_ActionBar and C_ActionBar.GetBonusBarOffset) or GetBonusBarOffset end
+local function hasActionFn() return (C_ActionBar and C_ActionBar.HasAction) or HasAction end
+
 function S.CurrentStance()
-  if not GetBonusBarOffset then return nil end
-  local okk, off = pcall(GetBonusBarOffset)
+  local f = bonusBarOffsetFn()
+  if not f then return nil end
+  local okk, off = pcall(f)
   if not okk or secret(off) or type(off) ~= "number" then return nil end
   for _, st in ipairs(S.STANCES) do if S.STANCE[st].offset == off then return st end end
   return nil
@@ -248,7 +253,8 @@ function S.ReadBars(known)
   local out, pages = {}, { battle = 0, defensive = 0, berserker = 0 }
   local function check(slot)
     local hasOk, has = true, true
-    if HasAction then hasOk, has = pcall(HasAction, slot) end
+    local hasFn = hasActionFn()
+    if hasFn then hasOk, has = pcall(hasFn, slot) end
     if not hasOk or secret(has) or not has then return end
     local place = S.SlotPlace(slot, custom)
     if pages[place] then pages[place] = pages[place] + 1 end

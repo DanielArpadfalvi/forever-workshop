@@ -197,7 +197,10 @@ local function logEntries()
     local title, questID, header, complete
     if C_QuestLog and C_QuestLog.GetInfo then
       local info = C_QuestLog.GetInfo(i)
-      if info then title, questID, header, complete = info.title, info.questID, info.isHeader, info.isComplete end
+      if info then
+        title, questID, header, complete = info.title, info.questID, info.isHeader, info.isComplete
+        if complete == nil and questID and C_QuestLog.IsComplete then complete = C_QuestLog.IsComplete(questID) end
+      end
     elseif GetQuestLogTitle then
       local t, _, _, isHeader, _, isComplete, _, id = GetQuestLogTitle(i)
       title, questID, header, complete = t, id, isHeader, isComplete

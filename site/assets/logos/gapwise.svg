@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#14243a"/><stop offset="1" stop-color="#050a12"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+    <linearGradient id="low" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd8ff"/><stop offset="1" stop-color="#2f78b0"/></linearGradient>
+    <linearGradient id="high" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a6a"/><stop offset="1" stop-color="#a8381c"/></linearGradient>
+    <linearGradient id="xp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c58cff"/><stop offset="1" stop-color="#7a3fd0"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- three party members as level columns -->
+  <rect x="40" y="200" width="56" height="110" rx="8" fill="url(#low)" stroke="url(#gold)" stroke-width="4"/>
+  <rect x="116" y="180" width="56" height="130" rx="8" fill="url(#low)" stroke="url(#gold)" stroke-width="4"/>
+  <line x1="116" y1="180" x2="300" y2="180" stroke="#f4d58a" stroke-width="4" stroke-dasharray="10 8" opacity="0.8"/>
+  <rect x="216" y="60" width="56" height="250" rx="8" fill="url(#high)" stroke="url(#gold)" stroke-width="4"/>
+  <!-- the gap bracket -->
+  <path d="M300 62 L318 62 L318 178 L300 178" fill="none" stroke="url(#gold)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="328" y="136" font-family="Georgia, serif" font-size="44" font-weight="bold" fill="#f4d58a" text-anchor="start">12</text>
+  <!-- XP bar, cut where the gap is too big -->
+  <rect x="60" y="330" width="280" height="30" rx="8" fill="#0b1420" stroke="url(#gold)" stroke-width="4"/>
+  <rect x="66" y="336" width="120" height="18" rx="4" fill="url(#xp)"/>
+  <path d="M196 330 L214 345 L200 360" fill="none" stroke="#ff7050" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g stroke="#0b1420" stroke-width="3"><line x1="96" y1="336" x2="96" y2="354"/><line x1="126" y1="336" x2="126" y2="354"/><line x1="156" y1="336" x2="156" y2="354"/></g>
+</svg>

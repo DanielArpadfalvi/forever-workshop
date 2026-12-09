@@ -10,7 +10,7 @@
 -- install it. Reputation and rank discounts (the whole merchant moving by 5-20%) are recognised and not reported.
 Patchbook = {}
 local P = Patchbook
-P.VERSION = "0.1.0"
+P.VERSION = "0.1.1"
 P.CONFIRM_SECS = 2        -- a new value must be read again at least this much later (or in a later session)
 P.PRICED = 20             -- copper: cheaper merchant items are left out of the discount test (rounding)
 P.JOURNAL_MAX = 500
@@ -415,11 +415,17 @@ function P.ReadRecipes()
       local rname = ok1 and type(info) == "table" and str(info.name)
       local ok2, sch = pcall(C_TradeSkillUI.GetRecipeSchematic, rid, false)
       if rname and ok2 and type(sch) == "table" and type(sch.reagentSlotSchematics) == "table" then
-        local toks, complete = {}, #sch.reagentSlotSchematics > 0
+        local toks, complete = {}, false
         for _, slot in ipairs(sch.reagentSlotSchematics) do
-          local r = type(slot.reagents) == "table" and slot.reagents[1]
-          local id, cnt = r and num(r.itemID), num(slot.quantityRequired)
-          if id and cnt then toks[#toks + 1] = token(id, nil, cnt) else complete = false end
+          -- optional / finishing reagent slots (required = false) are not part of the recipe's materials
+          if type(slot) == "table" and slot.required ~= false then
+            local r = type(slot.reagents) == "table" and slot.reagents[1]
+            local id, cnt = r and num(r.itemID), num(slot.quantityRequired)
+            if id and cnt then
+              toks[#toks + 1] = token(id, nil, cnt)
+              if complete == false then complete = true end
+            else complete = nil end
+          end
         end
         if complete then table.sort(toks); out[#out + 1] = { name = rname, sig = table.concat(toks, ",") } end
       end

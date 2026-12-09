@@ -2,7 +2,7 @@
 ## Title: Sheepwise
 ## Notes: A mage's Polymorph sheet: out of combat it tells you which dungeon mobs can be sheeped, learns them per dungeon, and marks or announces your sheep on a click.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: SheepwiseDB
 ## SavedVariablesPerCharacter: SheepwiseCharDB
 ## X-License: MIT

@@ -283,7 +283,9 @@ local function logEntries()
     for i = 1, n or 0 do
       local q = C_QuestLog.GetInfo(i)
       if q and not q.isHeader and q.title then
-        out[#out + 1] = { title = q.title, id = q.questID, complete = q.isComplete, freq = q.frequency }
+        local done = q.isComplete
+        if done == nil and q.questID and C_QuestLog.IsComplete then done = C_QuestLog.IsComplete(q.questID) end
+        out[#out + 1] = { title = q.title, id = q.questID, complete = done, freq = q.frequency }
       end
     end
   elseif GetNumQuestLogEntries and GetQuestLogTitle then

@@ -76,7 +76,10 @@ local function build()
   -- Esc closes it
   if UISpecialFrames then table.insert(UISpecialFrames, "SheepwiseFrame") end
   -- closing an auto-opened sheet keeps it closed for that place this session
-  ui:SetScript("OnHide", function() if ui.zone and ui.auto then S.closedFor[ui.zone] = true end end)
+  ui:SetScript("OnHide", function()
+    if ui.zone and ui.auto then S.closedFor[ui.zone] = true end
+    S.ReleaseMark()
+  end)
 
   ui.title = ui:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   ui.title:SetPoint("TOPLEFT", 12, -10)
@@ -162,7 +165,46 @@ function S.OpenSheet(zone, auto)
   ui.auto = auto and true or false
   ui.page = 1
   ui:Show()
+  S.PlaceMark()
   S.RefreshSheet()
+end
+
+-- 12.x engine: SetRaidTarget is protected, so the Mark button there is a secure "raidtarget" button armed by
+-- S.ArmMark. It hangs off UIParent and is anchored to the sheet only out of combat (protection spreads to a protected
+-- frame's parent and anchors), so the sheet itself can still be moved and closed during a fight.
+local secureMark
+local function lockdown() return InCombatLockdown and InCombatLockdown() and true or false end
+local function markButton()
+  if secureMark then return secureMark end
+  secureMark = CreateFrame("Button", "SheepwiseMarkButton", UIParent, "SecureActionButtonTemplate,UIPanelButtonTemplate")
+  secureMark:SetSize(110, 22); secureMark:SetText("Mark target")
+  secureMark:RegisterForClicks("AnyUp", "AnyDown")
+  secureMark:SetScript("PreClick", function(self, _, down) S.ArmMark(self, down) end)
+  secureMark:Hide()
+  S.secureMark = secureMark
+  return secureMark
+end
+
+-- Out of combat: puts the secure Mark button on the shown sheet (12.x engine only). Returns true when placed.
+function S.PlaceMark()
+  if not ui or not S.MarkProtected() or lockdown() then return false end
+  if not ui:IsShown() then S.ReleaseMark(); return false end
+  local m = markButton()
+  ui.mark:Hide()
+  m:ClearAllPoints()
+  m:SetPoint("BOTTOMLEFT", ui, "BOTTOMLEFT", 10, 10)
+  m:SetFrameStrata(ui:GetFrameStrata() or "MEDIUM")
+  m:SetFrameLevel((ui:GetFrameLevel() or 1) + 10)
+  m:Show()
+  return true
+end
+
+-- Takes the secure Mark button off the sheet; only possible out of combat (PLAYER_REGEN_DISABLED still is).
+function S.ReleaseMark()
+  if not secureMark or lockdown() then return false end
+  secureMark:Hide()
+  secureMark:ClearAllPoints()
+  return true
 end
 
 function S.CloseSheet() if ui then ui:Hide() end end

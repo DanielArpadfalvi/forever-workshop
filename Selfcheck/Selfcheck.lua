@@ -13,7 +13,7 @@ local UnitBuff = UnitBuff or function(unit, i)
 end
 Selfcheck = {}
 local S = Selfcheck
-S.VERSION = "0.1.3"
+S.VERSION = "0.1.4"
 S.REPEAT = 300        -- seconds before the same missing buff is mentioned again
 
 -- Each group is satisfied by any of its spells. Spell IDs are rank 1; names come from the game in your language.
@@ -39,7 +39,15 @@ local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffa0c0ffSelfcheck|r 
 S.print = print_
 
 local function spellName(id) local n = GetSpellInfo(id); return n end
-local function known(id) if IsPlayerSpell then return IsPlayerSpell(id) end return IsSpellKnown and IsSpellKnown(id) end
+-- 11.2 removed IsPlayerSpell and IsSpellKnown; C_SpellBook.IsSpellKnown replaces them (looked up at call time).
+local function known(id)
+  if C_SpellBook and C_SpellBook.IsSpellKnown then
+    local ok, v = pcall(C_SpellBook.IsSpellKnown, id)
+    if ok and v ~= nil and not (issecretvalue and issecretvalue(v)) then return v and true or false end
+  end
+  if IsPlayerSpell then return IsPlayerSpell(id) end
+  return IsSpellKnown and IsSpellKnown(id)
+end
 
 -- Groups the player can cast now: { key, names = { ... } }.
 function S.Groups()

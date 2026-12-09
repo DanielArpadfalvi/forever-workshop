@@ -12,7 +12,7 @@ local function hasSecret(...)
 end
 Craftlore = {}
 local C = Craftlore
-C.VERSION = "0.2.3"
+C.VERSION = "0.2.4"
 C.POINT_WINDOW = 3   -- seconds after a craft that a skill-up counts for it
 C.NEAR = 5           -- skill levels around yours used for the estimate
 
@@ -208,7 +208,8 @@ function C.OnEvent(_, e, a1, a2, a3)
   elseif e == "TRADE_SKILL_CLOSE" then tradeOpen = false
   elseif e == "CRAFT_SHOW" then craftOpen = true
   elseif e == "CRAFT_CLOSE" then craftOpen = false
-  elseif e == "TRADE_SKILL_UPDATE" or e == "CRAFT_UPDATE" then
+  -- TRADE_SKILL_UPDATE is the classic event; the 12.x client fires TRADE_SKILL_LIST_UPDATE instead.
+  elseif e == "TRADE_SKILL_UPDATE" or e == "TRADE_SKILL_LIST_UPDATE" or e == "CRAFT_UPDATE" then
     local prof, rank = C.CurrentSkill()
     if prof then C.db.lastProf, C.db.lastRank = prof, rank end
   elseif e == "UNIT_SPELLCAST_SUCCEEDED" and a1 == "player" and (tradeOpen or craftOpen) then
@@ -231,5 +232,5 @@ function C.Init()
 end
 
 C.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_UPDATE", "CRAFT_SHOW", "CRAFT_CLOSE", "CRAFT_UPDATE", "UNIT_SPELLCAST_SUCCEEDED", "CHAT_MSG_SKILL" }) do pcall(C.frame.RegisterEvent, C.frame, e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_UPDATE", "TRADE_SKILL_LIST_UPDATE", "CRAFT_SHOW", "CRAFT_CLOSE", "CRAFT_UPDATE", "UNIT_SPELLCAST_SUCCEEDED", "CHAT_MSG_SKILL" }) do pcall(C.frame.RegisterEvent, C.frame, e) end
 C.frame:SetScript("OnEvent", C.OnEvent)

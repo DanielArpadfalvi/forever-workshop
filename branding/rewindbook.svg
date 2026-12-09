@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#1e3a2e"/><stop offset="1" stop-color="#07110c"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5d27a"/><stop offset="1" stop-color="#b9831d"/></linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f0dc"/><stop offset="1" stop-color="#d9cca4"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <circle cx="200" cy="200" r="150" fill="none" stroke="#9fd0a0" stroke-width="12"/>
+  <!-- rewind arrow: almost a full circle, turning back (counter-clockwise) -->
+  <path d="M250 118 A88 88 0 1 0 286 196" fill="none" stroke="url(#gold)" stroke-width="22" stroke-linecap="round"/>
+  <path d="M288 134 L316 196 L258 192 Z" fill="url(#gold)" stroke="#0b0c14" stroke-width="6" stroke-linejoin="round"/>
+  <!-- clock hands inside the arrow -->
+  <line x1="200" y1="176" x2="200" y2="132" stroke="#f4f1e6" stroke-width="10" stroke-linecap="round"/>
+  <line x1="200" y1="176" x2="168" y2="190" stroke="#f4f1e6" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="200" cy="176" r="9" fill="url(#gold)" stroke="#0b0c14" stroke-width="3"/>
+  <!-- open book -->
+  <g stroke="#0b0c14" stroke-width="6" stroke-linejoin="round">
+    <path d="M200 276 C172 260 132 258 102 266 L102 318 C132 310 172 312 200 328 Z" fill="url(#page)"/>
+    <path d="M200 276 C228 260 268 258 298 266 L298 318 C268 310 228 312 200 328 Z" fill="url(#page)"/>
+    <path d="M96 272 L96 326 C130 318 172 320 200 336 C228 320 270 318 304 326 L304 272" fill="none" stroke="url(#gold)" stroke-width="8"/>
+  </g>
+  <g stroke="#8a7a50" stroke-width="4" stroke-linecap="round">
+    <line x1="120" y1="282" x2="182" y2="290"/><line x1="120" y1="298" x2="182" y2="306"/>
+    <line x1="218" y1="290" x2="280" y2="282"/><line x1="218" y1="306" x2="280" y2="298"/>
+  </g>
+</svg>

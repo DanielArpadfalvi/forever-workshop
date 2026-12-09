@@ -4,7 +4,7 @@
 -- lists them all. Account-wide; only recipes that have shown a cooldown are tracked.
 Cooldowner = {}
 local C = Cooldowner
-C.VERSION = "0.1.5"
+C.VERSION = "0.1.6"
 
 local defaults = { login = true, chars = {} }
 
@@ -176,7 +176,9 @@ end
 C.ShowNote = showNote
 function C.OnEvent(_, e, a1, a2)
   if e == "PLAYER_LOGIN" then C.Init()
-  elseif e == "TRADE_SKILL_SHOW" or e == "TRADE_SKILL_UPDATE" then C.Scan()
+  -- TRADE_SKILL_UPDATE is the classic event; the 12.x client fires TRADE_SKILL_LIST_UPDATE when the recipe list
+  -- is ready (after TRADE_SKILL_SHOW) and after a craft starts a cooldown.
+  elseif e == "TRADE_SKILL_SHOW" or e == "TRADE_SKILL_UPDATE" or e == "TRADE_SKILL_LIST_UPDATE" then C.Scan()
   elseif e == "PLAYER_REGEN_ENABLED" then if notePending then showNote() end
   elseif e == "PLAYER_ENTERING_WORLD" then
     if loginDone then return end
@@ -195,5 +197,5 @@ function C.Init()
 end
 
 C.frame = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "PLAYER_REGEN_ENABLED" }) do pcall(C.frame.RegisterEvent, C.frame, e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "TRADE_SKILL_LIST_UPDATE", "PLAYER_REGEN_ENABLED" }) do pcall(C.frame.RegisterEvent, C.frame, e) end
 C.frame:SetScript("OnEvent", C.OnEvent)

@@ -2,6 +2,21 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Rewindbook 0.1.0 (2026-12-09)
+- **Rewindbook** (`/rewind`): notices when a server rollback undid your progress, lists exactly what is missing (items, gold, experience, skill points, spells, quests) and gives you text for a support ticket. Joins the Wayfarer pack (1.1.0).
+
+## Fixes from a 12.x API review of all older addons (2026-12-09)
+- **Selfcheck 0.1.4:** Buff reminders work on the 12.x client again: learned spells are read through C_SpellBook.IsSpellKnown (the old globals were removed in 11.2).
+- **Cooldowner 0.1.6:** Cooldowns are recorded on the current client when the profession list loads or a craft starts a cooldown (TRADE_SKILL_LIST_UPDATE).
+- **Craftlore 0.2.4:** /craft remembers your last profession on the current client (TRADE_SKILL_LIST_UPDATE).
+- **Campwise 0.1.4:** The max-level check uses GameRulesUtil on the 12.x client.
+- **Grindwise 0.1.4:** The max-level check uses GameRulesUtil on the 12.x client.
+- **Hearthglow 0.1.5:** The max-level check uses GameRulesUtil on the 12.x client, so the rested-XP display stops at the level cap.
+- **MagyarLFG 0.1.5:** The channel filter registers through ChatFrameUtil on the 12.x client, so it no longer depends on deprecated fallbacks.
+- **MagyarOra 0.1.4:** Time notes in chat register through ChatFrameUtil on the 12.x client.
+- **PugSzotar 0.1.4:** Glossary notes in chat register through ChatFrameUtil on the 12.x client.
+- Wayfarer Pack 1.1.0, Crafter's Pack 1.0.1 and Class Kit 2.0.2 carry these fixes.
+
 ## New: Gapwise 0.1.0 (2026-12-09)
 - **Gapwise** (`/gap`): shows before the first pull what your group's level spread does to everyone's kill XP under Forever's 12-level dungeon rule. Joins the Party pack (1.2.0).
 

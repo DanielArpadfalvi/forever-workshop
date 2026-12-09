@@ -8,9 +8,17 @@ local function SendChatMessage(...)
   if f then return f(...) end
 end
 
+-- The 12.x client moved ChatFrame_AddMessageEventFilter to ChatFrameUtil; the old name is only a
+-- deprecation fallback (loadDeprecationFallbacks), so ChatFrameUtil is tried first.
+local function AddChatFilter(event, fn)
+  local add = (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter) or ChatFrame_AddMessageEventFilter
+  if add then add(event, fn) return true end
+  return false
+end
+
 local L = {}
 _G.MagyarLFG = L
-L.VERSION = "0.1.4"
+L.VERSION = "0.1.5"
 L.CHANNEL = "MagyarLFG"
 L.TAG = "[MLFG]"
 local DEFAULTS = { autojoin = true, hide = true, notify = true, sound = true, roles = {}, ttl = 1800, ekezet = false }
@@ -355,7 +363,7 @@ ev:SetScript("OnEvent", function(_, event, msg, author, ...)
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = type(v) == "table" and {} or v end end
     L.db = db
     MagyarLFGCharDB = MagyarLFGCharDB or {}
-    if ChatFrame_AddMessageEventFilter then ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL", filter) end
+    AddChatFilter("CHAT_MSG_CHANNEL", filter)
   elseif not db then return
   elseif event == "PLAYER_ENTERING_WORLD" then
     if db.autojoin and not paused() and not L.ChannelIndex() then C_Timer.After(6, function() if not paused() then L.Join() end end) end

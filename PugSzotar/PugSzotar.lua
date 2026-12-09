@@ -3,9 +3,17 @@
 -- (LF1M = még 1 embert keresnek; OOM = elfogyott a manája). Amit már tudsz, azt
 -- megjelölheted (/szotar ismerem oom), és többé nem magyarázza.
 
+-- The 12.x client moved ChatFrame_AddMessageEventFilter to ChatFrameUtil; the old name is only a
+-- deprecation fallback (loadDeprecationFallbacks), so ChatFrameUtil is tried first.
+local function AddChatFilter(event, fn)
+  local add = (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter) or ChatFrame_AddMessageEventFilter
+  if add then add(event, fn) return true end
+  return false
+end
+
 local P = {}
 _G.PugSzotar = P
-P.VERSION = "0.1.3"
+P.VERSION = "0.1.4"
 local DEFAULTS = { on = true, always = false, cooldown = 600, max = 2, known = {}, ekezet = false, shown = 0 }
 local db
 local seen = {}   -- [szó] = mikor magyarázta utoljára
@@ -158,7 +166,7 @@ ev:SetScript("OnEvent", function(_, _, name)
   for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = type(v) == "table" and {} or v end end
   P.db = db
   if type(PugSzotarCharDB) ~= "table" then PugSzotarCharDB = {} end
-  if ChatFrame_AddMessageEventFilter then for _, e in ipairs(P.EVENTS) do ChatFrame_AddMessageEventFilter(e, filter) end end
+  for _, e in ipairs(P.EVENTS) do AddChatFilter(e, filter) end
 end)
 
 SLASH_PUGSZOTAR1 = "/szotar"

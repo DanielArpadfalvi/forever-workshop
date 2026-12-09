@@ -6,7 +6,7 @@
 
 local HG = {}
 _G.Hearthglow = HG
-HG.VERSION = "0.1.4"
+HG.VERSION = "0.1.5"
 
 local DEFAULTS = {
   enabled = true, afkReminder = true, fadeWarning = true, welcome = true, widget = true, sound = true,
@@ -37,7 +37,12 @@ end
 -- The 12.x client can report the expansion's level cap (80) instead of this realm's 60: ask whether XP still
 -- counts, as Campwise does; at 60 with no XP and no rested XP the character is at the cap.
 local function levelling()
-  if IsPlayerAtEffectiveMaxLevel and IsPlayerAtEffectiveMaxLevel() then return false end
+  -- 12.x: the global moved to GameRulesUtil.IsPlayerAtEffectiveMaxLevel; the old global is the classic path.
+  local atMax = (GameRulesUtil and GameRulesUtil.IsPlayerAtEffectiveMaxLevel) or IsPlayerAtEffectiveMaxLevel
+  if atMax then
+    local ok, v = pcall(atMax)
+    if ok and v == true then return false end
+  end
   if IsXPUserDisabled and IsXPUserDisabled() then return false end
   local level = num(UnitLevel("player")) or 0
   if level >= maxLevel() then return false end

@@ -3,6 +3,15 @@
 -- measured from when you targeted it alive to its death. Stored per creature and per your level, account-wide.
 -- /grind ranks creatures by experience per minute of fighting and says how many kills are left to your next level.
 -- The Forever client hides some event payloads ("secret" values); events carrying one are skipped.
+-- 12.x moved this to GameRulesUtil; the global is the classic path.
+local function AtMaxLevel()
+  local f = (GameRulesUtil and GameRulesUtil.IsPlayerAtEffectiveMaxLevel) or IsPlayerAtEffectiveMaxLevel
+  if not f then return false end
+  local ok, r = pcall(f)
+  if not ok or (issecretvalue and issecretvalue(r)) then return false end
+  return r and true or false
+end
+
 local function hasSecret(...)
   if issecretvalue == nil then return false end
   for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
@@ -10,7 +19,7 @@ local function hasSecret(...)
 end
 Grindwise = {}
 local G = Grindwise
-G.VERSION = "0.1.3"
+G.VERSION = "0.1.4"
 G.MAX_FIGHT = 300     -- longer "fights" (you wandered off) are not timed
 
 local defaults = { mobs = {} }
@@ -118,7 +127,7 @@ end
 -- Experience to the next level; nil at the level cap or when experience is turned off.
 function G.Left()
   if not UnitXP or not UnitXPMax then return nil end
-  if IsPlayerAtEffectiveMaxLevel and IsPlayerAtEffectiveMaxLevel() then return nil end
+  if AtMaxLevel() then return nil end
   if IsXPUserDisabled and IsXPUserDisabled() then return nil end
   local max, cur = UnitXPMax("player"), UnitXP("player")
   if hasSecret(max, cur) or type(max) ~= "number" or type(cur) ~= "number" or max <= 0 then return nil end
@@ -158,7 +167,7 @@ function G.Slash(msg)
     else print_("No kills of \"" .. text:sub(8) .. "\" recorded.") end
   elseif cmd == "" then
     local list = G.Ranking(plevel)
-    if #list == 0 and not G.Left() and IsPlayerAtEffectiveMaxLevel and IsPlayerAtEffectiveMaxLevel() then
+    if #list == 0 and not G.Left() and AtMaxLevel() then
       print_("You are at the level cap: no experience to track.")
       return
     end

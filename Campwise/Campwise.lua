@@ -3,8 +3,17 @@
 -- how long until your rested experience is full: 5% of a level per 8 hours in an inn, four times slower outside.
 -- If you are outside, there is still time to cancel and walk to the inn. Nothing is cancelled or sent for you.
 Campwise = {}
+-- 12.x moved this to GameRulesUtil; the global is the classic path.
+local function AtMaxLevel()
+  local f = (GameRulesUtil and GameRulesUtil.IsPlayerAtEffectiveMaxLevel) or IsPlayerAtEffectiveMaxLevel
+  if not f then return false end
+  local ok, r = pcall(f)
+  if not ok or (issecretvalue and issecretvalue(r)) then return false end
+  return r and true or false
+end
+
 local C = Campwise
-C.VERSION = "0.1.3"
+C.VERSION = "0.1.4"
 C.RATE = 0.05 / (8 * 3600)    -- share of a level per second while resting
 C.CAP = 1.5                   -- rested experience caps at one and a half levels
 
@@ -28,7 +37,7 @@ function C.Rested()
   local max = UnitXPMax("player") or 0
   local level = UnitLevel("player") or 0
   -- the 12.x client can report the expansion's level cap, not the 60 of this realm: ask whether XP still counts
-  if IsPlayerAtEffectiveMaxLevel and IsPlayerAtEffectiveMaxLevel() then return nil end
+  if AtMaxLevel() then return nil end
   if IsXPUserDisabled and IsXPUserDisabled() then return nil end
   -- this realm's cap is 60 even when the client reports a higher one
   local maxLevel = math.min((GetMaxPlayerLevel and GetMaxPlayerLevel()) or 60, 60)

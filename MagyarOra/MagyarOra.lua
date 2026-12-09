@@ -3,9 +3,17 @@
 -- a mentett kazamaták/raidek lejárata. "/ora 20:30" átváltja a magyar raididőt a te idődre.
 -- Ha nem Magyarországról játszol, a guild/party chatben az időpontok mellé kiírja: (nálad 19:30).
 
+-- The 12.x client moved ChatFrame_AddMessageEventFilter to ChatFrameUtil; the old name is only a
+-- deprecation fallback (loadDeprecationFallbacks), so ChatFrameUtil is tried first.
+local function AddChatFilter(event, fn)
+  local add = (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter) or ChatFrame_AddMessageEventFilter
+  if add then add(event, fn) return true end
+  return false
+end
+
 local MI = {}
 _G.MagyarOra = MI
-MI.VERSION = "0.1.3"
+MI.VERSION = "0.1.4"
 local DEFAULTS = { mark = true, alert = true, sound = true, ekezet = false, alerted = {} }
 local db
 
@@ -277,7 +285,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = type(v) == "table" and {} or v end end
     MI.db = db
     MagyarOraCharDB = MagyarOraCharDB or {}
-    if ChatFrame_AddMessageEventFilter then for _, e in ipairs(MARK_EVENTS) do ChatFrame_AddMessageEventFilter(e, filter) end end
+    for _, e in ipairs(MARK_EVENTS) do AddChatFilter(e, filter) end
   elseif event == "PLAYER_LOGIN" then
     hookClock()
     if RequestRaidInfo then RequestRaidInfo() end

@@ -2,7 +2,7 @@
 ## Title: Magyar LFG
 ## Notes: Csoportkereső a magyar játékosoknak: rendezett lista a közös MagyarLFG csatornából, egy kattintásos jelentkezés. /mlfg
 ## Author: Forever Workshop
-## Version: 0.1.4
+## Version: 0.1.5
 ## SavedVariables: MagyarLFGDB
 ## SavedVariablesPerCharacter: MagyarLFGCharDB
 ## OptionalDeps: Ekezetfix

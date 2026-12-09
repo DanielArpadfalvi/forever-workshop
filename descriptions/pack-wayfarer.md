@@ -21,6 +21,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Pathwise**
 - **Hearthbook**
 - **Spotwise**
+- **Rewindbook**
 
 ## Ding Diary: the story of every level
 
@@ -111,6 +112,12 @@ Commands: `/hs` · `/hs forget <character>` · `/hs help` (also `/hearthbook`)
 **Found a rich herb node, a rare spawn or a quest item?** Save the spot and find your way back. Spotwise shows your coordinates and remembers the places you mark.
 
 Commands: `/spot` · `/spot add <note>` · `/spot del <n>` · `/spot all` · `/spot party <n>` · `/spot say <n>` · `/spot coords on|off`
+
+## Rewindbook: what did the rollback take?
+
+**A witness for server rollbacks: it notices when the server undid your progress, lists exactly what is missing (items, gold, experience, skill points, spells, quests), and gives you a report to paste into a support ticket.**
+
+Commands: `/rewind` window (journal and reports) · `/rewind report` · `/rewind last [n]` · `/rewind status` · `/rewind test` · `/rewind auto on|off` · `/rewind sound on|off` · `/rewind names on|off` · `/rewind off` / `/rewind on` · `/rewind clear` · `/rewind help`
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

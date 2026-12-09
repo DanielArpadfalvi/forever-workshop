@@ -2,6 +2,15 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Benchwise 0.1.0, and Setward 0.1.1 (2026-12-09)
+- **Benchwise** (`/bench`): a fair, explained bench rotation for fixed-size raids, with tank and healer minimums, leader overrides, a lockout check, swap and split, click-only whispers and invites, and a confirmable ledger. Joins the Party pack (1.3.0).
+- **Setward 0.1.1**: Swap back only puts on the exact piece you took off (same enchant and suffix), never another copy of it; a level-up or spec change no longer makes it lose track of that piece.
+- **Setward 0.1.1**: Swap back and Wear best piece no longer get stuck when the item is locked or the game refuses it: nothing is left on your cursor, you get a short note and the button works again.
+- **Setward 0.1.1**: A swap is still caught when the old piece had not loaded yet at login (for example after a cache wipe).
+- **Setward 0.1.1**: Tooltips no longer briefly say an item not loaded yet 'breaks' a set; they wait until the item has loaded.
+- **Setward 0.1.1**: The set window updates right away when your gear changes, even when no bag changes (for example moving a ring to the other finger).
+- **Setward 0.1.1**: After a fight, a newer card replaces the old one and only plays its sound once.
+
 ## New: Setward 0.1.0 (2026-12-09)
 - **Setward** (`/setward`): tooltips say which set bonus an item would break or complete (per slot for rings, trinkets and weapons); after a swap that cost a bonus a card offers Swap back or Keep; a window lists every set you own. Reads sets from the client, sends no chat. Joins the Class Kit (2.3.0).
 

@@ -14,6 +14,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Rezwise**
 - **Lootward**
 - **Gapwise**
+- **Benchwise**
 
 ## Friendwise: when did I last see my friends online?
 
@@ -62,6 +63,14 @@ Commands: `/lw` log window · `/lw status` · `/lw report` · `/lw tell` · `/lw
 **See, before the first pull, what your group's levels do to everyone's kill XP: Forever's 12-level dungeon rule, the level-weighted XP share, per member, per dungeon and on every enemy's tooltip.**
 
 Commands: `/gap` window · `/gap check` · `/gap plan <dungeon>` / `/gap plan` · `/gap dungeons` · `/gap <level>` · `/gap lfg` · `/gap tell` · `/gap stats` / `/gap stats reset` · `/gap forget` · `/gap notify on|off` · `/gap tooltip group|always|off` · `/gap off` / `/gap on` · `/gap reset` · `/gap help`
+
+## Benchwise: who sits tonight?
+
+**Eleven people showed up for a ten-player Barrow Deeps. Who sits?** Benchwise decides it fairly and explains why. Whoever sat last time plays first, sitting is shared evenly over the weeks, and tank and healer spots are filled first. Before you invite anyone, it also finds out who is already saved to another lockout.
+
+Commands: `/bench` window · `/bench new barrow|hyjal|onyxia|custom` · `/bench guild` · `/bench add <name> [tank|heal|dps]` · `/bench role <name> <role>` · `/bench core|offer|away <name>` · `/bench play|sit|auto <name>` · `/bench swap <name>` · `/bench plan` · `/bench split` · `/bench lockouts` · `/bench whisper` · `/bench announce [guild]` · `/bench invite` · `/bench confirm` · `/bench undo` · `/bench stats` · `/bench ledger [name]` · `/bench comp <tank> <heal> [size]` · `/bench remind on|off` · `/bench off|on` · `/bench help` (also `/benchwise`)
+
+In the window: click a name to set the role, Shift-click for core, Ctrl-click to choose plays, sits or automatic, Alt-click for offers to sit, right-click for not here tonight, Shift-right-click to remove.
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

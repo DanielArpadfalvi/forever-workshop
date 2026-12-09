@@ -10,7 +10,7 @@
 -- Forever's reworked sets are read as they are now. Out-of-combat APIs only; nothing is sent; nothing protected is called.
 Setward = {}
 local S = Setward
-S.VERSION = "0.1.0"
+S.VERSION = "0.1.1"
 S.DEBOUNCE = 0.3          -- seconds: several slots change at once in a gear swap
 S.ALERT_TTL = 900         -- seconds an unanswered "bonus lost" card stays valid
 S.MIN_THRESHOLD = 2       -- set bonuses start at 2 pieces
@@ -70,6 +70,24 @@ local function idOf(link)
 end
 S.IdOf = idOf
 function S.NameOf(link) link = str(link); return link and link:match("%[(.-)%]") or nil end
+
+-- One copy of an item: the item string (ID, enchant, gems, suffix, unique ID, bonuses) without the link level and
+-- specialization fields, which follow you rather than the item.
+function S.CopyKey(link)
+  link = str(link)
+  local s = link and link:match("item:([%-%d:]+)")
+  if not s then return nil end
+  local f, i = {}, 0
+  for part in (s .. ":"):gmatch("([^:]*):") do
+    i = i + 1
+    f[i] = (i == 9 or i == 10) and "" or part
+  end
+  return table.concat(f, ":")
+end
+function S.SameCopy(a, b)
+  local ka, kb = S.CopyKey(a), S.CopyKey(b)
+  return ka ~= nil and ka == kb
+end
 
 -- { id, name, loc, setID } or nil while the client has not loaded the item yet.
 function S.ItemInfo(item)
@@ -449,6 +467,7 @@ function S.Evaluate(link, lines, equip)
   equip = equip or S.Equipped(inCombat())
   local key = session.memo[id]
   if key == nil then key = S.SetKey(link, lines) end
+  if key == nil then return nil end   -- not loaded yet: say nothing rather than treat a set piece as a plain item
   local cand = { id = id, link = str(link), key = key or false }
   local opts = S.Options(info.loc, equip)
   if #opts == 0 then return nil end
@@ -565,6 +584,18 @@ function S.CheckChange()
   local new = S.Equipped()
   session.equip = new
   S.LearnWorn(new)
+  if old then
+    -- pieces not loaded (or read in combat) when the old snapshot was taken: their set is known now
+    for _, e in pairs(old) do
+      if not e.key then
+        local k = session.memo[e.id]
+        if k == nil then k = S.SetKey(e.link or e.id) end
+        if k then e.key = k end
+      end
+    end
+  end
+  if session.alert then session.alert.swapping = nil end
+  render()   -- the set window follows what you wear (a ring moved between fingers touches no bag)
   if not old or S.Paused() then return end
   -- a card for an earlier swap goes when that bonus is back (Swap back, or you fixed it yourself)
   local a = session.alert
@@ -588,7 +619,7 @@ function S.CheckChange()
   local alert = { seq = session.alertSeq, at = now(), changed = changed, old = {}, new = {}, diffs = diffs }
   for _, s in ipairs(changed) do alert.old[s], alert.new[s] = old[s], new[s] end
   alert.slot = (#changed == 1) and changed[1] or nil
-  session.alert = alert
+  session.alert, session.pendingAlert = alert, nil   -- an older card waiting for the end of a fight is replaced
   S.Announce(alert)
 end
 
@@ -660,12 +691,13 @@ function S.ItemAt(bag, slot)
     if type(info) ~= "table" then return nil end
     local id = num(info.itemID)
     if not id then return nil end
-    return { id = id, link = str(info.hyperlink) }
+    local locked = info.isLocked
+    return { id = id, link = str(info.hyperlink), locked = not isSecret(locked) and locked == true }
   end
-  local _, _, _, _, _, _, link, _, _, id = call(GetContainerItemInfo, bag, slot)
+  local _, _, locked, _, _, _, link, _, _, id = call(GetContainerItemInfo, bag, slot)
   id = num(id) or idOf(link)
   if not id then return nil end
-  return { id = id, link = str(link) }
+  return { id = id, link = str(link), locked = not isSecret(locked) and locked == true }
 end
 
 -- Set pieces in the given bags: { bag, slot, id, link, key, uid } (uid tells two copies of one item apart).
@@ -700,32 +732,35 @@ function S.ScanBank()
   render()
 end
 
--- Where an item is in your bags: exact link first, then the same item ID.
+-- Where this exact copy is in your bags (same enchant, suffix, gems: the full item string). Another copy of the
+-- same item is not it; only an entry without a link is matched by item ID.
 function S.FindInBags(entry)
   if not entry then return nil end
   local bags = S.BagLists()
-  local byId
   for _, bag in ipairs(bags) do
     for slot = 1, math.min(numSlots(bag), 200) do
       local it = S.ItemAt(bag, slot)
-      if it and it.id == entry.id then
-        if entry.link and it.link == entry.link then return bag, slot, it end
-        byId = byId or { bag, slot, it }
-      end
+      if it and it.id == entry.id and (not entry.link or S.SameCopy(entry.link, it.link)) then return bag, slot, it end
     end
   end
-  if byId then return byId[1], byId[2], byId[3] end
   return nil
 end
 
 -- Acting on gear (only from a click, out of combat) -------------------------------------------------------------------
+local function held() local v = call(CursorHasItem); return v ~= nil and v ~= false and not isSecret(v) end
+local function slotLocked(s) local v = call(IsInventoryItemLocked, s); return v == true and not isSecret(v) end
+
+-- true when the game took the item; false (nothing on the cursor afterwards) when it did not.
 local function equipFromBag(bag, slot, target, link)
   local pick = (C_Container and C_Container.PickupContainerItem) or PickupContainerItem
   if type(pick) == "function" and type(EquipCursorItem) == "function" then
-    call(ClearCursor)
+    local it = S.ItemAt(bag, slot)
+    if not it or it.locked or slotLocked(target) then return false end   -- mid-move, trade, mail: picking it up does nothing
+    call(ClearCursor)   -- whatever you held goes back where it came from (it would be swapped into the bag slot)
     call(pick, bag, slot)
+    if not held() then return false end
     call(EquipCursorItem, target)
-    if call(CursorHasItem) then call(ClearCursor) end
+    if held() then call(ClearCursor); return false end   -- the game refused it: put it back, nothing changed
     return true
   end
   local byName = (C_Item and C_Item.EquipItemByName) or EquipItemByName
@@ -761,10 +796,14 @@ function S.SwapBack(a)
   end
   local bag, slot, it = S.FindInBags(a.old[s])
   if not bag then say(((a.old[s].link) or "the old piece") .. " is no longer in your bags."); return false end
-  local again = S.ItemAt(bag, slot)
-  if not again or again.id ~= it.id then say("your bags changed; try again."); return false end
-  a.swapping = true
-  return equipFromBag(bag, slot, s, it.link or a.old[s].link)
+  if not equipFromBag(bag, slot, s, it.link or a.old[s].link) then
+    say("the game did not take " .. (it.link or "the old piece") .. " just now (busy or locked); nothing was changed - try again.")
+    render()
+    return false
+  end
+  a.swapping = true   -- until the swap lands (or a moment passes, if the game dropped it)
+  after(2, function() if a.swapping then a.swapping = nil; render() end end)
+  return true
 end
 
 -- Wear a piece from the set window: p = { bag, slot, id, link }, target slot.
@@ -772,12 +811,16 @@ function S.Wear(p, target)
   if not canAct() then return false end
   if not p or not target then return false end
   local it = S.ItemAt(p.bag, p.slot)
-  if not it or it.id ~= p.id or (p.link and it.link and it.link ~= p.link) then
+  if not it or it.id ~= p.id or (p.link and not S.SameCopy(p.link, it.link)) then
     say("that item moved in your bags; the list was read again.")
     render()
     return false
   end
-  return equipFromBag(p.bag, p.slot, target, it.link)
+  if not equipFromBag(p.bag, p.slot, target, it.link) then
+    say("the game did not take " .. (it.link or "that item") .. " just now (busy or locked); nothing was changed - try again.")
+    return false
+  end
+  return true
 end
 
 function S.Keep(a)

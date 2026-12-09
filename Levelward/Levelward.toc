@@ -2,7 +2,7 @@
 ## Title: Levelward
 ## Notes: Stay at the level you chose (twinks, or waiting for a friend): XP room to your cap, covers the quest Complete button when the turn-in would take you past it, lists the finished quests you can still hand in, and warns when only a few kills are left.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: LevelwardDB
 ## SavedVariablesPerCharacter: LevelwardCharDB
 ## X-License: MIT

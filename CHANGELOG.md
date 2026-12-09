@@ -2,6 +2,10 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Fixes: level cap on the 12.x client (2026-12-09)
+- **Gapwise 0.1.1**: level-60 group members count as max level again on the 12.x client, so a max-level group no longer gets XP warnings or XP tooltip lines.
+- **Levelward 0.1.1**: /lvw cap refuses caps of 60 and above on the 12.x client, instead of accepting them and then saying it cannot read your experience.
+
 ## New: Levelward 0.1.0 (2026-12-09)
 - **Levelward** (`/lvw`): an XP budget for a level you want to keep; covers Complete when a quest would pass your cap (two-click "Turn in anyway"), rates your quest log and warns before kills or battlegrounds use up the room. Joins the Wayfarer pack (1.3.0).
 

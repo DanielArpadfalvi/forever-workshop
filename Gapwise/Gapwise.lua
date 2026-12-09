@@ -10,7 +10,7 @@
 -- Nothing is sent unless you click a button; nothing runs in combat except quiet bookkeeping.
 Gapwise = {}
 local C = Gapwise
-C.VERSION = "0.1.0"
+C.VERSION = "0.1.1"
 C.GAP = 12                 -- Forever: kill XP is nullified when a member is MORE than this many levels above the enemy
 C.MIN_SEEN = 8             -- learned enemy levels needed before a dungeon's own range replaces the guide range
 C.MAX_MOBS = 3000          -- remembered enemy names (oldest dropped first)
@@ -68,10 +68,13 @@ local function inCombat() return InCombatLockdown and InCombatLockdown() and tru
 
 function C.IsPaused() return GapwiseCharDB and GapwiseCharDB.paused == true end
 
+-- Forever's level cap is 60. The 12.x engine's GetMaxPlayerLevel can report the expansion cap (80) instead, which
+-- would treat level-60 members as still levelling.
+C.LEVEL_CAP = 60
 function C.MaxLevel()
   local n = safe(GetMaxPlayerLevel)
-  if type(n) == "number" and n > 0 then return n end
-  return 60
+  if type(n) == "number" and n > 0 then return math.min(n, C.LEVEL_CAP) end
+  return C.LEVEL_CAP
 end
 
 ---------------------------------------------------------------------------------------------------------------

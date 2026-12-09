@@ -11,7 +11,7 @@
 -- Out-of-combat quest and XP APIs only: no combat log, nothing sent, nothing automated.
 Levelward = {}
 local L = Levelward
-L.VERSION = "0.1.0"
+L.VERSION = "0.1.1"
 L.MAX_LOG = 40            -- XP gains kept per character
 L.MATCH_WAIT = 2          -- seconds an XP change waits for the message that explains it
 L.CONFIRM_WINDOW = 5      -- seconds the "click again" of Turn in anyway stays armed
@@ -724,7 +724,8 @@ function L.SetCap(arg)
   else
     local n = (arg == "here" or arg == "now") and lvl or tonumber(arg:match("^%+?(%d+)$") or "")
     if arg:match("^%+%d+$") and lvl then n = lvl + tonumber(arg:sub(2)) end
-    local maxL = num(call(GetMaxPlayerLevel)) or 60
+    -- Forever's cap is 60; the 12.x engine's GetMaxPlayerLevel can report the expansion cap (80) instead
+    local maxL = math.min(num(call(GetMaxPlayerLevel)) or 60, 60)
     if not n or n < 1 or n >= maxL then say("usage: /lvw cap <level below " .. maxL .. "> | here | +N | off"); return end
     me.cap = math.floor(n)
     me.broken = nil

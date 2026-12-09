@@ -6,7 +6,7 @@
       "name": "Wayfarer Pack",
       "title": "Forever Workshop Wayfarer Pack",
       "summary": "Fifteen small leveling, questing and travel helpers in one download: level diary, XP per minute, quest chains, flight times, corpse runs and more.",
-      "version": "1.3.0",
+      "version": "1.3.1",
       "cf": 1860858,
       "addons": [
         "DingDiary",
@@ -67,7 +67,7 @@
       "name": "Party Pack",
       "title": "Forever Workshop Party Pack",
       "summary": "Six group and social helpers in one download: friend notes, guild news, a roll log, dungeon run diary, dungeon entry checks and resurrection tracking.",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "cf": 1861206,
       "addons": [
         "Friendwise",

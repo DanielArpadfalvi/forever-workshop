@@ -9,7 +9,7 @@
   <link rel="icon" href="assets/logos/sheepwise-32.png" sizes="32x32">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=1796778252053">
+  <link rel="stylesheet" href="assets/style.css?v=1796778387151">
 </head>
 <body style="--accent:#69ccf0">
   <header class="site-header">
@@ -150,12 +150,12 @@
     <h2>What it does</h2>
     <ul class="feature-list">
         <li><strong>Tooltip line (mages only, out of combat)</strong>&quot;Polymorph: yes (Humanoid)&quot;, &quot;no (Undead)&quot;, &quot;probably not (boss)&quot; or &quot;no (you marked it immune)&quot;, plus the base chance to land from the level gap (&quot;lands ~83%&quot; on a mob three levels above you) and how often you have sheeped it.</li>
-        <li><strong>A sheet per dungeon</strong>every hostile mob you mouse over or target inside a dungeon, with its creature type, level range and elite tag. Sheep targets come first (elites on top), then bosses, then the ones Polymorph can&#39;t take.</li>
-        <li><strong>Your own notes</strong>some humanoids are immune anyway. Right-click a row (or /sheep immune on your target) to note it; /sheep ok and /sheep clear change it back.</li>
+        <li><strong>A sheet per dungeon</strong>Every hostile mob you mouse over or target inside a dungeon, with its creature type, level range and elite tag. Sheep targets come first (elites on top), then bosses, then the ones Polymorph can&#39;t take.</li>
+        <li><strong>Your own notes</strong>Some humanoids are immune anyway. Right-click a row (or /sheep immune on your target) to note it; /sheep ok and /sheep clear change it back.</li>
         <li><strong>Before the pull, on a click</strong>&quot;Mark target&quot; puts your raid icon (moon by default) on the target, but only if it can be sheeped. &quot;Tell group&quot; says &quot;Sheeping {moon} Defias Pirate - please don&#39;t hit it.&quot; in party or raid.</li>
-        <li><strong>Share sheet</strong>sends the sheet for that dungeon to group members who also use Sheepwise. It fills in what they haven&#39;t seen and never changes their own notes.</li>
-        <li><strong>Opens when it helps</strong>entering a dungeon you have notes for opens its sheet, out of combat only. Close it and it stays closed for that dungeon; /sheep auto off turns this off.</li>
-        <li><strong>Counts your sheeps</strong>your own Polymorph casts (any rank, Pig or Turtle) are counted per mob.</li>
+        <li><strong>Share sheet</strong>Sends the sheet for that dungeon to group members who also use Sheepwise. It fills in what they haven&#39;t seen and never changes their own notes.</li>
+        <li><strong>Opens when it helps</strong>Entering a dungeon you have notes for opens its sheet, out of combat only. Close it and it stays closed for that dungeon; /sheep auto off turns this off.</li>
+        <li><strong>Counts your sheeps</strong>Your own Polymorph casts (any rank, Pig or Turtle) are counted per mob.</li>
     </ul>
 
     
@@ -166,14 +166,13 @@
     <h2>Commands</h2>
     <table>
         <tr><th>Command</th><th>What it does</th></tr>
-        <tr><td><code>/sheep</code></td><td>Open or close the sheet</td></tr>
-        <tr><td><code>/sheep status</code></td><td>Command</td></tr>
-        <tr><td><code>/sheep check</code></td><td>Command</td></tr>
-        <tr><td><code>/sheep mark</code></td><td>Command</td></tr>
-        <tr><td><code>/sheep tell</code></td><td>Command</td></tr>
-        <tr><td><code>/sheep share</code></td><td>Command</td></tr>
-        <tr><td><code>/sheep immune | ok | clear</code></td><td>Command</td></tr>
-        <tr><td><code>/sheep icon &lt;1-8 or name&gt;</code></td><td>Command</td></tr>
+        <tr><td><code>/sheep</code></td><td>Open or close the dungeon sheet</td></tr>
+        <tr><td><code>/sheep mark</code></td><td>Put your icon on the target if it can be sheeped</td></tr>
+        <tr><td><code>/sheep tell</code></td><td>Tell the group which mob you sheep</td></tr>
+        <tr><td><code>/sheep share</code></td><td>Share the sheet with group members who have Sheepwise</td></tr>
+        <tr><td><code>/sheep immune · ok · clear</code></td><td>Note a mob as immune, sheepable or automatic</td></tr>
+        <tr><td><code>/sheep tooltip|auto|world on|off</code></td><td>Tooltip line, auto-open, outdoor mobs</td></tr>
+        <tr><td><code>/sheep off|on</code></td><td>Pause or resume on this character</td></tr>
     </table>
 
     <aside class="rxp-mini is-hidden" data-rxp-slot>

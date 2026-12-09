@@ -9,7 +9,7 @@
   <link rel="icon" href="assets/logos/stancewise-32.png" sizes="32x32">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=1796778252048">
+  <link rel="stylesheet" href="assets/style.css?v=1796778387146">
 </head>
 <body style="--accent:#c79c6e">
   <header class="site-header">
@@ -149,13 +149,13 @@
 
     <h2>What it does</h2>
     <ul class="feature-list">
-        <li><strong>Per-stance check</strong>one column per stance with the abilities your role needs there. Red: not reachable in that stance. Yellow: on a bar but no key bound. Green: ready, with its key.</li>
-        <li><strong>Wrong stance</strong>flags abilities placed on a stance page where they cannot be used, like Overpower on the Defensive bar or Taunt on the Berserker bar. Stance-switching macros are left alone.</li>
+        <li><strong>Per-stance check</strong>One column per stance with the abilities your role needs there. Red: not reachable in that stance. Yellow: on a bar but no key bound. Green: ready, with its key.</li>
+        <li><strong>Wrong stance</strong>Flags abilities placed on a stance page where they cannot be used, like Overpower on the Defensive bar or Taunt on the Berserker bar. Stance-switching macros are left alone.</li>
         <li><strong>Knows what goes where</strong>Overpower for fury lives in Battle, Execute in Berserker, Sunder and shouts in your home stance; bars that do not swap with stance count for every stance.</li>
-        <li><strong>New abilities</strong>after a trainer visit, a talent point or a new stance, one line out of combat if something new is not on its bar yet, or the window opens once when you close the trainer.</li>
-        <li><strong>Learns Forever&#39;s rules</strong>if an ability works in a stance the classic rules say it should not, cast it there once and Stancewise remembers.</li>
-        <li><strong>Shield note</strong>tells a tank when the shield abilities have no shield to work with (none equipped, or only in the bags).</li>
-        <li><strong>Pick up and drop</strong>click an ability in the window to put it on your cursor, then drop it on the bar yourself. Right-click ignores one you do not want.</li>
+        <li><strong>New abilities</strong>After a trainer visit, a talent point or a new stance, one line out of combat if something new is not on its bar yet, or the window opens once when you close the trainer.</li>
+        <li><strong>Learns Forever&#39;s rules</strong>If an ability works in a stance the classic rules say it should not, cast it there once and Stancewise remembers.</li>
+        <li><strong>Shield note</strong>Tells a tank when the shield abilities have no shield to work with (none equipped, or only in the bags).</li>
+        <li><strong>Pick up and drop</strong>Click an ability in the window to put it on your cursor, then drop it on the bar yourself. Right-click ignores one you do not want.</li>
     </ul>
 
     
@@ -166,14 +166,12 @@
     <h2>Commands</h2>
     <table>
         <tr><th>Command</th><th>What it does</th></tr>
-        <tr><td><code>/stance</code></td><td>Window</td></tr>
-        <tr><td><code>/stance check</code></td><td>Summary in chat</td></tr>
-        <tr><td><code>/stance role tank|arms|fury|auto</code></td><td>Command</td></tr>
-        <tr><td><code>/stance ignore &lt;ability&gt;</code></td><td>And /stance unignore &lt;ability&gt;|all</td></tr>
-        <tr><td><code>/stance warn on|off</code></td><td>Command</td></tr>
-        <tr><td><code>/stance auto on|off</code></td><td>Command</td></tr>
-        <tr><td><code>/stance sound on|off</code></td><td>Command</td></tr>
-        <tr><td><code>/stance forget</code></td><td>Command</td></tr>
+        <tr><td><code>/stance</code></td><td>Open the stance bar check</td></tr>
+        <tr><td><code>/stance check</code></td><td>Short summary in chat</td></tr>
+        <tr><td><code>/stance role tank|arms|fury|auto</code></td><td>Set the role to check for</td></tr>
+        <tr><td><code>/stance ignore &lt;ability&gt;</code></td><td>Stop asking about one ability</td></tr>
+        <tr><td><code>/stance warn|auto|sound on|off</code></td><td>Chat line, window opening and sound</td></tr>
+        <tr><td><code>/stance off|on</code></td><td>Pause or resume on this character</td></tr>
     </table>
 
     <aside class="rxp-mini is-hidden" data-rxp-slot>

@@ -9,7 +9,7 @@
   <link rel="icon" href="assets/logos/aurawise-32.png" sizes="32x32">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=1796778252049">
+  <link rel="stylesheet" href="assets/style.css?v=1796778387147">
 </head>
 <body style="--accent:#f58cba">
   <header class="site-header">
@@ -149,13 +149,13 @@
 
     <h2>What it does</h2>
     <ul class="feature-list">
-        <li><strong>Auras per subgroup</strong>a paladin aura only reaches its own party, and the same aura twice in one group does not stack. Aurawise reads the real raid groups and gives each paladin in a group a different aura, in the order of the profile you pick (melee raid, caster heavy, fire, frost or shadow fight). Sanctity Aura only goes to a paladin who has the talent; whoever already runs a wanted aura keeps it, so fewer people have to switch.</li>
-        <li><strong>Judgements</strong>one paladin each on Judgement of Wisdom, of the Crusader and of Light (only to paladins who know the seal), so two of you do not overwrite each other on the boss.</li>
-        <li><strong>Divine Intervention</strong>picks a paladin who has a Symbol of Divinity and the spell off cooldown, and a priest (or another resurrecter) to save it for. It warns when the caster has no Symbol or the spell is on cooldown.</li>
-        <li><strong>Lay on Hands</strong>spreads the paladins&#39; Lay on Hands over the main tanks, with the cooldowns shown.</li>
-        <li><strong>Checks</strong>duplicate auras in a group, duplicate judgements, someone running a different aura than planned, groups without a paladin, targets who left, paladins without the addon.</li>
+        <li><strong>Auras per subgroup</strong>A paladin aura only reaches its own party, and the same aura twice in one group does not stack. Aurawise reads the real raid groups and gives each paladin in a group a different aura, in the order of the profile you pick (melee raid, caster heavy, fire, frost or shadow fight). Sanctity Aura only goes to a paladin who has the talent; whoever already runs a wanted aura keeps it, so fewer people have to switch.</li>
+        <li><strong>Judgements</strong>One paladin each on Judgement of Wisdom, of the Crusader and of Light (only to paladins who know the seal), so two of you do not overwrite each other on the boss.</li>
+        <li><strong>Divine Intervention</strong>Picks a paladin who has a Symbol of Divinity and the spell off cooldown, and a priest (or another resurrecter) to save it for. It warns when the caster has no Symbol or the spell is on cooldown.</li>
+        <li><strong>Lay on Hands</strong>Spreads the paladins&#39; Lay on Hands over the main tanks, with the cooldowns shown.</li>
+        <li><strong>Checks</strong>Duplicate auras in a group, duplicate judgements, someone running a different aura than planned, groups without a paladin, targets who left, paladins without the addon.</li>
         <li><strong>Sharing</strong>&quot;Send to group&quot; passes the plan to everyone&#39;s Aurawise (leader, assistant or a paladin can send). Paladins with the addon also share which auras and seals they know, their Symbols of Divinity and their cooldowns. &quot;Post to chat&quot; writes the plan to party/raid chat, &quot;Whisper the rest&quot; tells paladins without Aurawise their part.</li>
-        <li><strong>Your part</strong>when a plan arrives you get one line with your duty, and out of combat a short note if you run a different aura than planned (not while mounted, at most every 10 minutes).</li>
+        <li><strong>Your part</strong>When a plan arrives you get one line with your duty, and out of combat a short note if you run a different aura than planned (not while mounted, at most every 10 minutes).</li>
     </ul>
 
     
@@ -166,14 +166,12 @@
     <h2>Commands</h2>
     <table>
         <tr><th>Command</th><th>What it does</th></tr>
-        <tr><td><code>/aw</code></td><td>The sheet</td></tr>
-        <tr><td><code>/aw fill</code></td><td>Command</td></tr>
-        <tr><td><code>/aw clear</code></td><td>Command</td></tr>
-        <tr><td><code>/aw set &lt;paladin&gt; &lt;aura&gt;</code></td><td>Command</td></tr>
-        <tr><td><code>/aw judge &lt;paladin&gt; &lt;wisdom|crusader|light|justice|none&gt;</code></td><td>Command</td></tr>
-        <tr><td><code>/aw di &lt;paladin&gt; &lt;target&gt;</code></td><td>Command</td></tr>
-        <tr><td><code>/aw loh &lt;paladin&gt; &lt;target&gt;</code></td><td>Command</td></tr>
-        <tr><td><code>/aw profile raid|caster|fire|frost|shadow</code></td><td>Command</td></tr>
+        <tr><td><code>/aw</code></td><td>Open the duty sheet</td></tr>
+        <tr><td><code>/aw fill</code></td><td>Fill auras, judgements, DI and LoH in one go</td></tr>
+        <tr><td><code>/aw profile raid|caster|fire|frost|shadow</code></td><td>Aura order for the fight</td></tr>
+        <tr><td><code>/aw send</code></td><td>Share the plan with the other paladins</td></tr>
+        <tr><td><code>/aw post · /aw whisper</code></td><td>Post the plan to chat, or whisper paladins without the addon</td></tr>
+        <tr><td><code>/aw off|on</code></td><td>Pause or resume on this character</td></tr>
     </table>
 
     <aside class="rxp-mini is-hidden" data-rxp-slot>

@@ -18,6 +18,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Stackwise**
 - **Deedbook**
 - **Passwise**
+- **Queuewise**
 
 ## Friendwise: when did I last see my friends online?
 
@@ -92,6 +93,12 @@ Commands: `/deeds` window · `/deeds log [n]` · `/deeds addon <name>` · `/deed
 **Won the wrong item, or promised the drop to the healer? Passwise keeps your loot trade window in view: time left, who rolled, who was there. The trade is one click, and you get a quiet warning before the window closes.**
 
 Commands: `/pw` window · `/pw list` · `/pw status` · `/pw promise <n> <name|target>` · `/pw unpromise <n>` · `/pw offer <n> [off]` · `/pw remind <n>` · `/pw announce` · `/pw report` · `/pw scan` · `/pw warn <minutes>` · `/pw auto on|off` · `/pw sound on|off` · `/pw trade on|off` · `/pw share on|off` · `/pw off` / `/pw on` · `/pw clear` · `/pw help`
+
+## Queuewise: can I leave the battlemaster room?
+
+**Learns how long your own battleground queues take, per battleground, bracket, faction and time of day. When you queue, it tells you how long you most likely have before the pop ("at least 9 min in 4 out of 5 past queues"), so you can go and do something instead of staring at the wall.**
+
+Commands: `/qw` window · `/qw status` · `/qw plan <minutes>` · `/qw history` · `/qw missed` · `/qw auto on|off` · `/qw nag on|off` · `/qw share on|off` · `/qw notes on|off` · `/qw test` · `/qw clear` · `/qw off` / `/qw on` · `/qw help` (`/queuewise` works too; `/qw` is only taken if no other addon uses it)
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

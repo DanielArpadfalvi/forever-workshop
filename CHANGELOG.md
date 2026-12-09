@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Queuewise 0.1.0 (2026-12-09)
+- **Queuewise** (`/qw`): learns how long your own battleground queues take (per battleground, bracket, faction, alone or group, and hour) and tells you how long you most likely have before the pop. Counts missed invites, optional reminders before an invite expires, `/qw plan <min>`, opt-in guild sharing with no names. Joins the Party pack (1.6.0).
+
 ## New: Tallywise 0.1.0 (2026-12-09)
 - **Tallywise** (`/tally`): adds up what all the quests in your log need per item and compares it with your bags, so two quests at 10/10 sharing one stack of 10 show "10 short". The quest window warns before a turn-in takes items or a quest item another quest still needs. Tooltips and `/tally if <quest>`. Joins the Wayfarer pack (1.4.0).
 

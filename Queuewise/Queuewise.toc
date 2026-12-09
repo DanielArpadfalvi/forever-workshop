@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Queuewise
+## Notes: Can I leave the battlemaster room? Learns your own battleground queue times (per battleground, bracket, faction and time of day), tells you how long you most likely have before the pop, remembers missed invites, and can share pop times with your guild.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: QueuewiseDB
+## SavedVariablesPerCharacter: QueuewiseCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/queuewise
+
+Queuewise.lua
+QueuewiseUI.lua

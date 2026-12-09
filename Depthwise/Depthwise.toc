@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Depthwise
+## Notes: Can your guild field its raids? Counts your active level 60s by role, how many 10, 20 and 40 player teams the guild can fill now, when it can fill more at the pace its members are levelling, and which roles to recruit. Reads the guild roster only.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: DepthwiseDB
+## SavedVariablesPerCharacter: DepthwiseCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/depthwise
+
+Depthwise.lua
+DepthwiseUI.lua

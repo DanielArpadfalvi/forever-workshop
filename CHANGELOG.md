@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Depthwise 0.1.0 (2026-12-09)
+- **Depthwise** (`/depth`): for guild leaders and raid organisers. From the guild roster alone: active 60s as players and characters, roles, how many 10, 20 and 40 player teams fit now (every seat a different player), roughly when the next team fits, what is missing for a goal, and a recruitment line to copy. Sends nothing. Joins the Party pack (1.10.0).
+
 ## New: Pagewise 0.1.0 (2026-12-09)
 - **Pagewise** (`/pages`): tracks the 15 Green Hills of Stranglethorn pages across bags, bank, warband bank and mail. A chapter board (ready, page in bank or mail, missing pages, handed in), spares with value, a quiet drop line, tooltips, an LF line put in your chat box, and an opt-in guild and group swap finder. Joins the Wayfarer pack (1.7.0).
 

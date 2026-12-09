@@ -22,6 +22,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Hailwise**
 - **Pitchwise**
 - **Markward**
+- **Depthwise**
 
 ## Friendwise: when did I last see my friends online?
 
@@ -130,6 +131,12 @@ Commands: `/pitch` window · `/pitch <ony|barrow|hyjal|ubrs|scholo|strat|dm|brd|
 **Reads your Marks of Honor, your battleground reputation and your honor before and after every match, and tells you when a match paid less than usual. You also get a plain-text note you can copy into a ticket, a warning when your marks would go over the Unique (30) limit, and mark counts in tooltips.**
 
 Commands: `/mkw` window · `/mkw last [n]` · `/mkw usual` · `/mkw ticket [n]` · `/mkw marks` · `/mkw line short|all|off` · `/mkw cap on|off` · `/mkw tip on|off` · `/mkw test` · `/mkw forget last` · `/mkw clear` · `/mkw off` / `/mkw on` · `/mkw help` (`/markward` works too; `/mkw` is only taken if no other addon uses it)
+
+## Depthwise: can your guild field its raids?
+
+**Counts your guild's active level 60s by role, tells you how many 10, 20 and 40 player teams you can fill now, roughly when you can fill the next one at the pace your members are levelling, and which roles to recruit. It reads the guild roster only.**
+
+Commands: `/depth` window · `/depth teams` · `/depth soon` · `/depth who <name>` · `/depth role <name> tank|heal|dps|clear` · `/depth alt <alt> <main>` (or `main` / `clear`) · `/depth need <10|20|40> <tanks> <healers>` · `/depth goal 40` or `10x2` · `/depth recruit` · `/depth active <days>` · `/depth notes on|off` · `/depth rank exclude|include <rank>` · `/depth ranks` · `/depth test` · `/depth clear` · `/depth off` / `/depth on` · `/depth help` (`/depthwise` works too; `/depth` is only taken if no other addon uses it)
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="30%" r="80%"><stop offset="0" stop-color="#1d3550"/><stop offset="1" stop-color="#081320"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7dc8a"/><stop offset="1" stop-color="#b47a18"/></linearGradient>
+    <linearGradient id="banner" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f7fb0"/><stop offset="1" stop-color="#1f4466"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- the guild banner behind -->
+  <path d="M96 34 L304 34 L304 300 L200 352 L96 300 Z" fill="url(#banner)" stroke="#c9a04a" stroke-width="8" stroke-linejoin="round"/>
+  <!-- three raid sizes as rows of raiders: 10, 20, 40 -->
+  <g fill="url(#gold)" stroke="#6a4810" stroke-width="3">
+    <!-- 10, 20 and 40: rows of raiders -->
+    <circle cx="146" cy="236" r="13"/><rect x="129" y="252" width="34" height="28" rx="9"/>
+    <circle cx="200" cy="178" r="13"/><rect x="183" y="194" width="34" height="28" rx="9"/>
+    <circle cx="200" cy="236" r="13"/><rect x="183" y="252" width="34" height="28" rx="9"/>
+    <circle cx="254" cy="120" r="13"/><rect x="237" y="136" width="34" height="28" rx="9"/>
+    <circle cx="254" cy="178" r="13"/><rect x="237" y="194" width="34" height="28" rx="9"/>
+    <circle cx="254" cy="236" r="13"/><rect x="237" y="252" width="34" height="28" rx="9"/>
+  </g>
+  <!-- rising arrow: the next team on its way -->
+  <path d="M114 146 C144 114 170 98 204 86" fill="none" stroke="#7fd07f" stroke-width="12" stroke-linecap="round"/>
+  <path d="M196 64 L230 78 L204 104 Z" fill="#7fd07f"/>
+  <!-- depth gauge ticks -->
+  <g stroke="#c9a04a" stroke-width="6" stroke-linecap="round">
+    <line x1="114" y1="300" x2="286" y2="300"/>
+  </g>
+</svg>
+

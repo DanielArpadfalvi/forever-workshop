@@ -11,6 +11,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Catchbook**
 - **Skillcap**
 - **Batchwise**
+- **Stowwise**
 
 ## Cooldowner: which crafting cooldowns are ready?
 
@@ -41,6 +42,14 @@ Commands: `/skillcap` · `/skillcap warn on|off`
 **Watches your "Create All" crafting: it tells you up front how many you can make, whether the results fit in your bags and how long it takes, shows the progress, alerts you with a sound and a taskbar flash when the batch finishes or stops early (and says why), and checks that every craft really gave its item.**
 
 Commands: `/bw` window (batch log) · `/bw plan` · `/bw log [n]` · `/bw ticket [n]` · `/bw test` · `/bw status` · `/bw auto on|off` (progress panel) · `/bw strip on|off` (plan line) · `/bw sound on|off` · `/bw flash on|off` · `/bw done on|off` (also alert on a clean finish) · `/bw min <n>` · `/bw off` / `/bw on` · `/bw clear` · `/bw help`
+
+## Stowwise: where is my bag space going?
+
+**Bags full again? Stowwise tells you in slots how much room you can make right now, which items belong in your reagent bag or herb pouch, which quest items no quest needs any more, whether your mailbox will fit in your bags, and how many minutes you have before your bags are full. It only reads your bags; it never moves anything.**
+
+Commands: `/stow` window · `/stow list` · `/stow mail` · `/stow bank` · `/stow pace` · `/stow warn on|off|<free slots>` · `/stow tooltip on|off` · `/stow auto on|off` (the mailbox and bank panel) · `/stow forget <character>` · `/stow status` · `/stow test` · `/stow off` / `/stow on` · `/stow help`
+
+`/stowwise` always works. Stowwise only takes `/stow` if no other addon is using it.
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

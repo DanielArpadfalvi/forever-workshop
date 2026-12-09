@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#1d3530"/><stop offset="1" stop-color="#081210"/></radialGradient>
+    <linearGradient id="leather" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8743e"/><stop offset="1" stop-color="#5e3d1c"/></linearGradient>
+    <linearGradient id="pouch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fc47a"/><stop offset="1" stop-color="#2f6a34"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <circle cx="200" cy="200" r="168" fill="none" stroke="#8fc0a0" stroke-width="10" stroke-dasharray="70 18"/>
+  <!-- the bag -->
+  <path d="M112 128 C112 104 132 92 156 92 L216 92 C240 92 258 104 258 128 L264 300 C264 316 252 326 236 326 L132 326 C116 326 104 316 104 300 Z"
+    fill="url(#leather)" stroke="#2a1a0a" stroke-width="7"/>
+  <path d="M150 92 C150 62 220 62 220 92" fill="none" stroke="#2a1a0a" stroke-width="12" stroke-linecap="round"/>
+  <!-- slots: 3 x 3 -->
+  <g stroke="#2a1a0a" stroke-width="4">
+    <rect x="124" y="140" width="38" height="38" rx="6" fill="#e8e2cf"/>
+    <rect x="166" y="140" width="38" height="38" rx="6" fill="#e8e2cf"/>
+    <rect x="208" y="140" width="38" height="38" rx="6" fill="#c7793a"/>
+    <rect x="124" y="184" width="38" height="38" rx="6" fill="#1a2a26"/>
+    <rect x="166" y="184" width="38" height="38" rx="6" fill="#d9b13b"/>
+    <rect x="208" y="184" width="38" height="38" rx="6" fill="#1a2a26"/>
+    <rect x="124" y="228" width="38" height="38" rx="6" fill="#6fbf73"/>
+    <rect x="166" y="228" width="38" height="38" rx="6" fill="#1a2a26"/>
+    <rect x="208" y="228" width="38" height="38" rx="6" fill="#1a2a26"/>
+  </g>
+  <!-- the stack merge: two cloth slots become one -->
+  <path d="M150 159 L178 159" stroke="#2a1a0a" stroke-width="5" stroke-linecap="round"/>
+  <!-- the herb goes to its pouch -->
+  <path d="M143 278 C150 330 262 350 296 292" fill="none" stroke="#8fc0a0" stroke-width="10" stroke-linecap="round"/>
+  <path d="M276 288 L300 284 L306 308" fill="none" stroke="#8fc0a0" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M282 196 C282 186 292 180 304 180 L318 180 C330 180 338 186 338 196 L340 262 C340 272 332 278 322 278 L302 278 C290 278 282 272 282 262 Z"
+    fill="url(#pouch)" stroke="#123016" stroke-width="6"/>
+  <path d="M296 180 C296 164 326 164 326 180" fill="none" stroke="#123016" stroke-width="7" stroke-linecap="round"/>
+  <path d="M310 252 C300 236 300 220 310 206 C320 220 320 236 310 252 Z" fill="#d6f0c8" stroke="#123016" stroke-width="3"/>
+</svg>

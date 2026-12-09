@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Stowwise
+## Notes: Where is your bag space going? Room you can make (merges, special bags, quest items, unused trade goods), whether the inbox fits, bank room, and how fast your bags fill. Read-only.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: StowwiseDB
+## SavedVariablesPerCharacter: StowwiseCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/stowwise
+
+Stowwise.lua
+StowwiseUI.lua

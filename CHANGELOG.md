@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Stowwise 0.1.0 (2026-12-09)
+- **Stowwise** (`/stow`): a read-only bag-space planner. Shows in slots how much room you can make now (stack merges, items that fit a special bag, grays, quest items checked against your log, trade goods only your alts use), whether the inbox fits your bags, bank deposits that need no new slot, and a warning before your bags fill. Joins the Crafter's pack (1.2.0).
+
 ## New: Hailwise 0.1.0 (2026-12-09)
 - **Hailwise** (`/hw`): when someone invites you, a card under the invite says for each of your quests in this zone whether a group helps (kills are shared, drops go round-robin, clicks never). Polite replies whispered on a click, `/hw ask` to whisper before inviting, a player tooltip and a thank-you nudge. Accepting and declining stay the game's buttons. Joins the Party pack (1.7.0).
 

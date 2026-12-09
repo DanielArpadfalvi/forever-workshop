@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#22341a"/><stop offset="1" stop-color="#070d05"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+    <linearGradient id="paw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9e39a"/><stop offset="1" stop-color="#7fa34a"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <circle cx="200" cy="215" r="160" fill="none" stroke="url(#gold)" stroke-width="5" opacity="0.35"/>
+  <!-- paw print -->
+  <g fill="url(#paw)" stroke="#2e4a18" stroke-width="4">
+    <path d="M200 205 C 150 205, 118 255, 130 292 C 140 322, 175 318, 200 310 C 225 318, 260 322, 270 292 C 282 255, 250 205, 200 205 Z"/>
+    <ellipse cx="128" cy="190" rx="26" ry="34" transform="rotate(-25 128 190)"/>
+    <ellipse cx="174" cy="140" rx="27" ry="37" transform="rotate(-8 174 140)"/>
+    <ellipse cx="232" cy="140" rx="27" ry="37" transform="rotate(8 232 140)"/>
+    <ellipse cx="278" cy="190" rx="26" ry="34" transform="rotate(25 278 190)"/>
+  </g>
+  <!-- check badge -->
+  <circle cx="310" cy="310" r="52" fill="#102010" stroke="url(#gold)" stroke-width="7"/>
+  <path d="M284 312 L303 332 L338 290" stroke="#f4d58a" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

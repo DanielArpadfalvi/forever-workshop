@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#2b2410"/><stop offset="1" stop-color="#0d0a04"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe7a6"/><stop offset="1" stop-color="#c0902c"/></linearGradient>
+    <radialGradient id="shield" cx="45%" cy="35%" r="75%"><stop offset="0" stop-color="#fff6d8"/><stop offset="0.55" stop-color="#e8b84a"/><stop offset="1" stop-color="#7a5412"/></radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff1b8" stop-opacity="0.55"/><stop offset="1" stop-color="#fff1b8" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <circle cx="200" cy="180" r="150" fill="url(#glow)"/>
+  <!-- three aura rings, one per paladin: they do not overlap -->
+  <path d="M200 40 A140 140 0 0 1 321 250" fill="none" stroke="#f4d27a" stroke-width="10" stroke-linecap="round"/>
+  <path d="M311 268 A140 140 0 0 1 89 268" fill="none" stroke="#e0604a" stroke-width="10" stroke-linecap="round"/>
+  <path d="M79 250 A140 140 0 0 1 188 41" fill="none" stroke="#6fa8ff" stroke-width="10" stroke-linecap="round"/>
+  <path d="M200 95 L272 120 L266 200 Q256 250 200 275 Q144 250 134 200 L128 120 Z" fill="url(#shield)" stroke="url(#gold)" stroke-width="6"/>
+  <path d="M200 120 L200 245 M158 165 L242 165" stroke="#7a5412" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="200" cy="165" r="13" fill="#fff6d8" stroke="#7a5412" stroke-width="5"/>
+  <text x="200" y="372" text-anchor="middle" font-family="Georgia" font-weight="bold" font-size="40" fill="url(#gold)">Aura plan</text>
+</svg>

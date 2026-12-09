@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Heelwise
+## Notes: Hunter pet manners: a solo and a group setup for your pet's stance and autocast. Out of combat it tells you when Growl is on next to a tank, Growl is off when you are alone, the pet is Aggressive in a dungeon, Pack or Cheetah would daze the party, or no pet is out at the ready check.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: HeelwiseDB
+## SavedVariablesPerCharacter: HeelwiseCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/heelwise
+
+Heelwise.lua
+HeelwiseUI.lua

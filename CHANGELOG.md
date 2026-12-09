@@ -2,6 +2,18 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: class addons (2026-12-09)
+- **Stancewise 0.1.0** (/stance): Warrior stance bars: which abilities are missing, on the wrong stance or unbound, per role.
+- **Aurawise 0.1.0** (/aw): Paladin duty sheet: auras per raid subgroup, one paladin per Judgement, Divine Intervention and Lay on Hands plans.
+- **Heelwise 0.1.0** (/heel): Hunter pet manners: Growl next to a tank, stance, daze aspects and a missing pet, solo and group setups.
+- **Ravenbook 0.1.0** (/raven): Rogue Ravenholdt grind: emblems and Heavy Junkboxes into a plan to Exalted, plus Pick Pocket drop rates.
+- **Prayerwise 0.1.0** (/prayer): Priest buff coverage: missing or weak Fortitude, Spirit and Shadow Protection, a leaderless group split and candles.
+- **Ankhwise 0.1.0** (/ankh): Shaman kit keeper: Reincarnation cooldown, Ankh stock, the four totem tools and who in the group can self-res.
+- **Sheepwise 0.1.0** (/sheep): Mage Polymorph sheet: can it be sheeped, the chance to land, per-dungeon notes and a one-click mark.
+- **Pactbook 0.1.0** (/pact): Warlock Dreadsteed chain: all 12 steps, materials across alts, gold to spend and the Dire Maul ritual check.
+- **Formwise 0.1.0** (/forms): Druid form bars: what is missing on the cat, prowl, bear and moonkin bars, and fills empty slots on request.
+- The Class Kit pack (2.0.0) now holds all fourteen class helpers.
+
 ## Update: polite addons (2026-12-09)
 - Every addon that shows something on its own can now be paused per character with its `off` command (`on` to resume), its windows close with an X and Esc, and logins stay quiet. Details per addon below.
 

@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: Pactbook
+## Notes: The warlock's class-quest book: Dreadsteed chain step by step, materials in bags, bank and alts, gold, the Dire Maul ritual check and who in the group has the ritual kit.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: PactbookDB
+## SavedVariablesPerCharacter: PactbookCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/pactbook
+
+Data.lua
+Pactbook.lua
+PactbookUI.lua

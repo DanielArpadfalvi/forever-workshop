@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Ankhwise
+## Notes: Shaman kit keeper: Reincarnation cooldown and Ankh stock, the four totem tools in your bags, and which shamans in your group can self-res.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: AnkhwiseDB
+## SavedVariablesPerCharacter: AnkhwiseCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/ankhwise
+
+Ankhwise.lua
+AnkhwiseUI.lua

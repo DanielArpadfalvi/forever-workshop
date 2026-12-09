@@ -1,6 +1,6 @@
 # Forever Workshop Class Kit
 
-**Class helpers in one download: rogue poisons, hunter pet happiness, warlock shards and soulstones, and a missing self-buff check.**
+**A helper for every class in one download: warrior stance bars, paladin auras, hunter pets, rogue Ravenholdt and poisons, priest buffs, shaman Ankhs, mage Polymorph, warlock shards and Dreadsteed, druid form bars.**
 
 Every module is its own addon folder inside this one download, so you choose what runs: switch any of them on or off in the AddOns list on the character screen. Each one also has its own `off` command to pause it on a character, and none of them posts anything to chat on its own.
 
@@ -11,6 +11,15 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Shardwise**
 - **Stonewise**
 - **Selfcheck**
+- **Stancewise**
+- **Aurawise**
+- **Heelwise**
+- **Ravenbook**
+- **Prayerwise**
+- **Ankhwise**
+- **Sheepwise**
+- **Pactbook**
+- **Formwise**
 
 ## Coatwise: is my poison, oil or sharpening stone about to wear off?
 
@@ -41,6 +50,60 @@ Commands: `/stones` · `/stones notify on|off` (also `/stonewise`)
 **Pulled with no armor up again?** Selfcheck reminds you, out of combat, when a self-buff you know is missing, in one short line.
 
 Commands: `/selfcheck` · `/selfcheck on|off` · `/selfcheck skip <buff>` · `/selfcheck unskip <buff>` · `/selfcheck help` (also `/scheck`)
+
+## Stancewise: are your warrior abilities on the right stance bars?
+
+**Learned Defensive Stance and your action bar went blank?** Every warrior stance has its own main bar, and the game never tells you what is missing from it. Stancewise checks your Battle, Defensive and Berserker bars for the role you play (tank, arms or fury), out of combat, and shows what to fix.
+
+Commands: `/stance` (window) · `/stance check` (summary in chat) · `/stance role tank|arms|fury|auto` · `/stance ignore <ability>` and `/stance unignore <ability>|all` · `/stance warn on|off` · `/stance auto on|off` · `/stance sound on|off` · `/stance forget` · `/stance off|on` (pause on this character) · `/stance help` (also `/stancewise`)
+
+## Aurawise: which paladin runs which aura, and who judges what?
+
+**Three paladins in group 1, all on Devotion Aura, and nobody on Judgement of Wisdom?** Aurawise is the paladin duty sheet for your party or raid: auras per subgroup, one paladin per Judgement, and who saves Divine Intervention and Lay on Hands for whom. Fill it with one click, share it with the other paladins, post it to raid chat.
+
+Commands: `/aw` (the sheet) · `/aw fill` · `/aw clear` · `/aw set <paladin> <aura>` · `/aw judge <paladin> <wisdom|crusader|light|justice|none>` · `/aw di <paladin> <target>` · `/aw loh <paladin> <target>` · `/aw profile raid|caster|fire|frost|shadow` · `/aw dicount 1|2` · `/aw check` · `/aw me` · `/aw send` · `/aw post` · `/aw whisper` · `/aw remind on|off` · `/aw sound on|off` · `/aw auto on|off` · `/aw off|on` · `/aw help` (also `/aurawise`)
+
+## Heelwise: is my pet set up right for where I am?
+
+**Growl still on when the warrior pulls, or still off when you're back out questing alone?** Heelwise keeps a solo setup and a group setup for your hunter pet. Out of combat, it tells you in one line when the pet doesn't match where you are.
+
+Commands: `/heel` (window) · `/heel check` · `/heel save [solo|group]` · `/heel setups` · `/heel reset [solo|group]` · `/heel groups instance|everywhere` · `/heel warn|auto|sound|aspect|pet on|off` · `/heel off|on` (pause on this character) · `/heel help` (also `/heelwise`)
+
+## Ravenbook: how far am I from Exalted with Ravenholdt?
+
+**Picking pockets for Ravenholdt?** Ravenbook turns your Syndicate Emblems and Heavy Junkboxes into a plan: what you can turn in now, where that takes you, how many more boxes Exalted needs, and which boxes are spare. It also logs your Pick Pocket casts, so you can see which mobs actually drop Heavy Junkboxes.
+
+Commands: `/raven` (window: Plan, Picks, Alts) · `/raven status` · `/raven picks` · `/raven alts` · `/raven alert on|off` · `/raven sound on|off` · `/raven tip on|off` · `/raven gain emblem|box <rep>` · `/raven cap emblem|box <standing>|auto` · `/raven reset picks` · `/raven off|on` (pause on this character) · `/raven help` (also `/ravenbook`)
+
+## Prayerwise: which of my groups still need Fortitude, Spirit or Shadow Protection?
+
+**Three priests, eight groups, and somebody still has no Fortitude after the wipe?** Prayerwise is for priests: out of combat it shows who in your group or raid is missing Power Word: Fortitude, Divine Spirit or Shadow Protection, who has a weaker rank than you can give, and whose buff runs out soon. The priests split the groups between themselves without anyone setting it up, and each priest sees only their own groups.
+
+Commands: `/prayer` (window) · `/prayer status` · `/prayer split` · `/prayer take fort|spirit|shadow|all 1-4` · `/prayer take auto` · `/prayer tell` (posts the split to party/raid) · `/prayer fort|spirit|shadow on|off` · `/prayer mine|all` · `/prayer hours 1-8` · `/prayer soon 1-30` · `/prayer prayat 2-5` · `/prayer warn on|off` · `/prayer auto on|off` · `/prayer sound on|off` · `/prayer off|on` · `/prayer help` (also `/prayerwise`)
+
+## Ankhwise: can you Reincarnate, and is your totem kit in your bags?
+
+**The raid wipes, you click Reincarnation, and you have no Ankh. Or you reach the boss and your Water Totem is still in the bank.** Ankhwise is a small kit keeper for shamans: Reincarnation, Ankhs and the four totem tools, plus who in your group can self-res.
+
+Commands: `/ankh` (the card) · `/ankh group` · `/ankh ask` · `/ankh tell` · `/ankh ankhs <0-20>` · `/ankh auto on|off` · `/ankh vendor on|off` · `/ankh warn on|off` · `/ankh tools on|off` · `/ankh share on|off` · `/ankh sound on|off` · `/ankh off|on` (pause on this character) · `/ankh reset` · `/ankh help` (also `/ankhwise`)
+
+## Sheepwise: can I sheep that one?
+
+**Pulling a pack in a dungeon you barely remember, and not sure which mob Polymorph will even take?** Sheepwise is a mage's Polymorph sheet. Out of combat it tells you on the tooltip whether a mob can be sheeped, learns every dungeon's mobs as you meet them, and puts your moon on the target with one click.
+
+Commands: `/sheep` (open or close the sheet) · `/sheep status` · `/sheep check` · `/sheep mark` · `/sheep tell` · `/sheep share` · `/sheep immune | ok | clear` · `/sheep icon <1-8 or name>` · `/sheep tooltip on|off` · `/sheep auto on|off` · `/sheep world on|off` (also note outdoor mobs) · `/sheep forget here | forget all confirm` · `/sheep off | on` (pause on this character) · `/sheep help` (also `/sheepwise`)
+
+## Pactbook: how far are you from the Dreadsteed?
+
+**Twelve quests, five zones, two dungeons, a pile of materials and 400 gold: the warlock epic mount chain is long, and the game never shows you the whole of it.** Pactbook follows the Dreadsteed of Xoroth chain step by step, keeps the shopping list for you and checks the Dire Maul ritual before you pull.
+
+Commands: `/pact` window · `/pact status` · `/pact list` materials and gold · `/pact ritual` · `/pact post` · `/pact alts` · `/pact done <step>` / `/pact undo <step>` · `/pact tooltip|remind|auto|sync on|off` · `/pact off|on` · `/pact reset yes` · `/pact help` (also `/pactbook`)
+
+## Formwise: are my druid form bars set up?
+
+**Learned Pounce at 36 and never put it on your stealth bar?** A druid has a separate action bar for Cat Form, for prowling, for Bear Form and for Moonkin Form, and the game never puts a new ability on any of them. Formwise checks each form bar against the abilities you know and fills the empty slots when you ask.
+
+Commands: `/forms` (window) · `/forms list` · `/forms place [cat|prowl|bear|moonkin|all]` · `/forms ignore <form> <spell>` · `/forms unignore <form> <spell>` · `/forms ignored` · `/forms notes on|off` · `/forms bars` · `/forms bars reset` · `/forms off|on` · `/forms help` (also `/formwise`)
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

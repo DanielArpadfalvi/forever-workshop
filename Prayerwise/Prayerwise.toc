@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Prayerwise
+## Notes: For priests: who in your group or raid lacks Fortitude, Divine Spirit or Shadow Protection (or has a weaker rank), the groups split between the priests, and your candle stock.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: PrayerwiseDB
+## SavedVariablesPerCharacter: PrayerwiseCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/prayerwise
+
+Prayerwise.lua
+PrayerwiseUI.lua

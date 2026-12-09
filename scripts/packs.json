@@ -8,7 +8,23 @@
       "summary": "Fifteen small leveling, questing and travel helpers in one download: level diary, XP per minute, quest chains, flight times, corpse runs and more.",
       "version": "1.0.0",
       "cf": 1860858,
-      "addons": ["DingDiary", "Grindwise", "Questscribe", "Questmates", "Logkeeper", "Trainwise", "Repwise", "Breather", "Packwise", "Edgewise", "SecondWind", "Flightbook", "Pathwise", "Hearthbook", "Spotwise"]
+      "addons": [
+        "DingDiary",
+        "Grindwise",
+        "Questscribe",
+        "Questmates",
+        "Logkeeper",
+        "Trainwise",
+        "Repwise",
+        "Breather",
+        "Packwise",
+        "Edgewise",
+        "SecondWind",
+        "Flightbook",
+        "Pathwise",
+        "Hearthbook",
+        "Spotwise"
+      ]
     },
     {
       "id": "ledger",
@@ -17,7 +33,16 @@
       "summary": "Eight gold, bag and loot helpers in one download: income by source, merchant memory, trade log, expiring mail, bag space, supplies and drop rates.",
       "version": "1.0.0",
       "cf": 1860958,
-      "addons": ["Goldflow", "Vendorwise", "Tradebook", "Mailclock", "Roomwise", "Dustbag", "Supplywise", "Lootlore"]
+      "addons": [
+        "Goldflow",
+        "Vendorwise",
+        "Tradebook",
+        "Mailclock",
+        "Roomwise",
+        "Dustbag",
+        "Supplywise",
+        "Lootlore"
+      ]
     },
     {
       "id": "crafter",
@@ -26,7 +51,12 @@
       "summary": "Four profession helpers in one download: crafting cooldowns on every character, a crafting log, fishing catch tables and skill cap reminders.",
       "version": "1.0.0",
       "cf": 1860892,
-      "addons": ["Cooldowner", "Craftlore", "Catchbook", "Skillcap"]
+      "addons": [
+        "Cooldowner",
+        "Craftlore",
+        "Catchbook",
+        "Skillcap"
+      ]
     },
     {
       "id": "party",
@@ -35,16 +65,38 @@
       "summary": "Six group and social helpers in one download: friend notes, guild news, a roll log, dungeon run diary, dungeon entry checks and resurrection tracking.",
       "version": "1.0.0",
       "cf": 1861206,
-      "addons": ["Friendwise", "Guildwise", "Rollbook", "Runlog", "Doorcheck", "Rezwise"]
+      "addons": [
+        "Friendwise",
+        "Guildwise",
+        "Rollbook",
+        "Runlog",
+        "Doorcheck",
+        "Rezwise"
+      ]
     },
     {
       "id": "classkit",
       "name": "Class Kit",
       "title": "Forever Workshop Class Kit",
-      "summary": "Class helpers in one download: rogue poisons, hunter pet happiness, warlock shards and soulstones, and a missing self-buff check.",
-      "version": "1.0.0",
+      "summary": "A helper for every class in one download: warrior stance bars, paladin auras, hunter pets, rogue Ravenholdt and poisons, priest buffs, shaman Ankhs, mage Polymorph, warlock shards and Dreadsteed, druid form bars.",
+      "version": "2.0.0",
       "cf": 1860939,
-      "addons": ["Coatwise", "Petwise", "Shardwise", "Stonewise", "Selfcheck"]
+      "addons": [
+        "Coatwise",
+        "Petwise",
+        "Shardwise",
+        "Stonewise",
+        "Selfcheck",
+        "Stancewise",
+        "Aurawise",
+        "Heelwise",
+        "Ravenbook",
+        "Prayerwise",
+        "Ankhwise",
+        "Sheepwise",
+        "Pactbook",
+        "Formwise"
+      ]
     }
   ]
 }

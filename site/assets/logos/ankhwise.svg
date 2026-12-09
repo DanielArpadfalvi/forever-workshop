@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#0f3a3a"/><stop offset="1" stop-color="#04110f"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#60e0c0" stop-opacity="0.45"/><stop offset="1" stop-color="#60e0c0" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <circle cx="200" cy="180" r="150" fill="url(#glow)"/>
+  <circle cx="200" cy="180" r="128" fill="none" stroke="#40c0a0" stroke-width="3" opacity="0.4"/>
+  <!-- ankh -->
+  <ellipse cx="200" cy="118" rx="38" ry="48" fill="none" stroke="url(#gold)" stroke-width="22"/>
+  <rect x="128" y="162" width="144" height="24" rx="6" fill="url(#gold)"/>
+  <path d="M188 168 L212 168 L222 292 L178 292 Z" fill="url(#gold)"/>
+  <!-- the four elements -->
+  <circle cx="72" cy="180" r="20" fill="#a86a30" stroke="#f4d58a" stroke-width="3"/>
+  <circle cx="328" cy="180" r="20" fill="#e85028" stroke="#f4d58a" stroke-width="3"/>
+  <circle cx="110" cy="290" r="20" fill="#2f8ce8" stroke="#f4d58a" stroke-width="3"/>
+  <circle cx="290" cy="290" r="20" fill="#d8ecff" stroke="#f4d58a" stroke-width="3"/>
+  <text x="200" y="372" text-anchor="middle" font-family="Georgia" font-weight="bold" font-size="40" fill="url(#gold)">Ready</text>
+</svg>

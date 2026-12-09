@@ -19,6 +19,15 @@ Website: https://forever-workshop.pages.dev
 | **Voicebox** | Plays the game's own voice lines for chat (hi, ty, lol, gg, oom...), in each speaker's race and gender. | `/vb` |
 | **Podium** | An MVP screen after every battleground: awards for both teams and your trophy shelf. | `/podium` |
 | **Fieldbook** | Battleground history: every result, honor and the full end-of-match scoreboard, with win rates per map. | `/fb` |
+| **Stancewise** | Warrior stance bars: which abilities are missing, on the wrong stance or unbound, per role. | `/stance` |
+| **Aurawise** | Paladin duty sheet: auras per raid subgroup, one paladin per Judgement, Divine Intervention and Lay on Hands plans. | `/aw` |
+| **Heelwise** | Hunter pet manners: Growl next to a tank, stance, daze aspects and a missing pet, solo and group setups. | `/heel` |
+| **Ravenbook** | Rogue Ravenholdt grind: emblems and Heavy Junkboxes into a plan to Exalted, plus Pick Pocket drop rates. | `/raven` |
+| **Prayerwise** | Priest buff coverage: missing or weak Fortitude, Spirit and Shadow Protection, a leaderless group split and candles. | `/prayer` |
+| **Ankhwise** | Shaman kit keeper: Reincarnation cooldown, Ankh stock, the four totem tools and who in the group can self-res. | `/ankh` |
+| **Sheepwise** | Mage Polymorph sheet: can it be sheeped, the chance to land, per-dungeon notes and a one-click mark. | `/sheep` |
+| **Pactbook** | Warlock Dreadsteed chain: all 12 steps, materials across alts, gold to spend and the Dire Maul ritual check. | `/pact` |
+| **Formwise** | Druid form bars: what is missing on the cat, prowl, bear and moonkin bars, and fills empty slots on request. | `/forms` |
 | **Recipe Pocket** | Recipe tooltips say which of your characters knows it, can learn it now, or needs more skill. | `/rp` |
 | **Mailroom** | Empties the mailbox in one click, rides out "Internal mail error", and gives you a receipt. | `/mr` |
 | **Haul** | Live nodes per hour and gold per hour while gathering, priced by Auctionator if you have it. | `/haul` |

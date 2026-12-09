@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Ravenbook
+## Notes: The rogue's road to Exalted with Ravenholdt: emblems and Heavy Junkboxes turned into a plan, learned turn-in values, and where junkboxes really drop when you pick pockets.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: RavenbookDB
+## SavedVariablesPerCharacter: RavenbookCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/ravenbook
+
+Ravenbook.lua
+RavenbookUI.lua

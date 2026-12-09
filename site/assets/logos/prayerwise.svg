@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#2a2140"/><stop offset="1" stop-color="#0b0814"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+    <linearGradient id="wax" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9d2ee"/><stop offset="0.5" stop-color="#fbf8ff"/><stop offset="1" stop-color="#b8afd4"/></linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff6c8" stop-opacity="0.95"/><stop offset="1" stop-color="#d8c8ff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff9a30"/><stop offset="0.6" stop-color="#ffe070"/><stop offset="1" stop-color="#fffbe0"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- glow behind the flame -->
+  <circle cx="200" cy="150" r="120" fill="url(#glow)"/>
+  <!-- eight raid groups in an arc, split between two priests: four bright, four lilac, one still missing -->
+  <g stroke="url(#gold)" stroke-width="4">
+    <circle cx="62" cy="300" r="22" fill="#fff0b0"/>
+    <circle cx="96" cy="248" r="22" fill="#fff0b0"/>
+    <circle cx="140" cy="208" r="22" fill="#fff0b0"/>
+    <circle cx="96" cy="352" r="22" fill="#fff0b0"/>
+    <circle cx="338" cy="300" r="22" fill="#c9b6ff"/>
+    <circle cx="304" cy="248" r="22" fill="#c9b6ff"/>
+    <circle cx="260" cy="208" r="22" fill="#c9b6ff"/>
+    <circle cx="304" cy="352" r="22" fill="#2c2440"/>
+  </g>
+  <text x="304" y="366" text-anchor="middle" font-family="Georgia" font-weight="bold" font-size="36" fill="#ffd060">!</text>
+  <!-- the candle -->
+  <rect x="170" y="200" width="60" height="150" rx="8" fill="url(#wax)" stroke="url(#gold)" stroke-width="5"/>
+  <path d="M170 214 q12 18 22 0 q10 22 20 2 q8 14 18 -2" fill="none" stroke="#efe8ff" stroke-width="5" stroke-linecap="round"/>
+  <rect x="150" y="346" width="100" height="16" rx="6" fill="url(#gold)"/>
+  <line x1="200" y1="200" x2="200" y2="180" stroke="#3a2a10" stroke-width="5" stroke-linecap="round"/>
+  <path d="M200 92 C224 128 230 158 200 186 C170 158 176 128 200 92 Z" fill="url(#flame)"/>
+  <path d="M200 132 C210 148 212 164 200 178 C188 164 190 148 200 132 Z" fill="#ffffff" opacity="0.85"/>
+</svg>

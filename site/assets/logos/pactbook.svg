@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#1f2a14"/><stop offset="0.55" stop-color="#160c24"/><stop offset="1" stop-color="#07040c"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+    <linearGradient id="cover" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a2a7a"/><stop offset="1" stop-color="#22093a"/></linearGradient>
+    <radialGradient id="fel" cx="50%" cy="60%" r="60%"><stop offset="0" stop-color="#e8ffb0"/><stop offset="0.45" stop-color="#7cf03a"/><stop offset="1" stop-color="#1d6a10"/></radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <circle cx="200" cy="180" r="128" fill="none" stroke="#7cf03a" stroke-width="3" opacity="0.25"/>
+  <!-- tome -->
+  <rect x="112" y="62" width="176" height="236" rx="10" fill="url(#cover)" stroke="url(#gold)" stroke-width="6"/>
+  <rect x="112" y="62" width="22" height="236" rx="6" fill="#18062a" opacity="0.7"/>
+  <rect x="146" y="82" width="124" height="196" rx="6" fill="none" stroke="#f4d58a" stroke-width="2" opacity="0.55"/>
+  <!-- fel flame -->
+  <path d="M210 112 C232 140 250 150 246 182 C243 206 228 222 210 226 C190 222 176 206 175 186 C174 166 190 160 192 140 C200 150 202 158 206 160 C210 146 206 128 210 112 Z" fill="url(#fel)" opacity="0.9"/>
+  <!-- horseshoe -->
+  <path d="M168 258 L168 214 C168 186 186 168 210 168 C234 168 252 186 252 214 L252 258" fill="none" stroke="url(#gold)" stroke-width="20" stroke-linecap="round"/>
+  <circle cx="180" cy="208" r="3.5" fill="#22093a"/><circle cx="240" cy="208" r="3.5" fill="#22093a"/>
+  <circle cx="176" cy="236" r="3.5" fill="#22093a"/><circle cx="244" cy="236" r="3.5" fill="#22093a"/>
+  <text x="200" y="368" text-anchor="middle" font-family="Georgia" font-weight="bold" font-size="46" fill="url(#gold)">Pactbook</text>
+</svg>

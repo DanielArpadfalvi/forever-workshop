@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Levelward 0.1.0 (2026-12-09)
+- **Levelward** (`/lvw`): an XP budget for a level you want to keep; covers Complete when a quest would pass your cap (two-click "Turn in anyway"), rates your quest log and warns before kills or battlegrounds use up the room. Joins the Wayfarer pack (1.3.0).
+
 ## New: Tunebook 0.1.0 (2026-12-09)
 - **Tunebook** (`/tune`): remembers what your client says about your spells, talents and pet abilities, and logs changes nothing on your side explains (silent hotfixes), with a report and an optional click-to-ask line. Joins the Class Kit (2.1.0).
 

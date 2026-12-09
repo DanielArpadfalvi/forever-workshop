@@ -23,6 +23,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Spotwise**
 - **Rewindbook**
 - **Claimward**
+- **Levelward**
 
 ## Ding Diary: the story of every level
 
@@ -125,6 +126,12 @@ Commands: `/rewind` window (journal and reports) · `/rewind report` · `/rewind
 **Guards your quest reward choice: it remembers each quest's rewards, covers the Complete button when the turn-in window is missing some (or is still "Retrieving item information"), checks that the item and gold really arrived, and keeps a receipt for a support ticket.**
 
 Commands: `/claim` window (quests in your log and receipts) · `/claim check` · `/claim last [n]` · `/claim ticket [n]` · `/claim test` · `/claim status` · `/claim block on|off` · `/claim auto on|off` · `/claim sound on|off` · `/claim learn on|off` · `/claim forget <questID>` · `/claim off` / `/claim on` · `/claim clear` · `/claim help`
+
+## Levelward: how much XP can you still take before you level?
+
+**Stay at the level you chose. Levelward keeps an XP budget for your level cap, covers the quest Complete button when the turn-in would take you past it, lists the finished quests you can still hand in, and warns when only a few kills are left.**
+
+Commands: `/lvw` window · `/lvw cap <level> | here | +N | off` · `/lvw margin <XP> | <n>% | off` · `/lvw quests` · `/lvw log` · `/lvw alts` · `/lvw status` · `/lvw test` · `/lvw block on|off` · `/lvw auto on|off` · `/lvw warn on|off` · `/lvw sound on|off` · `/lvw forget` · `/lvw off` / `/lvw on` · `/lvw help` (also `/levelward`)
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

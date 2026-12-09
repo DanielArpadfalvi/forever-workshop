@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#14283a"/><stop offset="1" stop-color="#060c14"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5d27a"/><stop offset="1" stop-color="#b9831d"/></linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c4a6e"/><stop offset="1" stop-color="#132338"/></linearGradient>
+    <linearGradient id="xp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6a3fb0"/><stop offset="1" stop-color="#a56ee8"/></linearGradient>
+    <linearGradient id="track" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2418"/><stop offset="1" stop-color="#14100a"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <circle cx="200" cy="200" r="150" fill="none" stroke="#e0b060" stroke-width="12"/>
+  <!-- the ward: a shield holding the chosen level -->
+  <path d="M200 62 L290 94 C292 168 262 218 200 246 C138 218 108 168 110 94 Z" fill="url(#shield)" stroke="url(#gold)" stroke-width="12" stroke-linejoin="round"/>
+  <text x="200" y="190" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="92" font-weight="bold" fill="#ffd24a">19</text>
+  <!-- the XP bar: filled up to a gold barrier it does not cross -->
+  <rect x="96" y="276" width="208" height="34" rx="9" fill="url(#track)" stroke="url(#gold)" stroke-width="6"/>
+  <rect x="103" y="283" width="140" height="20" rx="4" fill="url(#xp)"/>
+  <rect x="254" y="262" width="12" height="62" rx="4" fill="url(#gold)"/>
+  <path d="M276 293 L292 293" stroke="#7a6a50" stroke-width="6" stroke-linecap="round"/>
+</svg>

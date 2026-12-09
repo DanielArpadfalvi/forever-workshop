@@ -34,6 +34,7 @@ Website: https://forever-workshop.pages.dev
 | **Rewindbook** | Server rollback witness: notices when the server undid your progress, lists what is missing and gives you ticket text. | `/rewind` |
 | **Claimward** | Quest reward guard: stops a turn-in when the window shows fewer reward choices than the quest promised, and keeps receipts. | `/claim` |
 | **Tunebook** | Spell hotfix log: notices when a silent hotfix changed your spells, talents or pet abilities. | `/tune` |
+| **Levelward** | Twink XP guard: stops a quest turn-in that would push you past the level you chose to keep. | `/lvw` |
 | **Recipe Pocket** | Recipe tooltips say which of your characters knows it, can learn it now, or needs more skill. | `/rp` |
 | **Mailroom** | Empties the mailbox in one click, rides out "Internal mail error", and gives you a receipt. | `/mr` |
 | **Haul** | Live nodes per hour and gold per hour while gathering, priced by Auctionator if you have it. | `/haul` |

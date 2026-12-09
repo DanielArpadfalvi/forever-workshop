@@ -21,6 +21,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Pactbook**
 - **Formwise**
 - **Tunebook**
+- **Respecwise**
 
 ## Coatwise: is my poison, oil or sharpening stone about to wear off?
 
@@ -111,6 +112,12 @@ Commands: `/forms` (window) · `/forms list` · `/forms place [cat|prowl|bear|mo
 **Touch of the Grave went from 5% to 4%, Mend Pet from 245 to 306 per tick, and players found out on the forums, days before (or without) a patch note.** Tunebook remembers what your own client says about your spells, racials, talents and pet abilities, and tells you when something is different the next time you log in, with nothing changed on your side.
 
 Commands: `/tune` (the log) · `/tune recent [n]` · `/tune spell <name>` · `/tune check` · `/tune report` · `/tune share party|guild` · `/tune ignore|unignore <spell>` · `/tune stats` · `/tune alerts on|off` · `/tune auto on|off` · `/tune tooltip on|off` · `/tune sound on|off` · `/tune forget confirm` · `/tune forget all confirm` · `/tune off|on` · `/tune help` (also `/tunebook`)
+
+## Respecwise: what does your next respec cost, and when does it get cheaper?
+
+**A price clock for unlearning talents. Respecwise reads the price the trainer asks, keeps the step-down clock for each character, and shows beside the confirmation what waiting would save. It also covers the dual-spec and legacy-talent catches, plans several respecs, keeps receipts and lists your alts.**
+
+Commands: `/rsp` window · `/rsp status` · `/rsp when <gold> [legacy|pet]` · `/rsp plan <n> [legacy|pet]` · `/rsp seen <gold> [legacy|pet]` · `/rsp paid <gold> [days ago] [legacy|pet]` · `/rsp history` · `/rsp alts` · `/rsp model` · `/rsp test` · `/rsp auto on|off` · `/rsp hint on|off` · `/rsp sound on|off` · `/rsp forget yes` · `/rsp off` / `/rsp on` · `/rsp help` (also `/respecwise`)
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

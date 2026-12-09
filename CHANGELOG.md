@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Respecwise 0.1.0 (2026-12-09)
+- **Respecwise** (`/rsp`): a respec price clock per character; shows the price, the next weekly step and the savings under the trainer popup, warns about the shared dual-spec price, keeps receipts and learns the rule from prices it sees. Joins the Class Kit (2.2.0).
+
 ## Fixes: level cap on the 12.x client (2026-12-09)
 - **Gapwise 0.1.1**: level-60 group members count as max level again on the 12.x client, so a max-level group no longer gets XP warnings or XP tooltip lines.
 - **Levelward 0.1.1**: /lvw cap refuses caps of 60 and above on the 12.x client, instead of accepting them and then saying it cannot read your experience.

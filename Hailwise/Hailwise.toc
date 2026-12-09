@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Hailwise
+## Notes: Should you take that invite? Shows what a group does to your quests here (kills are shared, drops are shared out, clicks are not), who invited you and whether they are fighting your quest mobs, and lets you answer kindly with one click. Asks before you invite.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: HailwiseDB
+## SavedVariablesPerCharacter: HailwiseCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/hailwise
+
+Hailwise.lua
+HailwiseUI.lua

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#1f3346"/><stop offset="1" stop-color="#0a1119"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5d27a"/><stop offset="1" stop-color="#b9831d"/></linearGradient>
+    <linearGradient id="parch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1dfb0"/><stop offset="1" stop-color="#c9a96a"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <circle cx="200" cy="200" r="150" fill="none" stroke="#8fc0e0" stroke-width="12"/>
+  <!-- the speech bubble: an invite, answered kindly -->
+  <path d="M110 96 H290 Q310 96 310 116 V220 Q310 240 290 240 H190 L150 282 L156 240 H110 Q90 240 90 220 V116 Q90 96 110 96 Z"
+        fill="url(#parch)" stroke="url(#gold)" stroke-width="9" stroke-linejoin="round"/>
+  <!-- a raised, greeting hand -->
+  <g fill="#4a2f12">
+    <rect x="160" y="124" width="17" height="64" rx="8.5"/>
+    <rect x="181" y="114" width="17" height="74" rx="8.5"/>
+    <rect x="202" y="118" width="17" height="70" rx="8.5"/>
+    <rect x="223" y="130" width="16" height="58" rx="8"/>
+    <rect x="150" y="160" width="16" height="44" rx="8" transform="rotate(-38 158 182)"/>
+    <rect x="160" y="168" width="79" height="54" rx="22"/>
+  </g>
+  <!-- the quest mark: what a group does to your quests -->
+  <circle cx="276" cy="282" r="34" fill="#1c150d" stroke="url(#gold)" stroke-width="7"/>
+  <text x="276" y="300" font-family="Georgia, serif" font-size="52" font-weight="bold" fill="#ffd24a" text-anchor="middle">!</text>
+</svg>

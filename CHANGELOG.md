@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Hailwise 0.1.0 (2026-12-09)
+- **Hailwise** (`/hw`): when someone invites you, a card under the invite says for each of your quests in this zone whether a group helps (kills are shared, drops go round-robin, clicks never). Polite replies whispered on a click, `/hw ask` to whisper before inviting, a player tooltip and a thank-you nudge. Accepting and declining stay the game's buttons. Joins the Party pack (1.7.0).
+
 ## New: Realwise 0.1.0 (2026-12-09)
 - **Realwise** (`/reals`): tracks Tarnished Undermine Reals: which level 55+ dungeon bosses still pay you today, per character, your balance against the cap, vendor prices and how many days until you can afford your goal. Joins the Ledger pack (1.4.0).
 

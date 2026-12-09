@@ -19,6 +19,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Deedbook**
 - **Passwise**
 - **Queuewise**
+- **Hailwise**
 
 ## Friendwise: when did I last see my friends online?
 
@@ -99,6 +100,20 @@ Commands: `/pw` window · `/pw list` · `/pw status` · `/pw promise <n> <name|t
 **Learns how long your own battleground queues take, per battleground, bracket, faction and time of day. When you queue, it tells you how long you most likely have before the pop ("at least 9 min in 4 out of 5 past queues"), so you can go and do something instead of staring at the wall.**
 
 Commands: `/qw` window · `/qw status` · `/qw plan <minutes>` · `/qw history` · `/qw missed` · `/qw auto on|off` · `/qw nag on|off` · `/qw share on|off` · `/qw notes on|off` · `/qw test` · `/qw clear` · `/qw off` / `/qw on` · `/qw help` (`/queuewise` works too; `/qw` is only taken if no other addon uses it)
+
+## Hailwise: should you take that invite?
+
+**A stranger invites you while you kill gnolls. Hailwise tells you what a group would do to *your* quests, who is asking, and lets you say no kindly with one click.**
+
+Commands: - `/hw` (or `/hailwise`): the window. `/hw status`, `/hw list`
+- `/hw ask [name]`: ask your target (or a player by name) before inviting. `/hw cancel`
+- `/hw thanks`: say thanks in group chat. `/hw thanks <text> | reset`: set your own
+- `/hw replies`, `/hw reply <1-3> <text> | reset`
+- `/hw who <name>`, `/hw forget <name>`
+- `/hw card | tooltip | nudge | sound on|off`
+- `/hw test`: a sample invite card (nothing is sent)
+- `/hw off | on`: pause or resume on this character
+- `/hw help`
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

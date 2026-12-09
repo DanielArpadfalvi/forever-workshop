@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#33281a"/><stop offset="1" stop-color="#0f0b06"/></radialGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1e8d2"/><stop offset="1" stop-color="#cdbf9c"/></linearGradient>
+    <linearGradient id="case" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4250"/><stop offset="1" stop-color="#1a1f28"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <circle cx="200" cy="200" r="168" fill="none" stroke="#e0a050" stroke-width="10" stroke-dasharray="70 18"/>
+  <!-- the stopwatch: crown and side button -->
+  <rect x="180" y="58" width="40" height="30" rx="7" fill="url(#case)" stroke="#e0a050" stroke-width="7"/>
+  <rect x="262" y="84" width="28" height="22" rx="6" fill="url(#case)" stroke="#e0a050" stroke-width="6" transform="rotate(40 276 95)"/>
+  <circle cx="200" cy="214" r="122" fill="url(#case)" stroke="#e0a050" stroke-width="9"/>
+  <circle cx="200" cy="214" r="100" fill="url(#face)" stroke="#2a1d0c" stroke-width="5"/>
+  <!-- the time that is left: a red wedge from 12 to 3 -->
+  <path d="M200 214 L200 122 A92 92 0 0 1 292 214 Z" fill="#e0563c" opacity="0.92"/>
+  <!-- ticks -->
+  <g stroke="#2a1d0c" stroke-width="7" stroke-linecap="round">
+    <line x1="200" y1="124" x2="200" y2="140"/>
+    <line x1="290" y1="214" x2="274" y2="214"/>
+    <line x1="200" y1="304" x2="200" y2="288"/>
+    <line x1="110" y1="214" x2="126" y2="214"/>
+  </g>
+  <!-- the hand, near the end of the wedge -->
+  <line x1="200" y1="214" x2="268" y2="176" stroke="#2a1d0c" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="200" cy="214" r="11" fill="#2a1d0c"/>
+  <!-- the door closing: a small moon badge -->
+  <circle cx="118" cy="300" r="34" fill="#e0a050" stroke="#2a1d0c" stroke-width="5"/>
+  <path d="M128 280 A22 22 0 1 0 136 314 A17 17 0 1 1 128 280 Z" fill="#2a1d0c"/>
+</svg>

@@ -23,6 +23,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Pitchwise**
 - **Markward**
 - **Depthwise**
+- **Closewise**
 
 ## Friendwise: when did I last see my friends online?
 
@@ -137,6 +138,14 @@ Commands: `/mkw` window · `/mkw last [n]` · `/mkw usual` · `/mkw ticket [n]` 
 **Counts your guild's active level 60s by role, tells you how many 10, 20 and 40 player teams you can fill now, roughly when you can fill the next one at the pace your members are levelling, and which roles to recruit. It reads the guild roster only.**
 
 Commands: `/depth` window · `/depth teams` · `/depth soon` · `/depth who <name>` · `/depth role <name> tank|heal|dps|clear` · `/depth alt <alt> <main>` (or `main` / `clear`) · `/depth need <10|20|40> <tanks> <healers>` · `/depth goal 40` or `10x2` · `/depth recruit` · `/depth active <days>` · `/depth notes on|off` · `/depth rank exclude|include <rank>` · `/depth ranks` · `/depth test` · `/depth clear` · `/depth off` / `/depth on` · `/depth help` (`/depthwise` works too; `/depth` is only taken if no other addon uses it)
+
+## Closewise: the server is going down. What still fits?
+
+**"Server shutdown in 15:00", in yellow text that scrolls away, an hour into a dungeon run. Closewise turns the server's notice into a countdown that stays on screen and tells you what still fits: your usual time for the dungeon you are in, your Hearthstone, a queued battleground and rested XP. It also keeps a log of every notice. It only reads; it never logs you out.**
+
+Commands: `/closing` window · `/closing set <minutes>` · `/closing clear` · `/closing tell` · `/closing history` · `/closing copy` · `/closing auto on|off` (the bar on its own) · `/closing sound on|off` · `/closing remind on|off` · `/closing reset` (bar position) · `/closing forget` (clears the log, asks to confirm) · `/closing status` · `/closing test` · `/closing off` / `/closing on` · `/closing help`
+
+`/closewise` always works. Closewise only takes `/closing` if no other addon is using it.
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Closewise 0.1.0 (2026-12-09)
+- **Closewise** (`/closing`): a countdown for server shutdown and restart notices. A movable bar that follows moved and cancelled notices, what still fits (your own median time for this dungeon, Hearthstone, battleground queue, rested area), optional warnings, a Tell group button that sends only on a click, and a log of notices. Joins the Party pack (1.11.0).
+
 ## New: Loadward 0.1.0 (2026-12-09)
 - **Loadward** (`/ldw`): which of your addons changed since you last played this character: turned on, new, updated, no longer loading (with the reason), turned off or removed, and client patches. A small reminder at the auction house, vendor and mailbox lists loaded addons that changed in the last 7 days. Read only. Joins the Ledger pack (1.6.0).
 

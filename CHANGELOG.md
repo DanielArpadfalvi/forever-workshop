@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Carrybook 0.1.0 (2026-12-09)
+- **Carrybook** (`/cb`): a ledger for level 60s who sell dungeon runs. A price per customer, payments booked from completed trades only, who still owes (one private line when they group with you again), an exact crew split by share, and averages per service. Sends nothing unless you click. Joins the Ledger pack (1.5.0).
+
 ## New: Creditward 0.1.0 (2026-12-09)
 - **Creditward** (`/credit`): did that quest step count? One cautious line, out of combat and after a second look, when an accepted or shared quest never reached your log, a turn-in did not go through or was not saved, a turned-in quest came back, objectives are done but the quest is stuck, or progress is gone after a rollback. Silent when the game itself showed an error. Ticket text. Joins the Wayfarer pack (1.9.0).
 

@@ -40,7 +40,7 @@
       "name": "Ledger Pack",
       "title": "Forever Workshop Ledger Pack",
       "summary": "Eight gold, bag and loot helpers in one download: income by source, merchant memory, trade log, expiring mail, bag space, supplies and drop rates.",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "cf": 1860958,
       "addons": [
         "Goldflow",
@@ -54,7 +54,8 @@
         "Patchbook",
         "Coinward",
         "Oddsbook",
-        "Realwise"
+        "Realwise",
+        "Carrybook"
       ]
     },
     {

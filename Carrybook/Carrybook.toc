@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Carrybook
+## Notes: Who paid for the run? A ledger for 60s who sell quest runs, tank or healer spots: add customers with a price, completed trades count as payments, see who still owes, who left with money open and old debts when they group again. Nothing is sent without your click.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: CarrybookDB
+## SavedVariablesPerCharacter: CarrybookCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/carrybook
+
+Carrybook.lua
+CarrybookUI.lua

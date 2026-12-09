@@ -18,6 +18,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Coinward**
 - **Oddsbook**
 - **Realwise**
+- **Carrybook**
 
 ## Goldflow: where does your money go?
 
@@ -92,6 +93,23 @@ Commands: `/odds` window · `/odds <creature, node or item>` · `/odds since tod
 Commands: `/reals` window · `/reals today` · `/reals alts` · `/reals goal <link, ID or name>` · `/reals goal clear [item]` · `/reals goals` · `/reals shop` · `/reals notify on|off` · `/reals tooltip on|off` · `/reals cap <number|auto>` · `/reals id <currency ID|auto>` · `/reals forget <character>` · `/reals forgetboss <npc ID>` · `/reals status` · `/reals test` · `/reals off` / `/reals on` · `/reals help`
 
 `/realwise` always works. Realwise only takes `/reals` if no other addon is using it.
+
+## Carrybook: who paid for the run?
+
+**A ledger for level 60s who sell their time: quest runs for levelers, a paid tank or healer spot, a dungeon clear. Add the customers with the agreed price, and every completed trade with one of them counts by itself. You see who paid, who still owes what, who left the group with money open, and old debts the moment that player groups with you again.**
+
+Commands: - `/cb`: the window
+- `/cb start <service> [price]`, `/cb end`
+- `/cb add [name] [price]` (no name: your target), `/cb group [price]`, `/cb remove <name>`
+- `/cb price <name> <amount>`, `/cb setprice <service> <amount|clear>`, `/cb prices`
+- `/cb paid <name> <amount>`: gold that came by mail, or a correction with a minus
+- `/cb forgive <name>`: waive what is open
+- `/cb remind <name>`, `/cb post`
+- `/cb crew add <name> [share]`, `/cb crew remove <name>`, `/cb myshare <n>`, `/cb split`
+- `/cb list`, `/cb owed [all]`, `/cb history`, `/cb stats`
+- `/cb alerts on|off` (left-with-money and old-debt lines), `/cb notes on|off` (payment lines)
+- `/cb off | on`: pause or resume on this character
+- `/cb help`
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

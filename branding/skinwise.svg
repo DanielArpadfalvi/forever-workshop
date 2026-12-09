@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#3a2216"/><stop offset="1" stop-color="#120a07"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5d27a"/><stop offset="1" stop-color="#b9831d"/></linearGradient>
+    <linearGradient id="hide" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b07a48"/><stop offset="1" stop-color="#6b4223"/></linearGradient>
+    <linearGradient id="blade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9eef5"/><stop offset="1" stop-color="#7d8ea6"/></linearGradient>
+    <linearGradient id="scale" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0554a"/><stop offset="1" stop-color="#7a1f1a"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <circle cx="200" cy="200" r="150" fill="none" stroke="#d9a066" stroke-width="12"/>
+  <!-- a stretched hide -->
+  <path d="M118 112 C150 124 170 104 200 116 C230 104 250 124 282 112 C276 146 296 170 284 200 C296 232 276 256 282 290 C250 278 230 298 200 286 C170 298 150 278 118 290 C124 256 104 232 116 200 C104 170 124 146 118 112 Z"
+    fill="url(#hide)" stroke="#3a2216" stroke-width="6"/>
+  <!-- dragon scales on it -->
+  <g fill="url(#scale)" stroke="#3a1210" stroke-width="3">
+    <path d="M160 160 a20 20 0 0 0 40 0 Z"/>
+    <path d="M200 160 a20 20 0 0 0 40 0 Z"/>
+    <path d="M180 186 a20 20 0 0 0 40 0 Z"/>
+    <path d="M140 186 a20 20 0 0 0 40 0 Z"/>
+    <path d="M220 186 a20 20 0 0 0 40 0 Z"/>
+    <path d="M160 212 a20 20 0 0 0 40 0 Z"/>
+    <path d="M200 212 a20 20 0 0 0 40 0 Z"/>
+  </g>
+  <!-- the skinning knife across it -->
+  <g transform="rotate(-38 200 200)">
+    <path d="M196 64 C226 98 232 160 214 206 L190 206 C196 160 192 110 176 76 Z" fill="url(#blade)" stroke="#26313f" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="182" y="204" width="40" height="14" rx="4" fill="url(#gold)" stroke="#3a2216" stroke-width="4"/>
+    <rect x="190" y="216" width="24" height="70" rx="9" fill="#5a3518" stroke="#2a170b" stroke-width="5"/>
+    <circle cx="202" cy="292" r="9" fill="url(#gold)" stroke="#3a2216" stroke-width="3"/>
+  </g>
+  <!-- 305, 310, 315: the three steps above 300 -->
+  <g stroke="#120a07" stroke-width="4">
+    <rect x="148" y="322" width="28" height="18" rx="5" fill="#d9a066"/>
+    <rect x="186" y="314" width="28" height="26" rx="5" fill="#e7b778"/>
+    <rect x="224" y="304" width="28" height="36" rx="5" fill="#f5d27a"/>
+  </g>
+</svg>

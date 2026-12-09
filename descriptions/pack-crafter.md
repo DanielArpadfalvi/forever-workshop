@@ -13,6 +13,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Batchwise**
 - **Stowwise**
 - **Craftward**
+- **Skinwise**
 
 ## Cooldowner: which crafting cooldowns are ready?
 
@@ -65,6 +66,12 @@ Commands: - `/cward` (or `/craftward`): the window
 - `/cward test`: a sample card
 - `/cward forget <character>`: delete a character's data
 - `/cward status`, `/cward off | on` (pause or resume on this character), `/cward help`
+
+## Skinwise: can you skin Onyxia, and who in the raid can?
+
+**Shows your Skinning with the gear bonus, the most you can reach with the +Skinning items in your bags and bank, and what a corpse or boss needs. A raid leader can also see who in the group can skin it, if those players opt in.**
+
+Commands: `/skin` window · `/skin check` · `/skin <level>` · `/skin ask [level]` · `/skin share on|off` · `/skin bosslevel <number>` · `/skin alts` · `/skin seen` · `/skin ticket` · `/skin tooltip on|off` · `/skin remind on|off` · `/skin status` · `/skin test` · `/skin off` / `/skin on` · `/skin help` (`/skinwise` always works. `/skin` is used only if no other addon has it.)
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

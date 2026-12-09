@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Skinwise
+## Notes: Can you skin Onyxia (315), and who in the raid can? Your Skinning with the gear bonus, the most you can reach with the +Skinning items in your bags and bank, the requirement on skinnable corpses and boss tooltips, an opt-in group check, alts and ticket text.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: SkinwiseDB
+## SavedVariablesPerCharacter: SkinwiseCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/skinwise
+
+Skinwise.lua
+SkinwiseUI.lua

@@ -62,6 +62,7 @@ Website: https://forever-workshop.pages.dev
 | **Pagewise** | Which Green Hills of Stranglethorn pages do you still need? Pages across bags, bank and mail, chapters, spares and a swap finder. | `/pages` |
 | **Depthwise** | Can your guild field its raids? Active 60s by role, 10/20/40 teams that fit now, and when the next one will. | `/depth` |
 | **Grantwise** | Did that quest really teach you what it promised? Reward-panel spells checked against your spellbook, with ticket text. | `/grant` |
+| **Skinwise** | Can you skin Onyxia? Skinning with gear, the best swap from your bags and bank, and an opt-in raid check. | `/skin` |
 | **Recipe Pocket** | Recipe tooltips say which of your characters knows it, can learn it now, or needs more skill. | `/rp` |
 | **Mailroom** | Empties the mailbox in one click, rides out "Internal mail error", and gives you a receipt. | `/mr` |
 | **Haul** | Live nodes per hour and gold per hour while gathering, priced by Auctionator if you have it. | `/haul` |

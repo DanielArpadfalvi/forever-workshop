@@ -1,7 +1,8 @@
 -- Weekwise: the weekly and daily chores of every character on one board.
--- In Demand and its dungeons this week, Craftsman's Writs, Field of Honor, raid lockouts, timed events,
--- and a warning before the reset takes an unfinished In Demand away. Reads the quest log and saved
--- instances; never posts, never accepts or turns in anything.
+-- In Demand and its dungeons this week, Field of Honor, the one-time writ quests (You're Hired!, Special
+-- Deliveries) and a Craftsman's Writ count, raid lockouts, timed events, and a warning before the reset
+-- takes an unfinished In Demand away. Reads the quest log and saved instances; never posts, never accepts
+-- or turns in anything.
 
 -- The Forever client hides some values from addons during combat ("secret" values): they cannot be
 -- compared, joined or used in arithmetic. Events carrying one are skipped instead of raising errors.
@@ -12,7 +13,7 @@ local function hasSecret(...)
   return false
 end
 local W = _G.Weekwise
-W.VERSION = "0.1.4"
+W.VERSION = "0.1.5"
 W.WARN_BEFORE = 12 * 3600   -- warn about losing In Demand this long before the weekly reset
 W.WARN_EVERY = 3 * 3600
 W.DAY, W.WEEK = 86400, 7 * 86400
@@ -34,6 +35,15 @@ function W.Norm(s)
   s = s:lower():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:|]*:", ""):gsub("|r", "")
   return (s:gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", ""))
 end
+
+-- A Craftsman's Writ quest (one-time since the December 8, 2026 hotfix, not a chore any more).
+function W.IsWrit(title)
+  local t = W.Norm(title)
+  return t ~= "" and t:find(W.WRIT.match) ~= nil
+end
+
+local PERIOD_NAMES = { once = "one-time" }
+function W.PeriodName(chore) return PERIOD_NAMES[chore.period] or chore.period or "?" end
 
 function W.Duration(sec)
   sec = math.max(0, math.floor(sec or 0))
@@ -117,6 +127,7 @@ function W.Learn(title, questID, period)
   local c = W.ChoreForQuest(title, questID)
   if c then rememberID(c, questID); return c, false end
   if period ~= "daily" and period ~= "weekly" then return nil end
+  if W.IsWrit(title) then return nil end
   c = { key = "q" .. (questID or W.Norm(title):gsub("%W", "")), name = title, period = period, level = 1,
     learnedFrom = true, ids = {} }
   if questID then c.ids[questID] = true end
@@ -169,6 +180,28 @@ local function fresh(rec)
   return rec
 end
 
+-- Up to 0.1.4 the Craftsman's Writ was a daily chore under the key "writ". Its saved marks, log entry,
+-- skip flag, hidden flag and learned quest IDs mean nothing now: drop them so they never show or count.
+local function dropOldWrit()
+  for _, rec in pairs(db.chars) do
+    if type(rec) == "table" then
+      for _, field in ipairs({ "done", "log", "skip" }) do
+        if type(rec[field]) ~= "table" then rec[field] = nil end
+      end
+      fresh(rec)
+      for _, field in ipairs({ "done", "log", "skip" }) do rec[field].writ = nil end
+      if type(rec.writs) ~= "table" then rec.writs = nil end
+    end
+  end
+  db.choreIDs.writ = nil
+  db.hiddenChores.writ = nil
+  -- A writ the game once marked daily could have been learned as its own chore: those go too.
+  for i = #db.learned, 1, -1 do
+    local l = db.learned[i]
+    if type(l) ~= "table" or W.IsWrit(l.name) then table.remove(db.learned, i) end
+  end
+end
+
 function W.Init()
   WeekwiseDB = WeekwiseDB or {}
   db = WeekwiseDB
@@ -181,6 +214,7 @@ function W.Init()
   db.week = db.week or {}
   db.opts = db.opts or {}
   for k, v in pairs({ login = true, warn = true }) do if db.opts[k] == nil then db.opts[k] = v end end
+  dropOldWrit()
   -- Built-in chores get back the quest IDs learned in earlier sessions.
   for _, c in ipairs(W.CHORES) do
     c.ids = c.ids or {}
@@ -197,14 +231,19 @@ function W.Init()
   me.level = UnitLevel("player") or me.level
   me.faction = (UnitFactionGroup and UnitFactionGroup("player")) or me.faction
   me.seen = stamp()
+  -- Writs this character turned in while Weekwise 0.1.5 or later was running, and those in its log.
+  me.writs = me.writs or { n = 0, since = stamp() }
+  me.writs.n = tonumber(me.writs.n) or 0
   W.db, W.me, W.key = db, me, key
 end
 function W.Me() return me end
 
--- Done this period?
+-- Done this period? A one-time quest stays done.
 function W.IsDone(rec, chore)
   local d = rec.done[chore.key]
-  return d ~= nil and (d.resetAt or 0) > stamp()
+  if type(d) ~= "table" then return false end
+  if chore.period == "once" then return true end
+  return (d.resetAt or 0) > stamp()
 end
 
 -- One character's state for a chore: done, log (in the quest log), open, skip, low (level too low).
@@ -218,6 +257,11 @@ function W.State(rec, chore)
 end
 
 function W.MarkDone(rec, chore, when)
+  if chore.period == "once" then
+    rec.done[chore.key] = { t = when or stamp(), once = true }
+    rec.log[chore.key] = nil
+    return
+  end
   local at = W.ResetAt(chore.period) or ((when or stamp()) + (chore.period == "weekly" and W.WEEK or W.DAY))
   rec.done[chore.key] = { t = when or stamp(), resetAt = at }
   rec.log[chore.key] = nil
@@ -266,8 +310,13 @@ end
 
 function W.ScanQuests()
   local log, titles = {}, {}
+  local writLog = { n = 0, ready = 0 }
   for _, q in ipairs(logEntries()) do
     if q.id then titles[q.id] = { title = q.title, period = freqName(q.freq) } end
+    if W.IsWrit(q.title) then
+      writLog.n = writLog.n + 1
+      if q.complete then writLog.ready = writLog.ready + 1 end
+    end
     local chore = W.ChoreForQuest(q.title, q.id)
     if chore then
       rememberID(chore, q.id)
@@ -287,6 +336,7 @@ function W.ScanQuests()
   end
   session.titles = titles
   me.log = log
+  me.writs.inLog, me.writs.ready = writLog.n, writLog.ready
   -- Daily and weekly completion flags from the game: they clear at reset.
   local flagged = api(C_QuestLog, "IsQuestFlaggedCompleted") or IsQuestFlaggedCompleted
   if flagged then
@@ -297,8 +347,8 @@ function W.ScanQuests()
         if any and not W.IsDone(me, c) and not log[c.key] then
           W.MarkDone(me, c)
           me.done[c.key].byFlag = true
-        elseif not any and W.IsDone(me, c) and me.done[c.key].byFlag then
-          -- Only marks that came from the flag are taken back when the flag clears.
+        elseif not any and c.period ~= "once" and W.IsDone(me, c) and me.done[c.key].byFlag then
+          -- Only marks that came from the flag are taken back when the flag clears (one-time ones stay).
           me.done[c.key] = nil
         end
       end
@@ -309,6 +359,12 @@ end
 function W.OnTurnIn(questID)
   local info = session.titles[questID]
   local title = info and info.title
+  if W.IsWrit(title) then
+    -- One-time quests now: counted, never learned as a chore.
+    me.writs.n = me.writs.n + 1
+    W.Changed("writs")
+    return nil
+  end
   local chore = W.ChoreForQuest(title, questID)
   if not chore and info then chore = W.Learn(title, questID, info.period) end
   if not chore then return nil end
@@ -417,11 +473,12 @@ function W.Open(chore)
   return open, inLog, done
 end
 
+-- Done / total of this period's chores; one-time quests are left out (they never come back).
 function W.CountFor(rec)
   local done, total = 0, 0
   for _, c in ipairs(W.VisibleChores()) do
-    local st = W.State(rec, c)
-    if st ~= "low" and st ~= "skip" then
+    local st = c.period ~= "once" and W.State(rec, c)
+    if st and st ~= "low" and st ~= "skip" then
       total = total + 1
       if st == "done" then done = done + 1 end
     end
@@ -434,11 +491,13 @@ function W.SummaryLines()
   local wAt = W.ResetAt("weekly")
   for _, c in ipairs(W.VisibleChores()) do
     local open, inLog = W.Open(c)
+    -- One-time quests are listed only while a character has them in the log: no standing reminder.
+    if c.period == "once" then open = {} end
     if #open + #inLog > 0 then
       local parts = {}
       if #open > 0 then parts[#parts + 1] = "open on " .. table.concat(open, ", ") end
       if #inLog > 0 then parts[#parts + 1] = "in the log: " .. table.concat(inLog, ", ") end
-      lines[#lines + 1] = string.format("%s (%s): %s", c.name, c.period, table.concat(parts, "; "))
+      lines[#lines + 1] = string.format("%s (%s): %s", c.name, W.PeriodName(c), table.concat(parts, "; "))
     end
   end
   local v = W.WeekVariant()
@@ -539,12 +598,14 @@ function W.Slash(input)
     for _, ev in ipairs(W.EVENTS) do say("  " .. W.EventLine(ev)) end
   elseif cmd == "skip" then
     local c = W.Find(rest)
+    if not c and W.Norm(rest):find("writ", 1, true) then say(W.WRIT.note) return end
     if not c then say("Which chore? e.g. /week skip honor") return end
     me.skip[c.key] = not me.skip[c.key] or nil
     say(string.format("%s %s on this character.", c.name, me.skip[c.key] and "skipped" or "tracked again"))
     W.Changed("skip")
   elseif cmd == "remove" then
     local c, what = W.Remove(rest)
+    if not c and W.Norm(rest):find("writ", 1, true) then say(W.WRIT.note) return end
     if not c then say("Which chore? /week status lists them.") return end
     say(c.name .. " " .. what .. ".")
     W.Changed("chores")

@@ -2,6 +2,15 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Patchbook 0.1.0 and Lootward 0.1.0 (2026-12-09)
+- **Patchbook** (/pb): Hotfix price-change log: vendor, merchant and trainer prices, item levels and recipes your client has seen, with what a change cost you.
+- **Lootward** (/lw): Loot-setting witness: flags a switch to Master Loot or Free for All mid-fight or after a kill, and keeps who received what.
+- Patchbook joins the Ledger pack (1.1.0), Lootward joins the Party pack (1.1.0).
+
+## Update: Weekwise 0.1.5 (2026-12-09)
+- Craftsman's Writs are one-time quests since the December 8 hotfix, so Weekwise no longer tracks them as a daily chore; the board counts the writs each character turns in.
+- The new one-time quests You're Hired! and Special Deliveries are tracked once per character, and old saved writ data is cleaned up on load.
+
 ## New: class addons (2026-12-09)
 - **Stancewise 0.1.0** (/stance): Warrior stance bars: which abilities are missing, on the wrong stance or unbound, per role.
 - **Aurawise 0.1.0** (/aw): Paladin duty sheet: auras per raid subgroup, one paladin per Judgement, Divine Intervention and Lay on Hands plans.

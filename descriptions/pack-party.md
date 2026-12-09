@@ -12,6 +12,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Runlog**
 - **Doorcheck**
 - **Rezwise**
+- **Lootward**
 
 ## Friendwise: when did I last see my friends online?
 
@@ -48,6 +49,12 @@ Commands: `/dc` window · `/dc check` (or `/dc check hyjal`) · `/dc status` · 
 **Wipe on the last boss, and you are the healer with the resurrection spell?** Rezwise tells you after the fight who in your group or raid is dead: the ones still lying there first, the ones who already released after.
 
 Commands: `/rez` · `/rez notify on|off` (also `/rezwise`)
+
+## Lootward: who changed the loot, and when?
+
+**A quiet witness for your group's loot settings: it notices when the leader switches to Master Loot or Free for All in the middle of a fight or right after a kill, keeps who received what, and hands you a report you can copy.**
+
+Commands: `/lw` log window · `/lw status` · `/lw report` · `/lw tell` · `/lw pledge` / `/lw pledge off` · `/lw auto on|off` · `/lw sound on|off` · `/lw join on|off` · `/lw off` / `/lw on` · `/lw clear` · `/lw help`
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

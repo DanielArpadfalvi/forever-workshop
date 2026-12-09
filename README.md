@@ -28,6 +28,8 @@ Website: https://forever-workshop.pages.dev
 | **Sheepwise** | Mage Polymorph sheet: can it be sheeped, the chance to land, per-dungeon notes and a one-click mark. | `/sheep` |
 | **Pactbook** | Warlock Dreadsteed chain: all 12 steps, materials across alts, gold to spend and the Dire Maul ritual check. | `/pact` |
 | **Formwise** | Druid form bars: what is missing on the cat, prowl, bear and moonkin bars, and fills empty slots on request. | `/forms` |
+| **Patchbook** | Hotfix price-change log: vendor, merchant and trainer prices, item levels and recipes your client has seen, with what a change cost you. | `/pb` |
+| **Lootward** | Loot-setting witness: flags a switch to Master Loot or Free for All mid-fight or after a kill, and keeps who received what. | `/lw` |
 | **Recipe Pocket** | Recipe tooltips say which of your characters knows it, can learn it now, or needs more skill. | `/rp` |
 | **Mailroom** | Empties the mailbox in one click, rides out "Internal mail error", and gives you a receipt. | `/mr` |
 | **Haul** | Live nodes per hour and gold per hour while gathering, priced by Auctionator if you have it. | `/haul` |

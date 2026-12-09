@@ -18,17 +18,29 @@ local function stateText(rec, chore)
   return STATE[st] or st
 end
 
+-- Craftsman's Writs on one character: a count, not a chore (one-time quests since the 2026-12-08 hotfix).
+function W.WritLine(rec)
+  local w = type(rec.writs) == "table" and rec.writs or nil
+  if not w then return "Craftsman's Writs: " .. GREY .. "not seen since Weekwise 0.1.5|r" end
+  local parts = { string.format("%d turned in", tonumber(w.n) or 0) }
+  if (w.inLog or 0) > 0 then
+    parts[#parts + 1] = string.format("%d in the log%s", w.inLog, (w.ready or 0) > 0 and (", " .. w.ready .. " ready") or "")
+  end
+  return "Craftsman's Writs: " .. table.concat(parts, ", ") .. GREY .. " (since Weekwise 0.1.5)|r"
+end
+
 local function charText(key)
   local rec = W.db.chars[key]
   if not rec then return "" end
   local out = { TAN .. key .. "|r  " .. GREY .. "level " .. (rec.level or "?") .. "|r", "" }
   for _, c in ipairs(W.VisibleChores()) do
-    out[#out + 1] = string.format("%s (%s): %s", c.name, c.period, stateText(rec, c))
+    out[#out + 1] = string.format("%s (%s): %s", c.name, W.PeriodName(c), stateText(rec, c))
     local l = rec.log[c.key]
     if l and #l.missing > 0 then
       for _, m in ipairs(l.missing) do out[#out + 1] = GREY .. "   - " .. m .. "|r" end
     end
   end
+  out[#out + 1] = W.WritLine(rec)
   out[#out + 1] = ""
   out[#out + 1] = GOLD .. "Raids|r"
   for _, r in ipairs(W.RAIDS) do
@@ -85,12 +97,17 @@ local function choresText()
   local out = { TAN .. "Chores|r", "" }
   for _, c in ipairs(W.Chores()) do
     local hidden = W.db.hiddenChores[c.key]
-    out[#out + 1] = string.format("%s%s|r %s(%s%s)|r", hidden and GREY or WHITE, c.name, GREY, c.period, c.learnedFrom and ", learned" or "")
-    if c.npc then out[#out + 1] = GREY .. string.format("   %s, %s. Level %d. %s", c.npc, c.where, c.level or 1, c.reward or "") .. "|r" end
+    out[#out + 1] = string.format("%s%s|r %s(%s%s)|r", hidden and GREY or WHITE, c.name, GREY, W.PeriodName(c), c.learnedFrom and ", learned" or "")
+    if c.npc then
+      out[#out + 1] = GREY .. string.format("   %s%s. Level %d. %s", c.npc, c.where and (", " .. c.where) or "", c.level or 1, c.reward or "") .. "|r"
+    end
     if c.note then out[#out + 1] = GREY .. "   " .. c.note .. "|r" end
     local open, inLog, done = W.Open(c)
     out[#out + 1] = string.format("   done on %d, open on %d%s", done, #open, #inLog > 0 and (", in the log on " .. #inLog) or "")
   end
+  out[#out + 1] = ""
+  out[#out + 1] = WHITE .. "Craftsman's Writs|r " .. GREY .. "(one-time, counted)|r"
+  out[#out + 1] = GREY .. "   " .. W.WRIT.note .. "|r"
   out[#out + 1] = ""
   out[#out + 1] = GREY .. "Any quest the game marks daily or weekly is added after you turn it in once. /week remove <chore> drops a learned one or hides a built-in one; /week skip <chore> skips it on one character.|r"
   return table.concat(out, "\n")

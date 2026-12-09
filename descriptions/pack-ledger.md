@@ -14,6 +14,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Dustbag**
 - **Supplywise**
 - **Lootlore**
+- **Patchbook**
 
 ## Goldflow: where does your money go?
 
@@ -62,6 +63,12 @@ Commands: `/supply` · `/supply warn on|off` · `/supply forget <item|all>` · `
 **Which mob drops the Red Linen Bandana, and how often?** Lootlore counts every corpse you loot and every item it held, and shows the answer in the item tooltip: "Defias Thug 33% (2/6)".
 
 Commands: `/ll <creature or item>` · `/ll best [zone]` · `/ll stats` · `/ll tooltip on|off` · `/ll forget` · `/ll help` (also `/lootlore`)
+
+## Patchbook: what changed without a patch note?
+
+**Golem Hearts went from 2g 50s to 50s at the vendor, Iron Grenades from 5s to 1s 25c, and nobody told you until you had already bought or crafted a stack.** Patchbook remembers what your own client showed you (vendor sell prices, merchant and trainer prices, item levels, required levels and recipe materials) and tells you when something is different. You get a dated log, a warning when the change costs what you hold, and a report you can paste on the forums.
+
+Commands: `/pb` (the log) · `/pb recent [n]` · `/pb item <name|link>` · `/pb watch|unwatch <link|name>` · `/pb watches` · `/pb ignore|unignore <link|name>` · `/pb report` · `/pb stats` · `/pb alerts on|off` · `/pb auto on|off` · `/pb tooltip on|off` · `/pb sound on|off` · `/pb forget confirm` · `/pb off|on` · `/pb help` (also `/patchbook`)
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

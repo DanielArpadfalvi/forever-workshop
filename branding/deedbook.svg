@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#1e2c3e"/><stop offset="1" stop-color="#080d14"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5d27a"/><stop offset="1" stop-color="#b9831d"/></linearGradient>
+    <linearGradient id="cover" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e2c22"/><stop offset="1" stop-color="#3a140e"/></linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0e4c6"/><stop offset="1" stop-color="#c4b088"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <circle cx="200" cy="200" r="160" fill="none" stroke="#9fc0e0" stroke-width="10"/>
+  <!-- the open book -->
+  <path d="M80 130 L196 150 L196 300 L80 280 Z" fill="url(#cover)"/>
+  <path d="M204 150 L320 130 L320 280 L204 300 Z" fill="url(#cover)"/>
+  <path d="M92 122 L196 142 L196 288 L92 268 Z" fill="url(#paper)" stroke="#6b5532" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M204 142 L308 122 L308 268 L204 288 Z" fill="url(#paper)" stroke="#6b5532" stroke-width="4" stroke-linejoin="round"/>
+  <!-- the entries on the left page -->
+  <g stroke="#6b5532" stroke-width="7" stroke-linecap="round">
+    <line x1="110" y1="160" x2="178" y2="172"/>
+    <line x1="110" y1="190" x2="178" y2="202"/>
+    <line x1="110" y1="250" x2="160" y2="259"/>
+  </g>
+  <!-- one entry flagged -->
+  <line x1="110" y1="220" x2="178" y2="232" stroke="#d04a3a" stroke-width="9" stroke-linecap="round"/>
+  <!-- the magnifier on the right page -->
+  <circle cx="252" cy="196" r="34" fill="#f0e4c6" stroke="url(#gold)" stroke-width="11"/>
+  <line x1="276" y1="222" x2="304" y2="252" stroke="url(#gold)" stroke-width="14" stroke-linecap="round"/>
+  <text x="252" y="212" text-anchor="middle" font-family="Georgia, serif" font-weight="bold" font-size="44" fill="#d04a3a">!</text>
+</svg>

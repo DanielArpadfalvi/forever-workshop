@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Deedbook
+## Notes: Shows what your addons do in your name: which addon whispered, invited, traded, posted or deleted, to whom, and whether you clicked first or it acted on its own. Flags the chat-scanning auto-whisper pattern. Sends nothing.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: DeedbookDB
+## SavedVariablesPerCharacter: DeedbookCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/deedbook
+
+Deedbook.lua
+DeedbookUI.lua

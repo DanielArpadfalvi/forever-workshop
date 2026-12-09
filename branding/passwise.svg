@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#2a2140"/><stop offset="1" stop-color="#0a0812"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5d27a"/><stop offset="1" stop-color="#b9831d"/></linearGradient>
+    <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7e3a6"/><stop offset="1" stop-color="#d9a441"/></linearGradient>
+    <linearGradient id="gem" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d79bff"/><stop offset="1" stop-color="#7a2fc0"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <circle cx="200" cy="200" r="150" fill="none" stroke="#a66cf0" stroke-width="12"/>
+  <!-- passing arrow over the top -->
+  <path d="M92 168 C120 78 280 78 308 168" fill="none" stroke="#0b0c14" stroke-width="26" stroke-linecap="round"/>
+  <path d="M92 168 C120 78 280 78 308 168" fill="none" stroke="url(#gold)" stroke-width="15" stroke-linecap="round"/>
+  <path d="M286 150 L322 186 L330 136 Z" fill="url(#gold)" stroke="#0b0c14" stroke-width="6" stroke-linejoin="round"/>
+  <!-- the item: an epic gem on the left -->
+  <path d="M92 186 L118 214 L92 250 L66 214 Z" fill="url(#gem)" stroke="#0b0c14" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M92 196 L106 214 L92 234" fill="none" stroke="#f3e2ff" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+  <!-- hourglass: the trade window running -->
+  <g stroke="#0b0c14" stroke-width="7" stroke-linejoin="round">
+    <rect x="148" y="150" width="104" height="18" rx="6" fill="url(#gold)"/>
+    <rect x="148" y="300" width="104" height="18" rx="6" fill="url(#gold)"/>
+    <path d="M160 168 L240 168 C240 214 210 222 206 234 C210 246 240 254 240 300 L160 300 C160 254 190 246 194 234 C190 222 160 214 160 168 Z" fill="#1c1630"/>
+  </g>
+  <path d="M174 182 L226 182 C222 206 206 214 200 226 C194 214 178 206 174 182 Z" fill="url(#sand)"/>
+  <path d="M200 238 L200 262" stroke="#f7e3a6" stroke-width="4" stroke-linecap="round"/>
+  <path d="M172 292 C176 270 192 262 200 260 C208 262 224 270 228 292 Z" fill="url(#sand)"/>
+  <!-- a hand-off spark on the right -->
+  <circle cx="314" cy="226" r="16" fill="url(#gold)" stroke="#0b0c14" stroke-width="6"/>
+  <path d="M306 226 L312 233 L323 219" fill="none" stroke="#0b0c14" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

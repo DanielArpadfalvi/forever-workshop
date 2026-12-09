@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Passwise
+## Notes: Keeps your loot trade window: lists the Bind on Pickup items you can still trade to the group, with time left, who rolled and who was there. Promise or offer an item, put it in the trade with one click, get a quiet warning before the window runs out.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: PasswiseDB
+## SavedVariablesPerCharacter: PasswiseCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/passwise
+
+Passwise.lua
+PasswiseUI.lua

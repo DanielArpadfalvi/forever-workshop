@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New (beta): Deedbook 0.1.0 and Passwise 0.1.0 (2026-12-09)
+- **Deedbook** (`/deeds`): records what your addons do in your name (whispers, invites, trades, channel posts, mail, deleted items), names the addon, says whether you clicked first, and flags the chat-scanning auto-whisper pattern. Sends and blocks nothing. Joins the Party pack (1.5.0).
+- **Passwise** (`/pw`): lists Bind on Pickup loot you can still trade to the group, with time left, rolls and who was there; promise or offer it, put it in the trade with one click, and get a warning before the window closes. Joins the Party pack (1.5.0).
+- Both are beta: they passed automated tests and an independent review, but have not yet been tried in the live game.
+
 ## Fixes: Batchwise 0.1.1 (2026-12-09)
 - **Batchwise 0.1.1**: Pressing Create All when the game refuses it (no materials, no station) no longer ends your running batch as "replaced by a new batch".
 - **Batchwise 0.1.1**: Pressing Create again while a craft is being cast no longer counts as an interrupted cast.

@@ -16,6 +16,8 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Gapwise**
 - **Benchwise**
 - **Stackwise**
+- **Deedbook**
+- **Passwise**
 
 ## Friendwise: when did I last see my friends online?
 
@@ -78,6 +80,18 @@ In the window: click a name to set the role, Shift-click for core, Ctrl-click to
 **Every consumable tooltip says whether it adds, is wasted because only the highest buff per stat counts, or replaces the flask or Well Fed you already have. `/stk` lists your buffs (which one counts, which one is wasted) and every consumable in your bags with a Use button. After each use, Stackwise checks your character sheet and learns how this client really stacks.**
 
 Commands: `/stk` window · `/stk check` (buffs in chat) · `/stk bags` · `/stk log` · `/stk rules` · `/stk tooltip on|off` · `/stk notice on|off` · `/stk sound on|off` · `/stk forget` · `/stk test` · `/stk status` · `/stk off` / `/stk on` · `/stk help` (also `/stackwise`)
+
+## Deedbook: which of your addons is whispering and inviting people?
+
+**Keeps a record of what your addons do in your name: every whisper, invite, trade, chat-channel post, mail and deleted item. Each entry says which addon did it, to whom, and whether you clicked first or the addon acted on its own. When an addon follows the pattern of chat-scanning bots, Deedbook puts a quiet note in chat.**
+
+Commands: `/deeds` window · `/deeds log [n]` · `/deeds addon <name>` · `/deeds report [names]` · `/deeds trust <addon>` · `/deeds untrust <addon>` · `/deeds trusted` · `/deeds disable <addon>` (twice) · `/deeds enable <addon>` · `/deeds reload` · `/deeds alert on|off` · `/deeds sound on|off` · `/deeds amsg on|off` · `/deeds names on|off` · `/deeds text on|off` · `/deeds mine on|off` · `/deeds test` · `/deeds status` · `/deeds off` / `/deeds on` · `/deeds clear` · `/deeds help` (also `/deedbook`)
+
+## Passwise: who is this item for, and how long can you still trade it?
+
+**Won the wrong item, or promised the drop to the healer? Passwise keeps your loot trade window in view: time left, who rolled, who was there. The trade is one click, and you get a quiet warning before the window closes.**
+
+Commands: `/pw` window · `/pw list` · `/pw status` · `/pw promise <n> <name|target>` · `/pw unpromise <n>` · `/pw offer <n> [off]` · `/pw remind <n>` · `/pw announce` · `/pw report` · `/pw scan` · `/pw warn <minutes>` · `/pw auto on|off` · `/pw sound on|off` · `/pw trade on|off` · `/pw share on|off` · `/pw off` / `/pw on` · `/pw clear` · `/pw help`
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

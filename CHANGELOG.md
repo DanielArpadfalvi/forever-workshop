@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Setward 0.1.0 (2026-12-09)
+- **Setward** (`/setward`): tooltips say which set bonus an item would break or complete (per slot for rings, trinkets and weapons); after a swap that cost a bonus a card offers Swap back or Keep; a window lists every set you own. Reads sets from the client, sends no chat. Joins the Class Kit (2.3.0).
+
 ## Fixes: Coinward 0.1.1 (2026-12-09)
 - **Coinward 0.1.1**: The coin cover now follows you when you click from one open letter to another, so a stranger's gold is covered even if a friend's letter was open first.
 - **Coinward 0.1.1**: Two identical gold mails from the same stranger are now recorded as two arrivals instead of one.

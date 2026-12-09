@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Setward
+## Notes: Keeps you from losing a set bonus by accident: item tooltips show which bonus a piece breaks or completes (per ring and trinket slot), a swap that cost a bonus gets a Swap back card, and /setward lists every set you own with the bag piece that gets the next bonus.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: SetwardDB
+## SavedVariablesPerCharacter: SetwardCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/setward
+
+Setward.lua
+SetwardUI.lua

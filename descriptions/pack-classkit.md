@@ -22,6 +22,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Formwise**
 - **Tunebook**
 - **Respecwise**
+- **Setward**
 
 ## Coatwise: is my poison, oil or sharpening stone about to wear off?
 
@@ -118,6 +119,12 @@ Commands: `/tune` (the log) · `/tune recent [n]` · `/tune spell <name>` · `/t
 **A price clock for unlearning talents. Respecwise reads the price the trainer asks, keeps the step-down clock for each character, and shows beside the confirmation what waiting would save. It also covers the dual-spec and legacy-talent catches, plans several respecs, keeps receipts and lists your alts.**
 
 Commands: `/rsp` window · `/rsp status` · `/rsp when <gold> [legacy|pet]` · `/rsp plan <n> [legacy|pet]` · `/rsp seen <gold> [legacy|pet]` · `/rsp paid <gold> [days ago] [legacy|pet]` · `/rsp history` · `/rsp alts` · `/rsp model` · `/rsp test` · `/rsp auto on|off` · `/rsp hint on|off` · `/rsp sound on|off` · `/rsp forget yes` · `/rsp off` / `/rsp on` · `/rsp help` (also `/respecwise`)
+
+## Setward: will this piece break your set bonus?
+
+**Shows on every item tooltip which set bonus wearing it would break or complete, and in which ring, trinket or weapon slot it is safe. If a swap still costs you a bonus, a small card offers Swap back. `/setward` lists every set you own: what is active, what comes next, and which piece in your bags gets it.**
+
+Commands: `/setward` window · `/setward check` (the same in chat) · `/setward back` · `/setward keep` · `/setward ignore <set>` · `/setward watch <set>` · `/setward tooltip on|off` · `/setward alert on|off` · `/setward auto on|off` · `/setward empty on|off` · `/setward sound on|off` · `/setward learn` · `/setward forget` · `/setward test` · `/setward status` · `/setward off` / `/setward on` · `/setward help` (also `/sward`)
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

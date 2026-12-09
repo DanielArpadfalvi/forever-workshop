@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Coinward
+## Notes: Keeps gold from strangers out of your bags until you decide: covers Open All and the letter's coin button when someone you don't know mailed you gold, lets you return it in two clicks, covers the Trade button for stranger gifts, and keeps a record for an appeal.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: CoinwardDB
+## SavedVariablesPerCharacter: CoinwardCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/coinward
+
+Coinward.lua
+CoinwardUI.lua

@@ -36,6 +36,7 @@ Website: https://forever-workshop.pages.dev
 | **Tunebook** | Spell hotfix log: notices when a silent hotfix changed your spells, talents or pet abilities. | `/tune` |
 | **Levelward** | Twink XP guard: stops a quest turn-in that would push you past the level you chose to keep. | `/lvw` |
 | **Respecwise** | Respec price clock: what your next talent reset costs, when it drops a step, and what waiting saves. | `/rsp` |
+| **Coinward** | Stranger-gold guard: covers Open All and Trade when someone you don't know sends gold, and keeps a record for an appeal. | `/cw` |
 | **Recipe Pocket** | Recipe tooltips say which of your characters knows it, can learn it now, or needs more skill. | `/rp` |
 | **Mailroom** | Empties the mailbox in one click, rides out "Internal mail error", and gives you a receipt. | `/mr` |
 | **Haul** | Live nodes per hour and gold per hour while gathering, priced by Auctionator if you have it. | `/haul` |

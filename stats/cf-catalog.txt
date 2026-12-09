@@ -28,7 +28,7 @@
 1860975|Flightbook Flight Log|6
 1861206|Party Pack (Friendwise +7)|6
 1860688|Gearwise Gear Sets|4
-1860958|Ledger Pack (Goldflow +8)|6
+1860958|Ledger Pack (Goldflow +9)|6
 1854589|Good Company|4
 1860894|Grindwise|6
 1861244|Guildwise Guild Recap|6

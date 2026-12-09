@@ -15,6 +15,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Supplywise**
 - **Lootlore**
 - **Patchbook**
+- **Coinward**
 
 ## Goldflow: where does your money go?
 
@@ -69,6 +70,12 @@ Commands: `/ll <creature or item>` · `/ll best [zone]` · `/ll stats` · `/ll t
 **Golem Hearts went from 2g 50s to 50s at the vendor, Iron Grenades from 5s to 1s 25c, and nobody told you until you had already bought or crafted a stack.** Patchbook remembers what your own client showed you (vendor sell prices, merchant and trainer prices, item levels, required levels and recipe materials) and tells you when something is different. You get a dated log, a warning when the change costs what you hold, and a report you can paste on the forums.
 
 Commands: `/pb` (the log) · `/pb recent [n]` · `/pb item <name|link>` · `/pb watch|unwatch <link|name>` · `/pb watches` · `/pb ignore|unignore <link|name>` · `/pb report` · `/pb stats` · `/pb alerts on|off` · `/pb auto on|off` · `/pb tooltip on|off` · `/pb sound on|off` · `/pb forget confirm` · `/pb off|on` · `/pb help` (also `/patchbook`)
+
+## Coinward: who just sent you that gold?
+
+**Keeps gold from strangers out of your bags until you decide. When someone you don't know mails you gold, Coinward covers Open All and the letter's coin button and lets you send the gold back in two clicks. It also covers the Trade button when a stranger hands you gold for nothing, and it keeps a dated record you can paste into an appeal.**
+
+Commands: `/cw` window (your record and trusted names) · `/cw mail` · `/cw report [days]` · `/cw last [n]` · `/cw trust <name>` · `/cw untrust <name>` · `/cw trusted` · `/cw note <text>` · `/cw trade <gold>` · `/cw cod <n>|off` · `/cw guild on|off` · `/cw friends on|off` · `/cw block on|off` · `/cw auto on|off` · `/cw sound on|off` · `/cw test` · `/cw status` · `/cw off` / `/cw on` · `/cw clear` · `/cw help` (also `/coinward`)
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

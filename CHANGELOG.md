@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Coinward 0.1.0 (2026-12-09)
+- **Coinward** (`/cw`): covers Open All and the coin button when a stranger mails you gold (Return / Trust / Take, two clicks), covers Trade when a stranger gives gold for nothing, and keeps a copyable record for an appeal. Joins the Ledger pack (1.2.0).
+
 ## Fixes: respec detection and group chat (2026-12-09)
 - **Respecwise 0.1.1**: Checking the price at the trainer and pressing Cancel no longer counts as a respec when you then buy something that costs the same, such as a spell from the same trainer.
 - **Lootward 0.1.1**: Tell group now uses instance chat in dungeon-finder or battleground groups. It prints a note instead of an error when the game blocks chat, and it is greyed out when an older run is selected, so it only posts about the current run.

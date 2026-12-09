@@ -2,8 +2,9 @@
 ## Title: Guildwise
 ## Notes: What happened in the guild while you were away: who joined, left, was promoted or levelled up (/gnews).
 ## Author: Forever Workshop
-## Version: 0.1.2
+## Version: 0.1.3
 ## SavedVariables: GuildwiseDB
+## SavedVariablesPerCharacter: GuildwiseCharDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/guildwise
 

@@ -248,3 +248,4 @@ end
 
 function M.Show() if not ui then M.BuildUI() end; ui:Show(); M.Refresh() end
 function M.Toggle() if not ui then M.BuildUI() end; if ui:IsShown() then ui:Hide() else M.Show() end end
+function M.Hide() if ui then ui:Hide() end end

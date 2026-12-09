@@ -10,10 +10,11 @@ end
 
 local EC = {}
 _G.EscortCheck = EC
-EC.VERSION = "0.1.4"
+EC.VERSION = "0.1.5"
 
 local PREFIX = "EscortCheck"
-local DEFAULTS = { enabled = true, sound = true, known = {}, ignored = {} }
+-- auto: open the party window by itself on an escort quest; quiet: no chat lines after group events.
+local DEFAULTS = { enabled = true, sound = true, auto = true, quiet = false, known = {}, ignored = {} }
 
 -- Phrases that usually mean "keep this NPC alive while walking somewhere".
 EC.PATTERNS = {
@@ -26,6 +27,7 @@ local db
 local lastQuest -- { id = number, title = string }: the quest window read last
 local shownQuest -- the quest the escort window is about (reading another quest later does not change it)
 local replies = {} -- [playerName] = "READY" | "WAIT" | "HAVE" | "NEED"
+local dismissed = {} -- [questID] = true: the player closed the window for this quest, so it does not pop up again this session
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffe0a040EscortCheck:|r " .. msg) end
 
@@ -33,6 +35,10 @@ local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffe0a040EscortCheck:|r 
 local function secret(v) return issecretvalue and issecretvalue(v) end
 local function text(v) if not secret(v) and type(v) == "string" and v ~= "" then return v end end
 EC.Text = text
+
+-- Paused on this character (/ec off): no windows, alerts, sounds, chat lines or replies.
+function EC.Paused() return type(EscortCheckCharDB) == "table" and EscortCheckCharDB.paused == true end
+local function note(msg) if db and not db.quiet then say(msg) end end
 
 -- Detection ---------------------------------------------------------------------
 function EC.LooksLikeEscort(questID, ...)
@@ -189,6 +195,8 @@ local function buildFrame()
     say("ok, I won't flag this quest again.")
   end)
   button(frame, "Close", 238, function() frame:Hide() end)
+  -- Closing the window (Close, the X or Esc) keeps it closed for this quest until /ec show.
+  frame:SetScript("OnHide", function() if shownQuest and shownQuest.id then dismissed[shownQuest.id] = true end end)
 
   frame:SetScript("OnUpdate", function(self, elapsed)
     self.t = (self.t or 0) + elapsed
@@ -199,6 +207,7 @@ end
 
 function EC.Show(questID, title)
   buildFrame()
+  if questID then dismissed[questID] = nil end
   if not shownQuest or shownQuest.id ~= questID then replies = {} end
   shownQuest = { id = questID, title = title }
   EC.Refresh()
@@ -231,6 +240,7 @@ local function showPrompt(sender, questID, title)
     prompt:SetSize(320, 120)
     prompt:SetPoint("CENTER", UIParent, "CENTER", 0, 220)
     prompt:SetFrameStrata("DIALOG")
+    tinsert(UISpecialFrames, "EscortCheckPrompt")
     prompt.text = prompt:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     prompt.text:SetPoint("TOPLEFT", prompt, "TOPLEFT", 16, -32)
     prompt.text:SetWidth(290)
@@ -265,9 +275,14 @@ end
 local alert
 function EC.Alert(text)
   if not alert then
-    alert = CreateFrame("Frame", nil, UIParent)
+    alert = CreateFrame("Frame", "EscortCheckAlert", UIParent)
     alert:SetSize(700, 60)
     alert:SetPoint("TOP", UIParent, "TOP", 0, -160)
+    -- a small x dismisses the alert early; Esc too
+    alert.close = CreateFrame("Button", nil, alert, "UIPanelCloseButton")
+    alert.close:SetSize(24, 24); alert.close:SetPoint("TOPRIGHT", -2, -2)
+    alert.close:SetScript("OnClick", function() alert:Hide() end)
+    tinsert(UISpecialFrames, "EscortCheckAlert")
     alert.text = alert:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
     alert.text:SetPoint("CENTER")
     alert:SetScript("OnUpdate", function(self, elapsed)
@@ -280,6 +295,13 @@ function EC.Alert(text)
   alert:Show()
   if db.sound and PlaySound and SOUNDKIT then PlaySound(SOUNDKIT.RAID_WARNING or 8959, "Master") end
 end
+
+function EC.HideAll()
+  if frame then frame:Hide() end
+  if prompt then prompt:Hide() end
+  if alert then alert:Hide() end
+end
+function EC.AlertFrame() return alert end
 
 -- Events ------------------------------------------------------------------------------------
 local ev = CreateFrame("Frame")
@@ -296,8 +318,9 @@ ev:SetScript("OnEvent", function(_, event, ...)
     EscortCheckDB = EscortCheckDB or {}
     db = EscortCheckDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = (type(v) == "table") and {} or v end end
+    if type(EscortCheckCharDB) ~= "table" then EscortCheckCharDB = {} end
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(PREFIX) end
-  elseif not db or not db.enabled then
+  elseif not db or not db.enabled or EC.Paused() then
     return
   elseif event == "QUEST_DETAIL" then
     local id = GetQuestID and GetQuestID() or nil
@@ -305,14 +328,14 @@ ev:SetScript("OnEvent", function(_, event, ...)
     local title = text(GetTitleText and GetTitleText()) or "?"
     if id then lastQuest = { id = id, title = title } end
     local grouped = (IsInGroup and IsInGroup()) and true or false
-    if grouped and EC.LooksLikeEscort(id, text(GetQuestText and GetQuestText()), text(GetObjectiveText and GetObjectiveText()), title) then
+    if grouped and db.auto and not (id and dismissed[id]) and EC.LooksLikeEscort(id, text(GetQuestText and GetQuestText()), text(GetObjectiveText and GetObjectiveText()), title) then
       EC.Show(id, title)
     end
   elseif event == "QUEST_ACCEPT_CONFIRM" then
     local who, title = ...
     who, title = text(who) or "A party member", text(title) or "an escort quest"
     EC.Alert(("%s started the escort: %s"):format(who, title))
-    say(("%s started \"%s\". Accept the popup now to join!"):format(who, title))
+    note(("%s started \"%s\". Accept the popup now to join!"):format(who, title))
   elseif event == "CHAT_MSG_ADDON" then
     local prefix, msg, _, sender = ...
     if secret(prefix) or prefix ~= PREFIX then return end
@@ -328,7 +351,7 @@ ev:SetScript("OnEvent", function(_, event, ...)
       if not ((kind == "HAVE" or kind == "NEED") and (replies[short] == "READY" or replies[short] == "WAIT")) then
         replies[short] = kind
       end
-      if kind == "WAIT" then say(short .. " asks you to wait.") end
+      if kind == "WAIT" then note(short .. " asks you to wait.") end
       EC.Refresh()
     end
   elseif event == "GROUP_ROSTER_UPDATE" then
@@ -340,8 +363,21 @@ end)
 SLASH_ESCORTCHECK1 = "/escortcheck"
 SLASH_ESCORTCHECK2 = "/ec"
 SlashCmdList.ESCORTCHECK = function(input)
-  local cmd = (input or ""):lower():match("^%s*(%S*)")
-  if cmd == "toggle" then
+  local cmd, arg = (input or ""):lower():match("^%s*(%S*)%s*(%S*)")
+  if cmd == "off" or cmd == "pause" then
+    EscortCheckCharDB.paused = true
+    EC.HideAll()
+    say("paused on this character. /ec on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    EscortCheckCharDB.paused = nil
+    say("on.")
+  elseif cmd == "" and EC.Paused() then
+    say("paused – /ec on to resume")
+  elseif cmd == "auto" or cmd == "quiet" then
+    local key = cmd
+    if arg == "on" then db[key] = true elseif arg == "off" then db[key] = false else db[key] = not db[key] end
+    say((key == "auto" and "open the window by itself " or "quiet (no chat lines) ") .. (db[key] and "on" or "off"))
+  elseif cmd == "toggle" then
     db.enabled = not db.enabled; say("checks " .. (db.enabled and "on" or "off"))
   elseif cmd == "sound" then
     db.sound = not db.sound; say("sound " .. (db.sound and "on" or "off"))
@@ -361,5 +397,6 @@ SlashCmdList.ESCORTCHECK = function(input)
     say("/ec show: party status for the last quest you opened")
     say("/ec mark | unmark: flag the last quest as escort / never flag it")
     say("/ec toggle | sound | test")
+    say("/ec off | on: pause on this character  ·  /ec auto: open the window by itself  ·  /ec quiet: no chat lines")
   end
 end

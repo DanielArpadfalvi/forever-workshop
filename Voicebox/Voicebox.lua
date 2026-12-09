@@ -4,7 +4,7 @@
 
 local VB = {}
 _G.Voicebox = VB
-VB.VERSION = "0.2.3"
+VB.VERSION = "0.2.4"
 
 local DEFAULTS = {
   enabled = true, self = true, combat = false, sound = "Dialog",
@@ -12,6 +12,8 @@ local DEFAULTS = {
   muted = {},   -- [name] = true
 }
 local db
+local cdb   -- per character: { paused = true }
+function VB.Paused() return cdb ~= nil and cdb.paused == true end
 
 -- The game's voice emote sound kits, [race ID] = { male, female } (EmotesTextSound table).
 VB.LINES = {
@@ -217,6 +219,7 @@ end
 
 function VB.Pump()
   while #queue > 0 and queue[1].at and GetTime() - queue[1].at > MAX_AGE do table.remove(queue, 1) end
+  if VB.Paused() then for i = #queue, 1, -1 do queue[i] = nil end return end
   if #queue == 0 or GetTime() < nextAt then return end
   if db and not db.combat and InCombatLockdown and InCombatLockdown() then return end
   local item = table.remove(queue, 1)
@@ -240,7 +243,7 @@ function VB.Speaker(guid, name)
 end
 
 function VB.OnChat(kind, text, sender, guid)
-  if not db.enabled or not db.channels[kind] then return end
+  if not db.enabled or VB.Paused() or not db.channels[kind] then return end
   if isSecret(text) or isSecret(sender) then return end   -- Forever hides some chat in combat
   if type(text) ~= "string" then return end
   if isSecret(guid) or guid == "" then guid = nil end
@@ -291,6 +294,8 @@ ev:SetScript("OnEvent", function(_, event, ...)
     for k, n in pairs(realmed) do db.muted[k] = nil; db.muted[n] = true end
     -- settings from 0.1.x (computer voices) are no longer used
     db.map, db.volume, db.rate, db.maxLen, db.legacy = nil, nil, nil, nil, nil
+    if type(VoiceboxCharDB) ~= "table" then VoiceboxCharDB = {} end
+    cdb = VoiceboxCharDB
     if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(0.25, VB.Pump) end
     return
   end
@@ -316,7 +321,16 @@ SlashCmdList.VOICEBOX = function(input)
   local cmd, rest = input:match("^%s*(%S*)%s*(.-)%s*$")
   cmd = cmd:lower()
   local a, b, c = rest:match("^(%S*)%s*(%S*)%s*(%S*)")
-  if cmd == "toggle" then
+  if cmd == "off" or cmd == "pause" then
+    cdb.paused = true
+    for i = #queue, 1, -1 do queue[i] = nil end
+    if lastHandle and StopSound then StopSound(lastHandle) end
+    say("paused on this character. /vb on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    cdb.paused = nil; say("resumed.")
+  elseif cmd == "" and VB.Paused() then
+    say("paused – /vb on to resume")
+  elseif cmd == "toggle" then
     db.enabled = not db.enabled; say("voice lines " .. (db.enabled and "on" or "off"))
   elseif cmd == "me" then
     db.self = not db.self; say("your own messages " .. (db.self and "on" or "off"))
@@ -357,5 +371,6 @@ SlashCmdList.VOICEBOX = function(input)
     VB.Play(VB.KitFor(line, race, gender), line, gender)
   else
     say("v" .. VB.VERSION .. ": chat gets WoW voice lines (hi, ty, lol, gg, oom, help...). /vb test [race] [male|female] [line] | try <text> | words | channel <name> | me | mute <name> | unmute <name> | combat | sound dialog|master|sfx | stop | toggle")
+    say("/vb off pauses voice lines on this character, /vb on resumes.")
   end
 end

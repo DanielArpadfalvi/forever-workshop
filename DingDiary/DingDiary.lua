@@ -14,7 +14,7 @@ local function hasSecret(...)
 end
 DingDiary = {}
 local D = DingDiary
-D.VERSION = "0.1.6"
+D.VERSION = "0.1.7"
 
 local defaults = { card = true, chars = {} }
 
@@ -223,7 +223,7 @@ function D.OnLevelUp(newLevel)
   pendingNew = 0
   D.AddZone(GetZoneText and GetZoneText())
   D.lastPage = p
-  if D.db.card then
+  if D.db.card and not c.paused then
     for _, l in ipairs(D.Card(p, c)) do print_(l) end
     if D.ShowCard then D.ShowCard(p, c) end
   end
@@ -241,11 +241,20 @@ end
 
 local function help()
   print_("/diary  window  ·  /diary last  ·  /diary now  ·  /diary share [guild|party]  ·  /diary card on|off")
+  print_("/diary off | on  pause or resume the level-up card on this character (the diary keeps writing quietly)")
 end
 
 function D.Slash(msg)
   local cmd, arg = (msg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
-  if cmd == "" then if D.Toggle then D.Toggle() end
+  if cmd == "off" or cmd == "pause" then
+    D.Char().paused = true
+    if D.HideAll then D.HideAll() end
+    print_("paused on this character. /diary on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    D.Char().paused = nil
+    print_("on.")
+  elseif cmd == "" and D.Char().paused then print_("paused – /diary on to resume")
+  elseif cmd == "" or cmd == "show" then if D.Toggle then D.Toggle() end
   elseif cmd == "last" then
     local c = D.Char(); local p = c.history[#c.history]
     if not p then print_("No level finished yet.") else for _, l in ipairs(D.Card(p, c)) do print_(l) end end

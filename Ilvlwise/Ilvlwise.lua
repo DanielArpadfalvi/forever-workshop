@@ -7,7 +7,7 @@ local GetDetailedItemLevelInfo = (C_Item and C_Item.GetDetailedItemLevelInfo) or
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Ilvlwise = {}
 local I = Ilvlwise
-I.VERSION = "0.1.3"
+I.VERSION = "0.1.4"
 
 local defaults = { tooltip = true }
 
@@ -26,6 +26,9 @@ I.SLOT_NAMES = { [1] = "Head", [2] = "Neck", [3] = "Shoulder", [5] = "Chest", [6
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffa0c0e0Ilvlwise|r " .. msg) end
 I.print = print_
+-- /ilvl off pauses the tooltip line on this character.
+local function paused() return IlvlwiseCharDB and IlvlwiseCharDB.paused and true or false end
+I.IsPaused = paused
 
 -- Item level and equip location of a link.
 function I.Info(link)
@@ -78,7 +81,7 @@ function I.Text(link)
 end
 
 function I.OnTooltip(tip, data)
-  if not I.db or not I.db.tooltip then return end
+  if not I.db or not I.db.tooltip or paused() then return end
   local link
   if tip.GetItem then local _, l = tip:GetItem(); link = l end
   if not link and data and data.id then local _, l = GetItemInfo(data.id); link = l end
@@ -102,11 +105,19 @@ function I.Average()
   return sum / n, list
 end
 
-local function help() print_("/ilvl  average item level and weakest slots  ·  /ilvl tooltip on|off") end
+local function help()
+  print_("/ilvl  average item level and weakest slots  ·  /ilvl tooltip on|off")
+  print_("/ilvl off | on  pause or resume Ilvlwise on this character")
+end
 
 function I.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
-  if cmd == "help" then help()
+  if cmd == "off" or cmd == "pause" then
+    IlvlwiseCharDB.paused = true; print_("paused on this character. /ilvl on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    IlvlwiseCharDB.paused = nil; print_("on again.")
+  elseif cmd == "" and paused() then print_("paused – /ilvl on to resume")
+  elseif cmd == "help" then help()
   elseif cmd == "tooltip" then I.db.tooltip = arg ~= "off"; print_("Tooltip line " .. (I.db.tooltip and "on" or "off"))
   elseif cmd == "" then
     local avg, list = I.Average()
@@ -123,6 +134,7 @@ function I.Init()
   IlvlwiseDB = IlvlwiseDB or {}
   for k, v in pairs(defaults) do if IlvlwiseDB[k] == nil then IlvlwiseDB[k] = v end end
   I.db = IlvlwiseDB
+  IlvlwiseCharDB = IlvlwiseCharDB or {}
   if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tip, data)
       -- Only the game's own item tooltips, not comparison copies inside other addons.

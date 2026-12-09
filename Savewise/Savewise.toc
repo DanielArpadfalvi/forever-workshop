@@ -2,7 +2,7 @@
 ## Title: Savewise
 ## Notes: A gold goal (your mount, a recipe): progress, roughly how many hours of play are left, and a note when you reach it.
 ## Author: Forever Workshop
-## Version: 0.1.2
+## Version: 0.1.3
 ## SavedVariables: SavewiseDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/savewise

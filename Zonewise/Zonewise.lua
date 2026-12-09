@@ -4,7 +4,7 @@
 -- zones for your level, without the other faction's home zones. If Forever changed a range, /zones still gives a guide.
 Zonewise = {}
 local Z = Zonewise
-Z.VERSION = "0.1.1"
+Z.VERSION = "0.1.2"
 Z.MARGIN = 3
 Z.AGAIN = 2 * 3600   -- the same zone is mentioned again after this long (also across /reload and relog)
 
@@ -43,9 +43,12 @@ function Z.Fit(name, level)
   return "ok"
 end
 
+-- Paused per character: no zone notes.
+function Z.Paused() return Z.char ~= nil and Z.char.paused == true end
+
 function Z.Enter()
   pending = nil
-  if not Z.db.notify then return nil end
+  if not Z.db.notify or Z.Paused() then return nil end
   local name, level = GetRealZoneText(), UnitLevel("player")
   if type(name) ~= "string" or (issecretvalue and issecretvalue(name)) or type(level) ~= "number" then return nil end
   if told[name] and time() - told[name] < Z.AGAIN then return nil end
@@ -74,13 +77,19 @@ function Z.For(level, faction)
   return out
 end
 
-local function help() print_("/zones  zones for your level  ·  /zones <level>  ·  /zones notify on|off") end
+local function help()
+  print_("/zones  zones for your level  ·  /zones <level>  ·  /zones notify on|off")
+  print_("/zones off  pauses zone notes on this character  ·  /zones on  resumes")
+end
 
 function Z.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
   if cmd == "help" then help()
+  elseif cmd == "off" or cmd == "pause" then Z.char.paused = true; pending = nil; print_("Paused on this character. /zones on to resume.")
+  elseif cmd == "on" or cmd == "resume" then Z.char.paused = nil; print_("Resumed.")
   elseif cmd == "notify" then Z.db.notify = arg ~= "off"; print_("Zone notes " .. (Z.db.notify and "on" or "off"))
   elseif cmd == "" or tonumber(cmd) then
+    if cmd == "" and Z.Paused() then print_("paused – /zones on to resume") end
     local level = tonumber(cmd) or UnitLevel("player")
     local list = Z.For(level, UnitFactionGroup and UnitFactionGroup("player"))
     if #list == 0 then print_("No outdoor zone listed for level " .. level .. "."); return end
@@ -106,6 +115,8 @@ function Z.Init()
   for k, v in pairs(defaults) do if ZonewiseDB[k] == nil then ZonewiseDB[k] = v end end
   Z.db = ZonewiseDB
   if type(Z.db.told) ~= "table" then Z.db.told = {} end
+  if type(ZonewiseCharDB) ~= "table" then ZonewiseCharDB = {} end
+  Z.char = ZonewiseCharDB
   local key = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
   Z.db.told[key] = Z.db.told[key] or {}
   told = Z.db.told[key]

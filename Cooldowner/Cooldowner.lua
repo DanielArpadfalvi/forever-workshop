@@ -4,7 +4,7 @@
 -- lists them all. Account-wide; only recipes that have shown a cooldown are tracked.
 Cooldowner = {}
 local C = Cooldowner
-C.VERSION = "0.1.4"
+C.VERSION = "0.1.5"
 
 local defaults = { login = true, chars = {} }
 
@@ -92,8 +92,11 @@ local function display(char)
 end
 C.Display = display
 
+-- Paused per character (/cds off): no login note; cooldowns are still noted quietly when you open a profession.
+function C.IsPaused() return CooldownerCharDB and CooldownerCharDB.paused == true end
+
 function C.LoginNote(now)
-  if not C.db.login then return 0 end
+  if not C.db.login or C.IsPaused() then return 0 end
   local ready = {}
   for _, e in ipairs(C.List(now)) do if e.ready then ready[#ready + 1] = string.format("%s (%s)", e.recipe, display(e.char)) end end
   if #ready > 0 then print_("Ready: |cffffffff" .. table.concat(ready, ", ") .. "|r") end
@@ -137,13 +140,21 @@ function C.Forget(arg)
   print_("Forgot " .. recipes[1][2] .. " on " .. table.concat(who, ", ") .. ".")
 end
 
-local function help() print_("/cds  all crafting cooldowns  ·  /cds login on|off  ·  /cds forget <character|recipe>") end
+local function help()
+  print_("/cds  all crafting cooldowns  ·  /cds login on|off  ·  /cds forget <character|recipe>")
+  print_("/cds off|on  pause or resume on this character (no login note; cooldowns are still noted quietly)")
+end
 
 function C.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
   local cmd, arg = text:match("^(%S*)%s*(.-)$")
   cmd = cmd:lower()
   if cmd == "help" then help()
+  elseif cmd == "off" or cmd == "pause" then
+    CooldownerCharDB = CooldownerCharDB or {}; CooldownerCharDB.paused = true; print_("paused on this character; /cds on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    CooldownerCharDB = CooldownerCharDB or {}; CooldownerCharDB.paused = nil; print_("on: the login note is back.")
+  elseif cmd == "" and C.IsPaused() then print_("paused – /cds on to resume")
   elseif cmd == "login" then C.db.login = arg:lower() ~= "off"; print_("Login message " .. (C.db.login and "on" or "off"))
   elseif cmd == "forget" then C.Forget(arg)
   elseif cmd == "" then

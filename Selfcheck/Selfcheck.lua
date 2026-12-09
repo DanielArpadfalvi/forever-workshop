@@ -13,7 +13,7 @@ local UnitBuff = UnitBuff or function(unit, i)
 end
 Selfcheck = {}
 local S = Selfcheck
-S.VERSION = "0.1.2"
+S.VERSION = "0.1.3"
 S.REPEAT = 300        -- seconds before the same missing buff is mentioned again
 
 -- Each group is satisfied by any of its spells. Spell IDs are rank 1; names come from the game in your language.
@@ -95,8 +95,12 @@ local function busy()
     or (UnitOnTaxi and UnitOnTaxi("player")) or (IsMounted and IsMounted())
 end
 
+-- Paused on this character (/selfcheck off). Before 0.1.3 "off" was for all characters (SelfcheckDB.on = false):
+-- such a character starts paused (see Init).
+function S.Paused() return S.char ~= nil and S.char.paused == true end
+
 function S.Check(now)
-  if not S.db or not S.db.on or busy() then return 0 end
+  if not S.db or S.Paused() or busy() then return 0 end
   now = now or GetTime()
   local say = {}
   local miss = S.Missing()
@@ -112,14 +116,17 @@ function S.Check(now)
   return #say
 end
 
-local function help() print_("/selfcheck  check now  ·  /selfcheck on|off  ·  /selfcheck skip <buff>  ·  /selfcheck unskip <buff>") end
+local function help() print_("/selfcheck  check now  ·  /selfcheck on|off  reminders on this character  ·  /selfcheck skip <buff>  ·  /selfcheck unskip <buff>") end
 
 function S.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
   local cmd, arg = text:match("^(%S*)%s*(.-)$")
   cmd = cmd:lower()
   if cmd == "help" then help()
-  elseif cmd == "on" or cmd == "off" then S.db.on = cmd == "on"; print_("Reminders " .. cmd)
+  elseif cmd == "on" or cmd == "off" or cmd == "pause" or cmd == "resume" then
+    S.char.paused = (cmd == "off" or cmd == "pause")
+    print_(S.char.paused and "Reminders off on this character. /selfcheck on to resume." or "Reminders on.")
+  elseif cmd == "" and S.Paused() then print_("Paused – /selfcheck on to resume.")
   elseif (cmd == "skip" or cmd == "unskip") and arg == "" then
     local l = {}
     for k in pairs(S.db.skip) do l[#l + 1] = k end
@@ -163,6 +170,9 @@ function S.Init()
   SelfcheckDB = SelfcheckDB or {}
   for k, v in pairs(defaults) do if SelfcheckDB[k] == nil then SelfcheckDB[k] = (type(v) == "table") and {} or v end end
   S.db = SelfcheckDB
+  SelfcheckCharDB = SelfcheckCharDB or {}
+  S.char = SelfcheckCharDB
+  if S.char.paused == nil and S.db.on == false then S.char.paused = true end   -- "off" from before 0.1.3
   if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(30, function() S.Check() end) end
   SLASH_SELFCHECK1 = "/selfcheck"; SLASH_SELFCHECK2 = "/scheck"
   SlashCmdList.SELFCHECK = S.Slash

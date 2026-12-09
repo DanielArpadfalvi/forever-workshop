@@ -4,7 +4,7 @@
 -- Out of combat it warns you once per session when something will run out within the hour. Per character.
 Supplywise = {}
 local S = Supplywise
-S.VERSION = "0.1.2"
+S.VERSION = "0.1.3"
 S.MIN_USES = 2        -- uses before an item is tracked
 S.GAP = 600           -- longer pauses between ticks are not play time
 S.WARN_HOURS = 1
@@ -144,7 +144,7 @@ end
 S.HoursText = hoursText
 
 function S.Warn()
-  if not S.db.warn or (InCombatLockdown and InCombatLockdown()) then return 0 end
+  if not S.db.warn or S.Paused() or (InCombatLockdown and InCombatLockdown()) then return 0 end
   local n = 0
   S.char.warned = S.char.warned or {}
   local now = time()
@@ -159,13 +159,21 @@ function S.Warn()
   return n
 end
 
-local function help() print_("/supply  how long your supplies last  ·  /supply warn on|off  ·  /supply forget <item|all>") end
+local function help()
+  print_("/supply  how long your supplies last  ·  /supply warn on|off  ·  /supply forget <item|all>")
+  print_("/supply off  pauses warnings on this character (usage is still counted quietly)  ·  /supply on  resumes")
+end
+
+-- Paused per character: no warnings; usage is still counted silently.
+function S.Paused() return S.char ~= nil and S.char.paused == true end
 
 function S.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
   local cmd, arg = text:lower():match("^(%S*)%s*(.-)$")
   S.Scan()
   if cmd == "help" then help()
+  elseif cmd == "off" or cmd == "pause" then S.char.paused = true; print_("Paused on this character. /supply on to resume.")
+  elseif cmd == "on" or cmd == "resume" then S.char.paused = nil; print_("Resumed.")
   elseif cmd == "warn" then S.db.warn = arg ~= "off"; print_("Warnings " .. (S.db.warn and "on" or "off"))
   elseif cmd == "forget" then
     if arg == "" then print_("Which item? /supply forget <item> or /supply forget all"); return end
@@ -175,6 +183,7 @@ function S.Slash(msg)
     end
     print_("Not tracked: " .. arg)
   elseif cmd == "" then
+    if S.Paused() then print_("paused – /supply on to resume") end
     local list = S.Report()
     if #list == 0 then print_("Nothing tracked yet. Supplies show up after you have used them a couple of times."); return end
     print_(string.format("Supplies at your rate (%.1f h played since tracking):", S.char.played / 3600))

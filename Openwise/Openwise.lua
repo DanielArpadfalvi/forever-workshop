@@ -4,7 +4,7 @@
 -- macro "/open" to a key to empty them quickly). Locked boxes are left alone. Nothing is opened by itself.
 Openwise = {}
 local O = Openwise
-O.VERSION = "0.1.2"
+O.VERSION = "0.1.3"
 O.SKIP = { "Lockbox", "Junkbox", "Footlocker", "Locked" }   -- only used when the item's tooltip cannot be read
 O.RETRY = 15          -- seconds: an item that did not open on the last /open is skipped for this long
 
@@ -14,6 +14,9 @@ local queue = {}
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffd0a0ffOpenwise|r " .. msg) end
 O.print = print_
+
+-- Paused on this character (/open off): no notes in chat; /open list still works.
+function O.Paused() return OpenwiseCharDB and OpenwiseCharDB.paused and true or false end
 
 local function numSlots(bag)
   if C_Container and C_Container.GetContainerNumSlots then return C_Container.GetContainerNumSlots(bag) end
@@ -94,6 +97,7 @@ function O.Scan(first)
   if not O.db then return 0 end   -- bag updates can come before PLAYER_LOGIN
   -- an item on the cursor is missing from the bags for a moment: wait until it is put down
   if not first and CursorHasItem and CursorHasItem() then return 0 end
+  if O.Paused() then first = true end   -- keep track silently while paused, announce nothing
   local list = O.Find()
   -- rebuilt each time: a kind you opened all of counts as new again when another one arrives
   local now = {}
@@ -106,6 +110,7 @@ function O.Scan(first)
 end
 
 function O.Flush(total)
+  if O.Paused() then queue = {}; return 0 end
   if not O.db or #queue == 0 or (InCombatLockdown and InCombatLockdown()) then return 0 end
   local n = #queue
   total = total or #O.Find()
@@ -139,11 +144,20 @@ function O.Open()
   return true
 end
 
-local function help() print_("/open  open the next item  ·  /open list  ·  /open notify on|off") end
+local function help()
+  print_("/open  open the next item  ·  /open list  ·  /open notify on|off")
+  print_("/open off  pause Openwise on this character (no notes)  ·  /open on  resume")
+end
 
 function O.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
-  if cmd == "help" then help()
+  if cmd == "off" or cmd == "pause" then
+    OpenwiseCharDB.paused = true; queue = {}
+    print_("Paused on this character. /open on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    OpenwiseCharDB.paused = false; O.Scan(true)
+    print_("Resumed.")
+  elseif cmd == "help" then help()
   elseif cmd == "notify" then O.db.notify = arg ~= "off"; print_("Notes " .. (O.db.notify and "on" or "off"))
   elseif cmd == "list" then
     local list = O.Find()
@@ -151,7 +165,9 @@ function O.Slash(msg)
     local parts = {}
     for _, e in ipairs(list) do parts[#parts + 1] = (e.link or e.name) .. (e.count > 1 and (" x" .. e.count) or "") end
     print_("Unopened: " .. table.concat(parts, ", "))
-  elseif cmd == "" then O.Open()
+  elseif cmd == "" then
+    if O.Paused() then print_("paused – /open on to resume"); return end
+    O.Open()
   else help() end
 end
 
@@ -166,6 +182,7 @@ function O.Init()
   OpenwiseDB = OpenwiseDB or {}
   for k, v in pairs(defaults) do if OpenwiseDB[k] == nil then OpenwiseDB[k] = v end end
   O.db = OpenwiseDB
+  if type(OpenwiseCharDB) ~= "table" then OpenwiseCharDB = {} end
   O.Scan(true)
   SLASH_OPENWISE1 = "/open"; SLASH_OPENWISE2 = "/openwise"
   SlashCmdList.OPENWISE = O.Slash

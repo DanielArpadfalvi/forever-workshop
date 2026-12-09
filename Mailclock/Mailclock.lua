@@ -4,7 +4,7 @@
 -- within 3 days. /mailclock lists every character's mailbox. Account-wide, nothing is sent.
 Mailclock = {}
 local M = Mailclock
-M.VERSION = "0.1.2"
+M.VERSION = "0.1.3"
 M.SOON = 3 * 86400
 
 local defaults = { chars = {}, login = true }
@@ -12,6 +12,9 @@ local key
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffa0c8ffMailclock|r " .. msg) end
 M.print = print_
+-- /mailclock off pauses the login note on this character (kept in its own record); mailboxes are still remembered.
+local function paused() return M.char and M.char.paused and true or false end
+M.IsPaused = paused
 
 local function num(v) if type(v) == "number" and not (issecretvalue and issecretvalue(v)) then return v end end
 
@@ -93,7 +96,7 @@ end
 
 function M.LoginNote(now)
   now = now or time()
-  if not M.db.login then return 0 end
+  if not M.db.login or paused() then return 0 end
   local soon = M.Soon(now)
   for _, e in ipairs(soon) do
     print_(string.format("|cffffd060%s|r has mail with %s expiring in %s.", e.key == key and "You" or e.key, what(e.s), span(e.s.first - now)))
@@ -101,13 +104,21 @@ function M.LoginNote(now)
   return #soon
 end
 
-local function help() print_("/mailclock  every character's mailbox  ·  /mailclock login on|off  ·  /mailclock forget <Name-Realm>") end
+local function help()
+  print_("/mailclock  every character's mailbox  ·  /mailclock login on|off  ·  /mailclock forget <Name-Realm>")
+  print_("/mailclock off | on  pause or resume the login note on this character")
+end
 
 function M.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
   local cmd, rest = text:match("^(%S*)%s*(.-)$")
   cmd = cmd:lower()
-  if cmd == "help" then help()
+  if cmd == "off" or cmd == "pause" then
+    M.char.paused = true; print_("paused on this character. /mailclock on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    M.char.paused = nil; print_("on again.")
+  elseif cmd == "" and paused() then print_("paused – /mailclock on to resume")
+  elseif cmd == "help" then help()
   elseif cmd == "login" then M.db.login = rest:lower() ~= "off"; print_("Login note " .. (M.db.login and "on" or "off"))
   elseif cmd == "forget" then
     local found

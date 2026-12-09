@@ -10,7 +10,7 @@ end
 
 local L = {}
 _G.MagyarLFG = L
-L.VERSION = "0.1.3"
+L.VERSION = "0.1.4"
 L.CHANNEL = "MagyarLFG"
 L.TAG = "[MLFG]"
 local DEFAULTS = { autojoin = true, hide = true, notify = true, sound = true, roles = {}, ttl = 1800, ekezet = false }
@@ -24,6 +24,9 @@ local function S(s)
 end
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(S("|cff47a447Magyar LFG:|r " .. msg)) end
 local function short(name) return (name or ""):match("^([^%-]+)") or name end
+-- /mlfg ki: szünetel ezen a karakteren (nincs értesítés, hang, automatikus belépés); a hirdetéseket csendben gyűjti.
+local function paused() return MagyarLFGCharDB and MagyarLFGCharDB.paused and true or false end
+L.IsPaused = paused
 
 -- Ékezetek nélküli kisbetűs alak a mezőnevek felismeréséhez.
 local ACC = { ["á"] = "a", ["é"] = "e", ["í"] = "i", ["ó"] = "o", ["ö"] = "o", ["ő"] = "o", ["ú"] = "u", ["ü"] = "u", ["ű"] = "u",
@@ -123,7 +126,7 @@ function L.Receive(msg, author)
   local isNew = not L.list[author] or L.list[author].goal ~= e.goal
   L.list[author] = e
   local me = UnitName and UnitName("player")
-  if db.notify and isNew and short(author) ~= me then
+  if db.notify and not paused() and isNew and short(author) ~= me then
     local fit = matchesMyRole(e)
     if e.kind == "group" then
       say(("%s|Hplayer:%s|h[%s]|h csoportot visz: |cffffffff%s|r%s. /mlfg"):format(fit and "|cff7cff7c(Neked szól!)|r " or "",
@@ -351,10 +354,11 @@ ev:SetScript("OnEvent", function(_, event, msg, author, ...)
     db = MagyarLFGDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = type(v) == "table" and {} or v end end
     L.db = db
+    MagyarLFGCharDB = MagyarLFGCharDB or {}
     if ChatFrame_AddMessageEventFilter then ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL", filter) end
   elseif not db then return
   elseif event == "PLAYER_ENTERING_WORLD" then
-    if db.autojoin and not L.ChannelIndex() then C_Timer.After(6, L.Join) end
+    if db.autojoin and not paused() and not L.ChannelIndex() then C_Timer.After(6, function() if not paused() then L.Join() end end) end
   elseif event == "CHAT_MSG_CHANNEL" then
     if issecretvalue and (issecretvalue(msg) or issecretvalue(author)) then return end
     if isOurChannel(msg, author, ...) then L.Receive(msg, author) end
@@ -378,7 +382,18 @@ SlashCmdList.MAGYARLFG = function(input)
     end
     return table.concat(words, " "), roles, note
   end
-  if cmd == "csoport" or cmd == "viszek" then L.PostGroup(split(rest))
+  if cmd == "off" or cmd == "ki" or cmd == "pause" then
+    MagyarLFGCharDB.paused = true
+    if win then win:Hide() end
+    say("szünetel ezen a karakteren. /mlfg on: újra bekapcsol.")
+  elseif cmd == "on" or cmd == "be" or cmd == "resume" then
+    MagyarLFGCharDB.paused = nil
+    say("újra bekapcsolva.")
+  elseif cmd == "" and paused() then
+    say("szünetel – /mlfg on a folytatáshoz")
+  elseif cmd == "hang" or cmd == "sound" then
+    db.sound = not db.sound; say("hang, ha a te szerepedet keresik: " .. (db.sound and "be" or "ki"))
+  elseif cmd == "csoport" or cmd == "viszek" then L.PostGroup(split(rest))
   elseif cmd == "keresek" or cmd == "lfg" then L.PostPlayer(split(rest))
   elseif cmd == "betelt" then L.Close()
   elseif cmd == "join" or cmd == "belepes" then L.Join(); say("belépés a " .. L.CHANNEL .. " csatornába.")
@@ -397,5 +412,6 @@ SlashCmdList.MAGYARLFG = function(input)
     say("automatikus belépés a " .. L.CHANNEL .. " csatornába: " .. (db.autojoin and "be" or "ki (belépni: /mlfg join)"))
   elseif cmd == "help" then
     say("v" .. L.VERSION .. ": /mlfg (ablak) | csoport <cél> [tank heal dps] [- megj] | keresek <cél> [szerep] | betelt | szerepem <szerepek> | join | autojoin | csend | nyers")
+    say("/mlfg off | on: szünet vagy újraindítás ezen a karakteren | hang: hangjelzés ki/be")
   else L.Window() end
 end

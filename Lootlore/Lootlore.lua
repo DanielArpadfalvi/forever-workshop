@@ -7,7 +7,7 @@
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Lootlore = {}
 local L = Lootlore
-L.VERSION = "0.2.3"
+L.VERSION = "0.2.4"
 L.BEST_MIN = 5   -- corpses needed before a creature is ranked by /ll best
 L.TOOLTIP_MAX = 3
 
@@ -15,6 +15,9 @@ local defaults = { tooltip = true, mobs = {}, drops = {}, names = {} }
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffe0a060Lootlore|r " .. msg) end
 L.print = print_
+-- /ll off pauses the tooltip lines on this character; loot is still counted quietly.
+local function paused() return LootloreCharDB and LootloreCharDB.paused and true or false end
+L.IsPaused = paused
 
 local function secret(v) return issecretvalue and issecretvalue(v) end
 local function plain(v) return type(v) == "string" and not secret(v) and v or nil end
@@ -188,6 +191,7 @@ function L.TooltipLines(id)
 end
 
 function L.AddToTooltip(tt, id)
+  if paused() then return end
   local lines = L.TooltipLines(id)
   if #lines == 0 then return end
   tt:AddLine("Dropped for you by:", 0.88, 0.63, 0.38)
@@ -266,12 +270,18 @@ end
 
 local function help()
   print_("/ll <creature>  what it dropped for you  ·  /ll <item>  who dropped it  ·  /ll best [zone]  worth farming  ·  /ll stats  ·  /ll tooltip on|off  ·  /ll forget <creature>|all")
+  print_("/ll off | on  pause or resume the tooltip lines on this character (loot is still counted quietly)")
 end
 
 function L.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
   local cmd, arg = text:lower():match("^(%S*)%s*(.-)$")
-  if text == "" or cmd == "help" then help()
+  if text == "" and paused() then print_("paused – /ll on to resume")
+  elseif cmd == "off" or cmd == "pause" then
+    LootloreCharDB.paused = true; print_("paused on this character. /ll on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    LootloreCharDB.paused = nil; print_("on again.")
+  elseif text == "" or cmd == "help" then help()
   elseif cmd == "stats" then
     local nm, nl = 0, 0
     for _, m in pairs(L.db.mobs) do nm = nm + 1; nl = nl + m.loots end
@@ -348,6 +358,7 @@ function L.Init()
   LootloreDB = LootloreDB or {}
   for k, v in pairs(defaults) do if LootloreDB[k] == nil then LootloreDB[k] = (type(v) == "table") and {} or v end end
   L.db = LootloreDB
+  LootloreCharDB = LootloreCharDB or {}
   L.db.itemNames = L.db.itemNames or {}
   if type(L.db.seen) ~= "table" then L.db.seen = {} end
   for g, t in pairs(seen) do L.db.seen[g] = t end

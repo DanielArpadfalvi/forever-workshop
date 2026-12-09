@@ -11,7 +11,7 @@ end
 
 local S = {}
 _G.Slotwatch = S
-S.VERSION = "0.1.3"
+S.VERSION = "0.1.4"
 S.PREFIX = "SLOTW"
 S.HOUR = 3600
 S.DAY = 24 * 3600
@@ -28,6 +28,7 @@ local DEFAULTS = {
   resetSeq = 0,
   capped = nil,       -- { t, used } when the server said "too many instances"
   window = {},
+  quiet = false,      -- true: no chat lines after entering an instance or at the server's cap message
 }
 
 local db, me
@@ -40,6 +41,12 @@ local function now() return GetTime() end
 local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffd9b45aSlotwatch:|r " .. msg) end
 S.say = say
+
+-- Paused on this character (/sw off): instances are still counted quietly (alts share the count), but nothing is
+-- shown or said, and nothing is sent to the group unless you ask with /sw check.
+function S.Paused() return S.char ~= nil and S.char.paused == true end
+-- Lines Slotwatch says by itself (not in answer to a command).
+local function notify(msg) if not S.Paused() and not db.quiet then say(msg) end end
 
 local function copy(t)
   if type(t) ~= "table" then return t end
@@ -142,12 +149,12 @@ function S.OnArrive()
   local used, wait, day = S.Status(t)
   local left = db.hourCap - used
   if left <= 0 then
-    say(string.format("|cffff6060%s was instance %d of %d this hour.|r Next free slot at %s (in %s).", name or "This", used, db.hourCap, clock(t + wait), span(wait)))
+    notify(string.format("|cffff6060%s was instance %d of %d this hour.|r Next free slot at %s (in %s).", name or "This", used, db.hourCap, clock(t + wait), span(wait)))
   elseif left <= db.warnLeft then
-    say(string.format("%s: instance %d of %d this hour, |cffffd060%d left|r.", name or "Entered", used, db.hourCap, left))
+    notify(string.format("%s: instance %d of %d this hour, |cffffd060%d left|r.", name or "Entered", used, db.hourCap, left))
   end
   if db.dayCap > 0 and day >= db.dayCap - 1 then
-    say(string.format("Daily count: %d of %d.", day, db.dayCap))
+    notify(string.format("Daily count: %d of %d.", day, db.dayCap))
   end
   S.Broadcast()
   if S.Refresh then S.Refresh() end
@@ -190,10 +197,10 @@ function S.OnSystemText(msg)
     local used = S.Status()
     db.capped = { t = time(), used = used }
     if used < db.hourCap then
-      say(string.format("The server says you are at the instance cap, but Slotwatch counted only %d of %d this hour. Instances entered without Slotwatch (or on another PC) are not counted. Try again in a few minutes.", used, db.hourCap))
+      notify(string.format("The server says you are at the instance cap, but Slotwatch counted only %d of %d this hour. Instances entered without Slotwatch (or on another PC) are not counted. Try again in a few minutes.", used, db.hourCap))
     else
       local _, wait = S.Status()
-      say(string.format("At the cap: next free slot at %s (in %s).", clock(time() + wait), span(wait)))
+      notify(string.format("At the cap: next free slot at %s (in %s).", clock(time() + wait), span(wait)))
     end
     S.Broadcast()
     if S.Refresh then S.Refresh() end
@@ -218,9 +225,10 @@ function S.Decode(msg)
            dayCap = tonumber(dcap), capped = capped == "1", version = ver }
 end
 
-function S.Broadcast(force)
+function S.Broadcast(force, asked)
   local ch = channel()
   if not ch or not C_ChatInfo or not C_ChatInfo.SendAddonMessage then return end
+  if S.Paused() and not asked then pendingBroadcast = false; return end
   if not force and now() - lastBroadcast < S.BROADCAST_GAP then pendingBroadcast = true; return end
   lastBroadcast = now()
   pendingBroadcast = false
@@ -231,7 +239,7 @@ function S.Query()
   local ch = channel()
   if not ch then return false end
   C_ChatInfo.SendAddonMessage(S.PREFIX, "Q", ch)
-  S.Broadcast(true)
+  S.Broadcast(true, true)
   return true
 end
 
@@ -333,6 +341,8 @@ end
 -- Slash commands ------------------------------------------------------------------------------
 local HELP = {
   "/sw - show or hide the window",
+  "/sw off | on - pause Slotwatch on this character (instances are still counted quietly) | resume",
+  "/sw quiet on|off - no chat lines when you enter an instance",
   "/sw status - your count this hour and the next free slot",
   "/sw check - ask the group (members with Slotwatch answer) and print the board",
   "/sw post - post the group board to party or raid chat",
@@ -347,7 +357,20 @@ local HELP = {
 
 function S.Slash(input)
   local cmd, rest = (input or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
-  if cmd == "" then
+  if cmd == "off" or cmd == "pause" then
+    S.char.paused = true
+    if S.Hide then S.Hide() end
+    say("Paused on this character. /sw on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    S.char.paused = nil
+    say("On again.")
+    S.Broadcast(true)
+  elseif cmd == "quiet" then
+    db.quiet = rest ~= "off"
+    say(db.quiet and "Quiet: no chat lines when you enter an instance. /sw quiet off to bring them back." or "Chat lines on entering an instance are on.")
+  elseif cmd == "" and S.Paused() then
+    say("Paused – /sw on to resume.")
+  elseif cmd == "" then
     if S.Toggle then S.Toggle() else S.Slash("status") end
   elseif cmd == "status" then
     local used, wait, day = S.Status()
@@ -412,6 +435,8 @@ function S.Init()
   db = SlotwatchDB
   for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = copy(v) end end
   S.db = db
+  SlotwatchCharDB = SlotwatchCharDB or {}
+  S.char = SlotwatchCharDB
   local n = UnitFullName and UnitFullName("player")
   if not n or (issecretvalue and issecretvalue(n)) then n = UnitName("player") end
   me = n

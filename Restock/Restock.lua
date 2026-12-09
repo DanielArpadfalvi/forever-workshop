@@ -11,7 +11,7 @@ end
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Restock = {}
 local R = Restock
-R.VERSION = "0.1.3"
+R.VERSION = "0.1.4"
 
 local defaults = { chars = {} }
 local merchantOpen = false
@@ -98,6 +98,7 @@ function R.Shopping()
 end
 
 function R.OnMerchant()
+  if R.char and R.char.paused then return 0 end   -- /restock off: no vendor note on this character
   local list, tokens = R.Shopping()
   if #tokens > 0 then print_("Short of " .. table.concat(tokens, ", ") .. ": sold for tokens or items here, buy by hand.") end
   if #list == 0 then return 0 end
@@ -167,13 +168,19 @@ local function lookup(text)
   end
 end
 
-local function help() print_("/restock add <item> <count>  ·  /restock remove <item>  ·  /restock list  ·  /restock buy  (at a vendor)") end
+local function help()
+  print_("/restock add <item> <count>  ·  /restock remove <item>  ·  /restock list  ·  /restock buy  (at a vendor)")
+  print_("/restock off  no vendor note on this character (/restock buy still works)  ·  /restock on  note again")
+end
 
 function R.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
   local cmd, rest = text:match("^(%S*)%s*(.-)$")
   cmd = cmd:lower()
-  if cmd == "add" then
+  if cmd == "off" or cmd == "pause" or cmd == "quiet" then R.char.paused = true; print_("paused on this character: no vendor note. /restock on to resume.")
+  elseif cmd == "on" or cmd == "resume" then R.char.paused = nil; print_("on again for this character.")
+  elseif cmd == "" and R.char.paused then print_("paused – /restock on to resume")
+  elseif cmd == "add" then
     local item, count = rest:match("^(.-)%s+(%d+)$")
     if not item then print_("Usage: /restock add <item> <count>"); return end
     local id, name = lookup(item)

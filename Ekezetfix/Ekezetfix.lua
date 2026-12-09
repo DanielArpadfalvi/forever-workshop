@@ -5,7 +5,7 @@
 
 local EF = {}
 _G.Ekezetfix = EF
-EF.VERSION = "0.1.0"
+EF.VERSION = "0.1.1"
 local PATH = "Interface\\AddOns\\Ekezetfix\\fonts\\"
 EF.FONTS = { text = PATH .. "Carlito-Regular.ttf", bold = PATH .. "FiraSans-Medium.ttf" }
 EF.SAMPLE = "Árvíztűrő tükörfúrógép - ŐŰ őű"
@@ -26,6 +26,9 @@ local orig = {}   -- [betű-objektum neve] = { file, size, flags }
 EF.orig = orig
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff6fc2ffÉkezetfix:|r " .. msg) end
+
+-- Ezen a karakteren kikapcsolva (/ekezet off): az eredeti betűk maradnak.
+function EF.Paused() return type(EkezetfixCharDB) == "table" and EkezetfixCharDB.paused == true end
 
 local function setObj(name, which)
   local o = _G[name]
@@ -63,7 +66,7 @@ local function uiFonts()
 end
 
 function EF.ApplyChatFrames()
-  if not db or not db.chat then return 0 end
+  if not db or not db.chat or EF.Paused() then return 0 end
   local n = 0
   for i = 1, (NUM_CHAT_WINDOWS or 10) do
     local cf = _G["ChatFrame" .. i]
@@ -81,12 +84,14 @@ function EF.ApplyChatFrames()
 end
 
 function EF.Apply()
+  if EF.Paused() then EF.active, EF.count = false, 0; return 0 end
   local count = 0
   for group in pairs(EF.GROUPS) do
     if db[group] then eachInGroup(group, function(name, which) if setObj(name, which) then count = count + 1 end end) end
   end
   if db.ui then for _, e in ipairs(uiFonts()) do if setObj(e[1], e[2]) then count = count + 1 end end end
   if db.names then
+    if not EF.origNameFont then EF.origNameFont = { unit = UNIT_NAME_FONT, plate = NAMEPLATE_FONT } end
     -- A fejek feletti nevek: ezt a játék a betöltéskor olvassa, ezért itt kell beállítani.
     UNIT_NAME_FONT = EF.FONTS.bold
     NAMEPLATE_FONT = EF.FONTS.bold
@@ -112,6 +117,13 @@ function EF.Restore(group)
   end
 end
 
+-- Kikapcsoláskor minden csoport visszakapja az eredeti betűt (a fejek feletti nevekhez /reload kell).
+function EF.RestoreAll()
+  for _, g in ipairs({ "chat", "tooltip", "names", "ui" }) do EF.Restore(g) end
+  if EF.origNameFont then UNIT_NAME_FONT, NAMEPLATE_FONT = EF.origNameFont.unit, EF.origNameFont.plate end
+  EF.active = false
+end
+
 -- Diagnosztika: hány képpont széles az "ő" egy betűtípusban. Ha 0, a betű hiányzik belőle.
 function EF.GlyphWidth(file, ch)
   if not EF.probe then
@@ -133,6 +145,9 @@ function EF.ShowCard()
       card:SetBackdropColor(0, 0, 0, 0.85)
     end
     card:EnableMouse(true); card:SetScript("OnMouseUp", function(self) self:Hide() end)
+    card.close = CreateFrame("Button", nil, card, "UIPanelCloseButton")
+    card.close:SetSize(24, 24); card.close:SetPoint("TOPRIGHT", -2, -2)
+    card.close:SetScript("OnClick", function() card:Hide() end)
     card.title = card:CreateFontString(nil, "OVERLAY"); card.title:SetPoint("TOPLEFT", 12, -10)
     card.before = card:CreateFontString(nil, "OVERLAY"); card.before:SetPoint("TOPLEFT", 12, -34)
     card.after = card:CreateFontString(nil, "OVERLAY"); card.after:SetPoint("TOPLEFT", 12, -58)
@@ -150,6 +165,8 @@ function EF.ShowCard()
   card.hint:SetText("|cff999999Kattints a bezáráshoz. Beállítás: /ekezet help|r")
   card:Show()
 end
+
+function EF.Card() return card end
 
 function EF.Status()
   local on = {}
@@ -172,6 +189,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
   if event == "ADDON_LOADED" then
     if arg1 ~= "Ekezetfix" then return end
     EkezetfixDB = EkezetfixDB or {}
+    if type(EkezetfixCharDB) ~= "table" then EkezetfixCharDB = {} end
     db = EkezetfixDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = v end end
     EF.db = db
@@ -193,7 +211,18 @@ SlashCmdList.EKEZETFIX = function(input)
   local alias = { chat = "chat", tooltip = "tooltip", nevek = "names", ["nevek"] = "names", ui = "ui", minden = "ui" }
   if cmd == "névtáblák" or cmd == "nevtablak" or cmd == "nev" then cmd = "nevek" end
   local group = alias[cmd]
-  if group then
+  if cmd == "off" or cmd == "ki" or cmd == "pause" then
+    EkezetfixCharDB.paused = true
+    EF.RestoreAll()
+    if card then card:Hide() end
+    say("kikapcsolva ezen a karakteren (a fejek feletti nevekhez /reload kell). Visszakapcsolás: /ekezet on")
+  elseif cmd == "on" or cmd == "be" or cmd == "resume" then
+    EkezetfixCharDB.paused = nil
+    EF.Apply()
+    say("bekapcsolva." .. (db.names and " (a fejek feletti nevekhez /reload kell)" or ""))
+  elseif EF.Paused() and cmd == "" then
+    say("kikapcsolva – /ekezet on a visszakapcsoláshoz")
+  elseif group then
     db[group] = not db[group]
     if db[group] then EF.Apply() else EF.Restore(group); EF.Apply() end
     say(EF.LABEL[group] .. ": " .. (db[group] and "be" or "ki") .. (group == "names" and " (a fejek feletti nevekhez /reload kell)" or ""))
@@ -206,6 +235,7 @@ SlashCmdList.EKEZETFIX = function(input)
   elseif cmd == "allapot" or cmd == "állapot" then EF.Status()
   elseif cmd == "help" then
     say("v" .. EF.VERSION .. ": /ekezet (próbakártya) | allapot | chat | tooltip | nevek | minden | meret <80-140>")
+    say("/ekezet off | on: kikapcsolás / visszakapcsolás ezen a karakteren (off alatt az eredeti betűk látszanak)")
   else
     EF.ShowCard()
     EF.Status()

@@ -2,7 +2,7 @@
 ## Title: Trainwise
 ## Notes: Learns your class trainer's list from the game and tells you at every level up what is new at your trainer and what it costs. Built for Forever's reworked spell ranks.
 ## Author: Forever Workshop
-## Version: 0.1.5
+## Version: 0.1.6
 ## SavedVariables: TrainwiseDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/trainwise

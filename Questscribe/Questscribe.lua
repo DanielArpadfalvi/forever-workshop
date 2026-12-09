@@ -4,7 +4,7 @@
 -- clean step list out of the game for your notes, your guild or a guide site. Nothing is sent anywhere.
 Questscribe = {}
 local Q = Questscribe
-Q.VERSION = "0.2.2"
+Q.VERSION = "0.2.3"
 Q.MIN_SECS = 30     -- shorter accept-to-turn-in times are not used for XP per minute
 Q.MAX_LOG = 400
 Q.NPC_SECS = 60     -- the NPC you talked to counts for a quest accepted or turned in within this time
@@ -21,6 +21,9 @@ local function num(v) if type(v) == "number" and not secret(v) then return v end
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffc9a0ffQuestscribe|r " .. msg) end
 Q.print = print_
+
+-- Paused on this character (/scribe off): nothing is recorded and nothing is said at login.
+function Q.Paused() return QuestscribeCharDB and QuestscribeCharDB.paused and true or false end
 
 local function title(id)
   if C_QuestLog and C_QuestLog.GetTitleForQuestID then
@@ -209,12 +212,22 @@ end
 
 local function help()
   print_("/scribe  window  ·  /scribe start <name>  ·  /scribe stop  ·  /scribe export [name]  ·  /scribe chains  ·  /scribe fast [all]  ·  /scribe delete <name>  ·  /scribe clear")
+  print_("/scribe off  pause Questscribe on this character (no recording)  ·  /scribe on  resume")
 end
 
 function Q.Slash(msg)
   local cmd, arg = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = cmd:lower()
-  if cmd == "" then if Q.Toggle then Q.Toggle() end
+  if cmd == "off" or cmd == "pause" then
+    QuestscribeCharDB.paused = true
+    if Q.Frame and Q.Frame() then Q.Frame():Hide() end
+    if Q.ExportFrame and Q.ExportFrame() then Q.ExportFrame():Hide() end
+    print_("Paused on this character: quests are not recorded. /scribe on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    QuestscribeCharDB.paused = false
+    print_("Resumed.")
+  elseif cmd == "" and Q.Paused() then print_("paused – /scribe on to resume")
+  elseif cmd == "" then if Q.Toggle then Q.Toggle() end
   elseif cmd == "start" then Q.Start(arg)
   elseif cmd == "stop" then Q.Stop()
   elseif cmd == "export" then
@@ -254,11 +267,12 @@ end
 
 function Q.OnEvent(_, e, ...)
   if e == "PLAYER_LOGIN" then Q.Init()
+  elseif e == "PLAYER_LOGOUT" then Q.SaveTimers()
+  elseif Q.Paused() then return
   elseif e == "QUEST_DETAIL" or e == "QUEST_PROGRESS" or e == "QUEST_COMPLETE" or e == "GOSSIP_SHOW" then Q.RememberNPC()
   elseif e == "QUEST_FINISHED" or e == "GOSSIP_CLOSED" then Q.closedAt = GetTime()
   elseif e == "QUEST_ACCEPTED" then Q.OnAccepted(...)
   elseif e == "QUEST_TURNED_IN" then Q.OnTurnedIn(...)
-  elseif e == "PLAYER_LOGOUT" then Q.SaveTimers()
   end
 end
 
@@ -296,9 +310,10 @@ function Q.Init()
   QuestscribeDB = QuestscribeDB or {}
   for k, v in pairs(defaults) do if QuestscribeDB[k] == nil and v ~= nil then QuestscribeDB[k] = (type(v) == "table") and {} or v end end
   Q.db = QuestscribeDB
+  if type(QuestscribeCharDB) ~= "table" then QuestscribeCharDB = {} end
   Q.LoadTimers()
   if Q.db.active and not Q.db.chains[Q.db.active] then Q.db.active = nil end
-  if Q.db.active then print_("Still recording \"" .. Q.db.active .. "\". /scribe stop when done.") end
+  if Q.db.active and not Q.Paused() then print_("Still recording \"" .. Q.db.active .. "\". /scribe stop when done.") end
   SLASH_QUESTSCRIBE1 = "/scribe"; SLASH_QUESTSCRIBE2 = "/questscribe"
   SlashCmdList.QUESTSCRIBE = Q.Slash
 end

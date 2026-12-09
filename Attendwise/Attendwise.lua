@@ -17,7 +17,7 @@ local function hasSecret(...)
   return false
 end
 local A = _G.Attendwise
-A.VERSION = "0.1.3"
+A.VERSION = "0.1.4"
 
 local db
 local state = { current = nil, outsideSince = nil, gen = 0, lastBoss = {} }
@@ -26,6 +26,11 @@ A.state = state
 local function stamp() return time() end
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffb0a0f0Attendwise:|r " .. msg) end
 A.say = say
+-- Paused on this character (/attend off): no automatic start, no chat lines of its own, no whisper answers.
+-- A recording you start by hand (or one already running) goes on quietly.
+function A.IsPaused() return AttendwiseCharDB and AttendwiseCharDB.paused == true end
+-- Lines Attendwise prints on its own (not answers to a command): off while paused or with /attend quiet.
+local function note(msg) if not A.IsPaused() and not (db and db.opts.quiet) then say(msg) end end
 local function shortName(n) if not n then return nil end if Ambiguate then return Ambiguate(n, "none") end return (n:gsub("%-.*$", "")) end
 A.shortName = shortName
 
@@ -188,7 +193,7 @@ end
 
 function A.OnWhisper(msg, sender)
   local rec = state.current
-  if not rec or not db.opts.whisper or type(msg) ~= "string" then return false end
+  if not rec or not db.opts.whisper or A.IsPaused() or type(msg) ~= "string" then return false end
   local word = msg:lower():match("^%s*(%a+)%s*$")
   if word ~= "bench" and word ~= "standby" and word ~= "unbench" then return false end
   local who = shortName(sender)
@@ -338,7 +343,7 @@ function A.Tick()
   local zone = A.RaidZone()
   if not rec.manual and (not zone or zone ~= rec.zone) then
     state.outsideSince = state.outsideSince or stamp()
-    if stamp() - state.outsideSince >= A.IDLE_END then A.End(); say("Stopped recording " .. rec.name .. ": out of the raid for 20 minutes.") return end
+    if stamp() - state.outsideSince >= A.IDLE_END then A.End(); note("Stopped recording " .. rec.name .. ": out of the raid for 20 minutes.") return end
     return  -- no snapshots while outside (a corpse run or the walk home)
   else
     state.outsideSince = nil
@@ -367,9 +372,9 @@ function A.OnZone()
       A.End()
       rec = nil
     end
-    if not rec and db.opts.auto then
+    if not rec and db.opts.auto and not A.IsPaused() then
       local r = A.Start()
-      say("Recording attendance for " .. r.name .. ". /attend end stops it.")
+      note("Recording attendance for " .. r.name .. ". /attend end stops it.")
     elseif rec then
       state.outsideSince = nil
     end
@@ -411,12 +416,22 @@ local HELP = {
   "/attend raids - recorded nights; /attend show <#> - one night",
   "/attend stats [raid] - attendance per player over the last weeks",
   "/attend export [raid] - CSV to copy; /attend delete <#>",
-  "/attend credit <%> | late <min> | weeks <n> | auto | whisper | benchcounts",
+  "/attend credit <%> | late <min> | weeks <n> | auto | whisper | benchcounts | quiet [on|off]",
+  "/attend off | on - pause or resume on this character (no automatic recording, chat lines or whisper answers)",
 }
 
 function A.Slash(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = (cmd or ""):lower()
+  if cmd == "off" or cmd == "pause" or cmd == "on" or cmd == "resume" then
+    local p = cmd == "off" or cmd == "pause"
+    AttendwiseCharDB = AttendwiseCharDB or {}
+    AttendwiseCharDB.paused = p or nil
+    say(p and "paused on this character; /attend on to resume." or "on: recording starts by itself in raids again.")
+    A.Changed("opts")
+    return
+  end
+  if cmd == "" and A.IsPaused() then say("paused – /attend on to resume") end
   if cmd == "" or cmd == "show" and rest == "" then
     if A.Toggle then A.Toggle() else A.Slash("raids") end
   elseif cmd == "start" then
@@ -461,9 +476,10 @@ function A.Slash(input)
     db.opts[cmd] = math.floor(n)
     say(cmd .. " set to " .. db.opts[cmd] .. ".")
     A.Changed("opts")
-  elseif cmd == "auto" or cmd == "whisper" or cmd == "benchcounts" then
+  elseif cmd == "auto" or cmd == "whisper" or cmd == "benchcounts" or cmd == "quiet" then
     local key = cmd == "benchcounts" and "benchCounts" or cmd
-    db.opts[key] = not db.opts[key]
+    local arg = rest:lower()
+    if arg == "on" then db.opts[key] = true elseif arg == "off" then db.opts[key] = false else db.opts[key] = not db.opts[key] end
     say(cmd .. " " .. (db.opts[key] and "on" or "off") .. ".")
     A.Changed("opts")
   else

@@ -2,8 +2,9 @@
 ## Title: Logkeeper
 ## Notes: Keep the quest log tidy: which quests turned gray at your level up, which are ready to turn in, and how full the log is.
 ## Author: Forever Workshop
-## Version: 0.1.3
+## Version: 0.1.4
 ## SavedVariables: LogkeeperDB
+## SavedVariablesPerCharacter: LogkeeperCharDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/logkeeper
 

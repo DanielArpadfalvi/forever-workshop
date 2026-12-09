@@ -5,7 +5,7 @@
 -- its time and charges (Tracker.lua). Nothing is applied for you; quiet until you use a coating.
 Coatwise = {}
 local C = Coatwise
-C.VERSION = "0.2.1"
+C.VERSION = "0.2.2"
 C.SOON = 180             -- seconds
 C.LOW_CHARGES = 5
 -- Anchored at the end, so "Elixir of Poison Resistance" is not a coating; poisons may carry a rank (II, III...).
@@ -45,7 +45,34 @@ local function mmss(s)
 end
 C.Time = mmss
 
+-- Paused per character (/coat off): no warnings, no tracker, no ticking work.
+function C.IsPaused() return CoatwiseCharDB and CoatwiseCharDB.paused == true end
+
+-- Remember what is coated now without warning about it (at login, after a reload, after /coat on).
+function C.Seed(now)
+  for _, hand in ipairs({ "main", "off" }) do
+    if now then
+      local h = now[hand]
+      -- After a /reload a coating already in its last minutes was warned about before: do not warn twice.
+      state[hand] = { had = h.has, left = h.left, charges = h.charges,
+        warnedSoon = h.has and (h.left or 0) > 0 and (h.left or 0) < C.SOON or false,
+        warnedLow = h.has and (h.charges or 0) > 0 and (h.charges or 0) <= C.LOW_CHARGES or false }
+    end
+  end
+end
+
+function C.SetPaused(p)
+  CoatwiseCharDB = CoatwiseCharDB or {}
+  CoatwiseCharDB.paused = p and true or nil
+  queue = {}
+  if not p then C.Seed(C.Read()) end
+  if C.SetTicking then C.SetTicking(not p) end
+  if C.Refresh then C.Refresh() end
+  print_(p and "paused on this character; /coat on to resume." or "on: warnings and tracker are back.")
+end
+
 function C.Check()
+  if C.IsPaused() then queue = {}; return 0 end
   local now = C.Read()
   if C.Refresh then C.Refresh(now) end
   if not now then return C.Flush() end
@@ -122,17 +149,22 @@ function C.InBags()
 end
 
 local function help()
-  print_("/coat  weapon coatings and what's in your bags  ·  /coat warn on|off")
-  print_("/coat show auto|always|off  the on-screen tracker  ·  /coat unlock|lock  move it  ·  /coat scale 0.5-2  ·  /coat reset")
+  print_("/coat  weapon coatings and what's in your bags  ·  /coat warn on|off  ·  /coat off|on  pause or resume on this character")
+  print_("/coat show auto|always|off  (or /coat hide)  the on-screen tracker  ·  /coat unlock|lock  move it  ·  /coat scale 0.5-2  ·  /coat reset")
 end
 local SHOW = { auto = "only while a weapon is coated (or just lost it)", always = "always", off = "off" }
 
 function C.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
   if cmd == "help" then help()
+  elseif cmd == "off" or cmd == "pause" then C.SetPaused(true)
+  elseif cmd == "on" or cmd == "resume" then C.SetPaused(false)
+  elseif cmd == "hide" then C.db.show = "off"; print_("Tracker: off.  (/coat show brings it back)"); if C.Refresh then C.Refresh() end
+  elseif cmd == "" and C.IsPaused() then print_("paused – /coat on to resume")
   elseif cmd == "warn" then C.db.warn = arg ~= "off"; print_("Warnings " .. (C.db.warn and "on" or "off"))
   elseif cmd == "show" then
-    if SHOW[arg] then C.db.show = arg end
+    if SHOW[arg] then C.db.show = arg
+    elseif arg == "" and C.db.show == "off" then C.db.show = "auto" end
     print_("Tracker: " .. SHOW[C.db.show] .. ".  (/coat show auto|always|off)")
     if C.Refresh then C.Refresh() end
   elseif cmd == "lock" or cmd == "unlock" then
@@ -173,15 +205,7 @@ function C.Init()
   for k, v in pairs(defaults) do if CoatwiseDB[k] == nil then CoatwiseDB[k] = v end end
   C.db = CoatwiseDB
   local now = C.Read()
-  for _, hand in ipairs({ "main", "off" }) do
-    if now then
-      local h = now[hand]
-      -- After a /reload a coating already in its last minutes was warned about before: do not warn twice.
-      state[hand] = { had = h.has, left = h.left, charges = h.charges,
-        warnedSoon = h.has and (h.left or 0) > 0 and (h.left or 0) < C.SOON or false,
-        warnedLow = h.has and (h.charges or 0) > 0 and (h.charges or 0) <= C.LOW_CHARGES or false }
-    end
-  end
+  C.Seed(now)
   if C.CreateTracker then C.CreateTracker(); C.Refresh(now) end
   if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(5, function() C.Check() end) end
   SLASH_COATWISE1 = "/coat"; SLASH_COATWISE2 = "/coatwise"

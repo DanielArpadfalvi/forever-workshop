@@ -203,6 +203,7 @@ function H.BuildUI()
 end
 
 function H.Show() if not ui then H.BuildUI() end; ui:Show(); H.Refresh() end
+function H.Hide() if ui then ui:Hide() end end
 function H.Toggle() if not ui then H.BuildUI() end; if ui:IsShown() then ui:Hide() else H.Show() end end
 H.OnChange(function() H.Refresh() end)
 

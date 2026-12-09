@@ -5,7 +5,7 @@
 -- still missing from it, top tier first. Nothing is learned for you. Per character.
 Pointwise = {}
 local P = Pointwise
-P.VERSION = "0.2.3"
+P.VERSION = "0.2.4"
 P.MIN_LEVEL = 10
 
 local defaults = { chars = {}, remind = true }
@@ -13,6 +13,9 @@ local pending
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff60d0a0Pointwise|r " .. msg) end
 P.print = print_
+
+-- Paused on this character (/points off): no reminders. Kept in this character's entry.
+function P.Paused() return P.char and P.char.paused and true or false end
 
 -- Forever client: talents live in C_Traits / C_ClassTalents (one config, nodes with ranks). Every call is
 -- protected, so a missing or different function only means "no talent data", never a Lua error.
@@ -192,6 +195,7 @@ end
 
 function P.Remind()
   pending = nil
+  if P.Paused() then return false end
   if not P.db.remind or (UnitLevel("player") or 0) < P.MIN_LEVEL then return false end
   local n = P.Unspent()
   if n <= 0 then return false end
@@ -200,14 +204,24 @@ function P.Remind()
   return true
 end
 
-local function help() print_("/points  trees  ·  /points save <name>  ·  /points next <name>  ·  /points builds  ·  /points remind on|off") end
+local function help()
+  print_("/points  trees  ·  /points save <name>  ·  /points next <name>  ·  /points builds  ·  /points remind on|off")
+  print_("/points off  pause Pointwise on this character (no reminders)  ·  /points on  resume")
+end
 
 function P.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
   local cmd, rest = text:match("^(%S*)%s*(.-)$")
   cmd = cmd:lower()
   local bname = rest ~= "" and rest:lower() or "default"
-  if cmd == "help" then help()
+  if cmd == "off" or cmd == "pause" then
+    P.char.paused = true; pending = nil
+    print_("Paused on this character. /points on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    P.char.paused = false
+    print_("Resumed.")
+  elseif cmd == "" and P.Paused() then print_("paused – /points on to resume")
+  elseif cmd == "help" then help()
   elseif (cmd == "" or cmd == "save" or cmd == "next") and not P.HasTrees() then
     -- No talent data yet (for example before the talent window was ever opened); the reminder still works.
     local n = P.Unspent()

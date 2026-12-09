@@ -4,7 +4,7 @@
 -- the best zone you know for that catch. Learned from your own fishing, account-wide.
 Catchbook = {}
 local C = Catchbook
-C.VERSION = "0.1.2"
+C.VERSION = "0.1.3"
 C.MIN_CATCHES = 5      -- catches in a zone before its percentages are shown on tooltips
 
 local defaults = { tooltip = true, zones = {} }
@@ -100,7 +100,7 @@ local function pct(p) if p >= 10 then return string.format("%d%%", math.floor(p 
 C.Pct = pct
 
 function C.TooltipItem(tt)
-  if not C.db or not C.db.tooltip or not tt.GetItem then return end
+  if not C.db or not C.db.tooltip or C.IsPaused() or not tt.GetItem then return end
   local _, link = tt:GetItem()
   local id = itemId(link)
   if not id then return end
@@ -111,12 +111,23 @@ function C.TooltipItem(tt)
   tt:AddLine(string.format("Catchbook: %s of catches in %s%s", pct(best.pct), best.zone, more), 0.38, 0.69, 0.94)
 end
 
-local function help() print_("/catch  this zone's catches  ·  /catch <item>  where it bites best  ·  /catch zones  ·  /catch tooltip on|off  ·  /catch forget") end
+local function help()
+  print_("/catch  this zone's catches  ·  /catch <item>  where it bites best  ·  /catch zones  ·  /catch tooltip on|off  ·  /catch forget")
+  print_("/catch off|on  pause or resume on this character (no tooltip lines while paused; catches are still noted quietly)")
+end
+
+-- Paused per character: nothing is shown on tooltips; catches are still recorded (silent, cheap).
+function C.IsPaused() return CatchbookCharDB and CatchbookCharDB.paused == true end
 
 function C.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
   local cmd, arg = text:lower():match("^(%S*)%s*(.-)$")
   if cmd == "help" then help()
+  elseif cmd == "off" or cmd == "pause" then
+    CatchbookCharDB = CatchbookCharDB or {}; CatchbookCharDB.paused = true; print_("paused on this character; /catch on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    CatchbookCharDB = CatchbookCharDB or {}; CatchbookCharDB.paused = nil; print_("on: tooltip lines are back.")
+  elseif cmd == "" and C.IsPaused() then print_("paused – /catch on to resume")
   elseif cmd == "tooltip" then C.db.tooltip = arg ~= "off"; print_("Tooltip lines " .. (C.db.tooltip and "on" or "off"))
   elseif cmd == "forget" then C.db.zones = {}; print_("Forgot all catches.")
   elseif cmd == "zones" then

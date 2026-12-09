@@ -1,0 +1,117 @@
+# Forever Workshop Wayfarer Pack
+
+**Fifteen small leveling, questing and travel helpers in one download: level diary, XP per minute, quest chains, flight times, corpse runs and more.**
+
+Every module is its own addon folder inside this one download, so you choose what runs: switch any of them on or off in the AddOns list on the character screen. Each one also has its own `off` command to pause it on a character, and none of them posts anything to chat on its own.
+
+## In this pack
+
+- **DingDiary**
+- **Grindwise**
+- **Questscribe**
+- **Questmates**
+- **Logkeeper**
+- **Trainwise**
+- **Repwise**
+- **Breather**
+- **Packwise**
+- **Edgewise**
+- **SecondWind**
+- **Flightbook**
+- **Pathwise**
+- **Hearthbook**
+- **Spotwise**
+
+## Ding Diary: the story of every level
+
+**Ding! But what was that level like?** Ding Diary keeps a page for the level you are on: how long it took, how much XP came from quests and how much from everything else, deaths, gold, zones and dungeons. At every level up you get the page as a card, and your fastest and slowest levels are marked.
+
+Commands: `/diary` window · `/diary now` · `/diary last` · `/diary share [guild|party]` · `/diary card on|off` · `/diary help` (also `/dingdiary`)
+
+## Grindwise: which creature levels you fastest?
+
+**The gnolls die fast, the champions give more. Which is better?** Grindwise measures experience per kill and how long each fight takes, and ranks creatures by experience per minute at your level.
+
+Commands: `/grind` · `/grind <creature>` · `/grind forget` · `/grind help` (also `/grindwise`)
+
+## Questscribe: write down a quest chain while you play it
+
+**Forever reworked many zones, and old quest guides are often wrong about who gives what and where.** Questscribe records every quest you accept and turn in: the NPC, the zone, the coordinates and your level. Name a chain, play it, and copy a clean step list out of the game for your notes, your guild or a guide site.
+
+Commands: `/scribe` window · `/scribe start <name>` · `/scribe stop` · `/scribe export [name]` · `/scribe chains` · `/scribe fast [all]` · `/scribe delete <name>` · `/scribe clear` · `/scribe help` (also `/questscribe`)
+
+## Questmates: who in the group has which quest?
+
+**"Does everyone have the Deadmines quests?" — five people open their quest logs and read them out.** Questmates compares the group's quest logs for you: every quest with who has it, who has already finished it and who is missing it, and one click shares your quests with the members who lack them.
+
+Commands: `/qm` window · `/qm check` (ask the group) · `/qm share` · `/qm auto on|off` · `/qm help` (also `/questmates`)
+
+## Logkeeper: keep the quest log tidy
+
+**Twenty quests and half of them gray?** Logkeeper tells you which quests stopped being worth your time when you level up, and gives you a quick overview of your log.
+
+Commands: `/qlog` · `/qlog notify on|off` · `/qlog help` (also `/logkeeper`)
+
+## Trainwise: is it worth going back to the trainer?
+
+**You hit a new level in the middle of a zone. Is there anything worth the trip back, and can you afford it?** Forever reworked spell ranks, so lists from the original game are no longer reliable. Trainwise reads your own class trainer's list from the game, including spells for later levels, and tells you at every level up what is new and what it costs.
+
+Commands: `/tw` window · `/tw list` · `/tw next` · `/tw save 30` (cost of everything through level 30) · `/tw alts` · `/tw notify on|off` · `/tw help` (also `/trainwise`)
+
+## Repwise: how many more to Honored?
+
+**400 to Honored. Is that 80 more Defias Pillagers, or two quests?** Repwise remembers what gave you reputation and how much, and works out how many kills or quests are left to the next standing.
+
+Commands: `/rep` · `/rep <faction>` · `/rep forget` · `/rep help` (also `/repwise`)
+
+## Breather: how much of your play time goes to resting?
+
+**Fighting, or sitting and drinking?** Breather sorts every second of play into fighting, recovering and everything else, so you can see where your leveling time really goes.
+
+Commands: `/breather` · `/breather history` · `/breather reset` · `/breather help` (also `/rest`)
+
+## Packwise: how many come along when you pull this one?
+
+**One thug, or three?** Packwise remembers how many enemies joined each time you pulled a creature, and puts the answer on its tooltip before you pull again.
+
+Commands: `/pack` · `/pack <creature>` · `/pack tooltip on|off` · `/pack forget` · `/pack help` (also `/packwise`)
+
+## Edgewise: is your weapon skill behind?
+
+**New bow, and suddenly you miss everything?** A weapon type you rarely used starts far below its maximum skill, and a low weapon skill means more misses and glancing blows. Edgewise tells you when that is the case.
+
+Commands: `/edge` · `/edge warn on|off` · `/edge help` (also `/edgewise`)
+
+## Second Wind: spirit healer or corpse run?
+
+**You are a ghost at the graveyard. Is the run back worth it, or do you take the spirit healer?** The spirit healer costs durability on every item and gives resurrection sickness, but the game does not tell you what that means for your gear. Second Wind shows it, the moment you release.
+
+Commands: `/wind` card · `/wind check` · `/wind stats` · `/wind announce on|off` · `/wind help` (also `/secondwind`)
+
+## Flightbook: how long is this flight?
+
+**Enough time to make tea, or not?** Flightbook times every flight you take and shows the time on the flight map and when you take off.
+
+Commands: `/fly` · `/fly announce on|off` · `/fly forget` · `/fly help` (also `/flightbook`)
+
+## Pathwise: how long does it take to get there?
+
+**Is Sentinel Hill five minutes away or fifteen?** Pathwise remembers how long each stretch between places took you, on foot and mounted, and adds up the quickest known route from where you stand.
+
+Commands: `/path <place>` · `/path places` · `/path forget` · `/path help` (also `/pathwise`)
+
+## Hearthbook: where is everyone bound?
+
+**Is your alchemist still bound to Booty Bay?** Hearthbook remembers every character's bind location and hearthstone cooldown, so you can plan before you log over.
+
+Commands: `/hs` · `/hs forget <character>` · `/hs help` (also `/hearthbook`)
+
+## Spotwise: where am I, and where was that spot?
+
+**Found a rich herb node, a rare spawn or a quest item?** Save the spot and find your way back. Spotwise shows your coordinates and remembers the places you mark.
+
+Commands: `/spot` · `/spot add <note>` · `/spot del <n>` · `/spot all` · `/spot party <n>` · `/spot say <n>` · `/spot coords on|off`
+
+## Good to know
+- Built for WoW: Forever. Everything stays on your own computer.
+- Free and open source (MIT). Every module is also documented on https://forever-workshop.pages.dev

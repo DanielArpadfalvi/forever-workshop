@@ -4,7 +4,7 @@
 -- running back) after. /rez lists it any time. Nothing is cast or sent for you.
 Rezwise = {}
 local R = Rezwise
-R.VERSION = "0.1.2"
+R.VERSION = "0.1.3"
 R.CLASSES = { PRIEST = true, PALADIN = true, SHAMAN = true, DRUID = true }
 -- the level each class learns its resurrection (druids only have Rebirth)
 R.MIN_LEVEL = { PRIEST = 10, PALADIN = 12, SHAMAN = 12, DRUID = 20 }
@@ -76,8 +76,11 @@ function R.CanRez()
   return type(level) ~= "number" or level >= (R.MIN_LEVEL[R.class] or 1)
 end
 
+-- Paused on this character (/rez off): no after-fight line.
+function R.Paused() return R.char and R.char.paused and true or false end
+
 function R.AfterFight()
-  if not R.db or not R.db.notify or not R.CanRez() or yes(UnitIsDeadOrGhost, "player") then return nil end
+  if not R.db or not R.db.notify or R.Paused() or not R.CanRez() or yes(UnitIsDeadOrGhost, "player") then return nil end
   local text, lying = R.Text()
   if not text or #lying == 0 then lastKey = nil; return nil end
   local key = table.concat(lying, ",")
@@ -87,11 +90,14 @@ function R.AfterFight()
   return text
 end
 
-local function help() print_("/rez  who is dead  ·  /rez notify on|off") end
+local function help() print_("/rez  who is dead  ·  /rez notify on|off  ·  /rez off  pause on this character  ·  /rez on  resume") end
 
 function R.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
   if cmd == "help" then help()
+  elseif cmd == "off" or cmd == "pause" then R.char.paused = true; print_("paused on this character. /rez on to resume.")
+  elseif cmd == "on" or cmd == "resume" then R.char.paused = nil; lastKey = nil; print_("on again for this character.")
+  elseif cmd == "" and R.Paused() then print_("paused – /rez on to resume")
   elseif cmd == "notify" then R.db.notify = arg ~= "off"; print_("After-fight line " .. (R.db.notify and "on" or "off"))
   elseif cmd == "" then print_(R.Text() or "Nobody in your group is dead.")
   else help() end
@@ -107,6 +113,8 @@ function R.Init()
   RezwiseDB = RezwiseDB or {}
   for k, v in pairs(defaults) do if RezwiseDB[k] == nil then RezwiseDB[k] = v end end
   R.db = RezwiseDB
+  if type(RezwiseCharDB) ~= "table" then RezwiseCharDB = {} end
+  R.char = RezwiseCharDB
   local _, class = UnitClass("player")
   R.class = class
   R.healer = R.CLASSES[class] or false

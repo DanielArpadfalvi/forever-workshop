@@ -4,7 +4,7 @@
 -- where you are. Learned from your own flights, account-wide.
 Flightbook = {}
 local F = Flightbook
-F.VERSION = "0.1.2"
+F.VERSION = "0.1.3"
 F.MAX_TIMES = 3
 
 local defaults = { announce = true, routes = {} }
@@ -14,6 +14,9 @@ local flight           -- { from, to, t }
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff90c0ffFlightbook|r " .. msg) end
 F.print = print_
+
+-- Paused on this character: flights are still timed quietly, but no tooltip line and no take-off line.
+function F.IsPaused() return type(FlightbookCharDB) == "table" and FlightbookCharDB.paused == true end
 
 local function mmss(s)
   s = math.floor(s + 0.5)
@@ -54,7 +57,7 @@ function F.TakeOff(now)
   F.db.flight = flight          -- a /reload in the air goes on timing the same flight
   pending = nil
   local known = F.Known(flight.from, flight.to)
-  if known and F.db.announce then
+  if known and F.db.announce and not F.IsPaused() then
     print_(string.format("To %s: about %s, landing at %s.", flight.to, mmss(known), date("%H:%M", time() + math.floor(known + 0.5))))
   end
   return flight
@@ -89,7 +92,7 @@ function F.ShowNode(index)
   if lastShown and lastShown.i == index and now - lastShown.t < 0.05 then return end
   lastShown = { i = index, t = now }
   local to = index and nodeName(index)
-  if not to or not origin then return end
+  if not to or not origin or F.IsPaused() then return end
   local known, n = F.Known(origin, to)
   if known and GameTooltip then
     GameTooltip:AddLine(string.format("Flight time: %s%s", mmss(known), n > 1 and string.format(" (%d flights)", n) or ""), 0.56, 0.75, 1)
@@ -97,14 +100,22 @@ function F.ShowNode(index)
   end
 end
 
-local function help() print_("/fly  known flights from here  ·  /fly announce on|off  ·  /fly forget") end
+local function help()
+  print_("/fly  known flights from here  ·  /fly announce on|off  ·  /fly forget")
+  print_("/fly off  pauses Flightbook on this character (flights are still timed quietly)  ·  /fly on  resumes it")
+end
 
 function F.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
-  if cmd == "help" then help()
+  if cmd == "off" or cmd == "pause" then
+    FlightbookCharDB.paused = true; print_("Paused on this character. /fly on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    FlightbookCharDB.paused = nil; print_("On again for this character.")
+  elseif cmd == "" and F.IsPaused() then print_("paused – /fly on to resume (/fly list still lists flights)")
+  elseif cmd == "help" then help()
   elseif cmd == "announce" then F.db.announce = arg ~= "off"; print_("Take-off line " .. (F.db.announce and "on" or "off"))
   elseif cmd == "forget" then F.db.routes = {}; print_("Forgot all flights.")
-  elseif cmd == "" then
+  elseif cmd == "" or cmd == "list" then
     local from = origin or F.db.last
     local r = from and F.db.routes[from]
     if not r or not next(r) then print_("No known flights from " .. tostring(from or "here") .. " yet. Flights are learned when you take them."); return end
@@ -174,6 +185,7 @@ function F.Init()
   FlightbookDB = FlightbookDB or {}
   for k, v in pairs(defaults) do if FlightbookDB[k] == nil then FlightbookDB[k] = (type(v) == "table") and {} or v end end
   F.db = FlightbookDB
+  FlightbookCharDB = type(FlightbookCharDB) == "table" and FlightbookCharDB or {}
   F.HookMap()
   SLASH_FLIGHTBOOK1 = "/fly"; SLASH_FLIGHTBOOK2 = "/flightbook"
   SlashCmdList.FLIGHTBOOK = F.Slash

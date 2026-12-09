@@ -217,6 +217,7 @@ function R.BuildUI()
 end
 
 function R.Show() if not ui then R.BuildUI() end; ui:Show(); R.Refresh() end
+function R.HideUI() if ui then ui:Hide() end; if box then box:Hide() end end
 function R.Toggle() if not ui then R.BuildUI() end; if ui:IsShown() then ui:Hide() else R.Show() end end
 R.OnChange(function() R.Refresh() end)
 

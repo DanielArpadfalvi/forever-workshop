@@ -2,8 +2,9 @@
 ## Title: Rarelore
 ## Notes: Rare creatures learned from the game: where and when you saw them, an alert when one shows up, and respawn times measured from kills.
 ## Author: Forever Workshop
-## Version: 0.2.2
+## Version: 0.2.3
 ## SavedVariables: RareloreDB
+## SavedVariablesPerCharacter: RareloreCharDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/rarelore
 

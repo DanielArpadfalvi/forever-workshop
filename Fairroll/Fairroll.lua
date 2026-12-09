@@ -16,7 +16,7 @@ local function hasSecret(...)
   return false
 end
 local F = _G.Fairroll
-F.VERSION = "0.1.4"
+F.VERSION = "0.1.5"
 F.PREFIX = "FAIRROLL"
 F.PROTO = 1
 F.SEND_GAP = 5
@@ -32,6 +32,10 @@ F.session = session
 local function now() return GetTime() end
 local function stamp() return time and time() or 0 end
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffe0b050Fairroll:|r " .. msg) end
+-- Paused on this character (/fr off): rolls are still logged quietly, but nothing is shown, said or sent.
+function F.Paused() return me ~= nil and me.paused == true end
+-- Lines Fairroll prints by itself after group events; /fr quiet silences them.
+local function note(msg) if not F.Paused() and not (db and db.opts.quiet) then say(msg) end end
 F.say = say
 local function api(ns, name) return (ns and ns[name]) or _G[name] end
 
@@ -238,7 +242,7 @@ end
 
 function F.Broadcast(force)
   local kind = groupKind()
-  if not kind or not db.opts.sync or not isLeader(UnitName("player")) then return false end
+  if not kind or not db.opts.sync or F.Paused() or not isLeader(UnitName("player")) then return false end
   if not force and now() - session.lastSend < F.SEND_GAP then
     if not session.sendPending and C_Timer and C_Timer.After then
       session.sendPending = true
@@ -253,7 +257,7 @@ end
 
 function F.Query()
   local kind = groupKind()
-  if not kind or not db.opts.sync then return false end
+  if not kind or not db.opts.sync or F.Paused() then return false end
   if session.lastQuery and now() - session.lastQuery < 30 then return false end
   session.lastQuery = now()
   SendAddon("Q", kind)
@@ -261,7 +265,7 @@ function F.Query()
 end
 
 function F.OnAddonMessage(prefix, msg, _, sender)
-  if prefix ~= F.PREFIX or type(msg) ~= "string" then return end
+  if prefix ~= F.PREFIX or type(msg) ~= "string" or F.Paused() then return end
   local who = shortName(sender)
   if not who or who == UnitName("player") then return end
   if msg == "Q" then F.Broadcast(); return end
@@ -271,7 +275,7 @@ function F.OnAddonMessage(prefix, msg, _, sender)
   local old = session.groupRule
   session.groupRule = { rule = rule, by = who }
   if not old or old.rule ~= rule or old.by ~= who then
-    say(string.format("%s set the group's loot rule: %s.", who, F.RULES[rule].name))
+    note(string.format("%s set the group's loot rule: %s.", who, F.RULES[rule].name))
     F.Changed("rule")
   end
 end
@@ -408,10 +412,10 @@ local function reportNeed(roll, name, choice)
     table.insert(p.recent, 1, { item = roll.item, why = choice.why, t = stamp() })
     while #p.recent > 5 do table.remove(p.recent) end
     if name == UnitName("player") then
-      say(string.format("Heads-up: your Need on %s breaks the group's rule (%s).", roll.link or roll.item, choice.why))
+      note(string.format("Heads-up: your Need on %s breaks the group's rule (%s).", roll.link or roll.item, choice.why))
     elseif db.opts.watch then
       local cname = choice.class and F.CLASSES[choice.class] and F.CLASSES[choice.class].name or "?"
-      say(string.format("%s (%s) rolled Need on %s: %s.", name, cname, roll.link or roll.item, choice.why))
+      note(string.format("%s (%s) rolled Need on %s: %s.", name, cname, roll.link or roll.item, choice.why))
     end
   end
 end
@@ -518,6 +522,7 @@ function F.OnStartRoll(rollID)
   roll.rule = F.Rule()
   session.open[rollID] = roll
   local text, fits = F.HintFor(link)
+  if F.Paused() then F.Changed("rolls"); return end
   if not text and C_Timer and C_Timer.After then
     C_Timer.After(0.5, function() if session.open[rollID] then F.ShowHint(rollID, F.HintFor(link)) end end)
   else
@@ -526,14 +531,14 @@ function F.OnStartRoll(rollID)
       C_Timer.After(0.2, function() if session.open[rollID] then F.ShowHint(rollID, text) end end)
     end
     if db.opts.hint and roll.quality and roll.quality >= 2 and F.Rule() ~= "ffa" and not fits then
-      say(string.format("%s: %s", link, (plain(text):gsub("\n", ". "))))
+      note(string.format("%s: %s", link, (plain(text):gsub("\n", ". "))))
     end
   end
   F.Changed("rolls")
 end
 
 function F.ShowHint(rollID, text)
-  if not text then return end
+  if not text or F.Paused() then return end
   for i = 1, (NUM_GROUP_LOOT_FRAMES or 4) do
     local frame = _G["GroupLootFrame" .. i]
     if frame and frame.rollID == rollID then
@@ -548,6 +553,14 @@ function F.ShowHint(rollID, text)
       frame.fairrollText:Show()
       return frame
     end
+  end
+end
+
+-- Hides every hint beside the roll windows (used when pausing).
+function F.HideHints()
+  for i = 1, (NUM_GROUP_LOOT_FRAMES or 4) do
+    local frame = _G["GroupLootFrame" .. i]
+    if frame and frame.fairrollText then frame.fairrollText:Hide() end
   end
 end
 
@@ -639,7 +652,7 @@ function F.Init()
   db.chars = db.chars or {}
   db.players = db.players or {}
   db.opts = db.opts or {}
-  for k, v in pairs({ watch = true, hint = true, tooltip = true, sync = true, rule = F.DEFAULT_RULE }) do
+  for k, v in pairs({ watch = true, hint = true, tooltip = true, sync = true, quiet = false, rule = F.DEFAULT_RULE }) do
     if db.opts[k] == nil then db.opts[k] = v end
   end
   if not F.RULES[db.opts.rule] then db.opts.rule = F.DEFAULT_RULE end
@@ -661,6 +674,7 @@ local HELP = {
   "/fr player <name> - what you have seen from a player",
   "/fr forget <name> - delete a player's record",
   "/fr watch | hint | tooltip | sync - toggle Need alerts, roll hints, unit tooltips, group sharing",
+  "/fr off | on - pause or resume Fairroll on this character (rolls are still logged quietly); /fr quiet - no chat lines",
 }
 
 function F.FindRule(text)
@@ -674,7 +688,17 @@ end
 function F.Slash(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = (cmd or ""):lower()
-  if cmd == "" or cmd == "show" then
+  if cmd == "off" or cmd == "pause" then
+    me.paused = true
+    F.HideHints()
+    if F.Hide then F.Hide() end
+    say("paused on this character. /fr on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    me.paused = nil
+    say("on.")
+  elseif cmd == "" and F.Paused() then
+    say("paused – /fr on to resume")
+  elseif cmd == "" or cmd == "show" then
     if F.Toggle then F.Toggle() else F.Slash("rule") end
   elseif cmd == "rule" then
     if rest == "" then
@@ -711,7 +735,7 @@ function F.Slash(input)
     local name = rest:gsub("^%l", string.upper)
     if db.players[name] then db.players[name] = nil; say("Forgot " .. name .. "."); F.Changed("players")
     else say("No record for " .. name .. ".") end
-  elseif cmd == "watch" or cmd == "hint" or cmd == "tooltip" or cmd == "sync" then
+  elseif cmd == "watch" or cmd == "hint" or cmd == "tooltip" or cmd == "sync" or cmd == "quiet" then
     db.opts[cmd] = not db.opts[cmd]
     say(cmd .. " " .. (db.opts[cmd] and "on" or "off") .. ".")
     if cmd == "sync" and not db.opts.sync then session.groupRule = nil; F.Changed("rule") end

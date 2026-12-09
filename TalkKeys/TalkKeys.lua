@@ -6,9 +6,11 @@
 
 local TK = {}
 _G.TalkKeys = TK
-TK.VERSION = "0.1.2"
+TK.VERSION = "0.1.3"
 local DEFAULTS = { enabled = true, card = true }
 local db
+local cdb             -- per character: { paused = true }
+local dismissed       -- the player closed the card for the current conversation
 local mode            -- "gossip" | "greeting" | "detail" | "progress" | "reward"
 local entries = {}    -- { label, fn }
 local pickedReward
@@ -87,8 +89,10 @@ function TK.SpaceAction()
 end
 
 -- Returns true when the key was used (so it does not reach the game).
+function TK.Paused() return cdb ~= nil and cdb.paused == true end
+
 function TK.Press(key)
-  if not db or not db.enabled or not mode then return false end
+  if not db or not db.enabled or not mode or TK.Paused() or dismissed then return false end
   if (InCombatLockdown and InCombatLockdown()) or typing() then return false end
   if GetTime and GetTime() - modeAt < GUARD then return (key == "SPACE" and TK.SpaceAction() ~= nil) end
   if key == "SPACE" then
@@ -110,6 +114,8 @@ end
 
 -- Card --------------------------------------------------------------------------------------------
 local card
+local hiding          -- our own Hide calls, so OnHide can tell them from Esc
+local function hideCard() hiding = true; card:Hide(); hiding = false end
 function TK.Refresh()
   if not card then
     card = CreateFrame("Frame", "TalkKeysCard", UIParent, "BackdropTemplate")
@@ -117,7 +123,15 @@ function TK.Refresh()
     card:SetFrameStrata("DIALOG")
     if card.SetBackdrop then card:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } }); card:SetBackdropColor(0, 0, 0, 0.75) end
     card.text = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    card.text:SetPoint("TOPLEFT", 8, -8); card.text:SetWidth(214); card.text:SetJustifyH("LEFT"); card.text:SetSpacing(3)
+    card.text:SetPoint("TOPLEFT", 8, -8); card.text:SetWidth(200); card.text:SetJustifyH("LEFT"); card.text:SetSpacing(3)
+    -- close for this conversation: the x button or Esc
+    card.close = CreateFrame("Button", nil, card)
+    card.close:SetSize(16, 16); card.close:SetPoint("TOPRIGHT", -3, -3)
+    card.close:SetNormalFontObject("GameFontNormalSmall"); card.close:SetHighlightFontObject("GameFontHighlightSmall")
+    card.close:SetText("x")
+    card.close:SetScript("OnClick", function() card:Hide() end)
+    card:SetScript("OnHide", function(self) if not hiding and not self:IsShown() then dismissed = true end end)
+    if UISpecialFrames then table.insert(UISpecialFrames, "TalkKeysCard") end
     card:EnableKeyboard(true)
     if card.SetPropagateKeyboardInput then pcall(card.SetPropagateKeyboardInput, card, true) end  -- keys reach the game unless we use them
     card:SetScript("OnKeyDown", function(self, key)
@@ -127,7 +141,7 @@ function TK.Refresh()
       end
     end)
   end
-  if not mode or not db.enabled or (InCombatLockdown and InCombatLockdown()) then card:Hide(); return end
+  if not mode or not db.enabled or TK.Paused() or dismissed or (InCombatLockdown and InCombatLockdown()) then hideCard(); return end
   local lines = {}
   for i = 1, math.min(9, #entries) do
     local e = entries[i]
@@ -137,7 +151,7 @@ function TK.Refresh()
   local label = TK.SpaceAction()
   if label then lines[#lines + 1] = "|cffd0a0ffSpace|r  " .. label
   elseif mode == "reward" then lines[#lines + 1] = "|cff999999Pick a reward, then Space to take it|r" end
-  if #lines == 0 then card:Hide(); return end
+  if #lines == 0 then hideCard(); return end
   if db.card then
     card.text:SetText(table.concat(lines, "\n"))
     card:SetHeight(16 + #lines * 15)
@@ -162,6 +176,8 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     TalkKeysDB = TalkKeysDB or {}
     db = TalkKeysDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = v end end
+    TalkKeysCharDB = TalkKeysCharDB or {}
+    cdb = TalkKeysCharDB
     return
   end
   if not db then return end
@@ -178,6 +194,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
   elseif event == "GOSSIP_CLOSED" then if mode == "gossip" then mode = nil end
   elseif event == "QUEST_FINISHED" then if mode ~= "gossip" then mode = nil end
   end
+  if not mode then dismissed = nil end   -- the conversation is over: the next one shows the card again
   if mode and (mode ~= before or event ~= "GOSSIP_CLOSED") and event ~= "PLAYER_REGEN_DISABLED" and event ~= "PLAYER_REGEN_ENABLED"
     and event ~= "GOSSIP_CLOSED" and event ~= "QUEST_FINISHED" then
     modeAt = GetTime and GetTime() or 0
@@ -189,7 +206,11 @@ SLASH_TALKKEYS1 = "/talkkeys"
 SLASH_TALKKEYS2 = "/tk"
 SlashCmdList.TALKKEYS = function(input)
   local cmd = (input or ""):lower():match("^%s*(%S*)")
-  if cmd == "toggle" then db.enabled = not db.enabled; say(db.enabled and "on" or "off"); TK.Refresh()
+  if cmd == "off" or cmd == "pause" then cdb.paused = true; say("paused on this character. /tk on to resume."); TK.Refresh()
+  elseif cmd == "on" or cmd == "resume" then cdb.paused = nil; dismissed = nil; say("resumed."); TK.Refresh()
+  elseif cmd == "" and TK.Paused() then say("paused – /tk on to resume")
+  elseif cmd == "toggle" then db.enabled = not db.enabled; say(db.enabled and "on" or "off"); TK.Refresh()
   elseif cmd == "card" then db.card = not db.card; say("number card " .. (db.card and "shown" or "hidden (keys still work)")); TK.Refresh()
-  else say("v" .. TK.VERSION .. ": Space accepts, continues and completes, 1-9 pick. Rewards need two presses. /tk toggle | card") end
+  else say("v" .. TK.VERSION .. ": Space accepts, continues and completes, 1-9 pick. Rewards need two presses. /tk toggle | card")
+    say("/tk off pauses Talk Keys on this character, /tk on resumes. Close the number card with x or Esc for one conversation.") end
 end

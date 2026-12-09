@@ -21,7 +21,7 @@ local function hasSecret(...)
 end
 Logkeeper = {}
 local L = Logkeeper
-L.VERSION = "0.1.3"
+L.VERSION = "0.1.4"
 
 local defaults = { notify = true }
 local known = {}        -- quests already gray when last checked
@@ -30,6 +30,9 @@ local fullWarned = false
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffd0c080Logkeeper|r " .. msg) end
 L.print = print_
+-- /qlog off pauses the messages on this character; gray quests are still noted quietly.
+local function paused() return LogkeeperCharDB and LogkeeperCharDB.paused and true or false end
+L.IsPaused = paused
 
 -- Highest quest level that gives (almost) no experience for a player of this level.
 function L.GrayLevel(level)
@@ -79,7 +82,7 @@ function L.Check(level)
   for _, q in ipairs(gray) do if not known[q.id] then new[#new + 1] = q end end
   known = {}
   for _, q in ipairs(gray) do known[q.id] = true end
-  if #new > 0 and L.db.notify then
+  if #new > 0 and L.db.notify and not paused() then
     local names = {}
     for _, q in ipairs(new) do names[#names + 1] = string.format("[%d] %s", q.level, q.title) end
     print_(string.format("%d quest%s turned gray: %s. /qlog for more.", #new, #new == 1 and "" or "s", table.concat(names, ", ")))
@@ -91,7 +94,7 @@ end
 function L.CheckFull()
   local count, max = #L.Quests(), L.MaxQuests()
   if count < max - 2 then fullWarned = false; return false end
-  if fullWarned or not L.db.notify then return false end
+  if fullWarned or not L.db.notify or paused() then return false end
   if InCombatLockdown and InCombatLockdown() then return false end
   fullWarned = true
   local gray = L.Gray(L.Quests())
@@ -99,11 +102,20 @@ function L.CheckFull()
   return true
 end
 
-local function help() print_("/qlog  log overview  ·  /qlog notify on|off  gray and full-log messages") end
+local function help()
+  print_("/qlog  log overview  ·  /qlog notify on|off  gray and full-log messages")
+  print_("/qlog off | on  pause or resume Logkeeper on this character")
+end
 
 function L.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
-  if cmd == "help" then help()
+  if cmd == "off" or cmd == "pause" then
+    LogkeeperCharDB.paused = true; pending = false
+    print_("paused on this character. /qlog on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    LogkeeperCharDB.paused = nil; print_("on again.")
+  elseif cmd == "" and paused() then print_("paused – /qlog on to resume")
+  elseif cmd == "help" then help()
   elseif cmd == "notify" then L.db.notify = arg ~= "off"; print_("Messages " .. (L.db.notify and "on" or "off"))
   elseif cmd == "" then
     local quests = L.Quests()
@@ -142,6 +154,7 @@ function L.Init()
   LogkeeperDB = LogkeeperDB or {}
   for k, v in pairs(defaults) do if LogkeeperDB[k] == nil then LogkeeperDB[k] = (type(v) == "table") and {} or v end end
   L.db = LogkeeperDB
+  LogkeeperCharDB = LogkeeperCharDB or {}
   L.Seed()
   SLASH_LOGKEEPER1 = "/qlog"; SLASH_LOGKEEPER2 = "/logkeeper"
   SlashCmdList.LOGKEEPER = L.Slash

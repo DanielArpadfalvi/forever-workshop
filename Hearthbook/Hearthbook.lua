@@ -3,7 +3,7 @@
 -- shows when it is ready, and at an innkeeper it tells you if you are already bound there. Account-wide; nothing is sent.
 Hearthbook = {}
 local H = Hearthbook
-H.VERSION = "0.1.2"
+H.VERSION = "0.1.3"
 H.HEARTHSTONE = 6948
 
 local defaults = { chars = {} }
@@ -17,6 +17,9 @@ local function me()
   H.db.chars[H.Key()] = c
   return c
 end
+
+-- Paused on this character (/hs off): no tooltip line, no innkeeper line; binds and cooldowns are still noted quietly.
+function H.IsPaused() return H.db ~= nil and me().paused == true end
 
 -- Seconds until the hearthstone is ready (0 if ready).
 function H.Cooldown()
@@ -47,20 +50,28 @@ end
 local function short(key) return (key:gsub("%-.*$", "")) end
 
 function H.TooltipItem(tt)
-  if not tt.GetItem then return end
+  if not tt.GetItem or H.IsPaused() then return end
   local _, link = tt:GetItem()
   if not link or not link:find("item:" .. H.HEARTHSTONE .. ":") then return end
   local left = H.Cooldown()
   tt:AddLine(left > 0 and ("Hearthbook: ready in " .. H.Left(left)) or "Hearthbook: ready", 1, 0.75, 0.44)
 end
 
-local function help() print_("/hs  every character's bind and cooldown  ·  /hs forget <character>") end
+local function help()
+  print_("/hs  every character's bind and cooldown  ·  /hs forget <character>")
+  print_("/hs off  pauses Hearthbook on this character (binds are still noted quietly)  ·  /hs on  resumes it")
+end
 
 function H.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
   local cmd, arg = text:match("^(%S*)%s*(.-)$")
   cmd = cmd:lower()
-  if cmd == "help" then help()
+  if cmd == "off" or cmd == "pause" then
+    me().paused = true; print_("Paused on this character. /hs on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    me().paused = nil; print_("On again for this character.")
+  elseif cmd == "" and H.IsPaused() then print_("paused – /hs on to resume (/hs list still lists your characters)")
+  elseif cmd == "help" then help()
   elseif cmd == "forget" then
     -- "Bob-RealmA" exactly, or "bob" when only one realm has a Bob
     local want, fits = arg:lower(), {}
@@ -71,7 +82,7 @@ function H.Slash(msg)
     if #fits == 1 then H.db.chars[fits[1]] = nil; print_("Forgot " .. fits[1] .. ".")
     elseif #fits > 1 then table.sort(fits); print_("More than one character is called that: " .. table.concat(fits, ", ") .. ". Use the full name.")
     else print_("No character called \"" .. arg .. "\".") end
-  elseif cmd == "" then
+  elseif cmd == "" or cmd == "list" then
     H.Update()
     local list, now, mine = {}, time(), H.Key()
     for key, c in pairs(H.db.chars) do list[#list + 1] = { key = key, c = c } end
@@ -86,7 +97,7 @@ end
 -- At an innkeeper, before you confirm: say if you are already bound here.
 function H.Binder(area)
   local bind = GetBindLocation and GetBindLocation()
-  if area and bind and area == bind then print_("You are already bound to " .. bind .. "."); return true end
+  if area and bind and area == bind and not H.IsPaused() then print_("You are already bound to " .. bind .. "."); return true end
   return false
 end
 

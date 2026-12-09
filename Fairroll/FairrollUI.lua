@@ -173,12 +173,13 @@ function F.BuildUI()
 end
 
 function F.Show() if not ui then F.BuildUI() end; ui:Show(); F.Refresh() end
+function F.Hide() if ui then ui:Hide() end end
 function F.Toggle() if not ui then F.BuildUI() end; if ui:IsShown() then ui:Hide() else F.Show() end end
 F.OnChange(function() F.Refresh() end)
 
 -- Unit tooltips: what you have seen from this player.
 local function addUnit(tt)
-  if not F.db or not F.db.opts.tooltip or not tt or not tt.GetUnit then return end
+  if not F.db or not F.db.opts.tooltip or F.Paused() or not tt or not tt.GetUnit then return end
   local name, unit = tt:GetUnit()
   if not name or (issecretvalue and issecretvalue(name)) or (unit and UnitIsPlayer and not UnitIsPlayer(unit)) then return end
   local line = F.PlayerLine(F.shortName(name))

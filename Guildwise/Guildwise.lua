@@ -4,11 +4,14 @@
 -- Reads the roster only; nothing is sent, nothing is changed.
 Guildwise = {}
 local G = Guildwise
-G.VERSION = "0.1.2"
+G.VERSION = "0.1.3"
 
 local defaults = { notify = true, rosters = {}, news = {} }
 local done = false       -- compared once this session
 local queue = {}
+
+-- Paused on this character: the roster is still compared quietly, but nothing is printed at login.
+function G.IsPaused() return type(GuildwiseCharDB) == "table" and GuildwiseCharDB.paused == true end
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff40d060Guildwise|r " .. msg) end
 G.print = print_
@@ -98,7 +101,7 @@ function G.Update()
   if not G.Summary(d) and G.db.news[key] then return d end
   G.db.news[key] = d
   local s = G.Summary(d)
-  if s and G.db.notify then queue[#queue + 1] = s end
+  if s and G.db.notify and not G.IsPaused() then queue[#queue + 1] = s end
   G.Flush()
   return d
 end
@@ -119,13 +122,22 @@ function G.Ago(t)
   return math.floor(s / 86400) .. " days ago"
 end
 
-local function help() print_("/gnews  what changed in the guild  ·  /gnews notify on|off") end
+local function help()
+  print_("/gnews  what changed in the guild  ·  /gnews notify on|off")
+  print_("/gnews off  pauses Guildwise on this character (the roster is still compared quietly)  ·  /gnews on  resumes it")
+end
 
 function G.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
-  if cmd == "help" then help()
+  if type(GuildwiseCharDB) ~= "table" then GuildwiseCharDB = {} end
+  if cmd == "off" or cmd == "pause" then
+    GuildwiseCharDB.paused = true; queue = {}; print_("Paused on this character. /gnews on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    GuildwiseCharDB.paused = nil; print_("On again for this character.")
+  elseif cmd == "" and G.IsPaused() then print_("paused – /gnews on to resume (/gnews list still shows the news)")
+  elseif cmd == "help" then help()
   elseif cmd == "notify" then G.db.notify = arg ~= "off"; print_("Login summary " .. (G.db.notify and "on" or "off"))
-  elseif cmd == "" then
+  elseif cmd == "" or cmd == "list" then
     local key = G.Key()
     local d = key and G.db.news[key]
     if not key then print_("You are not in a guild."); return end
@@ -151,6 +163,7 @@ function G.Init()
   GuildwiseDB = GuildwiseDB or {}
   for k, v in pairs(defaults) do if GuildwiseDB[k] == nil then GuildwiseDB[k] = (type(v) == "table") and {} or v end end
   G.db = GuildwiseDB
+  GuildwiseCharDB = type(GuildwiseCharDB) == "table" and GuildwiseCharDB or {}
   G.frame:RegisterEvent("GUILD_ROSTER_UPDATE"); G.frame:RegisterEvent("PLAYER_REGEN_ENABLED")
   SLASH_GUILDWISE1 = "/gnews"; SLASH_GUILDWISE2 = "/guildwise"
   SlashCmdList.GUILDWISE = G.Slash

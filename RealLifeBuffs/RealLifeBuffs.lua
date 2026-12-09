@@ -5,7 +5,7 @@
 
 local RLB = {}
 _G.RealLifeBuffs = RLB
-RLB.VERSION = "0.1.3"
+RLB.VERSION = "0.1.4"
 
 RLB.BUFFS = {
   { key = "water",   name = "Hydrated",        minutes = 45, icon = "Interface\\Icons\\INV_Drink_07",
@@ -19,6 +19,7 @@ RLB.BUFFS = {
 }
 local DEFAULTS = { enabled = true, sound = true, off = {}, minutes = {}, done = {}, day = nil }
 local db
+local char = {}      -- per character: { paused = true } after /rlb off
 local expires = {}   -- [key] = GetTime() when the buff fades
 local queued = {}    -- faded during combat, shown afterwards
 
@@ -28,6 +29,8 @@ local awaySince
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff8ad1ffReal-Life Buffs:|r " .. msg) end
 local function duration(b) return (db.minutes[b.key] or b.minutes) * 60 end
+local function paused() return char.paused and true or false end
+RLB.Paused = paused
 
 function RLB.Apply(key, seconds)
   for _, b in ipairs(RLB.BUFFS) do
@@ -87,11 +90,11 @@ local function buildPopup()
   local snooze = CreateFrame("Button", nil, popup, "UIPanelButtonTemplate")
   snooze:SetSize(150, 24); snooze:SetPoint("BOTTOMRIGHT", -16, 12); snooze:SetText("Snooze 10 min")
   snooze:SetScript("OnClick", function() popup.handled = true; RLB.Apply(popup.key, 600); popup:Hide(); RLB.Next() end)
-  -- closed with the X (or Escape): treat it as a snooze, so the reminder comes back
+  -- closed with the X (or Escape): this reminder is dismissed; the buff starts over and comes back next interval
   popup:SetScript("OnHide", function()
-    -- hidden with the whole UI (Alt+Z, a screenshot, a cinematic): it comes back with it, no snooze
+    -- hidden with the whole UI (Alt+Z, a screenshot, a cinematic): it comes back with it, no change
     if UIParent and UIParent.IsShown and not UIParent:IsShown() then return end
-    if not popup.handled and popup.key then RLB.Apply(popup.key, 600); RLB.UpdateBar() end
+    if not popup.handled and popup.key then RLB.Apply(popup.key); RLB.UpdateBar() end
     popup.handled = nil
   end)
   if UISpecialFrames then table.insert(UISpecialFrames, "RealLifeBuffsPopup") end
@@ -111,10 +114,11 @@ end
 function RLB.Next()
   if popup and popup:IsShown() then return end
   if InCombatLockdown and InCombatLockdown() then return end
-  if awaySince then return end
+  if awaySince or paused() then return end
   while #queued > 0 do
     local key = table.remove(queued, 1)
-    if db.enabled and not db.off[key] then
+    -- /rlb popup off: a faded buff only shows "!" on the bar
+    if db.enabled and not db.off[key] and db.popup ~= false then
       for _, b in ipairs(RLB.BUFFS) do if b.key == key then RLB.Remind(b) end end
       return
     end
@@ -148,7 +152,7 @@ function RLB.AwayChanged()
 end
 
 function RLB.Check()
-  if not db.enabled then return end
+  if not db.enabled or paused() then return end
   local now = GetTime()
   for _, b in ipairs(RLB.BUFFS) do
     if not db.off[b.key] and expires[b.key] and now >= expires[b.key] then
@@ -165,12 +169,18 @@ end
 local bar
 local function buildBar()
   bar = CreateFrame("Frame", "RealLifeBuffsBar", UIParent)
-  bar:SetSize(4 * 34, 44)
+  bar:SetSize(4 * 34 + 14, 44)
   bar:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -230, -80)
   bar:SetMovable(true); bar:EnableMouse(true)
   bar:RegisterForDrag("LeftButton")
   bar:SetScript("OnDragStart", bar.StartMoving)
   bar:SetScript("OnDragStop", bar.StopMovingOrSizing)
+  -- small close button: the bar stays hidden (reminders still come) until /rlb show
+  local x = CreateFrame("Button", nil, bar)
+  x:SetSize(14, 14); x:SetPoint("TOPRIGHT", 0, 0)
+  x:SetNormalFontObject("GameFontNormalSmall"); x:SetText("x")
+  x:SetScript("OnClick", function() db.hideBar = true; RLB.UpdateBar(); say("bar hidden. /rlb show brings it back.") end)
+  bar.close = x
   bar.slots = {}
   for i, b in ipairs(RLB.BUFFS) do
     local s = CreateFrame("Button", nil, bar)
@@ -194,7 +204,7 @@ end
 
 function RLB.UpdateBar()
   if not bar then return end
-  if not db.enabled then bar:Hide(); return end
+  if not db.enabled or paused() or db.hideBar then bar:Hide(); return end
   bar:Show()
   local now = GetTime()
   for i, b in ipairs(RLB.BUFFS) do
@@ -225,7 +235,7 @@ RLB.events = ev
 -- the clock runs on the event frame, so reminders keep coming with the bar or the whole UI hidden
 local elapsed = 0
 ev:SetScript("OnUpdate", function(_, e)
-  if not db then return end
+  if not db or paused() then return end
   elapsed = elapsed + e
   if elapsed >= 1 then elapsed = 0; RLB.Check(); RLB.UpdateBar() end
 end)
@@ -235,6 +245,8 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     RealLifeBuffsDB = RealLifeBuffsDB or {}
     db = RealLifeBuffsDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = (type(v) == "table") and {} or v end end
+    if type(RealLifeBuffsCharDB) ~= "table" then RealLifeBuffsCharDB = {} end
+    char = RealLifeBuffsCharDB
   elseif event == "PLAYER_LOGIN" and db then
     if not RLB.Restore() then
       for _, b in ipairs(RLB.BUFFS) do RLB.Apply(b.key) end -- a fresh session starts fully buffed
@@ -256,7 +268,21 @@ SlashCmdList.REALLIFEBUFFS = function(input)
   local cmd, a, b = (input or ""):lower():match("^%s*(%S*)%s*(%S*)%s*(%S*)")
   local valid = {}
   for _, x in ipairs(RLB.BUFFS) do valid[x.key] = x end
-  if cmd == "toggle" then
+  if (cmd == "off" or cmd == "pause") and a == "" then
+    char.paused = true
+    for i = #queued, 1, -1 do queued[i] = nil end
+    if popup and popup:IsShown() then popup.handled = true; popup:Hide() end
+    RLB.UpdateBar(); say("paused on this character. /rlb on to resume.")
+  elseif (cmd == "on" or cmd == "resume") and a == "" then
+    char.paused = nil
+    for _, x in ipairs(RLB.BUFFS) do RLB.Apply(x.key) end   -- start fresh
+    RLB.UpdateBar(); say("on again for this character.")
+  elseif cmd == "" and paused() then say("paused – /rlb on to resume")
+  elseif cmd == "hide" or cmd == "show" then
+    db.hideBar = (cmd == "hide") or nil; RLB.UpdateBar(); say("bar " .. (db.hideBar and "hidden" or "shown"))
+  elseif cmd == "popup" and (a == "on" or a == "off") then
+    db.popup = (a == "on"); say("reminder popups " .. a .. (a == "off" and " (faded buffs show ! on the bar)" or ""))
+  elseif cmd == "toggle" then
     db.enabled = not db.enabled
     -- back on: start fresh instead of firing everything that ran out meanwhile
     if db.enabled then for i = #queued, 1, -1 do queued[i] = nil end; for _, x in ipairs(RLB.BUFFS) do RLB.Apply(x.key) end end
@@ -280,6 +306,7 @@ SlashCmdList.REALLIFEBUFFS = function(input)
     db.sound = not db.sound; say("sound " .. (db.sound and "on" or "off"))
   else
     say("v" .. RLB.VERSION .. ": /rlb stats | toggle | off <buff> | on <buff> | every <buff> <min> | test | sound")
+    say("/rlb off | on  pause on this character · /rlb hide | show  the bar · /rlb popup off | on  reminder popups")
     say("buffs: water (45), posture (30), eyes (20), stretch (60)")
   end
 end

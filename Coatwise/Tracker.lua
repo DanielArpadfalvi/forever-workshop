@@ -106,19 +106,39 @@ function C.CreateTracker()
   f.hint:SetPoint("BOTTOM", f, "TOP", 0, 2)
   f.hint:SetText("Coatwise: drag, then /coat lock")
   f.rows = { makeRow(f, 1), makeRow(f, 2) }
+  -- small close button: hides the tracker until /coat show (remembered)
+  local x = CreateFrame("Button", "CoatwiseTrackerClose", f)
+  f.close = x
+  x:SetSize(14, 14)
+  x:SetPoint("BOTTOMLEFT", f, "TOPRIGHT", -2, -6)
+  x:SetNormalFontObject("GameFontHighlightSmall")
+  x:SetText("x")
+  x:SetScript("OnClick", function()
+    C.db.show = "off"; C.db.locked = true
+    C.Refresh()
+    C.print("Tracker hidden. /coat show brings it back.")
+  end)
   local acc = 0
-  f:SetScript("OnUpdate", function(_, elapsed)
+  f.onUpdate = function(_, elapsed)
     acc = acc + (elapsed or 0)
     if acc >= 0.5 then acc = 0; C.Refresh() end
-  end)
+  end
+  C.SetTicking(not C.IsPaused())
   C.ApplyLayout()
   f:Hide()
+end
+
+-- Starts or stops the tracker's OnUpdate (stopped while paused).
+function C.SetTicking(on)
+  local f = C.tracker
+  if f then f:SetScript("OnUpdate", on and f.onUpdate or nil) end
 end
 
 -- Redraws the tracker. `now` is a fresh reading when the caller has one; otherwise it reads again.
 function C.Refresh(now)
   local f = C.tracker
   if not f or not C.db then return end
+  if C.IsPaused() then f:Hide(); return end
   if now == nil then now = C.Read() end
   local t = clock()
   if now then last, lastAt = now, t

@@ -5,8 +5,8 @@
 
 local MI = {}
 _G.MagyarOra = MI
-MI.VERSION = "0.1.2"
-local DEFAULTS = { mark = true, alert = true, ekezet = false, alerted = {} }
+MI.VERSION = "0.1.3"
+local DEFAULTS = { mark = true, alert = true, sound = true, ekezet = false, alerted = {} }
 local db
 
 local function S(s)
@@ -23,6 +23,9 @@ local function str(v)
   return v
 end
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(S("|cffd94f4fMagyar Óra:|r " .. msg)) end
+-- /ora off: szünetel ezen a karakteren (nincs chatjelölés, reset-figyelmeztetés, óra-tooltip sor).
+local function paused() return MagyarOraCharDB and MagyarOraCharDB.paused and true or false end
+MI.IsPaused = paused
 
 -- Naptár-számítás (UTC), hogy a magyar nyári időszámítást a gép időzónájától függetlenül tudjuk.
 local function daysFromCivil(y, m, d)
@@ -192,7 +195,7 @@ end
 
 -- Chatjelölés: csak ha a helyi időd eltér a magyartól (külföldön élőknek).
 function MI.Mark(msg, now)
-  if not db or not db.mark or type(msg) ~= "string" then return nil end
+  if not db or not db.mark or paused() or type(msg) ~= "string" then return nil end
   now = now or time()
   local hu, loc = MI.HuOffset(now), MI.LocalOffset(now)
   if hu == loc then return nil end
@@ -225,7 +228,7 @@ MI.Filter = filter
 
 -- Figyelmeztetés 15 perccel a reset előtt.
 function MI.Tick(now)
-  if not db or not db.alert then return end
+  if not db or not db.alert or paused() then return end
   now = now or time()
   -- One warning per reset. The weekly reset is also a daily one: then only the weekly is announced.
   local function check(kind, sec, label)
@@ -239,7 +242,7 @@ function MI.Tick(now)
     end
     db.alerted[kind .. at] = true
     say(("%s %s múlva (%s magyar idő)."):format(label, MI.Duration(sec + 59), hhmm(now + sec, MI.HuOffset(now + sec))))
-    if PlaySound then pcall(PlaySound, (SOUNDKIT and SOUNDKIT.ALARM_CLOCK_WARNING_3) or 12867) end
+    if db.sound and PlaySound then pcall(PlaySound, (SOUNDKIT and SOUNDKIT.ALARM_CLOCK_WARNING_3) or 12867) end
     return true
   end
   check("w", MI.WeeklyReset(), "Heti reset")
@@ -251,7 +254,7 @@ local function hookClock()
   if not btn or not btn.HookScript or MI.clockHooked then return end
   MI.clockHooked = true
   btn:HookScript("OnEnter", function()
-    if not GameTooltip then return end
+    if not GameTooltip or paused() then return end
     local now = time()
     GameTooltip:AddLine(" ")
     GameTooltip:AddDoubleLine(S("Magyar idő"), hhmm(now, MI.HuOffset(now)), 0.85, 0.3, 0.3, 1, 1, 1)
@@ -273,6 +276,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     db = MagyarOraDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = type(v) == "table" and {} or v end end
     MI.db = db
+    MagyarOraCharDB = MagyarOraCharDB or {}
     if ChatFrame_AddMessageEventFilter then for _, e in ipairs(MARK_EVENTS) do ChatFrame_AddMessageEventFilter(e, filter) end end
   elseif event == "PLAYER_LOGIN" then
     hookClock()
@@ -297,12 +301,19 @@ SlashCmdList.MAGYARORA = function(input)
     if #parts == 1 then say(("%s %s: nálad és a szerveren is ugyanennyi."):format(fromLabel, c.hu)); return end
     say(fromLabel .. " " .. raw .. ": " .. table.concat(parts, " = "))
   end
-  if cmd:match("^%d") then showConv(MI.Convert(cmd, "hu"), "Magyar idő", cmd)
+  if cmd == "off" or cmd == "ki" or cmd == "pause" then
+    MagyarOraCharDB.paused = true; say("szünetel ezen a karakteren. /ora on: újra bekapcsol.")
+  elseif cmd == "on" or cmd == "be" or cmd == "resume" then
+    MagyarOraCharDB.paused = nil; say("újra bekapcsolva.")
+  elseif cmd == "" and paused() then say("szünetel – /ora on a folytatáshoz")
+  elseif cmd == "hang" or cmd == "sound" then
+    db.sound = not db.sound; say("hang a reset-figyelmeztetésnél: " .. (db.sound and "be" or "ki"))
+  elseif cmd:match("^%d") then showConv(MI.Convert(cmd, "hu"), "Magyar idő", cmd)
   elseif cmd == "helyi" then showConv(MI.Convert(rest, "loc"), "Helyi idő", rest)
   elseif cmd == "szerver" then showConv(MI.Convert(rest, "srv"), "Szerveridő", rest)
   elseif cmd == "jelol" or cmd == "jelöl" then db.mark = not db.mark; say("időpontok átváltása a chatben: " .. (db.mark and "be" or "ki"))
   elseif cmd == "riaszt" then db.alert = not db.alert; say("figyelmeztetés 15 perccel a reset előtt: " .. (db.alert and "be" or "ki"))
   elseif cmd == "ekezet" then db.ekezet = not db.ekezet; say(db.ekezet and "ő és ű betűk bekapcsolva" or "ő/ű helyett ö/ü (vagy telepítsd az Ékezetfixet)")
-  elseif cmd == "help" then say("v" .. MI.VERSION .. ": /ora | /ora 20:30 | helyi 19:30 | szerver 20:00 | jelol | riaszt")
+  elseif cmd == "help" then say("v" .. MI.VERSION .. ": /ora | /ora 20:30 | helyi 19:30 | szerver 20:00 | jelol | riaszt | hang | off / on (szünet ezen a karakteren)")
   else MI.Report() end
 end

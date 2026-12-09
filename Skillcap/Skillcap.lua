@@ -16,7 +16,7 @@ local function skillApi()
 end
 Skillcap = {}
 local S = Skillcap
-S.VERSION = "0.1.4"
+S.VERSION = "0.1.5"
 S.NEAR = 5
 
 S.PROFESSIONS = { Alchemy = true, Blacksmithing = true, Enchanting = true, Engineering = true, Herbalism = true,
@@ -125,8 +125,12 @@ function S.Check()
   return S.Flush()
 end
 
+-- Paused on this character (/skillcap off): skills are still followed quietly, but nothing is said.
+function S.Paused() return S.char ~= nil and S.char.paused == true end
+
 function S.Flush()
   if not S.db then return 0 end
+  if S.Paused() then queue = {}; return 0 end
   if #queue == 0 or (InCombatLockdown and InCombatLockdown()) then return 0 end
   local n = #queue
   if S.db.warn then for _, m in ipairs(queue) do print_(m) end end
@@ -134,11 +138,14 @@ function S.Flush()
   return n
 end
 
-local function help() print_("/skillcap  your professions and their caps  ·  /skillcap warn on|off") end
+local function help() print_("/skillcap  your professions and their caps  ·  /skillcap warn on|off  ·  /skillcap off|on  pause on this character") end
 
 function S.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
   if cmd == "help" then help()
+  elseif cmd == "off" or cmd == "pause" then S.char.paused = true; queue = {}; print_("Paused on this character. /skillcap on to resume.")
+  elseif cmd == "on" or cmd == "resume" then S.char.paused = nil; print_("On again: a note before a profession hits its cap.")
+  elseif cmd == "" and S.Paused() then print_("Paused – /skillcap on to resume.")
   elseif cmd == "warn" then S.db.warn = arg ~= "off"; print_("Warnings " .. (S.db.warn and "on" or "off"))
   elseif cmd == "" then
     local list = S.Skills()

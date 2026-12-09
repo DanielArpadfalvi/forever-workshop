@@ -11,13 +11,16 @@ local function hasSecret(...)
 end
 Honorwise = {}
 local H = Honorwise
-H.VERSION = "0.1.3"
+H.VERSION = "0.1.4"
 
 local defaults = { notify = true, tooltip = true, day = { kills = {}, honor = 0, n = 0, ends = 0 } }
 local queue = {}
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffe0c040Honorwise|r " .. msg) end
 H.print = print_
+-- /honor off pauses the tooltip line and notes on this character; kills are still counted silently.
+local function paused() return HonorwiseCharDB and HonorwiseCharDB.paused and true or false end
+H.IsPaused = paused
 
 -- Next kill value in percent after n kills today.
 function H.Next(n) return math.max(0, 100 - 25 * (n or 0)) end
@@ -75,7 +78,7 @@ function H.Kill(name, honor)
   local n = (d.kills[name] or 0) + 1
   d.kills[name] = n
   d.n, d.honor = d.n + 1, d.honor + (honor or 0)
-  if n == 4 and H.db.notify then
+  if n == 4 and H.db.notify and not paused() then
     queue[#queue + 1] = string.format("%s killed 4 times today: |cffff6060no more honor from them|r until the daily reset.", name)
   end
   H.Flush()
@@ -83,6 +86,7 @@ function H.Kill(name, honor)
 end
 
 function H.Flush()
+  if paused() then queue = {}; return 0 end
   if #queue == 0 or (InCombatLockdown and InCombatLockdown()) then return 0 end
   local k = #queue
   for _, m in ipairs(queue) do print_(m) end
@@ -100,7 +104,7 @@ function H.TipText(name)
 end
 
 function H.OnTooltip(tip)
-  if not H.db or not H.db.tooltip then return end
+  if not H.db or not H.db.tooltip or paused() then return end
   local _, unit = tip:GetUnit()
   if not unit or secret(unit) then return end
   local okP, isP = pcall(UnitIsPlayer, unit)
@@ -116,11 +120,21 @@ function H.OnTooltip(tip)
   end
 end
 
-local function help() print_("/honor  today's kills  ·  /honor tooltip on|off  ·  /honor notify on|off") end
+local function help()
+  print_("/honor  today's kills  ·  /honor tooltip on|off  ·  /honor notify on|off")
+  print_("/honor off | on  pause or resume the tooltip line and notes on this character (kills are still counted quietly)")
+end
 
 function H.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
-  if cmd == "help" then help()
+  if cmd == "off" or cmd == "pause" then
+    HonorwiseCharDB.paused = true; queue = {}
+    print_("paused on this character. /honor on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    HonorwiseCharDB.paused = nil
+    print_("on again.")
+  elseif cmd == "" and paused() then print_("paused – /honor on to resume")
+  elseif cmd == "help" then help()
   elseif cmd == "tooltip" then H.db.tooltip = arg ~= "off"; print_("Tooltip line " .. (H.db.tooltip and "on" or "off"))
   elseif cmd == "notify" then H.db.notify = arg ~= "off"; print_("Notes " .. (H.db.notify and "on" or "off"))
   elseif cmd == "" then
@@ -154,6 +168,7 @@ function H.Init()
   HonorwiseDB = HonorwiseDB or {}
   for k, v in pairs(defaults) do if HonorwiseDB[k] == nil then HonorwiseDB[k] = (type(v) == "table") and { kills = {}, honor = 0, n = 0, ends = 0 } or v end end
   H.db = HonorwiseDB
+  HonorwiseCharDB = HonorwiseCharDB or {}
   H.Build()
   H.frame:RegisterEvent("CHAT_MSG_COMBAT_HONOR_GAIN"); H.frame:RegisterEvent("PLAYER_REGEN_ENABLED")
   if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then

@@ -141,10 +141,11 @@ end
 
 function K.Show() if not ui then K.BuildUI() end; ui:Show(); K.Refresh() end
 function K.Toggle() if not ui then K.BuildUI() end; if ui:IsShown() then ui:Hide() else K.Show() end end
+function K.Hide() if ui then ui:Hide() end end
 K.OnChange(function() K.Refresh() end)
 
 local function addLines(tt)
-  if not K.db or not K.db.opts.tooltip or not tt or not tt.GetItem then return end
+  if not K.db or not K.db.opts.tooltip or K.IsPaused() or not tt or not tt.GetItem then return end
   if (GameTooltip or ItemRefTooltip) and tt ~= GameTooltip and tt ~= ItemRefTooltip then return end
   local name, link = tt:GetItem()
   if not name and link then name = link:match("%[(.-)%]") end

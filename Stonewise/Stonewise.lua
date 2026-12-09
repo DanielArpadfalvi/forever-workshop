@@ -18,7 +18,7 @@ local function hasSecret(...)
 end
 Stonewise = {}
 local S = Stonewise
-S.VERSION = "0.1.3"
+S.VERSION = "0.1.4"
 S.IDS = { [20707] = true, [20762] = true, [20763] = true, [20764] = true, [20765] = true }
 
 local defaults = { notify = true }
@@ -70,6 +70,9 @@ local function readable(u)
   return flag(UnitIsConnected, u) and flag(UnitIsVisible, u)
 end
 
+-- Paused on this character (/stones off): stones are still followed quietly, but nothing is said.
+function S.Paused() return S.char ~= nil and S.char.paused == true end
+
 function S.Scan()
   lastScan, dirty = GetTime(), false
   S.frame:SetScript("OnUpdate", nil)
@@ -95,7 +98,7 @@ function S.Scan()
   end
   for name, old in pairs(stones) do
     -- someone who left the group took the stone along: nothing to report
-    if not seen[name] and present[name] and old.by == me and S.warlock and S.db.notify then
+    if not seen[name] and present[name] and old.by == me and S.warlock and S.db.notify and not S.Paused() then
       local left = (old.expires or 0) - now
       if old.expires and old.expires > 0 and left <= 15 then
         queue[#queue + 1] = string.format("Your soulstone on %s ran out.", name)
@@ -109,6 +112,7 @@ function S.Scan()
 end
 
 function S.Flush()
+  if S.Paused() then queue = {}; return 0 end
   if #queue == 0 or (InCombatLockdown and InCombatLockdown()) then return 0 end
   local k = #queue
   for _, m in ipairs(queue) do print_(m) end
@@ -126,11 +130,14 @@ function S.List()
   return out
 end
 
-local function help() print_("/stones  who has a soulstone  ·  /stones notify on|off") end
+local function help() print_("/stones  who has a soulstone  ·  /stones notify on|off  ·  /stones off|on  pause on this character") end
 
 function S.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
   if cmd == "help" then help()
+  elseif cmd == "off" or cmd == "pause" then S.char.paused = true; queue = {}; print_("Paused on this character. /stones on to resume.")
+  elseif cmd == "on" or cmd == "resume" then S.char.paused = nil; print_("On again.")
+  elseif cmd == "" and S.Paused() then print_("Paused – /stones on to resume.")
   elseif cmd == "notify" then S.db.notify = arg ~= "off"; print_("Soulstone notes " .. (S.db.notify and "on" or "off"))
   elseif cmd == "" then
     S.Scan()
@@ -169,6 +176,8 @@ function S.Init()
   StonewiseDB = StonewiseDB or {}
   for k, v in pairs(defaults) do if StonewiseDB[k] == nil then StonewiseDB[k] = v end end
   S.db = StonewiseDB
+  StonewiseCharDB = StonewiseCharDB or {}
+  S.char = StonewiseCharDB
   local _, class = UnitClass("player")
   S.warlock = class == "WARLOCK"
   for _, ev in ipairs({ "UNIT_AURA", "GROUP_ROSTER_UPDATE", "PLAYER_REGEN_ENABLED" }) do S.frame:RegisterEvent(ev) end

@@ -4,7 +4,7 @@
 -- Tooltips then say "Pulls usually 2 (1-3)". Learned from your own fights, account-wide. Turn on enemy nameplates.
 Packwise = {}
 local P = Packwise
-P.VERSION = "0.1.2"
+P.VERSION = "0.1.3"
 P.WINDOW = 4          -- seconds after the pull that count
 P.MAX_SIZES = 12
 
@@ -13,6 +13,9 @@ local pull            -- { name, t, seen = { guid = true } }
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffe08080Packwise|r " .. msg) end
 P.print = print_
+
+-- Paused on this character (/pack off): no tooltip lines and no pull counting.
+function P.Paused() return PackwiseCharDB and PackwiseCharDB.paused and true or false end
 
 local function secret(v) return issecretvalue and issecretvalue(v) end
 
@@ -105,7 +108,7 @@ function P.Line(name)
 end
 
 function P.TooltipUnit(tt)
-  if not P.db.tooltip then return end
+  if not P.db.tooltip or P.Paused() then return end
   local _, unit = tt:GetUnit()
   if not unit or (issecretvalue and issecretvalue(unit)) or UnitIsPlayer(unit) or not UnitCanAttack("player", unit) then return end
   local name = UnitName(unit)
@@ -134,12 +137,22 @@ function P.Find(text)
   return list
 end
 
-local function help() print_("/pack  worst pulls in this zone  ·  /pack <creature>  its pulls  ·  /pack tooltip on|off  ·  /pack forget") end
+local function help()
+  print_("/pack  worst pulls in this zone  ·  /pack <creature>  its pulls  ·  /pack tooltip on|off  ·  /pack forget")
+  print_("/pack off  pause Packwise on this character (no tooltip lines, no counting)  ·  /pack on  resume")
+end
 
 function P.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
   local cmd, arg = text:lower():match("^(%S*)%s*(.-)$")
-  if cmd == "help" then help()
+  if cmd == "off" or cmd == "pause" then
+    PackwiseCharDB.paused = true; pull = nil
+    print_("Paused on this character. /pack on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    PackwiseCharDB.paused = false
+    print_("Resumed.")
+  elseif cmd == "" and P.Paused() then print_("paused – /pack on to resume")
+  elseif cmd == "help" then help()
   elseif cmd == "tooltip" then P.db.tooltip = arg ~= "off"; print_("Tooltip lines " .. (P.db.tooltip and "on" or "off"))
   elseif cmd == "forget" then P.db.mobs = {}; print_("Forgot all pulls.")
   elseif cmd == "" then
@@ -171,6 +184,7 @@ end
 
 function P.OnEvent(_, e)
   if e == "PLAYER_LOGIN" then P.Init()
+  elseif P.Paused() then return
   elseif e == "PLAYER_REGEN_DISABLED" then P.Start()
   elseif e == "PLAYER_REGEN_ENABLED" then P.Finish()
   end
@@ -180,6 +194,7 @@ function P.Init()
   PackwiseDB = PackwiseDB or {}
   for k, v in pairs(defaults) do if PackwiseDB[k] == nil then PackwiseDB[k] = (type(v) == "table") and {} or v end end
   P.db = PackwiseDB
+  if type(PackwiseCharDB) ~= "table" then PackwiseCharDB = {} end
   -- the Forever client (12.x) has no OnTooltipSetUnit; it uses TooltipDataProcessor
   if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, function(tt) if tt == GameTooltip then pcall(P.TooltipUnit, tt) end end)

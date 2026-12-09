@@ -12,7 +12,7 @@ local function hasSecret(...)
   return false
 end
 local H = _G.Halftier
-H.VERSION = "0.1.5"
+H.VERSION = "0.1.6"
 H.PREFIX = "HALFTIER"
 H.PROTO = 1
 H.SEND_GAP = 5      -- seconds between our party broadcasts
@@ -131,6 +131,9 @@ local function newChar()
   local faction = UnitFactionGroup and UnitFactionGroup("player") or "Alliance"
   return { class = class, faction = faction, done = 0, bank = {}, t0 = {}, t05 = {}, level = UnitLevel("player") or 0 }
 end
+
+-- Paused on this character (/half off): no login line, no tooltip lines, no party sync; progress is still tracked quietly.
+function H.IsPaused() return me ~= nil and me.paused == true end
 
 function H.Init()
   HalftierDB = HalftierDB or {}
@@ -533,7 +536,7 @@ local function groupKind()
 end
 
 function H.Broadcast(force)
-  if not db.opts.party then return false end
+  if not db.opts.party or H.IsPaused() then return false end
   local kind = groupKind()
   if not kind then return false end
   if not force and now() - session.lastSend < H.SEND_GAP then
@@ -572,7 +575,7 @@ end
 -- Ask the group for their progress, at most every 30 seconds (forced: every 5).
 function H.Query(force)
   local kind = groupKind()
-  if not kind or not db.opts.party then return false end
+  if not kind or not db.opts.party or H.IsPaused() then return false end
   local gap = force and H.SEND_GAP or 30
   if session.lastQuery and now() - session.lastQuery < gap then return false end
   session.lastQuery = now()
@@ -693,7 +696,7 @@ end
 
 -- Tooltip: one line on items the rest of your chain still needs.
 function H.TooltipLines(itemName, link)
-  if not me or not itemName then return {} end
+  if not me or not itemName or H.IsPaused() then return {} end
   local lines = {}
   local _, merged = H.Remaining(me)
   local m = merged[itemName]
@@ -770,12 +773,22 @@ local HELP = {
   "/half undo - step back one",
   "/half reset yes - forget this character's progress",
   "/half tooltip | greet | sync - toggle tooltip lines, login line, party sync",
+  "/half off - pause Halftier on this character (progress is still tracked quietly), /half on - resume",
 }
 
 function H.Slash(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = (cmd or ""):lower()
-  if cmd == "" or cmd == "show" then
+  if cmd == "off" or cmd == "pause" then
+    me.paused = true
+    if H.Hide then H.Hide() end
+    say("paused on this character (no login line, tooltip lines or party sync). /half on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    me.paused = nil
+    say("on again for this character.")
+  elseif cmd == "" and H.IsPaused() then
+    say("paused – /half on to resume")
+  elseif cmd == "" or cmd == "show" then
     if H.Toggle then H.Toggle() else say(H.StatusLine()) end
   elseif cmd == "status" then
     say(H.StatusLine())
@@ -825,7 +838,9 @@ function H.Slash(input)
     say(H.StatusLine())
   elseif cmd == "reset" then
     if rest ~= "yes" then say("This forgets this character's progress. Type /half reset yes") return end
+    local paused = me.paused
     db.chars[charKey()] = newChar(); me = db.chars[charKey()]; H.me = me
+    me.paused = paused
     H.MarkDirty("quests"); H.MarkDirty("bags")
     H.Changed("progress")
     say("Progress reset.")
@@ -850,7 +865,7 @@ local EVENTS = {
 for _, e in ipairs(EVENTS) do f:RegisterEvent(e) end
 
 function H.Greet()
-  if session.greeted or not db.opts.greet then return end
+  if session.greeted or not db.opts.greet or H.IsPaused() then return end
   session.greeted = true
   local done = me.done or 0
   if done >= #H.STEPS then return end

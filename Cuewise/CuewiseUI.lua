@@ -11,6 +11,12 @@ local function buildBig()
   big.text = big:CreateFontString(nil, "OVERLAY")
   big.text:SetPoint("CENTER")
   big.text:SetWidth(880)
+  -- A small x dismisses the cue early; only the x takes the mouse, the rest of the text stays click-through.
+  local x = CreateFrame("Button", nil, big, "UIPanelCloseButton")
+  x:SetSize(24, 24); x:SetPoint("TOPRIGHT", -2, -2)
+  x:SetScript("OnClick", function() big:Hide() end)
+  big.close = x
+  tinsert(UISpecialFrames, "CuewiseBig")
   big:Hide()
   big:SetScript("OnUpdate", function(self, elapsed)
     self.left = (self.left or 0) - elapsed
@@ -120,6 +126,7 @@ function C.BuildUI()
   ui:SetScript("OnShow", C.Refresh)
 end
 
+function C.HideAll() if big then big:Hide() end; if ui then ui:Hide() end end
 function C.Show() if not ui then C.BuildUI() end; ui:Show(); C.Refresh() end
 function C.Toggle() if not ui then C.BuildUI() end; if ui:IsShown() then ui:Hide() else C.Show() end end
 C.OnChange(function() C.Refresh() end)

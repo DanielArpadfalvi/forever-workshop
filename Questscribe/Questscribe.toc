@@ -2,8 +2,9 @@
 ## Title: Questscribe
 ## Notes: Write down a quest chain while you play it: NPC, zone, coordinates and level for every quest, exported as a clean step list you can copy.
 ## Author: Forever Workshop
-## Version: 0.2.2
+## Version: 0.2.3
 ## SavedVariables: QuestscribeDB
+## SavedVariablesPerCharacter: QuestscribeCharDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/questscribe
 

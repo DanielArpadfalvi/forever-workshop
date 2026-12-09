@@ -9,11 +9,11 @@ local function SendChatMessage(...)
 end
 Spotwise = {}
 local S = Spotwise
-S.VERSION = "0.1.3"
+S.VERSION = "0.1.4"
 S.DIRS = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
 
 local defaults = { spots = {}, coords = true }
-local label
+local label, close
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff70e0b0Spotwise|r " .. msg) end
 S.print = print_
@@ -88,23 +88,51 @@ function S.Here()
   return out, map
 end
 
+-- Paused on this character (/spot off): no coordinates under the minimap.
+function S.Paused() return S.char ~= nil and S.char.paused == true end
+local function shown() return S.db.coords and not S.Paused() end
+
 function S.Tick()
   if not label then return end
-  if not S.db.coords then label:Hide(); return end
+  if not shown() then label:Hide(); if close then close:Hide() end; return end
   local map, x, y = S.Where()
   label:SetText(map and S.Format(x, y) or "")
   label:Show()
+  if close then close:SetShown(map ~= nil) end
 end
 
-local function help() print_("/spot  spots here  ·  /spot add <note>  ·  /spot del <n>  ·  /spot all  ·  /spot party <n>  ·  /spot coords on|off") end
+-- The coordinates are read four times a second only while they are shown.
+function S.Update()
+  S.Tick()
+  if shown() then
+    if not S.ticker and C_Timer and C_Timer.NewTicker then S.ticker = C_Timer.NewTicker(0.25, S.Tick) end
+  elseif S.ticker then
+    S.ticker:Cancel(); S.ticker = nil
+  end
+end
+
+function S.SetCoords(on)
+  S.db.coords = on
+  S.Update()
+  print_(on and "Coordinates on." or "Coordinates hidden. /spot show brings them back.")
+end
+
+local function help()
+  print_("/spot  spots here  ·  /spot add <note>  ·  /spot del <n>  ·  /spot all  ·  /spot party <n>  ·  /spot hide|show  coordinates")
+  print_("/spot off  pause on this character  ·  /spot on  resume")
+end
 
 function S.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
   local cmd, rest = text:match("^(%S*)%s*(.-)$")
   cmd = cmd:lower()
   if cmd == "help" then help()
+  elseif cmd == "off" or cmd == "pause" then S.char.paused = true; S.Update(); print_("Paused on this character. /spot on to resume.")
+  elseif cmd == "on" or cmd == "resume" then S.char.paused = nil; S.Update(); print_("On again.")
+  elseif cmd == "" and S.Paused() then print_("Paused – /spot on to resume.")
   elseif cmd == "add" then S.Add(rest)
-  elseif cmd == "coords" then S.db.coords = rest:lower() ~= "off"; S.Tick(); print_("Coordinates " .. (S.db.coords and "on" or "off"))
+  elseif cmd == "coords" then S.SetCoords(rest:lower() ~= "off")
+  elseif cmd == "hide" or cmd == "show" then S.SetCoords(cmd == "show")
   elseif cmd == "del" then
     local n = tonumber(rest)
     if not n or not S.db.spots[n] then print_("No spot #" .. rest .. "."); return end
@@ -141,12 +169,29 @@ function S.Init()
   SpotwiseDB = SpotwiseDB or {}
   for k, v in pairs(defaults) do if SpotwiseDB[k] == nil then SpotwiseDB[k] = (type(v) == "table") and {} or v end end
   S.db = SpotwiseDB
+  SpotwiseCharDB = SpotwiseCharDB or {}
+  S.char = SpotwiseCharDB
   if Minimap and Minimap.CreateFontString then
     label = Minimap:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     label:SetPoint("TOP", Minimap, "BOTTOM", 0, -2)
+    -- a small, faint "x" next to the coordinates hides them (remembered; /spot show brings them back)
+    close = CreateFrame("Button", "SpotwiseCoordsClose", Minimap)
+    close:SetSize(12, 12)
+    close:SetPoint("LEFT", label, "RIGHT", 2, 0)
+    close:SetNormalFontObject("GameFontNormalSmall")
+    close:SetText("x")
+    close:SetAlpha(0.4)
+    close:SetScript("OnEnter", function(self)
+      self:SetAlpha(1)
+      GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+      GameTooltip:AddLine("Hide the coordinates (/spot show brings them back)")
+      GameTooltip:Show()
+    end)
+    close:SetScript("OnLeave", function(self) self:SetAlpha(0.4); GameTooltip:Hide() end)
+    close:SetScript("OnClick", function() S.SetCoords(false) end)
+    S.close = close
   end
-  if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(0.25, S.Tick) end
-  S.Tick()
+  S.Update()
   SLASH_SPOTWISE1 = "/spot"; SLASH_SPOTWISE2 = "/spotwise"
   SlashCmdList.SPOTWISE = S.Slash
 end

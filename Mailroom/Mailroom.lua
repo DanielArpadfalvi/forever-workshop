@@ -5,7 +5,7 @@
 
 local MR = {}
 _G.Mailroom = MR
-MR.VERSION = "0.1.2"
+MR.VERSION = "0.1.3"
 local DEFAULTS = { receipts = {} }
 local STEP = 0.35       -- seconds between mailbox actions
 local MAX_RETRY = 3
@@ -14,6 +14,9 @@ MR.MAX_TRIES = MAX_TRIES
 local db
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffc9a66bMailroom:|r " .. msg) end
+-- /mr off pauses Mailroom on this character: no Collect all button, Blizzard's own Open All stays.
+local function paused() return MailroomCharDB and MailroomCharDB.paused and true or false end
+MR.IsPaused = paused
 
 function MR.Money(c)
   c = math.floor(c or 0)
@@ -234,7 +237,13 @@ function MR.Last()
 end
 
 local function makeButton()
-  if MR.button or not InboxFrame then return end
+  if paused() then return end
+  if MR.button then
+    -- shown again after /mr on
+    if not MR.button:IsShown() then MR.button:Show(); if OpenAllMail and OpenAllMail.Hide then OpenAllMail:Hide() end end
+    return
+  end
+  if not InboxFrame then return end
   local b = CreateFrame("Button", "MailroomButton", InboxFrame, "UIPanelButtonTemplate")
   b:SetSize(110, 22)
   b:SetPoint("TOPRIGHT", InboxFrame, "TOPRIGHT", -50, -30)
@@ -257,6 +266,7 @@ ev:SetScript("OnEvent", function(_, event, a1, a2)
     MailroomDB = MailroomDB or {}
     db = MailroomDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = type(v) == "table" and {} or v end end
+    MailroomCharDB = MailroomCharDB or {}
   elseif event == "MAIL_SHOW" then
     mailOpen = true
     makeButton()
@@ -272,7 +282,22 @@ SLASH_MAILROOM1 = "/mailroom"
 SLASH_MAILROOM2 = "/mr"
 SlashCmdList.MAILROOM = function(input)
   local cmd = (input or ""):lower():match("^%s*(%S*)")
-  if cmd == "go" then MR.Start()
-  elseif cmd == "help" then say("v" .. MR.VERSION .. ": click Collect all at a mailbox. /mr (last receipt) | go")
+  if cmd == "off" or cmd == "pause" then
+    if run then MR.Finish("stopped.") end
+    MailroomCharDB.paused = true
+    if MR.button then
+      MR.button:Hide()
+      if OpenAllMail and OpenAllMail.Show then OpenAllMail:Show() end
+    end
+    say("paused on this character: no Collect all button. /mr on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    MailroomCharDB.paused = nil
+    if mailOpen then makeButton() end
+    say("on again.")
+  elseif cmd == "" and paused() then say("paused \226\128\147 /mr on to resume")
+  elseif cmd == "go" then MR.Start()
+  elseif cmd == "help" then
+    say("v" .. MR.VERSION .. ": click Collect all at a mailbox. /mr (last receipt) | go")
+    say("/mr off | on: pause or resume Mailroom on this character")
   else MR.Last() end
 end

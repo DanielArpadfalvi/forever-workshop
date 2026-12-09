@@ -3,7 +3,7 @@
 -- play, roughly how many hours of play are left. One line when you reach it, out of combat. Per character.
 Savewise = {}
 local S = Savewise
-S.VERSION = "0.1.2"
+S.VERSION = "0.1.3"
 S.MIN_TRACK = 1800     -- seconds of play before an estimate
 S.MAX_GAP = 600        -- longer gaps between money changes are not counted as play
 
@@ -75,9 +75,12 @@ function S.Track(now)
   S.Flush()
 end
 
+-- Paused on this character (/goal off): money is still tracked quietly, but nothing is said.
+function S.Paused() return S.char ~= nil and S.char.paused == true end
+
 function S.Flush()
   local c = S.char
-  if not c or not c.pending or (InCombatLockdown and InCombatLockdown()) then return false end
+  if not c or not c.pending or S.Paused() or (InCombatLockdown and InCombatLockdown()) then return false end
   c.pending = nil
   local g = c.goal
   if not g then return false end
@@ -97,12 +100,18 @@ function S.Status()
   return string.format("%s: %s of %s (%d%%), %s to go%s.", g.name, S.Money(money), S.Money(g.amount), pct, S.Money(left), eta)
 end
 
-local function help() print_("/goal <amount> [name]  e.g. /goal 90g Mount  ·  /goal  progress  ·  /goal clear") end
+local function help()
+  print_("/goal <amount> [name]  e.g. /goal 90g Mount  ·  /goal  progress  ·  /goal clear")
+  print_("/goal off  pause on this character (money is still tracked, nothing is said)  ·  /goal on  resume")
+end
 
 function S.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
   local lc = text:lower()
   if lc == "help" then help()
+  elseif lc == "off" or lc == "pause" then S.char.paused = true; print_("Paused on this character. /goal on to resume.")
+  elseif lc == "on" or lc == "resume" then S.char.paused = nil; print_("On again: one line when you reach your goal.")
+  elseif lc == "" and S.Paused() then print_("Paused – /goal on to resume.")
   elseif lc == "clear" then S.char.goal = nil; print_("Goal cleared.")
   elseif lc == "" then
     local st = S.Status()

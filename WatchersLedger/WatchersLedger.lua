@@ -6,7 +6,7 @@
 
 local L = {}
 _G.WatchersLedger = L
-L.VERSION = "0.1.2"
+L.VERSION = "0.1.3"
 L.PREFIX = "WLEDGER"
 
 -- Data from pre-release game data (December 2026). Names are matched too, so a changed ID still works.
@@ -106,6 +106,9 @@ local function ItemName(id)
   if not n and GetItemInfo then n = GetItemInfo(id) end
   return n
 end
+-- Paused on this character: no tooltip lines, chat lines or group messages; your own data is still read quietly.
+function L.Paused() return char ~= nil and char.paused == true end
+
 local function InCombat() return InCombatLockdown and InCombatLockdown() end
 local function InGroup() return IsInGroup and IsInGroup() end
 local function InRaid() return IsInRaid and IsInRaid() end
@@ -316,7 +319,7 @@ function L.ScanItems()
   char.brooch = math.max(ItemCount(L.BROOCH_ID, true), broochN)
   if char.brooch > 0 and not hadBrooch and char.rep and not db.reforgedAt then
     db.reforgedAt = { reaction = char.rep.reaction, value = char.rep.value }
-    say(string.format("Brooch of the Wardens in your bags. Your Watchers standing now: %s. The door's requirement is at most this.", L.StandingName(char.rep.reaction)))
+    if not L.Paused() then say(string.format("Brooch of the Wardens in your bags. Your Watchers standing now: %s. The door's requirement is at most this.", L.StandingName(char.rep.reaction))) end
   end
   local owls = math.max(ItemCount(L.OWL_ID, true), owlsN)
   if lastOwls and owls < lastOwls and not L.busy then pendingOwl = { n = lastOwls - owls, at = now() } end
@@ -460,7 +463,7 @@ function L.Members()
 end
 
 function L.Broadcast(force)
-  if not InGroup() or not char then return end
+  if not InGroup() or not char or L.Paused() then return end
   if InCombat() then pendingBroadcast = true; return end
   if not force and now() - lastBroadcast < L.BROADCAST_GAP then
     if not pendingBroadcast and C_Timer and C_Timer.After then
@@ -477,7 +480,7 @@ function L.Broadcast(force)
 end
 
 function L.Query()
-  if not InGroup() then return end
+  if not InGroup() or L.Paused() then return end
   SendAddon("Q", InRaid() and "RAID" or "PARTY")
 end
 
@@ -647,7 +650,7 @@ end
 
 -- Tooltip -----------------------------------------------------------------------------------
 function L.TooltipLine(itemID, itemName)
-  if not db or not db.tooltip or not char then return end
+  if not db or not db.tooltip or not char or L.Paused() then return end
   for _, s in ipairs(L.SHARDS) do
     local word = itemName and itemName:match("^Corrupted (%a+) Shard$")
     if itemID == s.id or (word and word:lower() == s.key) then
@@ -770,13 +773,24 @@ local function help()
   say("  /ledger report              - post the group summary to party or raid chat")
   say("  /ledger sync                - ask the group for fresh data")
   say("  /ledger tooltip             - turn tooltip lines on or off")
+  say("  /ledger off | on             - pause or resume on this character (no tooltip lines or group messages)")
   say("  /ledger forget Name-Realm   - remove a character from the alt list")
 end
 
 function L.Slash(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = cmd:lower()
-  if cmd == "" then if L.Toggle then L.Toggle() end
+  if (cmd == "off" or cmd == "pause" or cmd == "on" or cmd == "resume") and not char then say("Not ready yet, try again in a moment."); return end
+  if cmd == "off" or cmd == "pause" then
+    char.paused = true
+    local w = L.Frame and L.Frame()
+    if w and w:IsShown() then w:Hide() end
+    say("Paused on this character. /ledger on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    char.paused = nil; say("Resumed."); L.Broadcast(true)
+  elseif cmd == "" then
+    if L.Paused() then say("paused – /ledger on to resume") end
+    if L.Toggle then L.Toggle() end
   elseif cmd == "you" or cmd == "group" or cmd == "alts" then if L.Show then L.Show(cmd) end
   elseif cmd == "target" then
     local r = L.STANDING_KEYS[rest:lower()]

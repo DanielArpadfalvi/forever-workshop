@@ -19,7 +19,7 @@ end)
 local GetSpellSubtext = GetSpellSubtext or (C_Spell and C_Spell.GetSpellSubtext)
 Rankwise = {}
 local R = Rankwise
-R.VERSION = "0.1.4"
+R.VERSION = "0.1.5"
 R.SLOTS = 180   -- the 12.x client has up to 180 action slots (extra bars)
 
 local defaults = { chars = {}, notify = true }
@@ -91,7 +91,7 @@ end
 -- The last note is saved per character, so a /reload or the next login does not repeat it.
 function R.Notify()
   pending = nil
-  if not R.db or not R.char or not R.db.notify then return 0 end
+  if not R.db or not R.char or not R.db.notify or R.char.paused then return 0 end
   if InCombatLockdown and InCombatLockdown() then pending = true; return 0 end
   local list = R.Outdated()
   local text = describe(list)
@@ -115,13 +115,23 @@ function R.Fix()
   return #list
 end
 
-local function help() print_("/ranks  old ranks on your bars  ·  /ranks fix  ·  /ranks keep <spell>  ·  /ranks unkeep <spell>  ·  /ranks notify on|off") end
+local function help()
+  print_("/ranks  old ranks on your bars  ·  /ranks fix  ·  /ranks keep <spell>  ·  /ranks unkeep <spell>  ·  /ranks notify on|off")
+  print_("/ranks off  pause Rankwise on this character (no notes)  ·  /ranks on  resume")
+end
 
 function R.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
   local cmd, rest = text:match("^(%S*)%s*(.-)$")
   cmd = cmd:lower()
   if cmd == "help" then help()
+  elseif cmd == "off" or cmd == "pause" then
+    R.char.paused = true; pending = nil
+    print_("paused on this character. /ranks on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    R.char.paused = nil
+    print_("on again for this character.")
+  elseif cmd == "" and R.char.paused then print_("paused – /ranks on to resume")
   elseif cmd == "fix" then R.Fix()
   elseif cmd == "notify" then R.db.notify = rest:lower() ~= "off"; print_("Notes " .. (R.db.notify and "on" or "off"))
   elseif cmd == "keep" and rest ~= "" then R.char.keep[rest:lower()] = true; print_("Leaving " .. rest .. " at its rank.")
@@ -141,6 +151,7 @@ end
 
 function R.OnEvent(_, e)
   if e == "PLAYER_LOGIN" then R.Init()
+  elseif R.char and R.char.paused then return
   elseif e == "LEARNED_SPELL_IN_TAB" or e == "LEARNED_SPELL_IN_SKILL_LINE" or e == "SPELLS_CHANGED" then
     -- SPELLS_CHANGED comes in bursts (forms, mounts, zoning): one scan per burst
     if C_Timer and C_Timer.After then

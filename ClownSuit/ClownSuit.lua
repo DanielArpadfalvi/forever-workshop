@@ -10,7 +10,7 @@ end
 
 local CS = {}
 _G.ClownSuit = CS
-CS.VERSION = "0.1.5"
+CS.VERSION = "0.1.6"
 local DEFAULTS = { autoCheck = true }
 local db
 
@@ -240,7 +240,7 @@ end
 local pending = false
 local function recheck()
   pending = false
-  if not db.autoCheck or (InCombatLockdown and InCombatLockdown()) then return end
+  if not db.autoCheck or CS.IsPaused() or (InCombatLockdown and InCombatLockdown()) then return end
   local score, title, _, missing = CS.Evaluate()
   if missing and missing > 0 then return end   -- not every item is loaded yet: no nudge, keep the old baseline
   local key = charKey()
@@ -251,6 +251,15 @@ local function recheck()
     say(("that last swap took you to %d/100 (%s). Type /clown to see why."):format(score, title))
   end
   db.lastScores[key] = score
+end
+
+-- Paused per character (/clown off): no nudges after swaps; /clown still opens the window when you ask.
+function CS.IsPaused() return ClownSuitCharDB and ClownSuitCharDB.paused == true end
+function CS.SetPaused(p)
+  ClownSuitCharDB = ClownSuitCharDB or {}
+  ClownSuitCharDB.paused = p and true or nil
+  if p and frame then frame:Hide() end
+  say(p and "paused on this character; /clown on to resume." or "on: swap nudges are back.")
 end
 
 local ev = CreateFrame("Frame")
@@ -275,7 +284,17 @@ SLASH_CLOWNSUIT2 = "/clownsuit"
 SlashCmdList.CLOWNSUIT = function(input)
   local cmd = (input or ""):lower():match("^%s*(%S*)")
   if cmd == "share" then CS.Share()
-  elseif cmd == "auto" then db.autoCheck = not db.autoCheck; say("automatic check " .. (db.autoCheck and "on" or "off"))
-  elseif cmd == "help" then say("v" .. CS.VERSION .. ": /clown (your score) | share | auto")
-  else CS.Show() end
+  elseif cmd == "auto" then
+    local arg = (input or ""):lower():match("^%s*%S+%s+(%S+)")
+    if arg == "on" then db.autoCheck = true elseif arg == "off" then db.autoCheck = false else db.autoCheck = not db.autoCheck end
+    say("automatic check " .. (db.autoCheck and "on" or "off"))
+  elseif cmd == "off" or cmd == "pause" then CS.SetPaused(true)
+  elseif cmd == "on" or cmd == "resume" then CS.SetPaused(false)
+  elseif cmd == "help" then
+    say("v" .. CS.VERSION .. ": /clown (your score) | share | auto on|off (nudge after a bad swap)")
+    say("/clown off|on pauses or resumes Clown Suit on this character")
+  else
+    if CS.IsPaused() and cmd == "" then say("paused – /clown on to resume") end
+    CS.Show()
+  end
 end

@@ -18,7 +18,7 @@ local function hasSecret(...)
   return false
 end
 local P = _G.Prepwise
-P.VERSION = "0.1.3"
+P.VERSION = "0.1.4"
 P.PREFIX = "PREPWISE"
 P.WHISPER_GAP = 0.3
 
@@ -29,6 +29,8 @@ P.session = session
 local function now() return GetTime() end
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff70c0a0Prepwise:|r " .. msg) end
 P.say = say
+-- Paused on this character (/prep off): no reminders, no automatic checks, no answers to the leader's queries.
+function P.Paused() return PrepwiseCharDB and PrepwiseCharDB.paused and true or false end
 local function api(ns, name) return (ns and ns[name]) or _G[name] end
 local function shortName(n) if not n then return nil end if Ambiguate then return Ambiguate(n, "none") end return (n:gsub("%-.*$", "")) end
 P.shortName = shortName
@@ -433,6 +435,7 @@ function P.Init()
   for k, v in pairs(P.DEFAULTS) do if db[k] == nil then db[k] = v end end
   if not P.PROFILES[db.profile] then db.profile = "standard" end
   P.db = db
+  if type(PrepwiseCharDB) ~= "table" then PrepwiseCharDB = {} end
 end
 
 -- Slash -------------------------------------------------------------------------------------------------------------------------
@@ -445,12 +448,24 @@ local HELP = {
   "/prep soon <minutes> - flag buffs ending sooner than this",
   "/prep add <flask|elixir|food|other> <buff name> [= item] - teach a consumable; /prep forget <buff name>",
   "/prep readycheck | death | auto - toggle the reminders",
+  "/prep off - pause Prepwise on this character (no reminders or automatic checks); /prep on - resume",
 }
 
 function P.Slash(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = (cmd or ""):lower()
-  if cmd == "" or cmd == "show" then
+  if cmd == "off" or cmd == "pause" then
+    PrepwiseCharDB.paused = true
+    if _G.PrepwiseFrame then _G.PrepwiseFrame:Hide() end
+    say("Paused on this character. /prep on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    PrepwiseCharDB.paused = false
+    session.wasDead = false
+    P.Remember()
+    say("Resumed.")
+  elseif cmd == "" and P.Paused() then
+    say("paused – /prep on to resume")
+  elseif cmd == "" or cmd == "show" then
     if P.Toggle then P.Toggle() else P.Slash("check") end
   elseif cmd == "check" then
     P.Check(); P.Report()
@@ -513,7 +528,7 @@ f:SetScript("OnEvent", function(_, event, ...)
       SLASH_PREPWISE1 = "/prep"; SLASH_PREPWISE2 = "/prepwise"
       SlashCmdList.PREPWISE = P.Slash
     end
-  elseif not db then
+  elseif not db or P.Paused() then
     return
   elseif event == "PLAYER_LOGIN" then
     -- A /reload while dead: carry the buffs and the death over, so "Fell off" still shows after the rez.

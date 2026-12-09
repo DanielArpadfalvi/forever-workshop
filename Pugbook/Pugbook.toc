@@ -2,8 +2,9 @@
 ## Title: Pugbook
 ## Notes: Have I grouped with this player before? Remembers groups and instances per player, with your own notes; tells only you when someone you met joins.
 ## Author: Forever Workshop
-## Version: 0.1.2
+## Version: 0.1.3
 ## SavedVariables: PugbookDB
+## SavedVariablesPerCharacter: PugbookCharDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/pugbook
 

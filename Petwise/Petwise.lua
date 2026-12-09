@@ -7,7 +7,7 @@ local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 local GetPetHappiness = GetPetHappiness or (C_PetInfo and C_PetInfo.GetPetHappiness)
 Petwise = {}
 local P = Petwise
-P.VERSION = "0.1.4"
+P.VERSION = "0.1.5"
 P.WINDOW = 30            -- seconds between using a food and the happiness rise
 P.FEED_SPELL = 6991      -- Feed Pet
 P.FEED_LOCK = 25         -- happiness keeps rising for the whole feeding effect: one food per feeding
@@ -22,6 +22,9 @@ local pending
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffc0a070Petwise|r " .. msg) end
 P.print = print_
+
+-- Paused on this character (/petwise off): no warnings; foods are still learned silently.
+function P.Paused() return PetwiseCharDB and PetwiseCharDB.paused and true or false end
 
 local function numSlots(bag)
   if C_Container and C_Container.GetContainerNumSlots then return C_Container.GetContainerNumSlots(bag) end
@@ -139,7 +142,7 @@ end
 
 function P.Warn()
   if not P.db then return false end
-  if not pending or not P.db.warn then pending = nil; return false end
+  if not pending or not P.db.warn or P.Paused() then pending = nil; return false end
   if InCombatLockdown and InCombatLockdown() then return false end
   local h = pending
   pending = nil
@@ -150,11 +153,21 @@ function P.Warn()
   return true
 end
 
-local function help() print_("/petwise  pet status and foods it accepts  ·  /petwise warn on|off  ·  /petwise forget [all]") end
+local function help()
+  print_("/petwise  pet status and foods it accepts  ·  /petwise warn on|off  ·  /petwise forget [all]")
+  print_("/petwise off  pause on this character (no warnings; foods still learned quietly)  ·  /petwise on  resume")
+end
 
 function P.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
-  if cmd == "help" then help()
+  if cmd == "off" or cmd == "pause" then
+    PetwiseCharDB.paused = true; pending = nil
+    print_("Paused on this character. /petwise on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    PetwiseCharDB.paused = false
+    print_("Resumed.")
+  elseif cmd == "" and P.Paused() then print_("paused – /petwise on to resume")
+  elseif cmd == "help" then help()
   elseif cmd == "warn" then P.db.warn = arg ~= "off"; print_("Warnings " .. (P.db.warn and "on" or "off"))
   elseif cmd == "forget" and arg == "all" then P.db.pets = {}; print_("Forgot all pets' foods.")
   elseif cmd == "forget" then
@@ -202,6 +215,7 @@ function P.Init()
   PetwiseDB = PetwiseDB or {}
   for k, v in pairs(defaults) do if PetwiseDB[k] == nil then PetwiseDB[k] = (type(v) == "table") and {} or v end end
   P.db = PetwiseDB
+  if type(PetwiseCharDB) ~= "table" then PetwiseCharDB = {} end
   last = P.Counts()
   lastHappy, lastRaw = P.Happiness(), P.Raw()
   SLASH_PETWISE1 = "/petwise"

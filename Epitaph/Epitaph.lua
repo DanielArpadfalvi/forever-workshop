@@ -9,7 +9,7 @@ end
 
 local EP = {}
 _G.Epitaph = EP
-EP.VERSION = "0.1.4"
+EP.VERSION = "0.1.5"
 local MAX_GRAVES = 300
 local DEFAULTS = { enabled = true, sound = true, graves = {} }
 
@@ -58,6 +58,9 @@ local db
 local stone, lastGrave
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffb0b0c0Epitaph:|r " .. msg) end
+
+-- Paused on this character (/rip off): deaths are still written to the graveyard, but no tombstone and no sound.
+function EP.Paused() return type(EpitaphCharDB) == "table" and EpitaphCharDB.paused == true end
 
 function EP.Fill(line, ctx)
   return (line:gsub("{(%a+)}", function(k) return tostring(ctx[k] or "?") end))
@@ -165,6 +168,7 @@ local function buildStone()
   button(stone, "Share", -96, 84, function() EP.Share() end)
   button(stone, "Another", 0, 84, function() EP.Reroll() end)
   button(stone, "Close", 96, 84, function() stone:Hide() end)
+  tinsert(UISpecialFrames, "EpitaphStone")
   stone:Hide()
 end
 
@@ -203,6 +207,7 @@ function EP.OnDeath()
   ctx.line = EP.Pick(ctx.kind, ctx)
   table.insert(db.graves, ctx)
   while #db.graves > MAX_GRAVES do table.remove(db.graves, 1) end
+  if EP.Paused() then return end
   EP.ShowStone(ctx)
   if db.sound and PlaySound and SOUNDKIT then PlaySound(SOUNDKIT.IG_QUEST_FAILED or 847, "Master") end
 end
@@ -235,6 +240,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     EpitaphDB = EpitaphDB or {}
     db = EpitaphDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = (type(v) == "table") and {} or v end end
+    if type(EpitaphCharDB) ~= "table" then EpitaphCharDB = {} end
   elseif event == "PLAYER_DEAD" and db and db.enabled then
     EP.OnDeath()
   end
@@ -244,7 +250,16 @@ SLASH_EPITAPH1 = "/epitaph"
 SLASH_EPITAPH2 = "/rip"
 SlashCmdList.EPITAPH = function(input)
   local cmd = (input or ""):lower():match("^%s*(%S*)")
-  if cmd == "last" then
+  if cmd == "off" or cmd == "pause" then
+    EpitaphCharDB.paused = true
+    if stone then stone:Hide() end
+    say("paused on this character. /rip on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    EpitaphCharDB.paused = nil
+    say("on.")
+  elseif cmd == "" and EP.Paused() then
+    say("paused – /rip on to resume")
+  elseif cmd == "last" then
     if db.graves[#db.graves] then EP.ShowStone(db.graves[#db.graves]) else say("no graves yet. Keep it that way!") end
   elseif cmd == "list" or cmd == "graveyard" then
     local s = EP.Stats()
@@ -264,5 +279,6 @@ SlashCmdList.EPITAPH = function(input)
     db.sound = not db.sound; say("sound " .. (db.sound and "on" or "off"))
   else
     say("v" .. EP.VERSION .. ": /rip last | list | test | toggle | sound")
+    say("/rip off | on - pause or resume tombstones and sound on this character (deaths are still noted quietly)")
   end
 end

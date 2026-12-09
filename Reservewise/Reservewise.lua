@@ -18,7 +18,7 @@ local function hasSecret(...)
   return false
 end
 local R = _G.Reservewise
-R.VERSION = "0.1.4"
+R.VERSION = "0.1.5"
 R.PREFIX = "RESERVEWISE"
 R.PROTO = 1
 R.MAX_LOG = 200
@@ -703,7 +703,7 @@ end
 
 -- Tooltip lines for an item name.
 function R.TooltipLines(name, link)
-  if not db or not db.opts.tooltip then return {} end
+  if not db or not db.opts.tooltip or R.Paused() then return {} end
   local holders = R.Holders(link or name)
   if #holders == 0 then return {} end
   return { "Reserved by " .. table.concat(holders, ", ") }
@@ -714,7 +714,26 @@ local listeners = {}
 function R.OnChange(fn) listeners[#listeners + 1] = fn end
 function R.Changed(what) for _, fn in ipairs(listeners) do fn(what) end end
 
+-- Paused on this character (/sr off): no whisper replies, loot lines, roll notes, tooltip lines or raid chat.
+function R.Paused() return R.char and R.char.paused and true or false end
+
+function R.SetPaused(p)
+  R.char.paused = p or nil
+  if p then
+    session.roll = nil   -- a running roll stops quietly
+    if R.HideUI then R.HideUI() end
+    for i = 1, (NUM_GROUP_LOOT_FRAMES or 4) do
+      local frame = _G["GroupLootFrame" .. i]
+      if frame and frame.reservewiseText then frame.reservewiseText:Hide() end
+    end
+    R.Changed("roll")
+  end
+  say(p and "paused on this character. /sr on to resume." or "on again for this character.")
+end
+
 function R.Init()
+  if type(ReservewiseCharDB) ~= "table" then ReservewiseCharDB = {} end
+  R.char = ReservewiseCharDB
   ReservewiseDB = ReservewiseDB or {}
   db = ReservewiseDB
   db.seen = db.seen or {}
@@ -744,13 +763,21 @@ local HELP = {
   "/sr import - paste a softres.it CSV; /sr export - copy the list",
   "/sr end - close the session (kept as the last session)",
   "/sr whisper | tooltip - toggle whisper replies and tooltip lines",
+  "/sr off | on - pause Reservewise on this character (nothing shown or sent) / resume",
 }
 
 function R.Slash(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = (cmd or ""):lower()
   local s = db.session
-  if cmd == "" or cmd == "show" then
+  if session.staleNote and not R.Paused() and cmd ~= "off" and cmd ~= "pause" then
+    session.staleNote = nil
+    say("Your reserve session was more than 12 hours old and has been closed. /sr list still shows it.")
+  end
+  if cmd == "off" or cmd == "pause" then R.SetPaused(true)
+  elseif cmd == "on" or cmd == "resume" then R.SetPaused(false)
+  elseif cmd == "" and R.Paused() then say("paused – /sr on to resume")
+  elseif cmd == "" or cmd == "show" then
     if R.Toggle then R.Toggle() else R.Slash("list") end
   elseif cmd == "start" then
     local limit = tonumber(rest:match("(%d+)%s*$"))
@@ -827,7 +854,7 @@ f:SetScript("OnEvent", function(_, event, ...)
       SlashCmdList.RESERVEWISE = R.Slash
       if R.HookTooltip then R.HookTooltip() end
     end
-  elseif not db then
+  elseif not db or R.Paused() then
     return
   elseif event == "CHAT_MSG_WHISPER" then
     R.OnWhisper(...)
@@ -840,10 +867,6 @@ f:SetScript("OnEvent", function(_, event, ...)
   elseif event == "START_LOOT_ROLL" then
     R.OnStartRoll(...)
   elseif event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_LOGIN" then
-    if event == "PLAYER_LOGIN" and session.staleNote then
-      session.staleNote = nil
-      say("Your reserve session was more than 12 hours old and has been closed. /sr list still shows it.")
-    end
     if R.IsOwner() then R.Rekey(); R.QueueSync()
     elseif R.GroupKind() and not session.view then
       if not session.lastQuery or now() - session.lastQuery > 30 then session.lastQuery = now(); R.SendAddon("Q") end

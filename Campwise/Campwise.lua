@@ -4,7 +4,7 @@
 -- If you are outside, there is still time to cancel and walk to the inn. Nothing is cancelled or sent for you.
 Campwise = {}
 local C = Campwise
-C.VERSION = "0.1.2"
+C.VERSION = "0.1.3"
 C.RATE = 0.05 / (8 * 3600)    -- share of a level per second while resting
 C.CAP = 1.5                   -- rested experience caps at one and a half levels
 
@@ -55,15 +55,23 @@ end
 function C.OnEvent(_, e)
   if e == "PLAYER_LOGIN" then C.Init()
   elseif e == "PLAYER_CAMPING" or e == "PLAYER_QUITING" then
-    if C.db.notify then local t = C.Text(); if t then print_(t) end end
+    if C.db.notify and not C.IsPaused() then local t = C.Text(); if t then print_(t) end end
   end
 end
 
-local function help() print_("/rested  rested experience and where you stand  ·  /rested notify on|off") end
+local function help() print_("/rested  rested experience and where you stand  ·  /rested notify on|off  ·  /rested off|on  pause or resume on this character") end
+
+-- Paused per character: no logout note at all.
+function C.IsPaused() return CampwiseCharDB and CampwiseCharDB.paused == true end
 
 function C.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
   if cmd == "help" then help()
+  elseif cmd == "off" or cmd == "pause" then
+    CampwiseCharDB = CampwiseCharDB or {}; CampwiseCharDB.paused = true; print_("paused on this character; /rested on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    CampwiseCharDB = CampwiseCharDB or {}; CampwiseCharDB.paused = nil; print_("on: the logout note is back.")
+  elseif cmd == "" and C.IsPaused() then print_("paused – /rested on to resume")
   elseif cmd == "notify" then C.db.notify = arg ~= "off"; print_("Logout note " .. (C.db.notify and "on" or "off"))
   elseif cmd == "" then print_(C.Text() or "At max level rested experience does not matter.")
   else help() end

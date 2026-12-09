@@ -4,7 +4,7 @@
 -- play, roughly how much play time is left before something breaks. Per character; nothing is sent.
 Wearwise = {}
 local W = Wearwise
-W.VERSION = "0.1.2"
+W.VERSION = "0.1.3"
 W.LEVELS = { 30, 10 }
 W.MIN_TRACK = 1800      -- seconds of play before a time estimate is shown
 
@@ -89,8 +89,11 @@ function W.HoursLeft(lowest)
   return lowest / perHour
 end
 
+-- Paused per character: no warnings; wear is still tracked silently.
+function W.Paused() return W.char ~= nil and W.char.paused == true end
+
 function W.Check()
-  if not W.db or not W.db.warn or (InCombatLockdown and InCombatLockdown()) then return 0 end
+  if not W.db or not W.db.warn or W.Paused() or (InCombatLockdown and InCombatLockdown()) then return 0 end
   local _, lowest = W.Slots()
   -- warnings come back only after a repair (at a vendor), not when a worn item is swapped off and back on
   if W.atVendor then
@@ -117,13 +120,19 @@ function W.Money(c)
   return cp .. "c"
 end
 
-local function help() print_("/wear  worn items, repair cost and time left  ·  /wear warn on|off") end
+local function help()
+  print_("/wear  worn items, repair cost and time left  ·  /wear warn on|off")
+  print_("/wear off  pauses warnings on this character (wear is still tracked quietly)  ·  /wear on  resumes")
+end
 
 function W.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
   if cmd == "help" then help()
+  elseif cmd == "off" or cmd == "pause" then W.char.paused = true; print_("Paused on this character. /wear on to resume.")
+  elseif cmd == "on" or cmd == "resume" then W.char.paused = nil; print_("Resumed.")
   elseif cmd == "warn" then W.db.warn = arg ~= "off"; print_("Warnings " .. (W.db.warn and "on" or "off"))
   elseif cmd == "" then
+    if W.Paused() then print_("paused – /wear on to resume") end
     local items, lowest = W.Items()
     if #items == 0 then print_("All your gear is at full durability."); return end
     local cost = 0

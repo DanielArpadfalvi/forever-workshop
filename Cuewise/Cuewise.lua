@@ -20,7 +20,7 @@ local function hasSecret(...)
   return false
 end
 local C = _G.Cuewise
-C.VERSION = "0.1.4"
+C.VERSION = "0.1.5"
 
 local db
 local state = { targets = {}, lastCue = {}, done = {}, marked = {}, skills = {} }
@@ -190,6 +190,7 @@ end
 
 -- Show big text, play the sound, speak. Returns true when the cue fired (not on cooldown).
 function C.Cue(text, spoken, kind, key)
+  if C.Paused() then return false end
   key = key or text
   local last = state.lastCue[key]
   if last and now() - last < db.cooldown then return false end
@@ -212,7 +213,7 @@ end
 
 -- The tooltip's first line is what the cursor touches, units and world objects alike.
 function C.OnTooltip(tt)
-  if not db or not db.mouseover then return nil end
+  if not db or not db.mouseover or C.Paused() then return nil end
   tt = tt or GameTooltip
   -- Item and spell tooltips (bags, action bars, links) are not things in the world.
   if tt.GetItem and tt:GetItem() then return nil end
@@ -246,6 +247,12 @@ local function charKey()
   if isSecret(realm) then realm = "" end
   realm = realm:gsub("[%s%-]", "")
   return realm ~= "" and (name .. "-" .. realm) or name
+end
+
+-- Paused on this character (/cue off): no cues, sounds, speech or nameplate marks; the quest list is still read.
+function C.Paused()
+  local key = db and db.paused and charKey()
+  return key ~= nil and db.paused[key] == true
 end
 
 function C.OnQuestLog()
@@ -292,7 +299,7 @@ function C.MarkUnit(unit)
   if not plate then return false end
   local name = UnitName(unit)
   if isSecret(name) then name = nil end
-  local hit = db.plates and name and state.targets[C.Norm(name)]
+  local hit = db.plates and not C.Paused() and name and state.targets[C.Norm(name)]
   local show = hit and (hit.kind == "mob" or hit.kind == "watch") and not isDead(unit)
   if show then
     local m = marker(plate)
@@ -349,6 +356,7 @@ local HELP = {
   "/cue size <20-80> - big text size; /cue marker <20-80> - nameplate marker size",
   "/cue color yellow | cyan | white",
   "/cue test - show, play and say a test cue",
+  "/cue off | on - pause or resume all cues on this character",
 }
 
 local TOGGLES = { speech = true, sound = true, plates = true, mouseover = true, progress = true, gather = true }
@@ -356,7 +364,22 @@ local TOGGLES = { speech = true, sound = true, plates = true, mouseover = true, 
 function C.Slash(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = (cmd or ""):lower()
-  if cmd == "" then
+  if cmd == "off" or cmd == "pause" or cmd == "on" or cmd == "resume" then
+    local key = charKey()
+    if not key then say("cannot read your character name right now; try again in a moment.") return end
+    db.paused = db.paused or {}
+    db.paused[key] = (cmd == "off" or cmd == "pause") or nil
+    C.SetWatching(not db.paused[key])
+    C.RefreshPlates()
+    if db.paused[key] then
+      if C.HideAll then C.HideAll() end
+      say("paused on this character. /cue on to resume.")
+    else
+      say("on.")
+    end
+  elseif cmd == "" and C.Paused() then
+    say("paused – /cue on to resume")
+  elseif cmd == "" or cmd == "show" then
     if C.Toggle then C.Toggle() else C.Slash("list") end
   elseif TOGGLES[cmd] then
     db[cmd] = not db[cmd]
@@ -427,7 +450,10 @@ function C.WatchTooltip(elapsed)
     return C.OnTooltip(GameTooltip)
   end
 end
-watcher:SetScript("OnUpdate", function(_, elapsed) C.WatchTooltip(elapsed) end)
+local function onUpdate(_, elapsed) C.WatchTooltip(elapsed) end
+-- The watcher only runs while Cuewise is not paused.
+function C.SetWatching(on) watcher:SetScript("OnUpdate", on and onUpdate or nil) end
+C.SetWatching(true)
 
 -- Events -------------------------------------------------------------------------------------------------------------------------
 local f = CreateFrame("Frame")
@@ -447,6 +473,7 @@ f:SetScript("OnEvent", function(_, event, ...)
   elseif not db then
     return
   elseif event == "PLAYER_LOGIN" then
+    C.SetWatching(not C.Paused())
     C.ScanSkills(); C.OnQuestLog()
   elseif event == "QUEST_LOG_UPDATE" then
     C.OnQuestLog()

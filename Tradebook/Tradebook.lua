@@ -4,7 +4,7 @@
 -- Useful when someone asks "did I already pay you?". Nothing is sent to anyone.
 Tradebook = {}
 local B = Tradebook
-B.VERSION = "0.1.2"
+B.VERSION = "0.1.3"
 B.KEEP = 200
 
 local defaults = { notify = true, log = {} }
@@ -102,12 +102,16 @@ function B.Complete()
   e.t = time()
   table.insert(B.db.log, 1, e)
   while #B.db.log > B.KEEP do table.remove(B.db.log) end
-  if B.db.notify then queue[#queue + 1] = "Trade with " .. B.Text(e) .. "." end
+  if B.db.notify and not B.Paused() then queue[#queue + 1] = "Trade with " .. B.Text(e) .. "." end
   B.Flush()
   return e
 end
 
+-- Paused per character: no chat lines; trades are still written to the log quietly.
+function B.Paused() return B.char ~= nil and B.char.paused == true end
+
 function B.Flush()
+  if B.Paused() then queue = {}; return 0 end
   if #queue == 0 or (InCombatLockdown and InCombatLockdown()) then return 0 end
   local k = #queue
   for _, m in ipairs(queue) do print_(m) end
@@ -126,15 +130,21 @@ local function when(t)
 end
 B.When = when
 
-local function help() print_("/trades  last trades  ·  /trades <name>  ·  /trades notify on|off  ·  /trades clear") end
+local function help()
+  print_("/trades  last trades  ·  /trades <name>  ·  /trades notify on|off  ·  /trades clear")
+  print_("/trades off  pauses the trade notes on this character (trades are still logged quietly)  ·  /trades on  resumes")
+end
 
 function B.Slash(msg)
   local raw = (msg or ""):match("^%s*(.-)%s*$")
   local cmd, arg = raw:lower():match("^(%S*)%s*(.-)$")
   if cmd == "help" then help()
+  elseif cmd == "off" or cmd == "pause" then B.char.paused = true; queue = {}; print_("Paused on this character. /trades on to resume.")
+  elseif cmd == "on" or cmd == "resume" then B.char.paused = nil; print_("Resumed.")
   elseif cmd == "notify" then B.db.notify = arg ~= "off"; print_("Trade notes " .. (B.db.notify and "on" or "off"))
   elseif cmd == "clear" then B.db.log = {}; print_("Trade log cleared.")
   else
+    if cmd == "" and B.Paused() then print_("paused – /trades on to resume") end
     local shown = 0
     for _, e in ipairs(B.db.log) do
       local who = (e.who or "?"):lower()
@@ -166,6 +176,8 @@ function B.Init()
   for k, v in pairs(defaults) do if TradebookDB[k] == nil then TradebookDB[k] = (type(v) == "table") and {} or v end end
   B.db = TradebookDB
   if type(B.db.log) ~= "table" then B.db.log = {} end
+  if type(TradebookCharDB) ~= "table" then TradebookCharDB = {} end
+  B.char = TradebookCharDB
   for _, ev in ipairs({ "TRADE_SHOW", "TRADE_PLAYER_ITEM_CHANGED", "TRADE_TARGET_ITEM_CHANGED", "TRADE_MONEY_CHANGED",
                         "TRADE_ACCEPT_UPDATE", "TRADE_CLOSED", "UI_INFO_MESSAGE", "PLAYER_REGEN_ENABLED" }) do B.frame:RegisterEvent(ev) end
   SLASH_TRADEBOOK1 = "/trades"; SLASH_TRADEBOOK2 = "/tradebook"

@@ -8,7 +8,7 @@ local function SendChatMessage(...)
 end
 Doorcheck = {}
 local D = Doorcheck
-D.VERSION = "0.2.3"
+D.VERSION = "0.2.4"
 D.REPAIR = 30  -- lowest item durability (%) that still counts as fine
 D.BAGS = 4     -- free bag slots below this: "bags almost full"
 D.PREFIX = "DOORC"
@@ -47,6 +47,12 @@ end
 function D.MyName()
   local n, r = UnitFullName("player")
   return n, (n or "?") .. "-" .. (realmOf(r) or "")
+end
+
+-- Paused on this character (/dc off): no reminders and no replies to the group's checks.
+function D.Paused()
+  local _, full = D.MyName()
+  return D.db ~= nil and type(D.db.paused) == "table" and D.db.paused[full] == true
 end
 
 -- My own state: level, where the amulet is ("bags", "bank", "none") and whether I am attuned.
@@ -226,6 +232,7 @@ function D.OnAddon(prefix, msg, kind, sender)
   if prefix ~= D.PREFIX then return end
   local who = Ambiguate(sender or "", "none")
   local q = msg:match("^Q:?(%a*)$")
+  if q and D.Paused() then return end
   if q then
     if q ~= "" and D.RAIDS[q] then D.db.raid = q end
     local me = D.MyName()
@@ -263,11 +270,21 @@ end
 
 local function help()
   print_("/dc  window  ·  /dc check [ony|hyjal|barrow]  ·  /dc post  ·  /dc alts  ·  /dc raid ony  ·  /dc bankwarn on|off")
+  print_("/dc off | on  pause or resume Doorcheck on this character (no reminders, no replies to group checks)")
 end
 
 function D.Slash(msg)
   local cmd, arg = (msg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
-  if cmd == "" then if D.Toggle then D.Toggle() end
+  if cmd == "off" or cmd == "pause" or cmd == "on" or cmd == "resume" then
+    local _, full = D.MyName()
+    D.db.paused = type(D.db.paused) == "table" and D.db.paused or {}
+    D.db.paused[full] = (cmd == "off" or cmd == "pause") or nil
+    if D.db.paused[full] then
+      if D.Frame and D.Frame() then D.Frame():Hide() end
+      print_("paused on this character. /dc on to resume.")
+    else print_("on.") end
+  elseif cmd == "" and D.Paused() then print_("paused – /dc on to resume")
+  elseif cmd == "" or cmd == "show" then if D.Toggle then D.Toggle() end
   elseif cmd == "check" then D.Check(arg ~= "" and arg or nil); print_(D.SummaryLine():gsub("^%[Doorcheck%] ", ""))
   elseif cmd == "post" then D.Post()
   elseif cmd == "status" then print_(D.SummaryLine():gsub("^%[Doorcheck%] ", ""))
@@ -288,7 +305,7 @@ function D.OnEvent(_, e, ...)
   elseif e == "CHAT_MSG_ADDON" then D.OnAddon(...)
   elseif e == "BANKFRAME_OPENED" then
     local day = date("%Y-%m-%d")
-    if D.db.bankWarn and lastBankDay ~= day and IsInGroup() then
+    if D.db.bankWarn and not D.Paused() and lastBankDay ~= day and IsInGroup() then
       if warnBank("bank") then lastBankDay = day end
     end
   elseif e == "BANKFRAME_CLOSED" or e == "BAG_UPDATE_DELAYED" or e == "PLAYER_LEVEL_UP" then

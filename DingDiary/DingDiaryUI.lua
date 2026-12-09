@@ -71,6 +71,10 @@ function D.ShowCard(p, c)
     card.text:SetPoint("TOPLEFT", 14, -12); card.text:SetWidth(272); card.text:SetJustifyH("LEFT")
     if card.text.SetSpacing then card.text:SetSpacing(3) end
     card:SetScript("OnClick", function(self) self:Hide() end)
+    card.close = CreateFrame("Button", nil, card, "UIPanelCloseButton")
+    card.close:SetSize(22, 22); card.close:SetPoint("TOPRIGHT", -2, -2)
+    card.close:SetScript("OnClick", function() card:Hide() end)
+    tinsert(UISpecialFrames, "DingDiaryCard")
   end
   local lines = D.Card(p, c)
   card.text:SetText(table.concat(lines, "\n"))
@@ -83,6 +87,7 @@ function D.ShowCard(p, c)
 end
 
 function D.CardFrame() return card end
+function D.HideAll() if card then card:Hide() end; if ui then ui:Hide() end end
 
 function D.Show()
   if not ui then D.CreateUI() end

@@ -5,7 +5,7 @@
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Rewardwise = {}
 local R = Rewardwise
-R.VERSION = "0.1.2"
+R.VERSION = "0.1.3"
 R.RETRIES = 3
 
 local defaults = { line = true, tags = true }
@@ -63,6 +63,7 @@ R.window = 0
 function R.Show(try, window)
   try = try or 0
   if window and window ~= R.window then return 0 end
+  if R.Paused() then return 0 end
   local list, best, missing = R.Choices()
   if #list < 2 then return 0 end
   if missing and try < R.RETRIES and C_Timer and C_Timer.After then
@@ -88,11 +89,20 @@ function R.Show(try, window)
   return #list, best
 end
 
-local function help() print_("/reward line on|off  the chat line  ·  /reward tags on|off  prices on the buttons") end
+-- Paused on this character (/reward off): no prices on the buttons and no chat line.
+function R.Paused() return R.char and R.char.paused and true or false end
+
+local function help()
+  print_("/reward line on|off  the chat line  ·  /reward tags on|off  prices on the buttons")
+  print_("/reward off  pause on this character  ·  /reward on  resume")
+end
 
 function R.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
-  if cmd == "line" then R.db.line = arg ~= "off"; print_("Chat line " .. (R.db.line and "on" or "off"))
+  if cmd == "off" or cmd == "pause" then R.char.paused = true; R.ClearTags(); print_("paused on this character. /reward on to resume.")
+  elseif cmd == "on" or cmd == "resume" then R.char.paused = nil; print_("on again for this character.")
+  elseif cmd == "" and R.Paused() then print_("paused – /reward on to resume")
+  elseif cmd == "line" then R.db.line = arg ~= "off"; print_("Chat line " .. (R.db.line and "on" or "off"))
   elseif cmd == "tags" then R.db.tags = arg ~= "off"; if not R.db.tags then R.ClearTags() end; print_("Button prices " .. (R.db.tags and "on" or "off"))
   else help() end
 end
@@ -108,6 +118,8 @@ function R.Init()
   RewardwiseDB = RewardwiseDB or {}
   for k, v in pairs(defaults) do if RewardwiseDB[k] == nil then RewardwiseDB[k] = v end end
   R.db = RewardwiseDB
+  if type(RewardwiseCharDB) ~= "table" then RewardwiseCharDB = {} end
+  R.char = RewardwiseCharDB
   SLASH_REWARDWISE1 = "/reward"; SLASH_REWARDWISE2 = "/rewardwise"
   SlashCmdList.REWARDWISE = R.Slash
 end

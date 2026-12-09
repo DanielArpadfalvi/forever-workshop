@@ -1,0 +1,68 @@
+# Forever Workshop Ledger Pack
+
+**Eight gold, bag and loot helpers in one download: income by source, merchant memory, trade log, expiring mail, bag space, supplies and drop rates.**
+
+Every module is its own addon folder inside this one download, so you choose what runs: switch any of them on or off in the AddOns list on the character screen. Each one also has its own `off` command to pause it on a character, and none of them posts anything to chat on its own.
+
+## In this pack
+
+- **Goldflow**
+- **Vendorwise**
+- **Tradebook**
+- **Mailclock**
+- **Roomwise**
+- **Dustbag**
+- **Supplywise**
+- **Lootlore**
+
+## Goldflow: where does your money go?
+
+**Two hours of questing, and somehow poorer?** Goldflow sorts every change of your money by what you were doing, so you can see what pays and what costs.
+
+Commands: `/gf` · `/gf today` · `/gf reset` · `/gf help` (also `/goldflow`)
+
+## Vendorwise: where can I buy this?
+
+**You need Mild Spices, a stack of arrows or a recipe you saw once. Which merchant had it?** Vendorwise remembers every merchant you open, with prices, limited stock and where they stand, and shows who sells an item right in its tooltip.
+
+Commands: `/vw <item name or ID>` · `/vw stats` · `/vw tooltip on|off` · `/vw forget` · `/vw help` (also `/vendorwise`)
+
+## Tradebook: what did I give, and what did I get?
+
+**"Did I already pay you for the enchant?"** Tradebook writes down every completed trade: with whom, when, and the items and money that went each way.
+
+Commands: `/trades` · `/trades <name>` · `/trades notify on|off` · `/trades clear` (also `/tradebook`)
+
+## Mailclock: is mail about to expire on one of my characters?
+
+**Auction gold or crafted items sitting in an alt's mailbox?** Mail lasts 30 days, and you only see it on that character. Mailclock remembers every mailbox and warns you at login.
+
+Commands: `/mailclock` · `/mailclock login on|off` · `/mailclock forget <Name-Realm>` (also `/mclock`)
+
+## Roomwise: bags full, what do I drop?
+
+**Two free slots and a pile of loot on the ground?** Roomwise warns you before your bags fill up and lists the stacks worth the least, so you can decide in seconds.
+
+Commands: `/room` · `/room warn <n|off>` · `/room keep <item>` · `/room unkeep <item>` · `/room help` (also `/roomwise`)
+
+## Dustbag: what has been sitting in your bags for days?
+
+**Your bags are full again. Of what?** Dustbag knows when you last touched each item, and `/dusty` lists what has been sitting there for a week, with what a vendor would pay for it.
+
+Commands: `/dusty [days]` · `/dusty sell` · `/dusty keep <item>` · `/dusty unkeep <item>` · `/dusty days <n>` · `/dusty help` (also `/dustbag`)
+
+## Supplywise: how long will my supplies last?
+
+**250 arrows sounds like a lot until they run out halfway through the camp.** Supplywise learns how fast you use each supply and tells you how many hours of play your stock lasts.
+
+Commands: `/supply` · `/supply warn on|off` · `/supply forget <item|all>` · `/supply help` (also `/supplywise`)
+
+## Lootlore: your own drop rates
+
+**Which mob drops the Red Linen Bandana, and how often?** Lootlore counts every corpse you loot and every item it held, and shows the answer in the item tooltip: "Defias Thug 33% (2/6)".
+
+Commands: `/ll <creature or item>` · `/ll best [zone]` · `/ll stats` · `/ll tooltip on|off` · `/ll forget` · `/ll help` (also `/lootlore`)
+
+## Good to know
+- Built for WoW: Forever. Everything stays on your own computer.
+- Free and open source (MIT). Every module is also documented on https://forever-workshop.pages.dev

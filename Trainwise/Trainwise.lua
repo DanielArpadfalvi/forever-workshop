@@ -9,7 +9,7 @@ local function hasSecret(...)
 end
 Trainwise = {}
 local W = Trainwise
-W.VERSION = "0.1.5"
+W.VERSION = "0.1.6"
 
 local defaults = { notify = true, chars = {} }
 
@@ -207,7 +207,7 @@ end
 function W.OnLevelUp(newLevel)
   local c = W.Me()
   c.level = newLevel or c.level
-  if not W.db.notify then return end
+  if not W.db.notify or c.paused then return end
   if not c.scanned then
     print_("Level " .. c.level .. ". " .. W.PendingLine())
     return
@@ -274,11 +274,23 @@ end
 
 local function help()
   print_("/tw  window  ·  /tw list  ·  /tw next  ·  /tw save 30 (cost through level 30)  ·  /tw alts  ·  /tw notify on|off")
+  print_("/tw off  pauses Trainwise messages on this character (trainer lists are still read quietly)  ·  /tw on  resumes")
 end
+
+-- Paused per character: no level-up or login messages; trainer visits are still read silently.
+function W.Paused() return W.db ~= nil and W.Me().paused == true end
 
 function W.Slash(msg)
   local cmd, arg = (msg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
-  if cmd == "" then if W.Toggle then W.Toggle() end
+  if cmd == "off" or cmd == "pause" then
+    W.Me().paused = true
+    local f = W.Frame and W.Frame()
+    if f and f:IsShown() then f:Hide() end
+    print_("Paused on this character. /tw on to resume.")
+  elseif cmd == "on" or cmd == "resume" then W.Me().paused = nil; print_("Resumed.")
+  elseif cmd == "" then
+    if W.Paused() then print_("paused – /tw on to resume") end
+    if W.Toggle then W.Toggle() end
   elseif cmd == "list" or cmd == "status" then print_(W.PendingLine())
   elseif cmd == "next" then
     local up = W.Upcoming(5)
@@ -314,7 +326,7 @@ function W.OnEvent(_, e, ...)
   elseif e == "LEARNED_SPELL_IN_TAB" or e == "LEARNED_SPELL_IN_SKILL_LINE" then W.OnLearned(...)
   elseif e == "PLAYER_MONEY" then if W.db then W.Me() end
   elseif e == "PLAYER_ENTERING_WORLD" then
-    if not announced and W.db and W.db.notify then
+    if not announced and W.db and W.db.notify and not W.Paused() then
       announced = true
       local c = W.Me()
       if c.scanned and #(W.Pending(c)) > 0 then print_(W.PendingLine()) end

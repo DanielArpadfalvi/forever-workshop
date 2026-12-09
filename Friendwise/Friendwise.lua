@@ -4,7 +4,7 @@
 -- level, one line tells you, out of combat. Per character (friend lists are per character); nothing is sent.
 Friendwise = {}
 local F = Friendwise
-F.VERSION = "0.1.2"
+F.VERSION = "0.1.3"
 F.GONE_AFTER = 2   -- updates in a row without a friend before it is forgotten (one can be a partial list)
 
 local defaults = { chars = {}, levels = true }
@@ -12,6 +12,9 @@ local queue = {}
 local seenOnline = {}   -- friends seen online in this session: only for them is "went offline" a real moment
 local listLoaded = false -- a non-empty friend list arrived this session
 local missing = {}       -- name -> how many updates in a row it was not in the list
+
+-- Paused on this character: the friend list is still remembered quietly, but no level-up lines.
+function F.IsPaused() return F.char ~= nil and F.char.paused == true end
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffFriendwise|r " .. msg) end
 F.print = print_
@@ -46,7 +49,7 @@ function F.Update(now)
     local e = F.char.friends[f.name] or {}
     F.char.friends[f.name] = e
     if f.connected then
-      if e.level and f.level and f.level > e.level and F.db.levels then
+      if e.level and f.level and f.level > e.level and F.db.levels and not F.IsPaused() then
         queue[#queue + 1] = string.format("%s reached level %d.", f.name, f.level)
       end
       e.last = now
@@ -89,13 +92,21 @@ local function ago(s)
 end
 F.Ago = ago
 
-local function help() print_("/fw  friends and when you last saw them  ·  /fw levels on|off") end
+local function help()
+  print_("/fw  friends and when you last saw them  ·  /fw levels on|off")
+  print_("/fw off  pauses Friendwise on this character (friends are still remembered quietly)  ·  /fw on  resumes it")
+end
 
 function F.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
-  if cmd == "help" then help()
+  if cmd == "off" or cmd == "pause" then
+    F.char.paused = true; queue = {}; print_("Paused on this character. /fw on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    F.char.paused = nil; print_("On again for this character.")
+  elseif cmd == "" and F.IsPaused() then print_("paused – /fw on to resume (/fw list still lists your friends)")
+  elseif cmd == "help" then help()
   elseif cmd == "levels" then F.db.levels = arg ~= "off"; print_("Level-up lines " .. (F.db.levels and "on" or "off"))
-  elseif cmd == "" then
+  elseif cmd == "" or cmd == "list" then
     local now = time()
     local on, off = {}, {}
     for name, e in pairs(F.char.friends) do

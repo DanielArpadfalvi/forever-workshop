@@ -11,7 +11,7 @@ end
 
 local P = {}
 _G.Pacekeeper = P
-P.VERSION = "0.1.3"
+P.VERSION = "0.1.4"
 P.PREFIX = "PACEK"
 P.IDLE_END = 20 * 60        -- a night ends after this long outside the raid
 P.HISTORY_MAX = 20
@@ -37,6 +37,11 @@ local function hasSecret(...)
 end
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff8fd0ffPacekeeper:|r " .. msg) end
 P.say = say
+-- automatic lines (raid entry, boss kills, night started/ended by itself): silenced by /pace quiet
+local function note(msg) if not (db and db.quiet) then say(msg) end end
+
+-- Paused on this character (/pace off): no tracking, no lines, window hidden.
+function P.Paused() return PacekeeperCharDB and PacekeeperCharDB.paused and true or false end
 
 local function copy(t)
   if type(t) ~= "table" then return t end
@@ -93,12 +98,13 @@ function P.InstanceName()
 end
 
 -- Night ------------------------------------------------------------------------------------------
-function P.Start(raid)
+function P.Start(raid, auto)
   if db.night then P.Stop(true) end
   local t = now()
   db.night = { raid = raid or "Raid", start = t, endAt = P.EndTime(t), kills = {}, wipes = 0, bossWipes = {},
                pull = nil, breaks = 0, breakUntil = nil }
-  say(string.format("Night started: %s at %s, planned end %s.", db.night.raid, clock(t), db.night.endAt and clock(db.night.endAt) or "?"))
+  local line = string.format("Night started: %s at %s, planned end %s.", db.night.raid, clock(t), db.night.endAt and clock(db.night.endAt) or "?")
+  if auto then note(line) else say(line) end
   if P.Refresh then P.Refresh() end
   return db.night
 end
@@ -176,7 +182,7 @@ function P.OnEncounterStart(id, name)
   if not n then
     local _, kind = IsInInstance()
     if kind ~= "raid" then return end
-    n = P.Start(P.InstanceName())
+    n = P.Start(P.InstanceName(), true)
   end
   if n.breakUntil and n.breakUntil > now() then P.EndBreak(true) end
   n.pull = { id = id, name = name, t = now() }
@@ -192,7 +198,7 @@ function P.OnEncounterEnd(id, name, _, _, success)
   if success == 1 or success == true then
     n.kills[#n.kills + 1] = { name = name, t = now(), dur = dur, wipes = n.bossWipes[name] or 0 }
     local p = P.Pace()
-    say(string.format("%s down (%s%s). %s", name, dur and span(dur) or "?", (n.bossWipes[name] or 0) > 0 and (", after " .. n.bossWipes[name] .. " wipes") or "", P.PaceLine(p)))
+    note(string.format("%s down (%s%s). %s", name, dur and span(dur) or "?", (n.bossWipes[name] or 0) > 0 and (", after " .. n.bossWipes[name] .. " wipes") or "", P.PaceLine(p)))
   else
     n.wipes = n.wipes + 1
     n.bossWipes[name] = (n.bossWipes[name] or 0) + 1
@@ -286,7 +292,7 @@ function P.Tick()
     outsideSince = nil
   else
     outsideSince = outsideSince or t
-    if t - outsideSince >= P.IDLE_END then outsideSince = nil; P.Stop() end
+    if t - outsideSince >= P.IDLE_END then outsideSince = nil; P.Stop(db.quiet) end
   end
 end
 
@@ -296,11 +302,11 @@ function P.OnArrive()
     local raid = P.InstanceName()
     if not raid and db.night then return end -- name hidden: keep the night as it is
     if not db.night then
-      say(string.format("%s: planned end %s. /pace end 23:30 to change it, /pace for the window.", raid or "Raid", db.endAt))
+      note(string.format("%s: planned end %s. /pace end 23:30 to change it, /pace for the window.", raid or "Raid", db.endAt))
     elseif db.night.raid ~= raid and #db.night.kills > 0 then
-      P.Stop()
+      P.Stop(db.quiet)
     end
-    if not db.night then P.Start(raid) elseif db.night.raid ~= raid then db.night.raid = raid end
+    if not db.night then P.Start(raid, true) elseif db.night.raid ~= raid then db.night.raid = raid end
   end
 end
 
@@ -314,12 +320,25 @@ local HELP = {
   "/pace post - post the pace line to raid chat",
   "/pace start | stop - start or end the night by hand",
   "/pace history - the last raid nights",
+  "/pace quiet - no automatic chat lines (raid entry, kills)  ·  /pace off | on - pause or resume Pacekeeper on this character",
 }
 
 function P.Slash(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = cmd:lower()
-  if cmd == "" then
+  if cmd == "off" or cmd == "pause" then
+    PacekeeperCharDB.paused = true
+    if P.Frame and P.Frame() then P.Frame():Hide() end
+    say("Paused on this character. /pace on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    PacekeeperCharDB.paused = false
+    say("Resumed.")
+  elseif cmd == "quiet" then
+    db.quiet = not db.quiet
+    say(db.quiet and "Quiet: no automatic chat lines. /pace quiet again to undo." or "Automatic chat lines on.")
+  elseif cmd == "" and P.Paused() then
+    say("paused – /pace on to resume")
+  elseif cmd == "" then
     if P.Toggle then P.Toggle() else P.Slash("status") end
   elseif cmd == "status" then
     say(P.PaceLine())
@@ -374,6 +393,7 @@ function P.Init()
   db = PacekeeperDB
   for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = copy(v) end end
   P.db = db
+  if type(PacekeeperCharDB) ~= "table" then PacekeeperCharDB = {} end
   me = UnitName("player")
   if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(P.PREFIX) end
   SLASH_PACEKEEPER1, SLASH_PACEKEEPER2 = "/pace", "/pacekeeper"
@@ -398,7 +418,7 @@ f:SetScript("OnEvent", function(_, event, a, b, c, d, e)
   end
   if event == "PLAYER_LOGIN" then
     P.Init()
-  elseif not db then
+  elseif not db or P.Paused() then
     return
   elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
     P.OnArrive()
@@ -414,5 +434,5 @@ f:SetScript("OnUpdate", function(_, dt)
   elapsed = elapsed + dt
   if elapsed < 1 then return end
   elapsed = 0
-  if db then P.Tick(); if P.UITick then P.UITick() end end
+  if db and not P.Paused() then P.Tick(); if P.UITick then P.UITick() end end
 end)

@@ -4,7 +4,7 @@
 -- Alerts are only for you (chat line and sound), never sent to anyone.
 Rarelore = {}
 local R = Rarelore
-R.VERSION = "0.2.2"
+R.VERSION = "0.2.3"
 R.ALERT_GAP = 120        -- seconds before the same rare alerts again
 R.NEW_SIGHTING = 300     -- a sighting this long after the last one counts as new
 R.MAX_SIGHTINGS = 10
@@ -71,8 +71,11 @@ function R.RespawnRange(r)
   return lo, hi
 end
 
+-- Paused on this character (/rare off): sightings are still noted silently, nothing is shown.
+function R.Paused() return R.char and R.char.paused and true or false end
+
 function R.Alert(npc, r)
-  if not R.db.alert then return end
+  if not R.db.alert or R.Paused() then return end
   local now = time()
   if lastAlert[npc] and now - lastAlert[npc] < R.ALERT_GAP then return end
   lastAlert[npc] = now
@@ -193,12 +196,16 @@ end
 
 local function help()
   print_("/rare  list  ·  /rare <name>  details  ·  /rare zone  rares in this zone  ·  /rare alert on|off  ·  /rare sound on|off  ·  /rare pin on|off  ·  /rare forget <name|all>")
+  print_("/rare off  pause on this character (no alerts, sounds or tooltip lines; sightings are still noted quietly)  ·  /rare on  resume")
 end
 
 function R.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
   local cmd, arg = text:lower():match("^(%S*)%s*(.-)$")
   if cmd == "help" then help()
+  elseif cmd == "off" or cmd == "pause" then R.char.paused = true; print_("paused on this character. /rare on to resume.")
+  elseif cmd == "on" or cmd == "resume" then R.char.paused = nil; print_("on again for this character.")
+  elseif text == "" and R.Paused() then print_("paused – /rare on to resume")
   elseif text == "" or cmd == "zone" then
     local zone = cmd == "zone" and GetZoneText() or nil
     local n = 0
@@ -234,6 +241,7 @@ end
 
 -- Extra tooltip line on rare units.
 function R.TooltipUnit(tt)
+  if R.Paused() then return end
   local _, unit = tt:GetUnit()
   if unit and issecretvalue and issecretvalue(unit) then return end
   local guid = unit and UnitGUID(unit)
@@ -261,6 +269,8 @@ function R.Init()
   RareloreDB = RareloreDB or {}
   for k, v in pairs(defaults) do if RareloreDB[k] == nil then RareloreDB[k] = (type(v) == "table") and {} or v end end
   R.db = RareloreDB
+  if type(RareloreCharDB) ~= "table" then RareloreCharDB = {} end
+  R.char = RareloreCharDB
   -- the Forever client (12.x) has no OnTooltipSetUnit; it uses TooltipDataProcessor
   if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, function(tt) if tt == GameTooltip then pcall(R.TooltipUnit, tt) end end)

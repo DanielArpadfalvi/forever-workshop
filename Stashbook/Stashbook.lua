@@ -4,7 +4,7 @@
 -- nothing is sent.
 Stashbook = {}
 local S = Stashbook
-S.VERSION = "0.1.2"
+S.VERSION = "0.1.3"
 -- Bag numbers. The 12.x client names them in Enum.BagIndex (and has a reagent bag and bank tabs); older clients
 -- use 0-4 for bags and -1 plus 5-10 for the bank.
 function S.BagLists()
@@ -138,8 +138,11 @@ function S.TooltipText(id)
   return (#list > 1 and string.format("Total %d: ", total) or "") .. table.concat(parts, ", ")
 end
 
+-- Paused on this character (/stash off): bags are still counted quietly, but no tooltip lines.
+function S.Paused() return S.charDB ~= nil and S.charDB.paused == true end
+
 local function onTooltip(tip, data)
-  if not S.db or not S.db.tooltip then return end
+  if not S.db or not S.db.tooltip or S.Paused() then return end
   local id = data and data.id
   if not id and tip.GetItem then
     local _, link = tip:GetItem()
@@ -150,13 +153,19 @@ local function onTooltip(tip, data)
 end
 S.OnTooltip = onTooltip
 
-local function help() print_("/stash <item name>  who holds it  ·  /stash tooltip on|off  ·  /stash forget <Name>") end
+local function help()
+  print_("/stash <item name>  who holds it  ·  /stash tooltip on|off  ·  /stash forget <Name>")
+  print_("/stash off  pause on this character (bags are still counted, no tooltip lines)  ·  /stash on  resume")
+end
 
 function S.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
   local cmd, rest = text:match("^(%S*)%s*(.-)$")
   local lc = cmd:lower()
-  if lc == "" or lc == "help" then help()
+  if lc == "off" or lc == "pause" then S.charDB.paused = true; print_("Paused on this character. /stash on to resume.")
+  elseif lc == "on" or lc == "resume" then S.charDB.paused = nil; print_("On again: item tooltips show who holds the item.")
+  elseif lc == "" and S.Paused() then print_("Paused – /stash on to resume.")
+  elseif lc == "" or lc == "help" then help()
   elseif lc == "tooltip" then S.db.tooltip = rest:lower() ~= "off"; print_("Tooltip " .. (S.db.tooltip and "on" or "off"))
   elseif lc == "forget" then
     local k = rest .. "-" .. realm
@@ -197,6 +206,8 @@ function S.Init()
   StashbookDB = StashbookDB or {}
   for k, v in pairs(defaults) do if StashbookDB[k] == nil then StashbookDB[k] = (type(v) == "table") and {} or v end end
   S.db = StashbookDB
+  StashbookCharDB = StashbookCharDB or {}
+  S.charDB = StashbookCharDB   -- S.char is this character's bag counts in StashbookDB
   realm = GetRealmName and GetRealmName() or "?"
   key = (UnitName("player") or "?") .. "-" .. realm
   S.db.chars[key] = S.db.chars[key] or { bags = {}, bank = {} }

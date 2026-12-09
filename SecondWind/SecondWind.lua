@@ -4,12 +4,12 @@
 -- your level, and how far your corpse is, with a rough run time. It never clicks anything for you.
 SecondWind = {}
 local S = SecondWind
-S.VERSION = "0.1.2"
+S.VERSION = "0.1.3"
 S.LOSS = 0.25        -- durability lost on every equipped item
 S.GHOST_SPEED = 7    -- yards per second, rough
 S.LOW = 0.2          -- below this share the item shows yellow/red in the game
 
-local defaults = { announce = true, deaths = 0, runs = 0, healers = 0, rezzes = 0 }
+local defaults = { announce = true, auto = true, deaths = 0, runs = 0, healers = 0, rezzes = 0 }
 S.SICKNESS_ID = 15007
 S.WINDOW = 120       -- seconds: the spirit healer talk or a res offer counts for the next coming back to life
 S.DELAY = 1.5        -- after release the game moves you to the graveyard; read the distance from there
@@ -160,13 +160,25 @@ function S.Summary()
   return "Spirit healer: " .. table.concat(parts, ", ") .. ". " .. corpse .. "." .. adv, r
 end
 
+-- Paused on this character (/wind off): deaths are still counted quietly, but nothing is shown or said.
+function S.Paused() return S.char ~= nil and S.char.paused == true end
+
 local function help()
   print_("/wind  window  ·  /wind check  ·  /wind stats  ·  /wind announce on|off")
+  print_("/wind off|on  pause on this character  ·  /wind auto off|on  open the card at the spirit healer by itself")
 end
 
 function S.Slash(msg)
   local cmd, arg = (msg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
-  if cmd == "" then if S.Toggle then S.Toggle() end
+  if cmd == "off" or cmd == "pause" then
+    S.char.paused = true
+    if S.Hide then S.Hide() end
+    print_("Paused on this character. /wind on to resume.")
+  elseif cmd == "on" or cmd == "resume" then S.char.paused = nil; print_("On again.")
+  elseif cmd == "auto" then
+    S.db.auto = arg ~= "off"; print_("Card at the spirit healer " .. (S.db.auto and "opens by itself" or "only with /wind"))
+  elseif cmd == "" and S.Paused() then print_("Paused – /wind on to resume.")
+  elseif cmd == "" then if S.Toggle then S.Toggle() end
   elseif cmd == "check" then print_((S.Summary()))
   elseif cmd == "stats" then
     print_(string.format("Deaths: %d. Corpse runs: %d. Spirit healer: %d. Resurrected as a ghost: %d.", S.db.deaths, S.db.runs, S.db.healers, S.db.rezzes))
@@ -215,6 +227,7 @@ end
 
 function S.Announce()
   if not (UnitIsGhost and UnitIsGhost("player")) then return end
+  if S.Paused() then return end
   if S.db.announce and not inBattleground() then print_((S.Summary())) end
   if S.Refresh then S.Refresh() end
 end
@@ -232,6 +245,7 @@ function S.OnEvent(_, e, ...)
   elseif e == "PLAYER_DEAD" then
     S.db.deaths = S.db.deaths + 1
     released = false
+    S.dismissed = nil   -- a new death: the card may open again
   elseif e == "PLAYER_ALIVE" then
     -- fires on release (now a ghost) and on some resurrections
     if UnitIsGhost and UnitIsGhost("player") and not released then
@@ -240,8 +254,8 @@ function S.OnEvent(_, e, ...)
       if C_Timer and C_Timer.After then C_Timer.After(S.DELAY, S.Announce) else S.Announce() end
     end
   elseif e == "CONFIRM_XP_LOSS" then
-    -- talking to the spirit healer
-    if S.Show then S.Show() end
+    -- talking to the spirit healer; a card the player closed stays closed until the next death
+    if S.Show and S.db.auto and not S.Paused() and not S.dismissed then S.Show() end
     S.healerAt = GetTime()
   elseif e == "RESURRECT_REQUEST" then
     S.rezAt = GetTime()
@@ -272,6 +286,8 @@ function S.Init()
   SecondWindDB = SecondWindDB or {}
   for k, v in pairs(defaults) do if SecondWindDB[k] == nil then SecondWindDB[k] = v end end
   S.db = SecondWindDB
+  SecondWindCharDB = SecondWindCharDB or {}
+  S.char = SecondWindCharDB
   if hooksecurefunc and AcceptResurrect and not S.hooked then
     S.hooked = true
     hooksecurefunc("AcceptResurrect", function() S.acceptedAt = GetTime() end)

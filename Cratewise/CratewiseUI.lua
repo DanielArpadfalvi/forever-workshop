@@ -187,11 +187,12 @@ function C.BuildUI()
 end
 
 function C.Show() if not ui then C.BuildUI() end; ui:Show(); C.Refresh() end
+function C.Hide() if ui then ui:Hide() end end
 function C.Toggle() if not ui then C.BuildUI() end; if ui:IsShown() then ui:Hide() else C.Show() end end
 C.OnChange(function() C.Refresh() end)
 
 local function addLines(tt)
-  if not C.db or not C.db.opts.tooltip or not tt or not tt.GetItem then return end
+  if not C.db or not C.db.opts.tooltip or C.Paused() or not tt or not tt.GetItem then return end
   if (GameTooltip or ItemRefTooltip) and tt ~= GameTooltip and tt ~= ItemRefTooltip then return end
   local name, link = tt:GetItem()
   if not name and link then name = link:match("%[(.-)%]") end

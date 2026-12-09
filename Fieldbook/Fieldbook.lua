@@ -4,7 +4,7 @@ local ADDON = ...
 local unpack = unpack or table.unpack
 local F = {}
 _G.Fieldbook = F
-F.VERSION = "0.1.0"
+F.VERSION = "0.1.1"
 F.MAX_MATCHES = 2000        -- summaries kept
 F.MAX_BOARDS = 300          -- newest matches keep the whole scoreboard; older ones keep your own row
 F.RESUME_WINDOW = 3 * 3600  -- a saved match in progress is resumed after /reload if it is this recent
@@ -51,9 +51,14 @@ function F.Init()
   db.matches = type(db.matches) == "table" and db.matches or {}
   db.opts = type(db.opts) == "table" and db.opts or {}
   if db.opts.summary == nil then db.opts.summary = true end
+  FieldbookCharDB = type(FieldbookCharDB) == "table" and FieldbookCharDB or {}
+  F.char = FieldbookCharDB
   F.db = db
   return db
 end
+
+-- Paused on this character: matches are still recorded quietly, but nothing is printed.
+function F.IsPaused() return F.char ~= nil and F.char.paused == true end
 
 function F.CharKey()
   local name, realm = call(UnitFullName, "player")
@@ -507,7 +512,7 @@ function F.OnWorld(now)
     return c
   elseif cur then
     local m = F.Finish(now)
-    if m and db.opts.summary then print_(F.Summary(m)) end
+    if m and db.opts.summary and not F.IsPaused() then print_(F.Summary(m)) end
     if F.UI and F.UI.Refresh then F.UI.Refresh() end
     return m
   end
@@ -561,7 +566,16 @@ function F.Slash(msg)
   if not db then F.Init() end
   msg = (str(msg) or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
   local cmd, rest = msg:match("^(%S*)%s*(.-)$")
-  if cmd == "" or cmd == "show" then
+  if cmd == "off" or cmd == "pause" then
+    F.char.paused = true
+    if F.UI and F.UI.Hide then F.UI.Hide() end
+    print_("paused on this character (matches are still recorded quietly). /fb on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    F.char.paused = nil
+    print_("on again for this character.")
+  elseif cmd == "" and F.IsPaused() then
+    print_("paused – /fb on to resume")
+  elseif cmd == "" or cmd == "show" then
     if F.UI and F.UI.Toggle then F.UI.Toggle() else F.Slash("last") end
   elseif cmd == "last" then
     local n = math.max(1, math.min(tonumber(rest) or 5, 20))
@@ -584,6 +598,7 @@ function F.Slash(msg)
     print_(m and ("Removed: " .. F.Line(m)) or "Nothing to remove.")
     if F.UI and F.UI.Refresh then F.UI.Refresh() end
   else
+    print_("/fb off pauses Fieldbook on this character (matches are still recorded quietly), /fb on resumes it.")
     print_("/fb opens the history. /fb last [n] lists the last games in chat, /fb stats shows win rates per map, " ..
       "/fb summary turns the after-match line on or off, /fb forget last removes the newest entry.")
   end

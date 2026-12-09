@@ -371,6 +371,9 @@ function UI.Show()
   main:Show()
   UI.Refresh()
 end
+function UI.Hide()
+  if main then main:Hide() end
+end
 function UI.Toggle()
   if main and main:IsShown() then main:Hide() else UI.Show() end
 end

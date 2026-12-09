@@ -12,7 +12,7 @@ local function hasSecret(...)
   return false
 end
 local C = _G.Cratewise
-C.VERSION = "0.1.2"
+C.VERSION = "0.1.3"
 local db, me
 local session = { dirty = {}, scanned = false }
 C.session = session
@@ -67,7 +67,8 @@ function C.Init()
   db = CratewiseDB
   db.chars = db.chars or {}
   db.opts = db.opts or {}
-  for k, v in pairs({ tooltip = true, loot = true }) do if db.opts[k] == nil then db.opts[k] = v end end
+  -- login: the login summary is opt-in since 0.1.3 (quiet login).
+  for k, v in pairs({ tooltip = true, loot = true, login = false }) do if db.opts[k] == nil then db.opts[k] = v end end
   local key = charKey()
   db.chars[key] = db.chars[key] or {}
   me = db.chars[key]
@@ -77,6 +78,8 @@ function C.Init()
   C.db, C.me, C.key = db, me, key
 end
 function C.Me() return me end
+-- Paused on this character (/crate off): nothing shown on its own; crates are still counted silently.
+function C.Paused() return me ~= nil and me.paused == true end
 
 -- Containers ----------------------------------------------------------------------------------------
 local function linkName(link) return link and link:match("%[(.-)%]") end
@@ -354,7 +357,7 @@ function C.OnChange(fn) listeners[#listeners + 1] = fn end
 function C.Changed(what) for _, fn in ipairs(listeners) do fn(what) end end
 
 function C.AnnounceNew(list)
-  if not db.opts.loot then return end
+  if not db.opts.loot or C.Paused() then return end
   for _, def in ipairs(list) do
     local best = C.Options(def)[1]
     say(string.format("New crate: %s. %s", def.short, C.OptionText(best)))
@@ -405,13 +408,23 @@ local HELP = {
   "/crate find <item> - which crates take an item",
   "/crate goal kodo | mule | license | cert | tabard | <number> | off - Merchant's Favor goal",
   "/crate alts - crates and sealed crates on all characters",
-  "/crate tooltip | loot - toggle tooltip lines and the new-crate message",
+  "/crate tooltip | loot | login - toggle tooltip lines, the new-crate message and the login summary",
+  "/crate off | on - pause or resume Cratewise on this character (it keeps counting crates silently)",
 }
 
 function C.Slash(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = (cmd or ""):lower()
-  if cmd == "" or cmd == "show" then
+  if cmd == "off" or cmd == "pause" then
+    me.paused = true
+    if C.Hide then C.Hide() end
+    say("paused on this character. /crate on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    me.paused = nil
+    say("on.")
+  elseif cmd == "" and C.Paused() then
+    say("paused – /crate on to resume")
+  elseif cmd == "" or cmd == "show" then
     if C.Toggle then C.Toggle() else C.Slash("list") end
   elseif cmd == "list" then
     local held = C.Held(me)
@@ -460,7 +473,7 @@ function C.Slash(input)
       say(string.format("  %s: %s%s", key, #names > 0 and table.concat(names, ", ") or "no crates",
         (sealed + notarized) > 0 and string.format(", %d sealed", sealed + notarized) or ""))
     end
-  elseif cmd == "tooltip" or cmd == "loot" then
+  elseif cmd == "tooltip" or cmd == "loot" or cmd == "login" then
     db.opts[cmd] = not db.opts[cmd]
     say(cmd .. " " .. (db.opts[cmd] and "on" or "off") .. ".")
   else
@@ -494,7 +507,10 @@ f:SetScript("OnEvent", function(_, event, ...)
   elseif event == "PLAYER_LOGIN" then
     C.MarkDirty("bags")
     if C_Timer and C_Timer.After then
-      C_Timer.After(6, function() local l = C.LoginLine(); if l then say(l) end end)
+      C_Timer.After(6, function()
+        if not db.opts.login or C.Paused() then return end
+        local l = C.LoginLine(); if l then say(l) end
+      end)
     end
   elseif event == "BAG_UPDATE_DELAYED" then
     C.MarkDirty("bags")

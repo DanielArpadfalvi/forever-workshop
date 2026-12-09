@@ -4,7 +4,7 @@
 
 local PC = {}
 _G.Postcards = PC
-PC.VERSION = "0.1.3"
+PC.VERSION = "0.1.4"
 local MAX_ALBUM = 200
 
 local DEFAULTS = { prompt = true, style = "parchment", sound = true, visited = {}, album = {} }
@@ -20,6 +20,9 @@ local overlay, pending, uiWasShown
 local takeId = 0
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cfff0c060Postcards:|r " .. msg) end
+
+-- Paused on this character (/postcard off): no new-place prompt and no sound.
+function PC.Paused() return PostcardsCharDB and PostcardsCharDB.paused and true or false end
 
 local function setFont(fs, path, size, fallback)
   local ok = pcall(fs.SetFont, fs, path, size, "")
@@ -174,6 +177,7 @@ local function buildPrompt()
   prompt:SetSize(330, 132)
   prompt:SetPoint("TOP", UIParent, "TOP", 0, -110)
   prompt:SetFrameStrata("DIALOG")
+  tinsert(UISpecialFrames, "PostcardsPrompt")
   prompt.title = prompt:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   prompt.title:SetPoint("TOP", 0, -5)
   prompt.text = prompt:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -214,6 +218,7 @@ function PC.Suggest(zone)
 end
 
 function PC.OnZone()
+  if PC.Paused() then return end
   local zone = place()
   if not zone or zone == "" then return end
   if db.visited[zone] then return end
@@ -272,6 +277,7 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2)
     PostcardsDB = PostcardsDB or {}
     db = PostcardsDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = (type(v) == "table") and {} or v end end
+    if type(PostcardsCharDB) ~= "table" then PostcardsCharDB = {} end
     return
   end
   if not db then return end
@@ -303,17 +309,30 @@ SlashCmdList.POSTCARDS = function(input)
   -- a command is the whole input ("album", "sound", "style dusk"); "Sound of the sea" is a caption
   local whole = rest == ""
   if lower == "style" and not rest:find("%s") then whole = true end   -- "style dusk" (one word after it)
+  local onoff = rest:lower()
+  if (lower == "prompt" or lower == "sound") and (onoff == "on" or onoff == "off") then whole = true end
   if not whole then lower = "" end
-  if lower == "album" then PC.ShowAlbum()
+  local function flag(cur) if onoff == "on" then return true elseif onoff == "off" then return false end return not cur end
+  if lower == "off" or lower == "pause" then
+    PostcardsCharDB.paused = true
+    if prompt then prompt:Hide() end
+    if album then album:Hide() end
+    say("paused on this character (no new-place prompts). /postcard on to resume.")
+  elseif lower == "on" or lower == "resume" then
+    PostcardsCharDB.paused = false
+    say("resumed.")
+  elseif input:match("^%s*$") and PC.Paused() then say("paused – /postcard on to resume")
+  elseif lower == "album" then PC.ShowAlbum()
   elseif lower == "style" then
     local s = rest:lower()
     if PC.STYLES[s] then db.style = s; say("style: " .. s) else say("styles: parchment, dusk, snow") end
   elseif lower == "prompt" then
-    db.prompt = not db.prompt; say("new-zone suggestion " .. (db.prompt and "on" or "off"))
+    db.prompt = flag(db.prompt); say("new-zone suggestion " .. (db.prompt and "on" or "off"))
   elseif lower == "sound" then
-    db.sound = not db.sound; say("sound " .. (db.sound and "on" or "off"))
+    db.sound = flag(db.sound); say("sound " .. (db.sound and "on" or "off"))
   elseif lower == "help" then
-    say("v" .. PC.VERSION .. ": /postcard [caption] takes one; /postcard album | style <parchment|dusk|snow> | prompt | sound")
+    say("v" .. PC.VERSION .. ": /postcard [caption] takes one; /postcard album | style <parchment|dusk|snow> | prompt on|off | sound on|off")
+    say("/postcard off  pause Postcards on this character (no new-place prompts)  ·  /postcard on  resume")
   else
     PC.Take(input:match("^%s*(.-)%s*$"))
   end

@@ -2,7 +2,7 @@
 ## Title: Cratewise
 ## Notes: Waylaid Supply Crates for Forever: which bundle you can fill now from bags, bank or alts, new-crate alerts, material tooltips, sealed crates and a Merchant's Favor goal.
 ## Author: Forever Workshop
-## Version: 0.1.2
+## Version: 0.1.3
 ## SavedVariables: CratewiseDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/cratewise

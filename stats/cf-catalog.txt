@@ -18,10 +18,8 @@
 1860858|Ding Diary|6
 1860841|Doorcheck|6
 1860673|Duelwise|4
-1861639|Duelwise Duel Record|1
 1860897|Dustbag|6
 1860942|Edgewise Weapon Skill Tracker|6
-1861718|Edgewise Weapon Skills|1
 1858058|Ekezetfix|4
 1854612|Epitaph Tombstones|4
 1854584|EscortCheck|4
@@ -40,11 +38,8 @@
 1860946|Hearthbook Inn Notes|6
 1854592|Hearthglow|4
 1860697|Honorwise|4
-1861643|Honorwise Honor Tracker|1
 1860699|Ilvlwise|4
-1861624|Ilvlwise Item Level|1
 1861329|Keyward Dungeon Keys and Attunements|4
-1861630|Logkeeper|1
 1860937|Logkeeper Quest Log Tidy|6
 1860873|Lootlore Drop Rates|6
 1858061|Magyar LFG|4
@@ -81,7 +76,6 @@
 1861180|Runlog Run Diary|6
 1861211|Savewise Gold Goal|4
 1860854|Second Wind Corpse Run|6
-1861614|Selfcheck|1
 1860939|Selfcheck Buff Check|6
 1861216|Shardwise Shard Tracker|6
 1861188|Skillcap Skill Limits|6

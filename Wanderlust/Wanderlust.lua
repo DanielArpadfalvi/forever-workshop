@@ -3,11 +3,12 @@
 -- no combat data, no quests, nothing to min-max.
 
 local WL = _G.Wanderlust
-WL.VERSION = "0.1.3"
+WL.VERSION = "0.1.4"
 
 local DEFAULTS = { tracker = true, sound = true, day = nil, progress = {}, seen = {}, subzones = {},
   streak = 0, lastFullDay = nil, totalDone = 0 }
 local db
+local cdb   -- per character: { paused = true }
 local today -- list of 3 adventures
 local lastTick
 
@@ -16,6 +17,9 @@ local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff8fc8ffWanderlust:|r "
 local function secret(v) return issecretvalue and issecretvalue(v) end
 local function known(v) if v ~= nil and not secret(v) then return v end end
 local function dateKey(t) return date("%Y-%m-%d", t) end
+
+-- Paused on this character: no tracker, toasts or sounds; adventures are still ticked off quietly.
+function WL.Paused() return cdb ~= nil and cdb.paused == true end
 
 -- Day handling ------------------------------------------------------------------------------
 function WL.EnsureDay()
@@ -82,6 +86,7 @@ end
 -- Toast and tracker -------------------------------------------------------------------------------
 local toast
 function WL.Toast(text)
+  if WL.Paused() then return end
   if not toast then
     toast = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
     toast:SetSize(420, 54)
@@ -96,6 +101,8 @@ function WL.Toast(text)
     toast.text = toast:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     toast.text:SetPoint("CENTER")
     toast.text:SetWidth(390)
+    toast:EnableMouse(true)
+    toast:SetScript("OnMouseUp", function(self) self:Hide() end)   -- click to dismiss early
     toast:SetScript("OnUpdate", function(self, e)
       self.left = self.left - e
       if self.left < 1 then self:SetAlpha(math.max(self.left, 0)) end
@@ -126,7 +133,7 @@ end
 
 function WL.UpdateTracker()
   if not tracker then return end
-  if not db.tracker then tracker:Hide(); return end
+  if not db.tracker or WL.Paused() then tracker:Hide(); return end
   tracker.text:SetText(table.concat(WL.TrackerLines(), "\n"))
   tracker:SetHeight(tracker.text:GetStringHeight() + 18)
   tracker:Show()
@@ -152,6 +159,15 @@ local function buildTracker()
   tracker.text:SetWidth(250)
   tracker.text:SetJustifyH("LEFT")
   tracker.text:SetSpacing(3)
+  -- close: hides the tracker until /wl show (remembered)
+  tracker.close = CreateFrame("Button", nil, tracker)
+  tracker.close:SetSize(16, 16); tracker.close:SetPoint("TOPRIGHT", -3, -3)
+  tracker.close:SetNormalFontObject("GameFontNormalSmall"); tracker.close:SetHighlightFontObject("GameFontHighlightSmall")
+  tracker.close:SetText("x")
+  tracker.close:SetScript("OnClick", function()
+    db.tracker = false; WL.UpdateTracker()
+    say("tracker hidden. /wl show brings it back.")
+  end)
 end
 
 -- Detection ---------------------------------------------------------------------------------------
@@ -251,6 +267,8 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
     WanderlustDB = WanderlustDB or {}
     db = WanderlustDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = (type(v) == "table") and {} or v end end
+    if type(WanderlustCharDB) ~= "table" then WanderlustCharDB = {} end
+    cdb = WanderlustCharDB
     buildTracker()
     if hooksecurefunc then
       local function onEmote(token, unit) pcall(WL.OnEmote, token, unit) end
@@ -283,7 +301,19 @@ SLASH_WANDERLUST1 = "/wanderlust"
 SLASH_WANDERLUST2 = "/wl"
 SlashCmdList.WANDERLUST = function(input)
   local cmd = (input or ""):lower():match("^%s*(%S*)")
-  if cmd == "tracker" or cmd == "" then
+  if cmd == "off" or cmd == "pause" then
+    cdb.paused = true
+    if toast then toast:Hide() end
+    WL.UpdateTracker()
+    say("paused on this character. /wl on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    cdb.paused = nil; WL.UpdateTracker(); say("resumed.")
+  elseif cmd == "" and WL.Paused() then
+    say("paused – /wl on to resume")
+  elseif cmd == "hide" or cmd == "show" then
+    db.tracker = (cmd == "show"); WL.UpdateTracker()
+    say("tracker " .. (db.tracker and "shown" or "hidden"))
+  elseif cmd == "tracker" or cmd == "" then
     if cmd == "tracker" then db.tracker = not db.tracker end
     WL.UpdateTracker()
     if cmd == "" then for _, l in ipairs(WL.TrackerLines()) do say(l) end end
@@ -296,5 +326,6 @@ SlashCmdList.WANDERLUST = function(input)
     say("tomorrow: " .. list[1].text .. " / " .. list[2].text .. " / " .. list[3].text)
   else
     say("v" .. WL.VERSION .. " commands: /wl (today) | tracker | stats | tomorrow | sound")
+    say("/wl off pauses Wanderlust on this character (adventures still tick off quietly), /wl on resumes. /wl hide | show for the tracker.")
   end
 end

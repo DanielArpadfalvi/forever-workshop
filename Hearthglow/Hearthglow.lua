@@ -6,7 +6,7 @@
 
 local HG = {}
 _G.Hearthglow = HG
-HG.VERSION = "0.1.3"
+HG.VERSION = "0.1.4"
 
 local DEFAULTS = {
   enabled = true, afkReminder = true, fadeWarning = true, welcome = true, widget = true, sound = true,
@@ -26,6 +26,9 @@ local function str(v) if not secret(v) and type(v) == "string" and v ~= "" then 
 local function num(v) if not secret(v) and type(v) == "number" then return v end end
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffffa860Hearthglow:|r " .. msg) end
+-- Paused on this character with /hg off: nothing shows up on its own until /hg on.
+local function paused() return cdb and cdb.paused and true or false end
+HG.IsPaused = paused
 
 local function maxLevel()
   if GetMaxPlayerLevel then return GetMaxPlayerLevel() end
@@ -55,9 +58,11 @@ end
 
 -- Toast -------------------------------------------------------------------------------
 local toast
-function HG.Toast(text)
+-- force: shown on request (/hg test) even while paused
+function HG.Toast(text, force)
+  if paused() and not force then return end
   if not toast then
-    toast = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+    toast = CreateFrame("Frame", "HearthglowToast", UIParent, "BackdropTemplate")
     toast:SetSize(420, 58)
     toast:SetPoint("TOP", UIParent, "TOP", 0, -140)
     if toast.SetBackdrop then
@@ -75,6 +80,13 @@ function HG.Toast(text)
       if self.left < 1 then self:SetAlpha(math.max(self.left, 0)) end
       if self.left <= 0 then self:Hide() end
     end)
+    -- click it (or its x) to dismiss it early
+    toast:EnableMouse(true)
+    toast:SetScript("OnMouseUp", function(self) self:Hide() end)
+    toast.close = CreateFrame("Button", nil, toast, "UIPanelCloseButton")
+    toast.close:SetPoint("TOPRIGHT", -2, -2)
+    toast.close:SetScript("OnClick", function() toast:Hide() end)
+    HG.toast = toast
   end
   toast.text:SetText(text)
   toast.left = 8
@@ -147,7 +159,7 @@ end
 local widget
 function HG.UpdateWidget()
   if not widget then return end
-  if not db.widget then widget:Hide(); return end
+  if not db.widget or paused() then widget:Hide(); return end
   widget:Show()
   local lines = {}
   if levelling() then
@@ -183,6 +195,19 @@ local function buildWidget()
   widget.text = widget:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   widget.text:SetPoint("LEFT", widget, "LEFT", 10, 0)
   widget.text:SetJustifyH("LEFT")
+  -- small x: hides the widget until /hg show (remembered)
+  local close = CreateFrame("Button", nil, widget)
+  close:SetSize(14, 14)
+  close:SetPoint("TOPRIGHT", widget, "TOPRIGHT", -3, -3)
+  close.text = close:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  close.text:SetPoint("CENTER")
+  close.text:SetText("x")
+  close:SetScript("OnClick", function()
+    db.widget = false
+    HG.UpdateWidget()
+    say("widget hidden. /hg show brings it back.")
+  end)
+  widget.close = close
 end
 
 -- AFK and welcome back -----------------------------------------------------------------------------
@@ -259,14 +284,14 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2)
       elapsed = elapsed + e
       if elapsed < 5 then return end
       elapsed = 0
-      if not db.enabled then return end
+      if not db.enabled or paused() then return end
       HG.UpdateWidget(); HG.CheckFades()
     end)
     return
   end
   if not db then return end
   if event == "PLAYER_LOGOUT" then HG.OnLogout(); return end
-  if not db.enabled then return end
+  if not db.enabled or paused() then return end
   if event == "PLAYER_ENTERING_WORLD" then
     if arg1 then HG.OnLogin() end -- isInitialLogin
     HG.UpdateWidget()
@@ -284,7 +309,22 @@ local toggles = { afk = "afkReminder", fade = "fadeWarning", welcome = "welcome"
 SlashCmdList.HEARTHGLOW = function(input)
   local cmd, rest_ = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = (cmd or ""):lower()
-  if toggles[cmd] then
+  if cmd == "off" or cmd == "pause" then
+    cdb.paused = true
+    if widget then widget:Hide() end
+    if toast then toast:Hide() end
+    say("paused on this character. /hg on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    cdb.paused = nil
+    say("on again.")
+    HG.UpdateWidget()
+  elseif cmd == "hide" or cmd == "show" then
+    db.widget = (cmd == "show")
+    say(db.widget and "widget shown." or "widget hidden. /hg show brings it back.")
+    HG.UpdateWidget()
+  elseif cmd == "" and paused() then
+    say("paused \226\128\147 /hg on to resume")
+  elseif toggles[cmd] then
     local key = toggles[cmd]
     db[key] = not db[key]
     say(key .. " " .. (db[key] and "on" or "off"))
@@ -305,9 +345,10 @@ SlashCmdList.HEARTHGLOW = function(input)
   elseif cmd == "stats" then
     say(("rested XP gathered with Hearthglow: %s. Campfires enjoyed: %d."):format(HG.FormatRest(cdb.lifetimeRest or 0), cdb.campfires or 0))
   elseif cmd == "test" then
-    HG.Toast("Welcome back, traveller. The fire kept you warm: +2.5 bubbles (13% of a level).")
+    HG.Toast("Welcome back, traveller. The fire kept you warm: +2.5 bubbles (13% of a level).", true)
   else
     say("v" .. HG.VERSION .. " commands:")
+    say("/hg off | on: pause or resume on this character. /hg hide | show: the widget")
     say("/hg stats: rested XP and campfires so far")
     say("/hg afk | fade | welcome | widget | sound | toggle: switch features")
     say("/hg keyword <word> | keyword remove <word> | keywords: which buffs count as cozy")

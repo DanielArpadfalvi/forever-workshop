@@ -9,7 +9,7 @@ end
 
 local GC = {}
 _G.GoodCompany = GC
-GC.VERSION = "0.1.4"
+GC.VERSION = "0.1.5"
 
 local PREFIX = "GoodCompany"
 local MIN_RUN = 8 * 60      -- seconds inside together before we offer the card
@@ -30,6 +30,9 @@ for _, k in ipairs(GC.KINDS) do KIND[k.key] = k end
 
 local db
 local run -- { place, start, members = { [fullName] = { name, class } } }
+
+-- Paused on this character (/gc off): no card, no toast, no sound; kudos sent to you are still counted quietly.
+function GC.IsPaused() return type(GoodCompanyCharDB) == "table" and GoodCompanyCharDB.paused == true end
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff7fd0a0Good Company:|r " .. msg) end
 
@@ -162,6 +165,10 @@ local function showToast(text)
     toast.text = toast:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     toast.text:SetPoint("CENTER")
     toast.text:SetWidth(350)
+    -- a click dismisses it early
+    toast:EnableMouse(true)
+    toast:SetScript("OnMouseUp", function(self) self:Hide() end)
+    GC.toast = toast
     toast:SetScript("OnUpdate", function(self, e)
       self.left = self.left - e
       if self.left < 1 then self:SetAlpha(math.max(self.left, 0)) end
@@ -185,6 +192,7 @@ function GC.Receive(sender, kindKey, place)
   db.received[kindKey] = (db.received[kindKey] or 0) + 1
   table.insert(db.log, 1, { from = sender, kind = kindKey, place = place, ts = now })
   while #db.log > MAX_LOG do table.remove(db.log) end
+  if GC.IsPaused() then return true end
   local short = sender:match("^[^-]+") or sender
   local where = (place and place ~= "") and (" in " .. place) or ""
   showToast(("|cff7fd0a0%s|r from %s%s"):format(k.long, short, where))
@@ -204,6 +212,11 @@ local function classColor(class)
   local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
   if c and c.colorStr then return "|c" .. c.colorStr end
   return "|cffffffff"
+end
+
+function GC.HideAll()
+  if card then card:Hide() end
+  if toast then toast:Hide() end
 end
 
 function GC.ShowCard(r)
@@ -286,6 +299,7 @@ ev:SetScript("OnEvent", function(_, event, ...)
     GoodCompanyDB = GoodCompanyDB or {}
     db = GoodCompanyDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = (type(v) == "table") and {} or v end end
+    GoodCompanyCharDB = type(GoodCompanyCharDB) == "table" and GoodCompanyCharDB or {}
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(PREFIX) end
     -- a run from before /reload goes on
     local r = db.run
@@ -295,9 +309,9 @@ ev:SetScript("OnEvent", function(_, event, ...)
   end
   if not db or not db.enabled then return end
   if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
-    GC.CheckInstance()
+    if not GC.IsPaused() then GC.CheckInstance() end
   elseif event == "GROUP_ROSTER_UPDATE" then
-    GC.OnRoster()
+    if not GC.IsPaused() then GC.OnRoster() end
   elseif event == "CHAT_MSG_ADDON" then
     local prefix, msg, _, sender = ...
     if secret(prefix) or prefix ~= PREFIX then return end
@@ -313,7 +327,18 @@ SLASH_GOODCOMPANY1 = "/goodcompany"
 SLASH_GOODCOMPANY2 = "/gc"
 SlashCmdList.GOODCOMPANY = function(input)
   local cmd = (input or ""):lower():match("^%s*(%S*)")
-  if cmd == "card" then
+  if type(GoodCompanyCharDB) ~= "table" then GoodCompanyCharDB = {} end
+  if cmd == "off" or cmd == "pause" then
+    GoodCompanyCharDB.paused = true; GC.HideAll(); setRun(nil)
+    say("paused on this character (no card, toast or sound). /gc on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    GoodCompanyCharDB.paused = nil; say("on again for this character.")
+  elseif cmd == "" and GC.IsPaused() then
+    say("paused – /gc on to resume")
+  elseif cmd == "help" then
+    say("commands: /gc card | stats | whisper | signature | sound | toggle (card after dungeons) | test")
+    say("/gc off pauses Good Company on this character, /gc on resumes it.")
+  elseif cmd == "card" then
     GC.CardForCurrentGroup()
   elseif cmd == "stats" or cmd == "" then
     say(("you have received %d kudos and given %d."):format(GC.Total(db.received), GC.Total(db.given)))
@@ -325,7 +350,7 @@ SlashCmdList.GOODCOMPANY = function(input)
       say(("  %s: %s from %s %s"):format(date("%b %d", e.ts), KIND[e.kind] and KIND[e.kind].long or e.kind,
         e.from:match("^[^-]+") or e.from, (e.place and e.place ~= "") and ("in " .. e.place) or ""))
     end
-    if cmd == "" then say("commands: /gc card | stats | whisper | signature | sound | toggle | test") end
+    if cmd == "" then say("commands: /gc card | stats | whisper | signature | sound | toggle | test | off | on | help") end
   elseif cmd == "whisper" then
     db.whisper = not db.whisper; say("thank-you whispers " .. (db.whisper and "on" or "off"))
   elseif cmd == "signature" then

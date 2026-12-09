@@ -24,9 +24,12 @@ function S.CreateUI()
   ui:Hide()
   tinsert(UISpecialFrames, "SecondWindFrame")
   ui:SetScript("OnShow", function() S.Refresh() end)
+  -- closed by the player (the X, Esc or /wind): not opened again by itself until the next death
+  ui:SetScript("OnHide", function() if not S.hiding then S.dismissed = true end end)
   local title = ui:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   title:SetPoint("TOPLEFT", 12, -10); title:SetText("Second Wind")
   local close = CreateFrame("Button", nil, ui, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT", 0, 0)
+  ui.close = close
   ui.text = ui:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   ui.text:SetPoint("TOPLEFT", 12, -30); ui.text:SetWidth(276); ui.text:SetJustifyH("LEFT"); ui.text:SetJustifyV("TOP")
   if ui.text.SetSpacing then ui.text:SetSpacing(3) end
@@ -37,11 +40,14 @@ function S.Show()
   ui:Show(); S.Refresh()
 end
 
-function S.Hide() if ui then ui:Hide() end end
+function S.Hide()
+  if not ui then return end
+  S.hiding = true; ui:Hide(); S.hiding = nil
+end
 
 function S.Toggle()
   if not ui then S.CreateUI() end
-  if ui:IsShown() then ui:Hide() else S.Show() end
+  if ui:IsShown() then ui:Hide() else S.dismissed = nil; S.Show() end
 end
 
 function S.Frame() return ui end

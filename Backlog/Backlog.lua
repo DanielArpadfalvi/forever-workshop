@@ -4,7 +4,7 @@
 -- sent for you. Per character, the last 50 are kept.
 Backlog = {}
 local B = Backlog
-B.VERSION = "0.1.1"
+B.VERSION = "0.1.2"
 B.MAX = 50
 
 local defaults = { notify = true, chars = {} }
@@ -19,8 +19,11 @@ function B.List() return B.char.list end
 
 local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
 
+-- Paused on this character (/backlog off): whispers are not put aside and no back message is shown.
+function B.IsPaused() return B.char and B.char.paused == true end
+
 function B.OnWhisper(msg, sender)
-  if not B.char or not away() then return false end
+  if not B.char or B.IsPaused() or not away() then return false end
   -- in combat the game can hide whisper text or sender (secret values): note that one came in, without the hidden parts
   if secret(sender) then sender = "?" end
   if secret(msg) then msg = "(hidden by the game in combat)" end
@@ -42,7 +45,7 @@ local function short(name) return (name:gsub("%-.*$", "")) end
 
 -- Back from AFK or combat: one line with the senders.
 function B.Back()
-  if not B.db or away() or not B.db.notify then return 0 end
+  if not B.db or B.IsPaused() or away() or not B.db.notify then return 0 end
   local unread = B.Unread()
   local fresh = {}
   for _, w in ipairs(unread) do if not w.told then fresh[#fresh + 1] = w; w.told = true end end
@@ -62,11 +65,17 @@ local function show(w)
   print_(string.format("   %s |cffff80ff[%s]|r%s: %s", date("%H:%M", w.t), short(w.from), w.why == "combat" and " (in combat)" or "", w.text))
 end
 
-local function help() print_("/backlog  unread whispers  ·  /backlog all  the last 20  ·  /backlog clear  ·  /backlog notify on|off") end
+local function help()
+  print_("/backlog  unread whispers  ·  /backlog all  the last 20  ·  /backlog clear  ·  /backlog notify on|off")
+  print_("/backlog off|on  pause or resume on this character (while paused, whispers are not put aside)")
+end
 
 function B.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
   if cmd == "help" then help()
+  elseif cmd == "off" or cmd == "pause" then B.char.paused = true; print_("paused on this character; /backlog on to resume.")
+  elseif cmd == "on" or cmd == "resume" then B.char.paused = nil; print_("on: whispers while you are away or fighting are put aside again.")
+  elseif cmd == "" and B.IsPaused() then print_("paused – /backlog on to resume")
   elseif cmd == "notify" then B.db.notify = arg ~= "off"; print_("Back message " .. (B.db.notify and "on" or "off"))
   elseif cmd == "clear" then B.char.list = {}; print_("Cleared.")
   elseif cmd == "all" then

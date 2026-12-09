@@ -2,8 +2,9 @@
 ## Title: Campwise
 ## Notes: When you log out, one line: are you in an inn or city, and how long until your rested experience is full (/rested).
 ## Author: Forever Workshop
-## Version: 0.1.2
+## Version: 0.1.3
 ## SavedVariables: CampwiseDB
+## SavedVariablesPerCharacter: CampwiseCharDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/campwise
 

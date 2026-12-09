@@ -10,7 +10,7 @@ local GetMerchantItemInfo = GetMerchantItemInfo or function(i)
 end
 Vendorwise = {}
 local V = Vendorwise
-V.VERSION = "0.1.2"
+V.VERSION = "0.1.3"
 V.TOOLTIP_MAX = 3
 
 local defaults = { tooltip = true, vendors = {}, items = {} }
@@ -150,7 +150,7 @@ end
 
 -- Tooltip lines for an item ID.
 function V.TooltipLines(id)
-  if not V.db or not V.db.tooltip or not id then return {} end
+  if not V.db or not V.db.tooltip or V.Paused() or not id then return {} end
   local list = V.Sellers(id)
   local out = {}
   for i, s in ipairs(list) do
@@ -196,12 +196,19 @@ end
 
 local function help()
   print_("/vw <item name>  find who sells it  ·  /vw stats  ·  /vw tooltip on|off  ·  /vw forget (clear everything)")
+  print_("/vw off  pauses Vendorwise on this character (no tooltip lines; merchants are still remembered quietly)  ·  /vw on  resumes")
 end
+
+-- Paused per character: no tooltip lines; merchants you open are still remembered silently.
+function V.Paused() return V.char ~= nil and V.char.paused == true end
 
 function V.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
   local cmd, arg = text:lower():match("^(%S*)%s*(.-)$")
-  if text == "" or cmd == "help" then help()
+  if text == "" and V.Paused() then print_("paused – /vw on to resume")
+  elseif text == "" or cmd == "help" then help()
+  elseif cmd == "off" or cmd == "pause" then V.char.paused = true; print_("Paused on this character. /vw on to resume.")
+  elseif cmd == "on" or cmd == "resume" then V.char.paused = nil; print_("Resumed.")
   elseif cmd == "stats" then
     local nv, ni = V.Stats()
     print_(string.format("%d merchants and %d items remembered.", nv, ni))
@@ -244,6 +251,8 @@ function V.Init()
   VendorwiseDB = VendorwiseDB or {}
   for k, v in pairs(defaults) do if VendorwiseDB[k] == nil then VendorwiseDB[k] = (type(v) == "table") and {} or v end end
   V.db = VendorwiseDB
+  if type(VendorwiseCharDB) ~= "table" then VendorwiseCharDB = {} end
+  V.char = VendorwiseCharDB
   hookTooltips()
   SLASH_VENDORWISE1 = "/vw"; SLASH_VENDORWISE2 = "/vendorwise"
   SlashCmdList.VENDORWISE = V.Slash

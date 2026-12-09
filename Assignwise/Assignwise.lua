@@ -15,7 +15,7 @@ local function hasSecret(...)
   return false
 end
 local A = _G.Assignwise
-A.VERSION = "0.1.3"
+A.VERSION = "0.1.4"
 
 local db
 local state = { incoming = {}, acks = {}, sentId = nil, sentTo = {}, queue = {}, pumping = false, lastAnswer = {}, wasInGroup = false, myIds = {} }
@@ -24,6 +24,9 @@ A.state = state
 local function now() return GetTime() end
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff7fb2ffAssignwise:|r " .. msg) end
 A.say = say
+-- Paused on this character (/assign off): nothing pops up, prints or plays on its own and plans from the raid
+-- are not taken in; /assign still opens the window and every command still works.
+function A.IsPaused() return AssignwiseCharDB and AssignwiseCharDB.paused == true end
 local function api(ns, name) return (ns and ns[name]) or _G[name] end
 
 local function trim(s) return (s or ""):gsub("^%s+", ""):gsub("%s+$", "") end
@@ -356,14 +359,14 @@ function A.Receive(name, text, from, id)
   local changed = #mine ~= #oldMine
   if not changed then for i = 1, #mine do if A.LineText(mine[i]) ~= A.LineText(oldMine[i]) then changed = true break end end end
   if key(from) ~= key(UnitName("player")) then
-    if changed or not old then
+    if (changed or not old) and not db.quiet then
       if #mine > 0 then
         say("Your job (" .. name .. "): " .. A.Icons(table.concat((function() local t = {} for _, e in ipairs(mine) do t[#t + 1] = A.LineText(e) end return t end)(), " | ")))
       else
         say("New assignments (" .. name .. "); nothing for you personally. /assign to read them.")
       end
-      if db.sound and PlaySound then PlaySound(8959) end
     end
+    if (changed or not old) and db.sound and PlaySound then PlaySound(8959) end
   end
   A.Changed("received")
   return mine
@@ -374,6 +377,7 @@ function A.OnAddonMessage(prefix, msg, channel, sender)
   local from = shortName(sender)
   local me = key(UnitName("player"))
   local typ = msg:sub(1, 1)
+  if A.IsPaused() and typ ~= "A" then return end
   if typ == "H" then
     if key(from) == me then return end
     local id, total, name = msg:match("^H:(%w+):(%d+):(.*)$")
@@ -453,12 +457,13 @@ function A.DeletePlan(name)
 end
 
 function A.ReadyCheck()
-  if not db.readyPopup or not db.received then return end
+  if not db.readyPopup or not db.received or A.IsPaused() then return end
   local mine = A.LinesFor(A.Parse(db.received.text), A.Me())
   if #mine == 0 then return end
   if A.ShowJob then A.ShowJob(true) end
   local t = {}
   for _, e in ipairs(mine) do t[#t + 1] = A.LineText(e) end
+  if db.quiet then return end
   say("Ready check - your job: " .. A.Icons(table.concat(t, " | ")))
 end
 
@@ -491,7 +496,8 @@ local HELP = {
   "/assign post [name] - post a plan to raid chat, line by line",
   "/assign whisper - whisper their lines to people without the addon",
   "/assign me - your own lines",
-  "/assign frame | ready | sound - toggle the job frame, the ready-check reminder, the sound",
+  "/assign frame | ready | sound | quiet [on|off] - the job frame, the ready-check reminder, the sound, chat lines",
+  "/assign off | on - pause or resume Assignwise on this character",
   "Lines: \"{skull}: Tankone\", \"Heal tanks: Priestone, Druidone\", \"Decurse: mages\", \"Dispel: g1, g2\", \"Everyone: ...\"",
 }
 
@@ -499,7 +505,15 @@ function A.Slash(input)
   input = trim(input or "")
   local cmd, rest = input:match("^(%S*)%s*(.-)$")
   cmd = cmd:lower()
-  if cmd == "" then
+  if cmd == "off" or cmd == "pause" or cmd == "on" or cmd == "resume" then
+    local p = cmd == "off" or cmd == "pause"
+    AssignwiseCharDB = AssignwiseCharDB or {}
+    AssignwiseCharDB.paused = p or nil
+    if p and A.HideAll then A.HideAll() end
+    say(p and "paused on this character; /assign on to resume." or "on: plans from your raid leader are taken in again.")
+    if not p then A.Changed("settings") end
+  elseif cmd == "" then
+    if A.IsPaused() then say("paused – /assign on to resume") end
     if A.Toggle then A.Toggle() end
   elseif cmd == "new" then
     local name, tpl = rest:match("^(.-)%s+(%a+)$")
@@ -521,9 +535,10 @@ function A.Slash(input)
     local mine = A.LinesFor(A.Parse(db.received.text), A.Me())
     if #mine == 0 then say("Nothing for you in \"" .. db.received.name .. "\".") end
     for _, e in ipairs(mine) do say(A.Icons(A.LineText(e))) end
-  elseif cmd == "frame" or cmd == "ready" or cmd == "sound" then
-    local k = cmd == "frame" and "showFrame" or (cmd == "ready" and "readyPopup" or "sound")
-    db[k] = not db[k]
+  elseif cmd == "frame" or cmd == "ready" or cmd == "sound" or cmd == "quiet" then
+    local k = cmd == "frame" and "showFrame" or (cmd == "ready" and "readyPopup" or (cmd == "sound" and "sound" or "quiet"))
+    local arg = rest:lower()
+    if arg == "on" then db[k] = true elseif arg == "off" then db[k] = false else db[k] = not db[k] end
     say(cmd .. " " .. (db[k] and "on" or "off") .. ".")
     A.Changed("settings")
   else
@@ -545,7 +560,7 @@ function A.OnRoster()
   local inGroup = A.GroupKind() ~= nil
   if inGroup and not state.wasInGroup then
     -- just joined: ask whoever sent the current plan
-    rawSend("Q", A.GroupKind())
+    if not A.IsPaused() then rawSend("Q", A.GroupKind()) end
   elseif not inGroup and state.wasInGroup then
     -- Only a real leave clears the plan: right after login the group may not be known yet.
     A.ClearGroupPlan()
@@ -566,7 +581,7 @@ f:SetScript("OnEvent", function(_, event, ...)
     return
   elseif event == "PLAYER_LOGIN" then
     state.wasInGroup = A.GroupKind() ~= nil
-    if state.wasInGroup and not db.received then rawSend("Q", A.GroupKind()) end
+    if state.wasInGroup and not db.received and not A.IsPaused() then rawSend("Q", A.GroupKind()) end
     -- Not in a group a while after login: the plan from the last group is over.
     if not state.wasInGroup and C_Timer and C_Timer.After then
       C_Timer.After(A.LOGIN_GRACE, function() if not A.GroupKind() then A.ClearGroupPlan(); A.Changed("roster") end end)

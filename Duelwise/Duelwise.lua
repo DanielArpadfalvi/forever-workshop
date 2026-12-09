@@ -11,7 +11,7 @@ local function hasSecret(...)
 end
 Duelwise = {}
 local D = Duelwise
-D.VERSION = "0.1.2"
+D.VERSION = "0.1.3"
 
 local defaults = { notify = true, foes = {} }
 local queue = {}
@@ -75,13 +75,16 @@ function D.Record(winner, loser, fled)
     if hasSecret(lvl) or not lvl or lvl <= 0 then lvl = nil end
     f.class, f.level = class or f.class, lvl or f.level
   end
-  if D.db.notify then
+  if D.db.notify and not D.Paused() then
     local how = won and (fled and "%s fled from you" or "You beat %s") or (fled and "You fled from %s" or "%s beat you")
     queue[#queue + 1] = string.format(how .. " (%d-%d overall).", foe, f.w, f.l)
   end
   D.Flush()
   return won, foe
 end
+
+-- Paused on this character (/duels off): duels are still counted, but no lines are printed.
+function D.Paused() return type(DuelwiseCharDB) == "table" and DuelwiseCharDB.paused == true end
 
 function D.Flush()
   if #queue == 0 or (InCombatLockdown and InCombatLockdown()) then return 0 end
@@ -121,7 +124,10 @@ local function line(e)
 end
 D.Line = line
 
-local function help() print_("/duels  your record  ·  /duels <name>  ·  /duels notify on|off  ·  /duels reset") end
+local function help()
+  print_("/duels  your record  ·  /duels <name>  ·  /duels notify on|off  ·  /duels reset")
+  print_("/duels off | on  pause or resume the after-duel lines on this character (duels are still counted)")
+end
 
 function D.Slash(msg)
   local raw = (msg or ""):match("^%s*(.-)%s*$")
@@ -129,7 +135,14 @@ function D.Slash(msg)
   if cmd == "help" then help()
   elseif cmd == "notify" then D.db.notify = arg ~= "off"; print_("Duel notes " .. (D.db.notify and "on" or "off"))
   elseif cmd == "reset" then D.db.foes = {}; print_("Duel record cleared.")
-  elseif cmd == "" then
+  elseif cmd == "off" or cmd == "pause" then
+    DuelwiseCharDB.paused = true; queue = {}
+    print_("paused on this character. /duels on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    DuelwiseCharDB.paused = nil
+    print_("on.")
+  elseif cmd == "" and D.Paused() then print_("paused – /duels on to resume (/duels list shows your record)")
+  elseif cmd == "" or cmd == "list" then
     local w, l, n = D.Totals()
     if n == 0 then print_("No duels recorded yet."); return end
     print_(string.format("%d duels against %d players: %d won, %d lost.", w + l, n, w, l))
@@ -160,6 +173,7 @@ function D.Init()
   DuelwiseDB = DuelwiseDB or {}
   for k, v in pairs(defaults) do if DuelwiseDB[k] == nil then DuelwiseDB[k] = (type(v) == "table") and {} or v end end
   D.db = DuelwiseDB
+  if type(DuelwiseCharDB) ~= "table" then DuelwiseCharDB = {} end
   D.Build()
   D.frame:RegisterEvent("CHAT_MSG_SYSTEM"); D.frame:RegisterEvent("PLAYER_REGEN_ENABLED")
   SLASH_DUELWISE1 = "/duels"; SLASH_DUELWISE2 = "/duelwise"

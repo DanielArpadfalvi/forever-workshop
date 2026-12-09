@@ -9,13 +9,16 @@ end
 
 local RC = {}
 _G.RollCall = RC
-RC.VERSION = "0.1.4"
+RC.VERSION = "0.1.5"
 local DEFAULTS = { window = 30, commentary = true, me = { n = 0, sum = 0, hundreds = 0, ones = 0 }, log = {} }
 local MAX_LOG = 100
 local db
 local session -- { item, started, rolls = { [name] = { first, extra = {}, range } }, order = {} }
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff9be36bRollCall:|r " .. msg) end
+-- Paused on this character (/rc off): no commentary; rolls are still noted quietly for /rc luck and /rc log.
+local function paused() return type(RollCallCharDB) == "table" and RollCallCharDB.paused and true or false end
+RC.Paused = paused
 
 -- Build a pattern from the client's own string, so it works in every language.
 function RC.MakePattern(fmt)
@@ -66,7 +69,7 @@ function RC.Record(name, roll, low, high)
   table.insert(db.log, 1, { name = name, roll = roll, low = low, high = high, ts = time() })
   while #db.log > MAX_LOG do table.remove(db.log) end
 
-  if db.commentary then
+  if db.commentary and not paused() then
     if roll == 1 and high >= 100 then say(name .. " rolled a 1. Pour one out.")
     elseif roll == high and high >= 100 then say(name .. " rolled a perfect " .. roll .. "! Suspiciously lucky.") end
   end
@@ -220,6 +223,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
       end
     end
     RC.PATTERN = RC.MakePattern(RANDOM_ROLL_RESULT)
+    if type(RollCallCharDB) ~= "table" then RollCallCharDB = {} end
     buildFrame()
   elseif event == "CHAT_MSG_SYSTEM" and db then
     if (issecretvalue and issecretvalue(arg1)) or type(arg1) ~= "string" then return end
@@ -233,7 +237,16 @@ SLASH_ROLLCALL2 = "/rc"
 SlashCmdList.ROLLCALL = function(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = (cmd or ""):lower()
-  if cmd == "start" then RC.Start(rest)
+  if cmd == "off" or cmd == "pause" then
+    if type(RollCallCharDB) ~= "table" then RollCallCharDB = {} end
+    RollCallCharDB.paused = true; session = nil
+    if RC.frame then RC.frame:Hide() end
+    say("paused on this character. /rc on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    if type(RollCallCharDB) == "table" then RollCallCharDB.paused = nil end
+    say("on again for this character.")
+  elseif cmd == "" and paused() then say("paused – /rc on to resume")
+  elseif cmd == "start" then RC.Start(rest)
   elseif cmd == "announce" then RC.Announce()
   elseif cmd == "window" and tonumber(rest) then db.window = tonumber(rest); say("rolls count for " .. db.window .. " seconds")
   elseif cmd == "luck" then
@@ -244,5 +257,6 @@ SlashCmdList.ROLLCALL = function(input)
   elseif cmd == "quiet" then db.commentary = not db.commentary; say("commentary " .. (db.commentary and "on" or "off"))
   else
     say("v" .. RC.VERSION .. ": /rc start <item> | announce | luck | log | window <sec> | quiet")
+    say("/rc off pauses RollCall on this character (rolls still noted quietly) | /rc on resumes")
   end
 end

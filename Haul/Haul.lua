@@ -5,7 +5,7 @@
 
 local HL = {}
 _G.Haul = HL
-HL.VERSION = "0.1.2"
+HL.VERSION = "0.1.3"
 local DEFAULTS = { shown = true, best = {}, history = {} }
 local IDLE_END = 600    -- a session pauses after 10 minutes without loot
 local BEST_MIN = 5      -- a run must last 5 minutes to count as a zone best
@@ -13,6 +13,11 @@ local db
 local session
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff8fd18fHaul:|r " .. msg) end
+
+-- Paused on this character (/haul off): no readout and no chat lines; loot is still counted quietly.
+function HL.IsPaused() return type(HaulCharDB) == "table" and HaulCharDB.paused == true end
+-- Lines Haul prints on its own (run ended, new best): off with /haul quiet or while paused.
+local function note(msg) if not HL.IsPaused() and not (db and db.quiet) then say(msg) end end
 
 function HL.Money(c)
   c = math.floor(c or 0)
@@ -134,7 +139,7 @@ function HL.End()
     local best = db.best[s.zone]
     if mins >= BEST_MIN and (not best or gph > best.gph) then
       db.best[s.zone] = { gph = gph, nph = nph }
-      if best then say(("new best in %s: %s per hour!"):format(s.zone, HL.Money(gph))) end
+      if best then note(("new best in %s: %s per hour!"):format(s.zone, HL.Money(gph))) end
     end
   end
   HL.Refresh()
@@ -145,7 +150,7 @@ end
 local frame
 function HL.Refresh()
   if not frame then
-    if not db or not db.shown then return end
+    if not db or not db.shown or HL.IsPaused() then return end
     frame = CreateFrame("Frame", "HaulFrame", UIParent, "BackdropTemplate")
     frame:SetSize(190, 52); frame:SetPoint("TOP", 0, -120)
     frame:SetMovable(true); frame:EnableMouse(true); frame:RegisterForDrag("LeftButton")
@@ -153,8 +158,15 @@ function HL.Refresh()
     if frame.SetBackdrop then frame:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } }); frame:SetBackdropColor(0, 0, 0, 0.6) end
     frame.text = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     frame.text:SetPoint("TOPLEFT", 8, -7); frame.text:SetJustifyH("LEFT")
+    -- the x hides the readout until /haul show (remembered)
+    local close = CreateFrame("Button", nil, frame)
+    close:SetSize(14, 14); close:SetPoint("TOPRIGHT", -3, -3)
+    close:SetNormalFontObject("GameFontNormalSmall")
+    close:SetText("x")
+    close:SetScript("OnClick", function() db.shown = false; HL.Refresh() end)
+    frame.close = close
   end
-  if not session or not db.shown then frame:Hide(); return end
+  if not session or not db.shown or HL.IsPaused() then frame:Hide(); return end
   local nph, gph, mins = HL.Rates()
   frame.text:SetText(("|cff8fd18fHaul|r  %d nodes, %s\n%.0f nodes/h   %s/h   (%d min)"):format(session.nodes, HL.Money(session.value), nph, HL.Money(gph), math.floor(mins)))
   frame:Show()
@@ -186,6 +198,7 @@ ev:SetScript("OnEvent", function(_, event, a1)
     HaulDB = HaulDB or {}
     db = HaulDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = type(v) == "table" and {} or v end end
+    HaulCharDB = type(HaulCharDB) == "table" and HaulCharDB or {}
     HL.Restore()
   elseif event == "GET_ITEM_INFO_RECEIVED" then
     if session then HL.Reprice(); HL.Refresh() end
@@ -194,7 +207,7 @@ ev:SetScript("OnEvent", function(_, event, a1)
     local z = zoneNow()
     if session and z and session.zone ~= "?" and z ~= session.zone then
       local s = HL.End()
-      if s and s.nodes > 0 then say(("run in %s ended: %d nodes, %s."):format(s.zone, s.nodes, HL.Money(s.value))) end
+      if s and s.nodes > 0 then note(("run in %s ended: %d nodes, %s."):format(s.zone, s.nodes, HL.Money(s.value))) end
     elseif session and z and session.zone == "?" then session.zone = z end
   elseif event == "CHAT_MSG_LOOT" and db then
     if issecretvalue and issecretvalue(a1) then return end
@@ -216,13 +229,24 @@ function HL.Restore()
 end
 
 if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(15, function()
+  if HL.IsPaused() then return end
   if session and GetTime() - session.last > IDLE_END then HL.End() else HL.Refresh() end
 end) end
 
 SLASH_HAUL1 = "/haul"
 SlashCmdList.HAUL = function(input)
   local cmd = (input or ""):lower():match("^%s*(%S*)")
-  if cmd == "end" or cmd == "stop" then
+  if type(HaulCharDB) ~= "table" then HaulCharDB = {} end
+  if cmd == "off" or cmd == "pause" then
+    HaulCharDB.paused = true; HL.Refresh()
+    say("paused on this character (no readout, no chat lines; loot is still counted quietly). /haul on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    HaulCharDB.paused = nil; HL.Refresh(); say("on again for this character.")
+  elseif cmd == "quiet" then
+    db.quiet = not db.quiet; say("run-ended and new-best lines " .. (db.quiet and "off" or "on"))
+  elseif cmd == "" and HL.IsPaused() then
+    say("paused – /haul on to resume")
+  elseif cmd == "end" or cmd == "stop" then
     local s = HL.End()
     if s then HL.Report(s) else say("no run to end.") end
   elseif cmd == "best" then
@@ -236,6 +260,6 @@ SlashCmdList.HAUL = function(input)
     if #zones == 0 then say("no finished runs of 5 minutes or more yet.") end
   elseif cmd == "hide" or cmd == "show" then
     db.shown = cmd == "show"; HL.Refresh(); say("readout " .. (db.shown and "shown" or "hidden"))
-  elseif cmd == "help" then say("v" .. HL.VERSION .. ": /haul (this run) | end | best | show | hide")
+  elseif cmd == "help" then say("v" .. HL.VERSION .. ": /haul (this run) | end | best | show | hide | quiet (no run-ended lines) | off / on (pause on this character)")
   else HL.Report() end
 end

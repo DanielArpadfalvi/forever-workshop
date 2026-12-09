@@ -2,8 +2,9 @@
 ## Title: Haul
 ## Notes: What your gathering run is worth, live: nodes per hour and gold per hour from your loot, priced by Auctionator if you have it. No minimap reading.
 ## Author: Forever Workshop
-## Version: 0.1.2
+## Version: 0.1.3
 ## SavedVariables: HaulDB
+## SavedVariablesPerCharacter: HaulCharDB
 ## OptionalDeps: Auctionator
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/haul

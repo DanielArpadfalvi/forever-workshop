@@ -2,6 +2,365 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: polite addons (2026-12-09)
+- Every addon that shows something on its own can now be paused per character with its `off` command (`on` to resume), its windows close with an X and Esc, and logins stay quiet. Details per addon below.
+
+## Update: Alarmwise 0.1.3 (2026-12-09)
+- `/timer off` pauses Alarmwise on this character (alarms wait and ring after `/timer on`).
+- `/timer screen off` keeps alarms out of the middle of the screen; `/timer sound off` still mutes the sound.
+- No more "timers running" line in chat when you log in.
+
+## Update: Assignwise 0.1.4 (2026-12-09)
+- `/assign off` pauses Assignwise on this character: no "your job" frame, chat lines, sound or ready-check reminder, and plans are not taken in; `/assign on` turns it back on. `/assign` still opens the window when you ask.
+- The small "your job" frame has an "x" close button and closes with Esc; it stays closed until a new plan arrives.
+- `/assign quiet` stops the chat lines when a plan arrives; `frame`, `ready`, `sound` and `quiet` now also take `on` or `off`.
+
+## Update: Attendwise 0.1.4 (2026-12-09)
+- `/attend off` pauses Attendwise on this character: it no longer starts recording by itself, prints nothing on its own and does not answer "bench" whispers; `/attend on` turns it back on. A recording you start by hand still works.
+- `/attend quiet` stops the "Recording attendance" and "Stopped recording" chat lines; `auto`, `whisper`, `benchcounts` and `quiet` now also take `on` or `off`.
+
+## Update: Backlog 0.1.2 (2026-12-09)
+- `/backlog off` pauses Backlog on this character: whispers are not put aside and no "while you were away" line appears; `/backlog on` turns it back on.
+- `/backlog notify off` still silences just the back message.
+
+## Update: Campwise 0.1.3 (2026-12-09)
+- `/rested off` pauses Campwise on this character, so no note appears when you log out; `/rested on` turns it back on.
+- `/rested notify off` still turns off just the logout note for all characters.
+
+## Update: Catchbook 0.1.3 (2026-12-09)
+- `/catch off` pauses Catchbook on this character: no more lines on item tooltips (your catches are still noted quietly); `/catch on` turns it back on.
+- `/catch tooltip off` still hides the tooltip lines for all characters.
+
+## Update: ClownSuit 0.1.6 (2026-12-09)
+- `/clown off` pauses Clown Suit on this character: no more chat nudges after a bad gear swap; `/clown on` turns it back on. `/clown` still opens your score window whenever you ask.
+- `/clown auto off` (or `auto on`) turns just the swap nudge off or on, for every character.
+
+## Update: Coatwise 0.2.2 (2026-12-09)
+- `/coat off` pauses Coatwise on this character: no chat warnings and no tracker; `/coat on` turns it back on.
+- The on-screen tracker has a small "x" close button; it stays hidden (also after /reload) until you type `/coat show`. `/coat hide` does the same as the button.
+- `/coat warn off` still silences just the chat warnings.
+
+## Update: Cooldowner 0.1.5 (2026-12-09)
+- `/cds off` pauses Cooldowner on this character, so no "Ready" line at login; `/cds on` turns it back on. Cooldowns are still noted quietly when you open a profession.
+- `/cds login off` still turns off the login line for all characters.
+
+## Update: Cratewise 0.1.3 (2026-12-09)
+- `/crate off` pauses Cratewise on this character (no new-crate messages or tooltip lines; crates are still counted quietly); `/crate on` turns it back on.
+- The login summary is now off by default; `/crate login` turns it back on.
+
+## Update: Cuewise 0.1.5 (2026-12-09)
+- `/cue off` pauses all cues, sounds, speech and nameplate marks on this character; `/cue on` turns them back on.
+- The big centre cue text has a small close button and closes with Esc.
+
+## Update: DingDiary 0.1.7 (2026-12-09)
+- `/diary off` stops the level-up card on this character (the diary keeps writing quietly); `/diary on` brings it back.
+- The level-up card has a close button and closes with Esc.
+
+## Update: Doorcheck 0.2.4 (2026-12-09)
+- `/dc off` pauses Doorcheck on this character: no amulet reminders and no answers to group checks; `/dc on` turns it back on.
+
+## Update: Duelwise 0.1.3 (2026-12-09)
+- `/duels off` stops the line after each duel on this character (duels are still counted); `/duels on` brings it back.
+- `/duels list` shows your record, even while paused.
+
+## Update: Edgewise 0.1.4 (2026-12-09)
+- `/edge off` stops the weapon skill warnings on this character; `/edge on` brings them back.
+- `/edge list` shows your weapon skills, even while paused.
+
+## Update: Ekezetfix 0.1.1 (2026-12-09)
+- `/ekezet off` (or `ki`) switches the font replacement off on this character and puts back the original fonts; `/ekezet on` (or `be`) turns it back on. Names above heads need a /reload.
+- The sample card has a close button (it still closes on click and with Esc).
+
+## Update: Epitaph 0.1.5 (2026-12-09)
+- `/rip off` pauses the tombstone and its sound on this character (your deaths are still noted in the graveyard); `/rip on` brings them back.
+- The tombstone now also closes with Esc.
+
+## Update: EscortCheck 0.1.5 (2026-12-09)
+- `/ec off` pauses EscortCheck on this character (no windows, alerts, sounds or replies); `/ec on` turns it back on.
+- Once you close the escort window it stays closed for that quest; `/ec auto off` stops it from opening by itself at all.
+- `/ec quiet` stops the chat lines; the "escort started" alert has a close button and closes with Esc, and so does the Ready/Wait prompt.
+
+## Update: Fairroll 0.1.5 (2026-12-09)
+- `/fr off` pauses Fairroll on this character: no roll hints, chat lines, tooltip lines or group messages (rolls are still logged quietly); `/fr on` turns it back on.
+- `/fr quiet` stops Fairroll's chat lines and keeps everything else.
+
+## Update: Fieldbook 0.1.1 (2026-12-09)
+- `/fb off` pauses Fieldbook on this character: no more after-match line in chat (your matches are still recorded quietly). `/fb on` turns it back on.
+- While paused, `/fb` just reminds you how to resume; `/fb show` still opens the history window.
+- `/fb help` now lists the on/off switch.
+
+## Update: Flightbook 0.1.3 (2026-12-09)
+- `/fly off` pauses Flightbook on this character: no flight-time line on the flight map and no take-off line in chat (flights are still timed quietly). `/fly on` turns it back on.
+- While paused, `/fly list` still shows your known flights.
+- `/fly help` now lists the on/off switch.
+
+## Update: Friendwise 0.1.3 (2026-12-09)
+- `/fw off` pauses Friendwise on this character: no more "reached level" lines in chat (your friend list is still remembered quietly). `/fw on` turns it back on.
+- While paused, `/fw list` still shows your friends and when you last saw them.
+- `/fw help` now lists the on/off switch.
+
+## Update: GoodCompany 0.1.5 (2026-12-09)
+- `/gc off` pauses Good Company on this character: no thank-you card after dungeons, no kudos toast and no sound (kudos sent to you are still counted quietly). `/gc on` turns it back on.
+- Click the "kudos received" toast to dismiss it early.
+- `/gc help` lists all commands, including the on/off switch; `/gc toggle` still turns off just the card after dungeons.
+
+## Update: Guildwise 0.1.3 (2026-12-09)
+- `/gnews off` pauses Guildwise on this character: no guild summary in chat at login (the roster is still compared quietly). `/gnews on` turns it back on.
+- While paused, `/gnews list` still shows what changed in the guild.
+- `/gnews help` now lists the on/off switch; `/gnews notify off` still turns off just the login line.
+
+## Update: Halftier 0.1.6 (2026-12-09)
+- `/half off` pauses Halftier on this character: no login line, no tooltip lines and no party sync (your progress is still tracked quietly). `/half on` turns it back on.
+- While paused, `/half` just reminds you how to resume; `/half show` still opens the planner window.
+- `/half help` now lists the on/off switch.
+
+## Update: Haul 0.1.3 (2026-12-09)
+- `/haul off` pauses Haul on this character: no readout and no chat lines (your loot is still counted quietly). `/haul on` turns it back on.
+- The gathering readout has a small "x"; once closed it stays hidden, even after /reload, until `/haul show`.
+- `/haul quiet` turns off the "run ended" and "new best" lines in chat.
+- `/haul help` lists all of this.
+
+## Update: Hearthbook 0.1.3 (2026-12-09)
+- `/hs off` pauses Hearthbook on this character: no line on the Hearthstone tooltip and no "already bound" line at innkeepers (binds and cooldowns are still noted quietly). `/hs on` turns it back on.
+- While paused, `/hs list` still shows every character's bind and cooldown.
+- `/hs help` now lists the on/off switch.
+
+## Update: Hearthglow 0.1.4 (2026-12-09)
+- `/hg off` pauses Hearthglow on this character (no widget, toasts or sounds); `/hg on` turns it back on.
+- The widget has a small x to close it; it stays closed until `/hg show` (`/hg hide` closes it too).
+- Toasts have a close button and can be clicked away early.
+
+## Update: Honorwise 0.1.4 (2026-12-09)
+- `/honor off` pauses Honorwise on this character: no tooltip line and no "no more honor" notes; `/honor on` turns it back on.
+- While paused your kills are still counted quietly, so `/honor on` picks up where you left off.
+
+## Update: Ilvlwise 0.1.4 (2026-12-09)
+- `/ilvl off` pauses Ilvlwise on this character (no item level lines on tooltips); `/ilvl on` turns it back on.
+- `/ilvl help` now lists the on/off switch.
+
+## Update: Keyward 0.1.5 (2026-12-09)
+- `/kw off` pauses Keyward on this character: no dungeon entry line, abandon warning or tooltip lines; `/kw on` turns it back on.
+- While paused Keyward still notes your keys quietly, and `/kw show` still opens the window when you ask for it.
+
+## Update: Lfgwise 0.1.1 (2026-12-09)
+- `/lfw off` now pauses Lfgwise only on this character and is remembered after relog; `/lfw on` turns it back on.
+- `/lfw sound off` keeps the alerts silent (`/lfw sound on` brings the sound back).
+- Help now shows the right command (`/lfw`) and the new switches.
+
+## Update: Logkeeper 0.1.4 (2026-12-09)
+- `/qlog off` pauses Logkeeper on this character (no "turned gray" or "log nearly full" messages); `/qlog on` turns it back on.
+- `/qlog notify off` still silences the messages on every character.
+
+## Update: Lootlore 0.2.4 (2026-12-09)
+- `/ll off` pauses Lootlore's tooltip lines on this character; `/ll on` turns them back on.
+- While paused your loot is still counted quietly, so your drop rates stay complete.
+
+## Update: MagyarLFG 0.1.4 (2026-12-09)
+- `/mlfg off` (vagy `/mlfg ki`) szünetelteti az addont ezen a karakteren: nincs értesítés, hang és automatikus csatornabelépés; `/mlfg on` (vagy `be`) visszakapcsolja.
+- `/mlfg hang` ki- és bekapcsolja a hangjelzést, amikor a te szerepedet keresik.
+- Az ablak a sarokban lévő X-szel vagy Esc-kel zárható.
+
+## Update: MagyarOra 0.1.3 (2026-12-09)
+- `/ora off` (vagy `/ora ki`) szünetelteti ezen a karakteren: nincs időpont-átváltás a chatben, reset-figyelmeztetés és óra-tooltip sor; `/ora on` (vagy `be`) visszakapcsolja.
+- `/ora hang` ki- és bekapcsolja a hangot a reset-figyelmeztetésnél.
+
+## Update: Mailclock 0.1.3 (2026-12-09)
+- `/mailclock off` pauses the login note on this character; `/mailclock on` turns it back on.
+- While paused Mailclock still remembers what is in your mailbox, so `/mailclock` lists stay up to date.
+
+## Update: Mailroom 0.1.3 (2026-12-09)
+- `/mr off` pauses Mailroom on this character: no Collect all button, and Blizzard's own Open All button comes back; `/mr on` brings Mailroom back.
+- `/mr help` now lists the on/off switch.
+
+## Update: Muster 0.1.4 (2026-12-09)
+- `/muster off` pauses Muster on this character: whispers are ignored, nothing is whispered or offered, and the window closes; `/muster on` turns it back on.
+- `/muster show` still opens the window while paused, and `/muster quiet` stops the "session is back" line at login.
+
+## Update: Openwise 0.1.3 (2026-12-09)
+- `/open off` pauses Openwise on this character: no more "new to open" notes in chat. `/open on` turns it back on.
+- While paused, `/open list` still shows what is unopened in your bags.
+- `/open notify off` still silences just the notes if you want to keep using `/open`.
+
+## Update: Pacekeeper 0.1.4 (2026-12-09)
+- `/pace off` pauses Pacekeeper on this character (no tracking, no chat lines, window hidden); `/pace on` turns it back on.
+- `/pace quiet` stops the automatic chat lines (raid entry note, boss kills, night started/ended by itself); the window and `/pace status` still show everything.
+
+## Update: Packwise 0.1.3 (2026-12-09)
+- `/pack off` pauses Packwise on this character: no tooltip lines and no pull counting. `/pack on` turns it back on.
+- While paused you can still look up what you learned with `/pack <creature>`.
+
+## Update: Petwise 0.1.5 (2026-12-09)
+- `/petwise off` pauses Petwise on this character: no happiness warnings in chat. `/petwise on` turns it back on.
+- While paused it still quietly learns what your pet eats, and `/petwise forget` and `/petwise help` keep working.
+- `/petwise warn off` still turns off just the warnings.
+
+## Update: Podium 0.2.2 (2026-12-09)
+- `/podium off` pauses Podium on this character: nothing opens or prints after battlegrounds. `/podium on` turns it back on.
+- `/podium auto off` (or `on`) sets whether the MVP window opens by itself after a match; plain `/podium auto` still toggles.
+- `/podium quiet` stops the personal-best lines in chat when the window does not open by itself.
+
+## Update: Pointwise 0.2.4 (2026-12-09)
+- `/points off` pauses Pointwise on this character: no unspent-talent reminders at login or level up. `/points on` turns it back on.
+- Your saved builds and `/points next <name>` keep working while paused; `/points remind off` still turns off just the reminder.
+
+## Update: Postcards 0.1.4 (2026-12-09)
+- `/postcard off` pauses Postcards on this character: no "new place" prompt and no ping sound. `/postcard on` turns it back on.
+- The "Send a postcard from here?" box now also closes with Esc.
+- `/postcard prompt on|off` and `/postcard sound on|off` set the new-place prompt and its sound directly (plain `prompt`/`sound` still toggle).
+
+## Update: Prepwise 0.1.4 (2026-12-09)
+- `/prep off` pauses Prepwise on this character: no ready-check or after-death reminders, no automatic raid check, window hidden. `/prep on` turns it back on.
+- While paused you can still run `/prep check`, `/prep me` or open the window with `/prep show`.
+
+## Update: PugSzotar 0.1.3 (2026-12-09)
+- `/szotar off` pauses the chat explanations on this character only; `/szotar on` turns them back on (`szunet`/`folytat` work too).
+- `/szotar ki` / `be` still switch it off or on for all your characters, and lookups like `/szotar oom` work while paused.
+
+## Update: Pugbook 0.1.3 (2026-12-09)
+- `/pugbook off` pauses Pugbook on this character: no "Met before" messages and no tooltip lines. `/pugbook on` turns it back on.
+- While paused, groups are still noted quietly and you can look players up with `/pugbook <name>`.
+
+## Update: Questscribe 0.2.3 (2026-12-09)
+- `/scribe off` pauses Questscribe on this character: quests are not recorded and there is no "Still recording" line at login. `/scribe on` turns it back on.
+- While paused you can still open your chains and exports (`/scribe chains`, `/scribe export`).
+
+## Update: Rankwise 0.1.5 (2026-12-09)
+- `/ranks off` pauses Rankwise on this character (no more old-rank notes in chat); `/ranks on` turns it back on. It is remembered across relogs.
+- `/ranks fix` and the other commands still work while paused.
+
+## Update: Rarelore 0.2.3 (2026-12-09)
+- `/rare off` pauses Rarelore on this character: no rare alerts, no sound, no tooltip lines. `/rare on` turns it back on; it is remembered across relogs.
+- While paused, rares you see are still noted quietly, so respawn times keep building up.
+
+## Update: RealLifeBuffs 0.1.4 (2026-12-09)
+- `/rlb off` pauses Real-Life Buffs on this character (no bar, no reminders, no sound); `/rlb on` starts it again with fresh timers. Remembered across relogs.
+- Closing a reminder with the X or Esc now dismisses it until the buff's next regular interval, instead of bringing it back 10 minutes later (the Snooze button still does that).
+- The buff bar has a small x to close it; it stays closed until `/rlb show` (`/rlb hide` works too). Reminders keep coming with the bar closed.
+- `/rlb popup off` stops the reminder popups: faded buffs just show "!" on the bar. `/rlb popup on` brings them back.
+
+## Update: Recapwise 0.1.2 (2026-12-09)
+- `/recap off` pauses Recapwise on this character: nothing is recorded and no recap window or chat line appears when someone dies. `/recap on` turns it back on; it is remembered across relogs.
+- Your saved deaths stay viewable while paused (`/recap 1`, `/recap list`).
+
+## Update: RecipePocket 0.1.5 (2026-12-09)
+- `/rp off` pauses Recipe Pocket's tooltip lines on this character; `/rp on` brings them back. It is remembered across relogs.
+- While paused, recipes are still remembered quietly when you open a profession window, and `/rp <name>` search still works.
+
+## Update: Reservewise 0.1.5 (2026-12-09)
+- `/sr off` pauses Reservewise on this character: no whisper replies, loot or roll lines, tooltip lines or raid chat, and any open window closes. `/sr on` turns it back on; it is remembered across relogs.
+- Login is quiet now: the note about an old session being closed shows the next time you use /sr instead of at login.
+
+## Update: Restock 0.1.4 (2026-12-09)
+- `/restock off` pauses Restock on this character, so opening a vendor no longer prints the "Short of" note; `/restock on` turns it back on. It is remembered across relogs.
+- `/restock buy` and your shopping list keep working while paused.
+
+## Update: Rewardwise 0.1.3 (2026-12-09)
+- `/reward off` pauses Rewardwise on this character: no prices on the reward buttons and no chat line. `/reward on` turns it back on; it is remembered across relogs.
+
+## Update: Rezwise 0.1.3 (2026-12-09)
+- `/rez off` pauses Rezwise on this character, so the after-fight line stops; `/rez on` turns it back on. It is remembered across relogs.
+- `/rez notify off` still works too, for all characters.
+
+## Update: RollCall 0.1.5 (2026-12-09)
+- `/rc off` pauses RollCall on this character: no roll commentary in chat, and an open roll window closes. `/rc on` turns it back on; it is remembered across relogs.
+- Rolls are still noted quietly while paused, so `/rc luck` and `/rc log` stay complete. `/rc start` still opens the window when you ask for it.
+
+## Update: Roomwise 0.1.3 (2026-12-09)
+- `/room off` pauses Roomwise on this character (no bag warnings at all); `/room on` turns it back on. Remembered across logins.
+- `/room` and its other commands still work while paused, so you can look at your bags any time.
+
+## Update: Runlog 0.1.4 (2026-12-09)
+- `/runs off` pauses Runlog on this character: no summary lines in chat, but your runs are still timed quietly. `/runs on` turns the summaries back on.
+- The pause is remembered across logins; `/runs announce off` still silences the summaries on all characters.
+
+## Update: Savewise 0.1.3 (2026-12-09)
+- `/goal off` pauses Savewise on this character: no "goal reached" line, but your money is still tracked quietly. `/goal on` turns it back on.
+- The pause is remembered across logins.
+
+## Update: SecondWind 0.1.3 (2026-12-09)
+- `/wind off` pauses Second Wind on this character (no card, no chat line); `/wind on` turns it back on. Remembered across logins.
+- If you close the spirit healer card (X or Esc), it stays closed until your next death.
+- `/wind auto off` stops the card from opening by itself at the spirit healer; `/wind` still opens it.
+
+## Update: Selfcheck 0.1.3 (2026-12-09)
+- `/selfcheck off` now pauses the buff reminders on this character only (it used to switch them off on all of them); `/selfcheck on` turns them back on. Remembered across logins.
+- Characters you had switched off before stay off until you type `/selfcheck on` on them.
+
+## Update: Shardwise 0.1.3 (2026-12-09)
+- `/shards off` pauses Shardwise on this character (no shard notes at all); `/shards on` turns it back on. Remembered across logins.
+- `/shards` and its settings still work while paused.
+
+## Update: Skillcap 0.1.5 (2026-12-09)
+- `/skillcap off` pauses Skillcap on this character (no cap notes in chat); `/skillcap on` turns it back on. Remembered across logins.
+- `/skillcap` with its list and settings still works while paused.
+
+## Update: Slotwatch 0.1.4 (2026-12-09)
+- `/sw off` pauses Slotwatch on this character: no chat lines, the window closes, nothing is sent to your group; instances are still counted quietly so your alts' count stays right. `/sw on` turns it back on.
+- `/sw quiet` stops the chat lines when you enter an instance (`/sw quiet off` brings them back); the window and `/sw status` still show your count.
+
+## Update: Spotwise 0.1.4 (2026-12-09)
+- The coordinates under the minimap have a small "x" that hides them; `/spot hide` and `/spot show` do the same, and your choice is remembered.
+- `/spot off` pauses Spotwise on this character (no coordinates); `/spot on` turns it back on. Your saved spots and `/spot` commands still work while paused.
+
+## Update: Stashbook 0.1.3 (2026-12-09)
+- `/stash off` pauses Stashbook on this character: no extra lines in item tooltips, but your bags are still counted quietly. `/stash on` turns it back on.
+- The pause is remembered across logins, and `/stash <item>` searches still work while paused.
+
+## Update: Stonewise 0.1.4 (2026-12-09)
+- `/stones off` pauses Stonewise on this character (no soulstone notes in chat); `/stones on` turns it back on. Remembered across logins.
+- `/stones notify off` still silences the notes on all characters.
+
+## Update: Supplywise 0.1.3 (2026-12-09)
+- `/supply off` pauses Supplywise's warnings on this character; `/supply on` turns them back on (it is remembered across relogs).
+- While paused, usage is still counted quietly, so your rates stay accurate, and `/supply` still shows your supplies.
+- `/supply warn off` still silences the low-supply warnings for all characters.
+
+## Update: TalkKeys 0.1.3 (2026-12-09)
+- `/tk off` pauses Talk Keys on this character (no number card, keys behave as normal); `/tk on` turns it back on.
+- The number card has a small close button and closes with Esc; it stays closed until that conversation ends.
+- `/tk card` still hides the card for good while the keys keep working.
+
+## Update: Tradebook 0.1.3 (2026-12-09)
+- `/trades off` pauses the after-trade chat line on this character; `/trades on` turns it back on (remembered across relogs).
+- While paused, your trades are still written to the log quietly, so `/trades` can still show them.
+- `/trades notify off` still silences the trade lines for all characters.
+
+## Update: Trainwise 0.1.6 (2026-12-09)
+- `/tw off` pauses Trainwise's level-up and login messages on this character; `/tw on` turns them back on (remembered across relogs).
+- While paused, trainer visits are still read quietly, and `/tw` still opens the window when you ask for it.
+- `/tw notify off` still silences the messages on all characters.
+
+## Update: Vendorwise 0.1.3 (2026-12-09)
+- `/vw off` pauses Vendorwise on this character (no "Sold by" tooltip lines); `/vw on` turns it back on (remembered across relogs).
+- While paused, merchants you open are still remembered quietly, and `/vw <item>` searches still work.
+
+## Update: Voicebox 0.2.4 (2026-12-09)
+- `/vb off` pauses voice lines on this character and stops anything playing; `/vb on` turns them back on (remembered across relogs).
+- `/vb toggle` still switches voice lines off for all characters.
+
+## Update: Wanderlust 0.1.4 (2026-12-09)
+- `/wl off` pauses Wanderlust on this character (no tracker, pop-ups or sounds; adventures still tick off quietly); `/wl on` turns it back on.
+- The tracker has a small close button; `/wl hide` and `/wl show` also hide or bring it back, and it stays the way you left it after a reload.
+- Click an "Adventure complete" pop-up to dismiss it early. `/wl sound` still switches its sound off.
+
+## Update: WatchersLedger 0.1.3 (2026-12-09)
+- `/ledger off` pauses Watchers Ledger on this character: no tooltip lines, no chat notes and no group sync messages; `/ledger on` turns it back on.
+- While paused, your reputation, shards and lockouts are still read quietly, and `/ledger` still opens the window when you ask.
+
+## Update: Wearwise 0.1.3 (2026-12-09)
+- `/wear off` pauses the durability warnings on this character; `/wear on` turns them back on (remembered across relogs).
+- While paused, wear is still tracked quietly, so `/wear` still shows your repair cost and time left.
+- `/wear warn off` still silences the warnings on all characters.
+
+## Update: Weekwise 0.1.4 (2026-12-09)
+- `/week off` pauses Weekwise's chat messages on this character (login summary, reset warning, "now tracking" notes); `/week on` turns them back on.
+- While paused, your quests and lockouts are still read quietly, and `/week` still opens the board when you ask.
+- `/week login` and `/week warn` still switch the login summary and the reset warning off for all characters.
+
+## Update: Zonewise 0.1.2 (2026-12-09)
+- `/zones off` pauses the zone notes on this character; `/zones on` turns them back on (remembered across relogs).
+- `/zones` still lists the zones for your level while paused, and `/zones notify off` still silences the notes on all characters.
+
 ## New: Fieldbook 0.1.0 (2026-12-09)
 - First release: battleground history with result, honor and the full scoreboard of every match, sortable; stats per battleground; filters; survives /reload.
 

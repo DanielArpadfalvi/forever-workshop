@@ -12,7 +12,7 @@ local function hasSecret(...)
   return false
 end
 local W = _G.Weekwise
-W.VERSION = "0.1.3"
+W.VERSION = "0.1.4"
 W.WARN_BEFORE = 12 * 3600   -- warn about losing In Demand this long before the weekly reset
 W.WARN_EVERY = 3 * 3600
 W.DAY, W.WEEK = 86400, 7 * 86400
@@ -24,6 +24,8 @@ W.session = session
 local function stamp() return time and time() or 0 end
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff8fd0a0Weekwise:|r " .. msg) end
 W.say = say
+-- Paused on this character: no chat lines on its own; quests and lockouts are still read quietly.
+function W.Paused() return me ~= nil and me.paused == true end
 local function api(ns, name) return (ns and ns[name]) or _G[name] end
 local function InCombat() return InCombatLockdown and InCombatLockdown() or false end
 
@@ -119,7 +121,7 @@ function W.Learn(title, questID, period)
     learnedFrom = true, ids = {} }
   if questID then c.ids[questID] = true end
   db.learned[#db.learned + 1] = c
-  say(string.format("Now tracking %s (%s) on every character.", title, period))
+  if not W.Paused() then say(string.format("Now tracking %s (%s) on every character.", title, period)) end
   return c, true
 end
 
@@ -448,7 +450,7 @@ end
 
 -- Warning before the reset takes an unfinished In Demand (and its items) away.
 function W.ResetWarning(force)
-  if not db.opts.warn then return nil end
+  if not db.opts.warn or W.Paused() then return nil end
   local at = W.ResetAt("weekly")
   if not at then return nil end
   local left = at - stamp()
@@ -471,7 +473,7 @@ function W.ResetWarning(force)
 end
 
 function W.LoginLine()
-  if not db.opts.login then return end
+  if not db.opts.login or W.Paused() then return end
   local lines = W.SummaryLines()
   if #lines <= 1 and not W.WeekVariant() then return end
   for _, l in ipairs(lines) do say(l) end
@@ -507,12 +509,21 @@ local HELP = {
   "/week remove <chore> - stop tracking a learned chore, or hide a built-in one",
   "/week hide <character> - hide a character from the board (again to show)",
   "/week login | warn - toggle the login summary and the reset warning",
+  "/week off | on - pause or resume Weekwise's messages on this character (it keeps reading quietly)",
 }
 
 function W.Slash(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = (cmd or ""):lower()
-  if cmd == "" or cmd == "show" then
+  if cmd == "off" or cmd == "pause" then
+    me.paused = true
+    local w = _G.WeekwiseFrame
+    if w and w:IsShown() then w:Hide() end
+    say("paused on this character. /week on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    me.paused = nil; say("resumed.")
+  elseif cmd == "" or cmd == "show" then
+    if cmd == "" and W.Paused() then say("paused – /week on to resume") end
     if W.Toggle then W.Toggle() else W.Slash("status") end
   elseif cmd == "status" then
     for _, l in ipairs(W.SummaryLines()) do say(l) end

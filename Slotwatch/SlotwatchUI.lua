@@ -98,6 +98,7 @@ function S.CreateUI()
   local title = ui:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   title:SetPoint("TOPLEFT", 12, -10); title:SetText("Slotwatch")
   local close = CreateFrame("Button", nil, ui, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT", 0, 0)
+  ui.close = close
 
   local scroll = CreateFrame("ScrollFrame", "SlotwatchScroll", ui, "UIPanelScrollFrameTemplate")
   scroll:SetPoint("TOPLEFT", 12, -36); scroll:SetSize(292, 280)
@@ -126,6 +127,8 @@ function S.Show()
   if not ui then S.CreateUI() end
   ui:Show(); S.Refresh()
 end
+
+function S.Hide() if ui then ui:Hide() end end
 
 function S.Toggle()
   if not ui then S.CreateUI() end

@@ -6,7 +6,7 @@
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Roomwise = {}
 local R = Roomwise
-R.VERSION = "0.1.2"
+R.VERSION = "0.1.3"
 R.SHOW = 6
 
 local defaults = { warnAt = 3, keep = {} }
@@ -80,6 +80,7 @@ end
 -- Warn once when space is low, out of combat; reset when there is room again.
 function R.Check()
   if not R.db then return false end   -- bag events can come before PLAYER_LOGIN
+  if R.Paused() then pending = false; return false end
   local free = R.Space()
   if free > R.db.warnAt then warned = false; return false end
   if warned or R.db.warnAt <= 0 then return false end
@@ -92,7 +93,13 @@ function R.Check()
   return true
 end
 
-local function help() print_("/room  free slots and cheapest stacks  ·  /room warn <n|off>  ·  /room keep <item>  never list it  ·  /room unkeep <item>") end
+-- Paused on this character (/room off): no warnings at all.
+function R.Paused() return R.char ~= nil and R.char.paused == true end
+
+local function help()
+  print_("/room  free slots and cheapest stacks  ·  /room warn <n|off>  ·  /room keep <item>  never list it  ·  /room unkeep <item>")
+  print_("/room off  pause on this character  ·  /room on  resume")
+end
 
 local function findBagItem(text)
   local linked = tonumber(text:match("item:(%d+)"))
@@ -120,6 +127,14 @@ function R.Slash(msg)
   local cmd, arg = text:match("^(%S*)%s*(.-)$")
   cmd = cmd:lower()
   if cmd == "help" then help()
+  elseif cmd == "off" or cmd == "pause" then
+    R.char.paused = true; pending = false
+    print_("Paused on this character. /room on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    R.char.paused = nil
+    warned = R.Space() <= R.db.warnAt   -- bags already low while paused are not news
+    print_("On again: warns when your bags run low.")
+  elseif cmd == "" and R.Paused() then print_("Paused – /room on to resume.")
   elseif cmd == "warn" then
     local n = tonumber(arg)
     R.db.warnAt = (arg:lower() == "off") and 0 or (n and math.max(0, math.floor(n)) or R.db.warnAt)
@@ -166,6 +181,8 @@ function R.Init()
   RoomwiseDB = RoomwiseDB or {}
   for k, v in pairs(defaults) do if RoomwiseDB[k] == nil then RoomwiseDB[k] = (type(v) == "table") and {} or v end end
   R.db = RoomwiseDB
+  RoomwiseCharDB = RoomwiseCharDB or {}
+  R.char = RoomwiseCharDB
   warned = R.Space() <= R.db.warnAt   -- no warning right at login for bags that were already full
   SLASH_ROOMWISE1 = "/room"; SLASH_ROOMWISE2 = "/roomwise"
   SlashCmdList.ROOMWISE = R.Slash

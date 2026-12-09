@@ -220,16 +220,39 @@ function A.BuildJob()
     if job.SetBackdropColor then job:SetBackdropColor(0, 0, 0, 0.7) end
   end
   job.text = job:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  job.text:SetPoint("TOPLEFT", 8, -8); job.text:SetWidth(244); job.text:SetJustifyH("LEFT")
+  job.text:SetPoint("TOPLEFT", 8, -8); job.text:SetWidth(230); job.text:SetJustifyH("LEFT")
+  -- Closing it (right-click, the x, or Esc) keeps it hidden until a new plan arrives.
+  local function dismiss()
+    local r = A.db.received
+    job.dismissed = r and (r.id or r.at or r.name) or true
+  end
   job:SetScript("OnMouseUp", function(_, btn)
     if btn == "RightButton" then
-      -- Stays hidden until a new plan arrives.
-      local r = A.db.received
-      job.dismissed = r and (r.id or r.at or r.name) or true
+      dismiss()
       job:Hide()
     elseif A.Show then A.Show("Current") end
   end)
-  job:Hide()
+  -- (IsShown stays true when only the whole UI is hidden, e.g. Alt+Z: that is not a close)
+  job:SetScript("OnHide", function() if not job.hiding and not job:IsShown() then dismiss() end end)
+  local close = CreateFrame("Button", "AssignwiseJobFrameClose", job)
+  close:SetSize(16, 16); close:SetPoint("TOPRIGHT", -2, -2)
+  close:SetNormalFontObject("GameFontHighlightSmall"); close:SetText("x")
+  close:SetScript("OnClick", function() dismiss(); job:Hide() end)
+  job.close = close
+  tinsert(UISpecialFrames, "AssignwiseJobFrame")
+  job.hiding = true; job:Hide(); job.hiding = nil
+end
+
+-- Hides the job frame without counting it as closed by the player.
+local function hideJob()
+  if not job then return end
+  job.hiding = true; job:Hide(); job.hiding = nil
+end
+
+-- /assign off: every window goes away at once.
+function A.HideAll()
+  hideJob()
+  if ui then ui:Hide() end
 end
 
 function A.JobText()
@@ -249,13 +272,13 @@ function A.ScrollPlans(step)
 end
 
 function A.RefreshJob(force)
-  local text = A.db and A.db.showFrame and A.GroupKind() and A.JobText()
-  if not text then if job then job:Hide() end return end
+  local text = A.db and A.db.showFrame and not A.IsPaused() and A.GroupKind() and A.JobText()
+  if not text then hideJob() return end
   if not job then A.BuildJob() end
   local r = A.db.received
   local current = r and (r.id or r.at or r.name) or true
   if job.dismissed ~= nil and not force then
-    if job.dismissed == current then job:Hide() return end
+    if job.dismissed == current then hideJob() return end
     job.dismissed = nil
   end
   if force then job.dismissed = nil end

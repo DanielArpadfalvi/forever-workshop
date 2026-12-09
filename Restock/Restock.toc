@@ -2,7 +2,7 @@
 ## Title: Restock
 ## Notes: A shopping list for vendors: set how many arrows, reagents or food you want, see what is missing at a vendor, buy it with /restock buy.
 ## Author: Forever Workshop
-## Version: 0.1.3
+## Version: 0.1.4
 ## SavedVariables: RestockDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/restock

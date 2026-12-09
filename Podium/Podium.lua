@@ -10,13 +10,16 @@ end
 
 local PD = {}
 _G.Podium = PD
-PD.VERSION = "0.2.1"
+PD.VERSION = "0.2.2"
 PD.HISTORY_MAX = 100
 local DEFAULTS = { auto = true, shelf = {}, matches = 0, wins = 0, mvps = 0, history = {}, maps = {}, best = {} }
 local db
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffffc94dPodium:|r " .. msg) end
 PD.Say = say
+
+-- Paused on this character (/podium off): matches are not read, nothing opens or prints.
+function PD.Paused() return PodiumCharDB and PodiumCharDB.paused and true or false end
 
 local function secret(v) return issecretvalue and issecretvalue(v) end
 local function num(v)
@@ -438,7 +441,7 @@ end
 
 function PD.MatchOver()
   pending = false
-  if done or not db then return end
+  if done or not db or PD.Paused() then return end
   local rows = PD.ReadScoreboard()
   if #rows < 2 then
     tries = tries + 1
@@ -461,7 +464,7 @@ function PD.MatchOver()
   for _, a in ipairs(awards) do
     if PD.IsMe(a.row) then db.shelf[a.award.title] = (db.shelf[a.award.title] or 0) + 1 end
   end
-  if db.auto then PD.Show(rows) else for _, n in ipairs(news) do say(n) end end
+  if db.auto then PD.Show(rows) elseif not db.quiet then for _, n in ipairs(news) do say(n) end end
 end
 
 local ev = CreateFrame("Frame")
@@ -478,9 +481,10 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = type(v) == "table" and {} or v end end
     PD.db = db
     if type(db.last) == "table" and type(db.last.rows) == "table" then last = db.last end
+    if type(PodiumCharDB) ~= "table" then PodiumCharDB = {} end
   elseif event == "PLAYER_ENTERING_WORLD" then
     done, pending, tries = false, false, 0
-  elseif db and not done and not pending then
+  elseif db and not done and not pending and not PD.Paused() then
     -- one score request and one pending read at a time: the request itself fires UPDATE_BATTLEFIELD_SCORE
     if event == "PVP_MATCH_COMPLETE" or winnerTeam() ~= nil then
       pending = true
@@ -490,12 +494,24 @@ ev:SetScript("OnEvent", function(_, event, arg1)
   end
 end)
 
-local HELP = "v%s: /podium (last match) | record | history | maps | best | now | shelf | share | auto | reset"
+local HELP = "v%s: /podium (last match) | record | history | maps | best | now | shelf | share | auto on|off | quiet | reset"
+local HELP2 = "/podium off  pause Podium on this character (nothing opens after matches)  ·  /podium on  resume"
 SLASH_PODIUM1 = "/podium"
 SlashCmdList.PODIUM = function(input)
   local cmd, rest = (input or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
   if not db then return end
-  if cmd == "shelf" then
+  if cmd == "off" or cmd == "pause" then
+    PodiumCharDB.paused = true
+    if frame then frame:Hide() end
+    say("paused on this character. /podium on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    PodiumCharDB.paused = false
+    say("resumed.")
+  elseif cmd == "quiet" then
+    db.quiet = not db.quiet
+    say(db.quiet and "quiet: no personal-best lines in chat when the window does not open." or "personal-best lines in chat on.")
+  elseif cmd == "" and PD.Paused() then say("paused – /podium on to resume")
+  elseif cmd == "shelf" then
     local list = {}
     for title, n in pairs(db.shelf) do list[#list + 1] = ("%s x%d"):format(title, n) end
     table.sort(list)
@@ -512,7 +528,9 @@ SlashCmdList.PODIUM = function(input)
     local b = PD.BestLines()
     say(#b > 0 and ("personal bests: " .. table.concat(b, ", ")) or "no personal bests yet.")
   elseif cmd == "share" then PD.Share()
-  elseif cmd == "auto" then db.auto = not db.auto; say("open after every match " .. (db.auto and "on" or "off"))
+  elseif cmd == "auto" then
+    if rest == "on" then db.auto = true elseif rest == "off" then db.auto = false else db.auto = not db.auto end
+    say("open after every match " .. (db.auto and "on" or "off"))
   elseif cmd == "reset" then
     if rest == "yes" then
       db.history, db.maps, db.best, db.shelf = {}, {}, {}, {}
@@ -524,6 +542,6 @@ SlashCmdList.PODIUM = function(input)
   elseif cmd == "now" then
     local rows = PD.ReadScoreboard()
     if #rows > 0 then last = { rows = rows }; PD.Show(rows) else say("no scoreboard to read here.") end
-  elseif cmd == "help" then say(HELP:format(PD.VERSION))
+  elseif cmd == "help" then say(HELP:format(PD.VERSION)); say(HELP2)
   else PD.Show() end
 end

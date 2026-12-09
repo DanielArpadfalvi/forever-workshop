@@ -16,7 +16,7 @@ local function hasSecret(...)
   return false
 end
 local K = _G.Keyward
-K.VERSION = "0.1.4"
+K.VERSION = "0.1.5"
 K.PREFIX = "KEYWARD"
 K.PROTO = 1
 K.SEND_GAP = 5
@@ -109,6 +109,9 @@ function K.Init()
   K.db, K.me = db, me
 end
 function K.Me() return me end
+-- /kw off pauses Keyward on this character (stored in its own record): no entry line, abandon warning or
+-- tooltip lines. Keys are still noted quietly and group sync keeps answering, so /kw on picks up at once.
+function K.IsPaused() return me and me.paused and true or false end
 
 -- Containers -------------------------------------------------------------------------------------------
 local function linkName(link) return link and link:match("%[(.-)%]") end
@@ -444,9 +447,9 @@ function K.CheckEntry()
   local inst = K.InstanceByZone(zone)
   if not inst or session.entered == inst.key then return end
   session.entered = inst.key
-  if not db.opts.enter or inst.need == "nice" or #inst.items == 0 then return end
+  if not db.opts.enter or K.IsPaused() or inst.need == "nice" or #inst.items == 0 then return end
   K.Query(true)
-  local function report() say(K.GroupLine(inst)) end
+  local function report() if not K.IsPaused() then say(K.GroupLine(inst)) end end
   if groupKind() and C_Timer and C_Timer.After then C_Timer.After(3, report) else report() end
 end
 
@@ -468,7 +471,7 @@ function K.AbandonWarning(questName)
 end
 
 function K.OnAbandon()
-  if not db.opts.abandon then return end
+  if not db.opts.abandon or K.IsPaused() then return end
   local name = GetAbandonQuestName and GetAbandonQuestName()
   -- Newer clients: C_QuestLog.GetAbandonQuest gives the quest ID.
   if (not name or name == "") and C_QuestLog and C_QuestLog.GetAbandonQuest then
@@ -562,6 +565,7 @@ local HELP = {
   "/kw tell <dungeon> - post the group line in party or raid chat",
   "/kw alts - every character's keys",
   "/kw tooltip | enter | sync | abandon - toggle tooltip lines, entry line, group sync, abandon warning",
+  "/kw off | on - pause or resume Keyward on this character (keys are still noted quietly)",
 }
 
 function K.DetailLines(inst, rec)
@@ -597,7 +601,16 @@ end
 function K.Slash(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = (cmd or ""):lower()
-  if cmd == "" or cmd == "show" then
+  if cmd == "off" or cmd == "pause" then
+    me.paused = true
+    if K.Hide then K.Hide() end
+    say("paused on this character. /kw on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    me.paused = nil
+    say("on again.")
+  elseif cmd == "" and K.IsPaused() then
+    say("paused \226\128\147 /kw on to resume")
+  elseif cmd == "" or cmd == "show" then
     if K.Toggle then K.Toggle() else K.Slash("status") end
   elseif cmd == "status" then
     say("Your keys and attunements:")

@@ -4,7 +4,7 @@
 -- sums it up. /runs lists your recent runs and, per dungeon, the average time and experience per hour. Per character.
 Runlog = {}
 local R = Runlog
-R.VERSION = "0.1.3"
+R.VERSION = "0.1.4"
 R.RESUME = 30 * 60
 R.MAX_RUNS = 60
 
@@ -14,6 +14,10 @@ local inside = false
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffd08060Runlog|r " .. msg) end
 R.print = print_
+
+-- Paused on this character (/runs off): runs are still timed quietly, but nothing is said.
+function R.Paused() return R.char ~= nil and R.char.paused == true end
+local function announce() return R.db.announce and not R.Paused() end
 
 local function dur(s)
   s = math.floor(s)
@@ -88,7 +92,7 @@ function R.Zone(now)
     -- Released as a ghost: the run goes on after the corpse run, so no summary yet.
     local ghost = UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")
     if issecretvalue and issecretvalue(ghost) then ghost = false end
-    if R.db.announce and not ghost and not (InCombatLockdown and InCombatLockdown()) then print_(string.format("%s: %s.", run.name, R.Summary(run))) end
+    if announce() and not ghost and not (InCombatLockdown and InCombatLockdown()) then print_(string.format("%s: %s.", run.name, R.Summary(run))) end
     return "out", run
   end
   inside = false
@@ -131,7 +135,7 @@ function R.OnSystem(msg)
   local run = R.char.run
   if name and run and not inside and name == run.name then
     local done = R.Finish()
-    if done and R.db.announce then print_(string.format("%s reset: %s.", done.name, R.Summary({ start = 0, last = done.secs, xp = done.xp, money = done.money, deaths = done.deaths }))) end
+    if done and announce() then print_(string.format("%s reset: %s.", done.name, R.Summary({ start = 0, last = done.secs, xp = done.xp, money = done.money, deaths = done.deaths }))) end
     return true
   end
   return false
@@ -168,7 +172,7 @@ function R.Split(uid)
   run.xp, run.money, run.deaths, run.last = snap.xp, snap.money, snap.deaths, snap.last
   local done = R.Finish()
   R.char.run = new
-  if done and R.db.announce then
+  if done and announce() then
     print_(string.format("%s was reset: %s. New run started.", done.name, R.Summary({ start = 0, last = done.secs, xp = done.xp, money = done.money, deaths = done.deaths })))
   end
   return "split"
@@ -186,11 +190,17 @@ function R.Stats()
   return order
 end
 
-local function help() print_("/runs  recent runs  ·  /runs stats  per dungeon  ·  /runs announce on|off  ·  /runs reset") end
+local function help()
+  print_("/runs  recent runs  ·  /runs stats  per dungeon  ·  /runs announce on|off  ·  /runs reset")
+  print_("/runs off  pause on this character (runs are still timed, nothing is said)  ·  /runs on  resume")
+end
 
 function R.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
   if cmd == "help" then help()
+  elseif cmd == "off" or cmd == "pause" then R.char.paused = true; print_("Paused on this character. /runs on to resume.")
+  elseif cmd == "on" or cmd == "resume" then R.char.paused = nil; print_("On again: a summary when you leave a dungeon.")
+  elseif cmd == "" and R.Paused() then print_("Paused – /runs on to resume.")
   elseif cmd == "announce" then R.db.announce = arg ~= "off"; print_("Summary on leaving " .. (R.db.announce and "on" or "off"))
   elseif cmd == "reset" then R.char.runs = {}; R.char.run = nil; print_("All runs forgotten.")
   elseif cmd == "stats" then

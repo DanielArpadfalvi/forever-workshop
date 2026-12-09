@@ -4,7 +4,7 @@
 -- combat, and their tooltip shows the history. Nothing is sent to anyone. Account-wide.
 Pugbook = {}
 local B = Pugbook
-B.VERSION = "0.1.2"
+B.VERSION = "0.1.3"
 B.MAX_PLACES = 6
 B.SESSION_GAP = 900   -- a /reload or a short relog in the same group keeps the group session (no double count, no repeat greeting)
 
@@ -16,6 +16,9 @@ local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff9fd0a0Pugbook|r " 
 B.print = print_
 
 local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
+
+-- Paused on this character (/pugbook off): no join messages and no tooltip lines; groups are still noted quietly.
+function B.Paused() return PugbookCharDB and PugbookCharDB.paused and true or false end
 
 -- Your own realm, as the game writes it in "Name-Realm" (no spaces or dashes).
 local function homeRealm()
@@ -118,6 +121,7 @@ end
 
 -- Tell only you about members you met before; never in combat.
 function B.Greet()
+  if B.Paused() then pendingGreet = {}; return end
   if InCombatLockdown and InCombatLockdown() then return end
   for name in pairs(pendingGreet) do
     local p = B.db.players[name]
@@ -181,7 +185,7 @@ local function notFound(text, list)
 end
 
 function B.TooltipUnit(tt)
-  if not B.db or not tt or not tt.GetUnit then return end
+  if not B.db or B.Paused() or not tt or not tt.GetUnit then return end
   local okU, _, unit = pcall(tt.GetUnit, tt)
   if not okU or not unit or secret(unit) or not UnitIsPlayer(unit) then return end
   local name = fullName(unit)
@@ -189,13 +193,23 @@ function B.TooltipUnit(tt)
   if p then tt:AddLine("Pugbook: " .. B.Summary(p), 0.62, 0.82, 0.63) end
 end
 
-local function help() print_("/pugbook  recent players  ·  /pugbook <name>  history  ·  /pugbook note <name> <text>  ·  /pugbook greet on|off  ·  /pugbook forget <name>") end
+local function help()
+  print_("/pugbook  recent players  ·  /pugbook <name>  history  ·  /pugbook note <name> <text>  ·  /pugbook greet on|off  ·  /pugbook forget <name>")
+  print_("/pugbook off  pause on this character (no join messages or tooltip lines; groups still noted quietly)  ·  /pugbook on  resume")
+end
 
 function B.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
   local cmd, rest = text:match("^(%S*)%s*(.-)$")
   local lc = cmd:lower()
-  if lc == "help" then help()
+  if text:lower() == "off" or text:lower() == "pause" then
+    PugbookCharDB.paused = true; pendingGreet = {}
+    print_("Paused on this character. /pugbook on to resume.")
+  elseif text:lower() == "on" or text:lower() == "resume" then
+    PugbookCharDB.paused = false
+    print_("Resumed.")
+  elseif text == "" and B.Paused() then print_("paused – /pugbook on to resume")
+  elseif lc == "help" then help()
   elseif lc == "greet" then B.db.greet = rest:lower() ~= "off"; print_("Join messages " .. (B.db.greet and "on" or "off"))
   elseif lc == "note" then
     local who, note = rest:match("^(%S+)%s*(.-)$")
@@ -241,6 +255,7 @@ function B.Init()
   PugbookDB = PugbookDB or {}
   for k, v in pairs(defaults) do if PugbookDB[k] == nil then PugbookDB[k] = (type(v) == "table") and {} or v end end
   B.db = PugbookDB
+  if type(PugbookCharDB) ~= "table" then PugbookCharDB = {} end
   -- a group session from just before a /reload goes on
   local s = B.db.session
   if type(s) == "table" and type(s.members) == "table" and time() - (s.seen or 0) <= B.SESSION_GAP then

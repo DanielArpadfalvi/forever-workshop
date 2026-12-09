@@ -12,7 +12,7 @@ end)
 
 local RP = {}
 _G.RecipePocket = RP
-RP.VERSION = "0.1.4"
+RP.VERSION = "0.1.5"
 local db, me
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff7ad1ffRecipe Pocket:|r " .. msg) end
@@ -193,8 +193,11 @@ function RP.CraftLine(itemID)
   return "|cff7ad1ffYou can craft this:|r " .. table.concat(list, ", ")
 end
 
+-- Paused on this character (/rp off): no tooltip lines; recipes are still remembered when a profession window opens.
+function RP.Paused() return type(RecipePocketCharDB) == "table" and RecipePocketCharDB.paused and true or false end
+
 local function onTooltip(tip)
-  if not db or not tip.GetItem then return end
+  if not db or not tip.GetItem or RP.Paused() then return end
   local name, link = tip:GetItem()
   link = text(link)
   if not link then return end
@@ -249,6 +252,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     db.crafts = db.crafts or {}
     db.profNames = db.profNames or {}
     me = charKey()
+    if type(RecipePocketCharDB) ~= "table" then RecipePocketCharDB = {} end
     if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
       TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tip) if tip == GameTooltip or tip == ItemRefTooltip then onTooltip(tip) end end)
     elseif GameTooltip and GameTooltip.HookScript then
@@ -269,8 +273,14 @@ SLASH_RECIPEPOCKET2 = "/recipepocket"
 SlashCmdList.RECIPEPOCKET = function(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = cmd:lower()
-  if cmd == "" or cmd == "help" then
+  if (cmd == "off" or cmd == "pause" or cmd == "on" or cmd == "resume") and rest == "" then
+    if type(RecipePocketCharDB) ~= "table" then RecipePocketCharDB = {} end
+    RecipePocketCharDB.paused = (cmd == "off" or cmd == "pause") or nil
+    say(RecipePocketCharDB.paused and "paused on this character (no tooltip lines). /rp on to resume." or "on again for this character.")
+  elseif cmd == "" and RP.Paused() then say("paused – /rp on to resume")
+  elseif cmd == "" or cmd == "help" then
     say("v" .. RP.VERSION .. ": open each character's profession window once, then hover any recipe. /rp <name> searches, /rp chars lists characters, /rp forget <name> removes one.")
+    say("/rp off pauses the tooltip lines on this character (recipes are still remembered); /rp on resumes.")
   elseif cmd == "chars" then
     local keys = {}
     for k in pairs(db.chars) do keys[#keys + 1] = k end

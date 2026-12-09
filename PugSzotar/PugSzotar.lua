@@ -5,7 +5,7 @@
 
 local P = {}
 _G.PugSzotar = P
-P.VERSION = "0.1.2"
+P.VERSION = "0.1.3"
 local DEFAULTS = { on = true, always = false, cooldown = 600, max = 2, known = {}, ekezet = false, shown = 0 }
 local db
 local seen = {}   -- [szó] = mikor magyarázta utoljára
@@ -15,6 +15,9 @@ local function S(s)
   return (s:gsub("ő", "ö"):gsub("ű", "ü"):gsub("Ő", "Ö"):gsub("Ű", "Ü"))
 end
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(S("|cffc58cffPug-szótár:|r " .. msg)) end
+
+-- Szünet ezen a karakteren (/szotar off): nincs magyarázat a chatben. A /szotar ki|be minden karakterre szól.
+function P.Paused() return PugSzotarCharDB and PugSzotarCharDB.paused and true or false end
 
 P.DICT = {
   -- csoportkeresés
@@ -89,7 +92,7 @@ end
 
 -- Egy üzenethez tartozó magyarázatok (legfeljebb db.max, a már ismert és frissen magyarázott szavak nélkül).
 function P.Annotate(msg, now)
-  if not db or not db.on or type(msg) ~= "string" then return nil end
+  if not db or not db.on or P.Paused() or type(msg) ~= "string" then return nil end
   now = now or time()
   local out, used = {}, {}
   for raw in clean(msg):gmatch("[%w']+") do
@@ -110,7 +113,7 @@ end
 -- A chatszűrőt minden chatablak külön hívja: soronként (lineID) egyszer számolunk.
 local cache = { id = nil, text = nil }
 local function filter(_, event, msg, author, ...)
-  if not db or not db.on or type(msg) ~= "string" then return false end
+  if not db or not db.on or P.Paused() or type(msg) ~= "string" then return false end
   if issecretvalue and (issecretvalue(msg) or issecretvalue(author)) then return false end
   local lineID = select(9, ...)
   local me = UnitName and UnitName("player")
@@ -154,6 +157,7 @@ ev:SetScript("OnEvent", function(_, _, name)
   db = PugSzotarDB
   for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = type(v) == "table" and {} or v end end
   P.db = db
+  if type(PugSzotarCharDB) ~= "table" then PugSzotarCharDB = {} end
   if ChatFrame_AddMessageEventFilter then for _, e in ipairs(P.EVENTS) do ChatFrame_AddMessageEventFilter(e, filter) end end
 end)
 
@@ -162,7 +166,12 @@ SLASH_PUGSZOTAR2 = "/pugszotar"
 SlashCmdList.PUGSZOTAR = function(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd, rest = cmd:lower(), rest:lower()
-  if cmd == "ismerem" then
+  if cmd == "off" or cmd == "szunet" then
+    PugSzotarCharDB.paused = true; say("szünetel ezen a karakteren. /szotar on a folytatáshoz.")
+  elseif cmd == "on" or cmd == "folytat" then
+    PugSzotarCharDB.paused = false; say("újra magyarázok ezen a karakteren.")
+  elseif cmd == "" and P.Paused() then say("szünetel – /szotar on a folytatáshoz")
+  elseif cmd == "ismerem" then
     if not P.Explain(rest) then say("ilyen szó nincs a szótárban: " .. rest); return end
     db.known[rest] = true; say(("%s: megjegyeztem, többé nem magyarázom."):format(rest:upper()))
   elseif cmd == "felejt" then db.known[rest] = nil; say(("%s: újra magyarázom."):format(rest:upper()))
@@ -178,7 +187,8 @@ SlashCmdList.PUGSZOTAR = function(input)
     local n = 0
     for _ in pairs(P.DICT) do n = n + 1 end
     say(("v%s: %d kifejezés, eddig %d magyarázat."):format(P.VERSION, n, db.shown or 0))
-    say("/szotar <szó> (keresés) | ismerem <szó> | felejt <szó> | lista | mindig | ki | be")
+    say("/szotar <szó> (keresés) | ismerem <szó> | felejt <szó> | lista | mindig | ki | be (minden karakteren)")
+    say("/szotar off – szünet ezen a karakteren | /szotar on – folytatás")
   else
     P.Lookup(rest ~= "" and (cmd .. " " .. rest) or cmd)
   end

@@ -1,0 +1,54 @@
+# Forever Workshop Party Pack
+
+**Six group and social helpers in one download: friend notes, guild news, a roll log, dungeon run diary, dungeon entry checks and resurrection tracking.**
+
+Every module is its own addon folder inside this one download, so you choose what runs: switch any of them on or off in the AddOns list on the character screen. Each one also has its own `off` command to pause it on a character, and none of them posts anything to chat on its own.
+
+## In this pack
+
+- **Friendwise**
+- **Guildwise**
+- **Rollbook**
+- **Runlog**
+- **Doorcheck**
+- **Rezwise**
+
+## Friendwise: when did I last see my friends online?
+
+**Is your old dungeon buddy still playing?** The friend list only shows who is online right now. Friendwise remembers when you last saw each friend, at what level and where.
+
+Commands: `/fw` · `/fw levels on|off` (also `/friendwise`)
+
+## Guildwise: what happened in the guild while I was away?
+
+**Back after a few days and the roster looks different?** At each login Guildwise compares the guild roster with the one it saw last time: who joined, who left, who was promoted or demoted, and who levelled up.
+
+Commands: `/gnews` · `/gnews notify on|off` (also `/guildwise`)
+
+## Rollbook: who won what in this run?
+
+**Third blue for the same rogue, or does it just feel that way?** Rollbook writes down every item won by roll in your group, run by run, so you can check instead of guess.
+
+Commands: `/won` · `/won <name>` · `/won runs` · `/won share` · `/won clear` · `/won help` (also `/rollbook`)
+
+## Runlog: how long did that dungeon take, and was it worth it?
+
+**Deadmines again, or Wailing Caverns?** Runlog times every dungeon run with the experience, money and deaths, so you can see which one pays off at your level.
+
+Commands: `/runs` · `/runs stats` · `/runs announce on|off` · `/runs reset` (also `/runlog`)
+
+## Doorcheck: can everyone get in?
+
+**Forty people at the Onyxia portal, and one of them left the Drakefire Amulet in the bank.** Onyxia's Lair only lets you in with the amulet in your bags, and every Forever raid needs level 60. Doorcheck asks the whole group before you walk there, and tells the raid leader who is ready, who has to visit the bank and who cannot come in.
+
+Commands: `/dc` window · `/dc check` (or `/dc check hyjal`) · `/dc status` · `/dc post` · `/dc alts` · `/dc raid ony|hyjal|barrow` · `/dc bankwarn on|off` · `/dc help` (also `/doorcheck`)
+
+## Rezwise: who still waits for a resurrection?
+
+**Wipe on the last boss, and you are the healer with the resurrection spell?** Rezwise tells you after the fight who in your group or raid is dead: the ones still lying there first, the ones who already released after.
+
+Commands: `/rez` · `/rez notify on|off` (also `/rezwise`)
+
+## Good to know
+- Built for WoW: Forever. Everything stays on your own computer.
+- Free and open source (MIT). Every module is also documented on https://forever-workshop.pages.dev

@@ -14,7 +14,7 @@ local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 local GetSpellInfo = GetSpellInfo or function(id) if id and C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end end
 Edgewise = {}
 local E = Edgewise
-E.VERSION = "0.1.3"
+E.VERSION = "0.1.4"
 E.GAP = 15
 
 -- Weapon item subclass -> spell ID of the matching weapon skill (the spell name equals the skill name in any language).
@@ -88,8 +88,11 @@ function E.Equipped(skills)
   return out
 end
 
+-- Paused on this character (/edge off): no warnings.
+function E.Paused() return type(EdgewiseCharDB) == "table" and EdgewiseCharDB.paused == true end
+
 function E.Check()
-  if not E.db or not E.db.warn or (InCombatLockdown and InCombatLockdown()) then return 0 end
+  if not E.db or not E.db.warn or E.Paused() or (InCombatLockdown and InCombatLockdown()) then return 0 end
   local skills, n = E.Skills(), 0
   for _, name in ipairs(E.Equipped(skills)) do
     local s = skills[name]
@@ -102,13 +105,19 @@ function E.Check()
   return n
 end
 
-local function help() print_("/edge  your weapon skills  ·  /edge warn on|off") end
+local function help()
+  print_("/edge  your weapon skills  ·  /edge warn on|off")
+  print_("/edge off | on  pause or resume the skill warnings on this character")
+end
 
 function E.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
   if cmd == "help" then help()
   elseif cmd == "warn" then E.db.warn = arg ~= "off"; print_("Warnings " .. (E.db.warn and "on" or "off"))
-  elseif cmd == "" then
+  elseif cmd == "off" or cmd == "pause" then EdgewiseCharDB.paused = true; print_("paused on this character. /edge on to resume.")
+  elseif cmd == "on" or cmd == "resume" then EdgewiseCharDB.paused = nil; print_("on.")
+  elseif cmd == "" and E.Paused() then print_("paused – /edge on to resume (/edge list shows your skills)")
+  elseif cmd == "" or cmd == "list" then
     local skills = E.Skills()
     local held = {}
     for _, n in ipairs(E.Equipped(skills)) do held[n] = true end
@@ -144,6 +153,7 @@ function E.Init()
   EdgewiseDB = EdgewiseDB or {}
   for k, v in pairs(defaults) do if EdgewiseDB[k] == nil then EdgewiseDB[k] = (type(v) == "table") and {} or v end end
   E.db = EdgewiseDB
+  if type(EdgewiseCharDB) ~= "table" then EdgewiseCharDB = {} end
   local key = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
   E.db.warned[key] = E.db.warned[key] or {}
   warned = E.db.warned[key]

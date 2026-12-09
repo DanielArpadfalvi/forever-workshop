@@ -11,7 +11,7 @@ local function hasSecret(...)
 end
 local M = {}
 _G.Muster = M
-M.VERSION = "0.1.3"
+M.VERSION = "0.1.4"
 M.PREFIX = "MUSTER"
 M.AMULET_ID = 16309 -- Drakefire Amulet
 M.AMULET_NAME = "Drakefire Amulet"
@@ -55,6 +55,9 @@ local function now() return GetTime() end
 local function plain(v) if v == nil or (issecretvalue and issecretvalue(v)) then return nil end return v end
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffe0b050Muster:|r " .. msg) end
 M.say = say
+-- /muster off pauses Muster on this character: whispers are ignored, nothing is sent or offered, the window closes.
+local function paused() return MusterCharDB and MusterCharDB.paused and true or false end
+M.IsPaused = paused
 
 local function copy(t)
   if type(t) ~= "table" then return t end
@@ -218,7 +221,7 @@ function M.Restore()
   if time() - (s.lastWall or s.wall or 0) > M.STALE_AFTER then
     attach(s)
     local n = M.Finish()
-    if n and n > 0 then say(("the %s raid from earlier was saved (%d players remembered)."):format(M.Raid(s.raid).name, n)) end
+    if n and n > 0 and not paused() and not db.quiet then say(("the %s raid from earlier was saved (%d players remembered)."):format(M.Raid(s.raid).name, n)) end
     return nil
   end
   local shift = 0
@@ -289,7 +292,7 @@ end
 
 -- force: an answer the player is waiting for (still never twice in the same second burst).
 local function whisper(name, text, force)
-  if not db.autoReply then return false end
+  if not db.autoReply or paused() then return false end
   local t = lastReply[name]
   if t and now() - t < (force and 1 or M.REPLY_GAP) then return false end
   lastReply[name] = now()
@@ -346,7 +349,7 @@ end
 
 -- Main entry: a whisper arrived.
 function M.OnWhisper(msg, sender)
-  if not session or type(msg) ~= "string" then return end
+  if not session or paused() or type(msg) ~= "string" then return end
   if msg:find("^%[Muster%]") then return end -- another Muster user's automatic reply
   local name = M.Norm(sender)
   if not name or name == M.Norm(UnitName("player")) then return end
@@ -418,7 +421,7 @@ end
 
 -- Free spots go to the longest-waiting player of that role.
 function M.OfferFreeSpots()
-  if not session or not session.recruiting then return end
+  if not session or not session.recruiting or paused() then return end
   for _, role in ipairs(M.ROLES) do
     local guard = 0
     while hasRoom(role) and guard < 40 do
@@ -838,13 +841,14 @@ f:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
     for k, v in pairs(DEFAULTS) do if MusterDB[k] == nil then MusterDB[k] = copy(v) end end
     db = MusterDB
     M.db = db
+    MusterCharDB = MusterCharDB or {}
     local reg = api(C_ChatInfo, "RegisterAddonMessagePrefix")
     if reg then reg(M.PREFIX) end
     -- the blocked list used to keep names as typed ("bob"); whispers arrive as "Bob"
     local fixed = {}
     for k, v in pairs(db.blocked) do fixed[M.TypedName(k) or k] = v end
     db.blocked = fixed
-    if M.Restore() then say(("your %s session is back. /muster done when the raid is over."):format(M.Raid().name)) end
+    if M.Restore() and not paused() and not db.quiet then say(("your %s session is back. /muster done when the raid is over."):format(M.Raid().name)) end
     if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(5, M.Expire) end
     if M.BuildUI then M.BuildUI() end
   elseif event == "PLAYER_ENTERING_WORLD" then
@@ -872,13 +876,29 @@ local function help()
   say("/muster add <name> <role> - add someone   /muster block <name> [note]   /muster unblock <name>")
   say("/muster ad <text> - extra text for the LFM line   /muster channel <name or number>")
   say("/muster keyword add|remove <word>   /muster auto on|off - auto-invite   /muster reply on|off")
+  say("/muster off | on - pause or resume Muster on this character   /muster quiet - no 'session is back' line at login")
 end
 
 SLASH_MUSTER1 = "/muster"
 SlashCmdList.MUSTER = function(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = cmd:lower()
-  if cmd == "" then
+  if cmd == "off" or cmd == "pause" then
+    MusterCharDB.paused = true
+    if M.Hide then M.Hide() end
+    say("paused on this character: whispers are ignored and nothing is sent. /muster on to resume.")
+  elseif cmd == "on" or cmd == "resume" then
+    MusterCharDB.paused = nil
+    say("on again.")
+    M.OfferFreeSpots()
+  elseif paused() and (cmd == "" or cmd == "start") then
+    say("paused \226\128\147 /muster on to resume")
+  elseif cmd == "show" then
+    if M.Show then M.Show() end
+  elseif cmd == "quiet" then
+    db.quiet = not db.quiet
+    say("login line about a saved session " .. (db.quiet and "off" or "on") .. ".")
+  elseif cmd == "" then
     if M.Toggle then M.Toggle() end
   elseif cmd == "start" then
     local key = (rest ~= "" and rest:lower()) or db.raid

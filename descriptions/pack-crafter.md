@@ -1,0 +1,40 @@
+# Forever Workshop Crafter's Pack
+
+**Four profession helpers in one download: crafting cooldowns on every character, a crafting log, fishing catch tables and skill cap reminders.**
+
+Every module is its own addon folder inside this one download, so you choose what runs: switch any of them on or off in the AddOns list on the character screen. Each one also has its own `off` command to pause it on a character, and none of them posts anything to chat on its own.
+
+## In this pack
+
+- **Cooldowner**
+- **Craftlore**
+- **Catchbook**
+- **Skillcap**
+
+## Cooldowner: which crafting cooldowns are ready?
+
+**Was the Mooncloth on your alt ready yesterday, or today?** Cooldowner remembers the crafting cooldowns of all your characters and tells you when you log in which ones are ready.
+
+Commands: `/cds` · `/cds login on|off` · `/cds forget <character|recipe>` · `/cds help` (also `/cooldowner`)
+
+## Craftlore: how many crafts per skill point, really?
+
+**Yellow recipe, green recipe: how many crafts per point?** Craftlore records every craft with your skill at that moment and every point it gave, and ranks your recipes by their chance near your skill.
+
+Commands: `/craft` · `/craft <recipe>` · `/craft forget` · `/craft help` (also `/craftlore`)
+
+## Catchbook: what bites where?
+
+**Which lake actually gives the fish you need?** Catchbook writes down every catch you loot while fishing, zone by zone, and turns it into a catch table.
+
+Commands: `/catch` · `/catch <item>` · `/catch zones` · `/catch tooltip on|off` · `/catch forget` · `/catch help` (also `/catchbook`)
+
+## Skillcap: is my profession about to hit its cap?
+
+**Crafted ten more bolts and got no skill-up?** Professions stop at 75, 150 and 225 until you learn the next rank. Skillcap tells you before you get there.
+
+Commands: `/skillcap` · `/skillcap warn on|off`
+
+## Good to know
+- Built for WoW: Forever. Everything stays on your own computer.
+- Free and open source (MIT). Every module is also documented on https://forever-workshop.pages.dev

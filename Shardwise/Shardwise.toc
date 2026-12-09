@@ -2,8 +2,9 @@
 ## Title: Shardwise
 ## Notes: For warlocks: a note out of combat when your soul shards run low or there is no room for new ones.
 ## Author: Forever Workshop
-## Version: 0.1.2
+## Version: 0.1.3
 ## SavedVariables: ShardwiseDB
+## SavedVariablesPerCharacter: ShardwiseCharDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/shardwise
 

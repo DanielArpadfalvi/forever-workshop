@@ -1,0 +1,104 @@
+# id|name|authors-portal status on 2026-12-09 (4 approved, 1 new, 6 changes made)
+1854623|Accents|4
+1860662|Alarmwise|4
+1860706|Altwise|4
+1861558|Assignwise|1
+1861502|Attendwise|1
+1860710|Backlog|4
+1861197|Boonwise Blessing Tracker|4
+1860924|Breather Downtime Stats|6
+1860685|Campwise Rested|4
+1860926|Catchbook Fish Log|6
+1854616|Clown Suit|4
+1861161|Coatwise Poison Timer|6
+1860944|Cooldowner Craft Cooldowns|6
+1860892|Craftlore|6
+1861347|Cratewise Waylaid Crate Filler|4
+1861522|Cuewise|1
+1860858|Ding Diary|6
+1860841|Doorcheck|6
+1860673|Duelwise|4
+1861639|Duelwise Duel Record|1
+1860897|Dustbag|6
+1860942|Edgewise Weapon Skill Tracker|6
+1861718|Edgewise Weapon Skills|1
+1858058|Ekezetfix|4
+1854612|Epitaph Tombstones|4
+1854584|EscortCheck|4
+1861368|Fairroll Loot Rules and Need Checks|4
+1862393|Fieldbook Battleground History|1
+1860975|Flightbook Flight Log|6
+1861206|Friendwise Friend Notes|6
+1860688|Gearwise Gear Sets|4
+1860958|Goldflow Gold Tracker|6
+1854589|Good Company|4
+1860894|Grindwise|6
+1861244|Guildwise Guild Recap|6
+1858068|Gyorsmondat|4
+1861315|Halftier Tier 0.5 Planner|4
+1855379|Haul Tracker|4
+1860946|Hearthbook Inn Notes|6
+1854592|Hearthglow|4
+1860697|Honorwise|4
+1861643|Honorwise Honor Tracker|1
+1860699|Ilvlwise|4
+1861624|Ilvlwise Item Level|1
+1861329|Keyward Dungeon Keys and Attunements|4
+1861630|Logkeeper|1
+1860937|Logkeeper Quest Log Tidy|6
+1860873|Lootlore Drop Rates|6
+1858061|Magyar LFG|4
+1858071|Magyar Ora|4
+1861168|Mailclock Mail Timer|6
+1855371|Mailroom Receipts|4
+1858231|Muster Raid Builder|4
+1861213|Openwise Lockbox Helper|4
+1860837|Pacekeeper|4
+1860917|Packwise Pull Sizes|6
+1860907|Pathwise Travel Times|6
+1854577|PerilWatch|4
+1861154|Petwise Pet Helper|6
+1855365|Podium MVP|4
+1861199|Pointwise Talent Points|4
+1861485|Prepwise|1
+1858062|Pug Szotar|4
+1860911|Pugbook Group Notebook|6
+1860867|Questmates Quest Check|6
+1860861|Questscribe|6
+1861202|Rankwise Spell Ranks|4
+1860875|Rarelore Rare Spawns|4
+1854625|Real-Life Buffs|4
+1861537|Recapwise|1
+1855369|Recipe Pocket|4
+1860889|Repwise|6
+1861457|Reservewise|1
+1860986|Restock Inventory Helper|4
+1861192|Rewardwise Quest Rewards|4
+1861249|Rezwise Resurrection Tracker|6
+1860914|Rollbook Roll Log|6
+1854621|RollCall Referee|4
+1860933|Roomwise Bag Space|6
+1861180|Runlog Run Diary|6
+1861211|Savewise Gold Goal|4
+1860854|Second Wind Corpse Run|6
+1861614|Selfcheck|1
+1860939|Selfcheck Buff Check|6
+1861216|Shardwise Shard Tracker|6
+1861188|Skillcap Skill Limits|6
+1860828|Slotwatch|4
+1861208|Spotwise Spot Finder|6
+1861280|Stashbook Item Locator|4
+1861234|Stonewise Soulstone Check|6
+1860898|Supplywise|6
+1855385|Talk Keys|4
+1860880|Townlore|4
+1861239|Tradebook Trade Ledger|6
+1861283|Trainwise Trainer Trips|6
+1854600|Travel Postcards|4
+1860869|Vendorwise Merchant Memory|6
+1854634|Voicebox|4
+1854607|Wanderlust Dailies|4
+1858274|Watchers Ledger|4
+1861127|Wearwise Gear Tracker|4
+1861410|Weekwise Weekly Chores for Alts|4
+1860703|Zonewise Level Guide|4

@@ -51,6 +51,7 @@ Website: https://forever-workshop.pages.dev
 | **Realwise** | Tarnished Undermine Reals: which bosses still pay you today, per character, the cap and days to your goal. | `/reals` |
 | **Hailwise** | Should you take that invite? Says for each of your quests here whether a group helps, with polite one-click replies. | `/hw` |
 | **Stowwise** | Where is my bag space going? Room you can make in slots: merges, special bags, grays, spent quest items, alt-only trade goods. | `/stow` |
+| **Trainward** | See mob trains coming before they turn on you, with a neutral log of fights that started right after one. | `/trains` |
 | **Recipe Pocket** | Recipe tooltips say which of your characters knows it, can learn it now, or needs more skill. | `/rp` |
 | **Mailroom** | Empties the mailbox in one click, rides out "Internal mail error", and gives you a receipt. | `/mr` |
 | **Haul** | Live nodes per hour and gold per hour while gathering, priced by Auctionator if you have it. | `/haul` |

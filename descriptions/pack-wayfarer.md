@@ -25,6 +25,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Claimward**
 - **Levelward**
 - **Tallywise**
+- **Trainward**
 
 ## Ding Diary: the story of every level
 
@@ -139,6 +140,21 @@ Commands: `/lvw` window · `/lvw cap <level> | here | +N | off` · `/lvw margin 
 **Adds up what all the quests in your log need per item and compares it with your bags. "10/10" on two quests with only 10 Linen Cloth is "10 short", and the quest window tells you before a turn-in takes items, or a quest item, that another quest still needs.**
 
 Commands: `/tally` window · `/tally list` · `/tally status` · `/tally if <quest name or ID>` · `/tally mute <item>` · `/tally unmute <item>` · `/tally mutes` · `/tally alert on|off` · `/tally panel on|off` · `/tally tooltip on|off` · `/tally all on|off` · `/tally sound on|off` · `/tally test` · `/tally off` / `/tally on` · `/tally help`
+
+## Trainward: see mob trains coming before they turn on you
+
+**Someone runs past with five angry creatures, loses them, and they turn on you. Trainward shows you the train before it reaches you, and keeps a record when it does.**
+
+Commands: - `/trains` (or `/trainward`): the window, with status, incidents and players. `/trains status`
+- `/trains log`: the last 10 incidents in chat. `/trains report [n]`: copyable text for incident n (1 = latest)
+- `/trains who <name>`, `/trains forget <name>`
+- `/trains size <2-8>`: how many creatures after one player make a train (default 4)
+- `/trains alert | sound | note | tooltip on|off`
+- `/trains instance on|off`: also watch in dungeons and raids (off by default)
+- `/trains test`: a sample card
+- `/trains clear`: forget the log and the players (type it twice to confirm)
+- `/trains off | on`: pause or resume on this character
+- `/trains help`
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

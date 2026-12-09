@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#3a2416"/><stop offset="1" stop-color="#120a06"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5d27a"/><stop offset="1" stop-color="#b9831d"/></linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a7fa0"/><stop offset="1" stop-color="#22384d"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <circle cx="200" cy="200" r="150" fill="none" stroke="#d08040" stroke-width="12"/>
+  <!-- the train: three creatures in a row, rushing in from the left -->
+  <g stroke="#e0a060" stroke-width="7" stroke-linecap="round" opacity="0.8">
+    <line x1="62" y1="168" x2="100" y2="168"/>
+    <line x1="56" y1="200" x2="98" y2="200"/>
+    <line x1="62" y1="232" x2="100" y2="232"/>
+  </g>
+  <g fill="#2a1a10" stroke="#e0a060" stroke-width="5">
+    <path d="M108 236 Q108 186 140 186 Q172 186 172 236 Z"/>
+    <path d="M138 210 Q138 156 172 156 Q206 156 206 210 Z"/>
+    <path d="M110 268 Q110 224 140 224 Q170 224 170 268 Z"/>
+  </g>
+  <g fill="#ff3b2f">
+    <circle cx="130" cy="210" r="5"/><circle cx="150" cy="210" r="5"/>
+    <circle cx="162" cy="182" r="5"/><circle cx="182" cy="182" r="5"/>
+    <circle cx="131" cy="246" r="5"/><circle cx="150" cy="246" r="5"/>
+  </g>
+  <!-- the ward: a shield with a raised warning mark -->
+  <path d="M232 112 L318 136 Q320 236 270 290 Q262 298 254 290 Q212 246 210 136 Z" transform="translate(4 0)"
+        fill="url(#shield)" stroke="url(#gold)" stroke-width="9" stroke-linejoin="round"/>
+  <text x="268" y="246" font-family="Georgia, serif" font-size="110" font-weight="bold" fill="#ffd24a" text-anchor="middle">!</text>
+</svg>

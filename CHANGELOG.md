@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Trainward 0.1.0 (2026-12-09)
+- **Trainward** (`/trains`): reads enemy nameplates out of combat and shows a card when 4 or more creatures chasing another player come your way (close, tagged by someone else, or lost their runner). Fights that start right after a nearby train are logged with the evidence and copyable ticket text, worded neutrally. Joins the Wayfarer pack (1.5.0).
+
 ## New: Stowwise 0.1.0 (2026-12-09)
 - **Stowwise** (`/stow`): a read-only bag-space planner. Shows in slots how much room you can make now (stack merges, items that fit a special bag, grays, quest items checked against your log, trade goods only your alts use), whether the inbox fits your bags, bank deposits that need no new slot, and a warning before your bags fill. Joins the Crafter's pack (1.2.0).
 

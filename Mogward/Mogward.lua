@@ -11,7 +11,7 @@
 -- Out-of-combat APIs only: nothing is sold, deleted, bought or equipped unless you click.
 Mogward = {}
 local M = Mogward
-M.VERSION = "0.1.0"
+M.VERSION = "0.1.1"
 M.MAX_LOG = 300
 M.MAX_KNOWN = 3000
 M.AUDIT_MAX = 400
@@ -24,6 +24,7 @@ M.REMOVE_CONFIRM = 5      -- a look that "left" the collection is checked again 
 M.WEAR_CHECK = 4          -- seconds after wearing before "not saved" is recorded
 M.WEAR_EXPIRE = 900       -- a "Put back" offer is forgotten after this many seconds
 M.QUIET_AFTER_LOGIN = 30  -- removal events in the first seconds after login are recorded, not announced
+M.BUYBACK_WAIT = 3        -- after a buyback, the next one waits this long for the merchant's list update
 
 -- The 12.x client hides some values from addons ("secret" values). Anything secret is treated as unknown.
 local function isSecret(v) return issecretvalue ~= nil and issecretvalue(v) == true end
@@ -41,7 +42,7 @@ M.call = call
 
 local db, me
 local session = { combat = false, merchant = false, buyback = {}, sold = {}, seq = 0, claims = {}, cache = {},
-  noted = {}, pendingNew = {}, kept = {}, tradeNoted = {}, mailNoted = {}, pendingSay = {}, removedBatch = {},
+  noted = {}, pendingNew = {}, kept = {}, tradeNoted = {}, mailNoted = {}, pendingSay = {}, removedBatch = {}, removing = {},
   claimsOk = 0, loginAt = 0, deleting = nil, wearing = nil, armed = nil, bagSnap = nil, mail = false }
 M.session = session
 
@@ -340,10 +341,10 @@ local function slotLink(bag, slot) return str(call((C_Container and C_Container.
 local function slotInfo(bag, slot)
   if C_Container and C_Container.GetContainerItemInfo then
     local t = call(C_Container.GetContainerItemInfo, bag, slot)
-    if type(t) == "table" then return num(t.stackCount) or 1, bool(t.isBound) end
+    if type(t) == "table" then return num(t.stackCount) or 1, bool(t.isBound), bool(t.isLocked) == true end
   end
-  local _, count = call(rawget(_G, "GetContainerItemInfo"), bag, slot)
-  return num(count) or 1, nil
+  local _, count, locked = call(rawget(_G, "GetContainerItemInfo"), bag, slot)
+  return num(count) or 1, nil, not isSecret(locked) and (locked == true or locked == 1)
 end
 M.SlotLink = slotLink
 
@@ -366,8 +367,10 @@ end
 function M.FreeSlots()
   local free = 0
   for _, bag in ipairs(M.BagIDs()) do
-    local f = num(call((C_Container and C_Container.GetContainerNumFreeSlots) or rawget(_G, "GetContainerNumFreeSlots"), bag))
-    if f and bag <= (num(_G.NUM_BAG_SLOTS) or 4) then free = free + f end
+    local f, fam = call((C_Container and C_Container.GetContainerNumFreeSlots) or rawget(_G, "GetContainerNumFreeSlots"), bag)
+    f, fam = num(f), num(fam)
+    -- quivers, ammo pouches and soul bags (family ~= 0) can't take a weapon or an off-hand
+    if f and bag <= (num(_G.NUM_BAG_SLOTS) or 4) and (fam == nil or fam == 0) then free = free + f end
   end
   return free
 end
@@ -408,6 +411,7 @@ function M.OnBags()
   local old = session.bagSnap
   session.bagSnap = map
   M.CheckKept(list)
+  render()   -- an open "Looks to keep" list must not show (and act on) items that moved or left
   if not old then return end
   for link, c in pairs(map) do
     if c > (old[link] or 0) then M.NoteNew(link) end
@@ -524,7 +528,15 @@ end
 function M.OnRemoved(sourceID)
   sourceID = num(sourceID)
   if not sourceID then return end
-  after(M.REMOVE_CONFIRM, function() M.ConfirmRemoved(sourceID) end)
+  -- one check per look, a few seconds after its last removal event (repeated events are one record)
+  session.seq = session.seq + 1
+  local token = session.seq
+  session.removing[sourceID] = token
+  after(M.REMOVE_CONFIRM, function()
+    if session.removing[sourceID] ~= token then return end
+    session.removing[sourceID] = nil
+    M.ConfirmRemoved(sourceID)
+  end)
 end
 
 function M.ConfirmRemoved(sourceID)
@@ -598,6 +610,7 @@ end
 
 function M.OnMerchantShow()
   session.merchant = true
+  session.buybackAt = nil
   session.buyback = M.BuybackList()
   M.SyncSold()
   local open = {}
@@ -607,6 +620,7 @@ function M.OnMerchantShow()
 end
 
 function M.OnMerchantUpdate()
+  session.buybackAt = nil   -- the list now reflects any buyback in flight
   if not session.merchant then return end
   local old = counts(session.buyback)
   session.buyback = M.BuybackList()
@@ -695,6 +709,12 @@ function M.BuyBack(key)
   local e
   for _, x in ipairs(session.sold) do if x.key == key then e = x end end
   if not e or e.bought then return false end
+  -- a buyback still in flight shifts the list on the server before the client sees it: an index read now could
+  -- name the wrong item, so wait for the merchant's update
+  if session.buybackAt and clockNow() - session.buybackAt < M.BUYBACK_WAIT then
+    say("one moment: the merchant is still updating the buyback list.")
+    return false
+  end
   local i = M.FindBuyback(e.link)
   if not i then
     say(e.link .. " is no longer in the buyback list.")
@@ -715,6 +735,7 @@ end
 function M.OnBuybackCall(i)
   i = num(i)
   if not i then return end
+  session.buybackAt = clockNow()
   local link = session.buyback[i] or str(call(GetBuybackItemLink, i))
   if not link then return end
   local pick
@@ -820,9 +841,14 @@ function M.WearToCollect(entry)
     render()
     return false
   end
+  local _, _, locked = slotInfo(entry.bag, entry.slot)
+  if locked then say(entry.link .. " is busy (being moved, traded or mailed). Try again in a moment."); return false end
+  if call(rawget(_G, "GetCursorInfo")) ~= nil then say("put down what is on your cursor first."); return false end
   local slot = M.SLOTS[entry.v.equipLoc or ""]
   if not slot then say(entry.link .. " cannot be worn."); return false end
   local prev = { [slot] = str(call(GetInventoryItemLink, "player", slot)) or false }
+  -- an off-hand pushes a worn two-hander into the bags: "Put back" has to know the main hand too
+  if slot == 17 then prev[16] = str(call(GetInventoryItemLink, "player", 16)) or false end
   if entry.v.equipLoc == "INVTYPE_2HWEAPON" then
     prev[17] = str(call(GetInventoryItemLink, "player", 17)) or false
     if prev[17] and M.FreeSlots() < 1 then say("you need a free bag slot for your off-hand first."); return false end
@@ -843,6 +869,7 @@ end
 function M.CheckWorn(final)
   local w = session.wearing
   if not w or w.checked then return end
+  if M.ItemID(str(call(GetInventoryItemLink, "player", w.slot))) == M.ItemID(w.link) then w.seen = true end
   local v = M.Judge(w.link, true)
   if v.kind == "loading" then
     w.waits = (w.waits or 0) + 1
@@ -850,6 +877,13 @@ function M.CheckWorn(final)
     return
   end
   if v.kind ~= "have" and v.kind ~= "look" and not final then return end
+  if v.kind ~= "have" and v.kind ~= "look" and not w.seen then
+    -- the game never put it on (level requirement, a lock, ...): that is not a look that failed to save
+    session.wearing = nil
+    M.Tell("the game did not put on " .. w.link .. "; nothing was recorded.")
+    render()
+    return
+  end
   w.checked = true
   if v.kind == "have" or v.kind == "look" then
     w.collected = true

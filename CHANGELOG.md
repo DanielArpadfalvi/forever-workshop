@@ -2,6 +2,15 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Stackwise 0.1.0, and Mogward 0.1.1 (2026-12-09)
+- **Stackwise** (`/stk`): a tooltip verdict on whether an elixir, flask, scroll, juju or food adds anything under Forever's stacking rules; checks your character sheet after each use; a window of your buffs and bag consumables with a secure Use selected button. Joins the Party pack (1.4.0).
+- **Mogward 0.1.1**: "Wear to collect" no longer records a look as "not saved" when the game never put the item on (level requirement, a locked item); it also waits if the item is busy or your cursor holds something.
+- **Mogward 0.1.1**: "Put back" now re-equips your two-hander after you wore an off-hand to collect it.
+- **Mogward 0.1.1**: Free space in quivers, ammo pouches and soul bags no longer counts as room for your off-hand when wearing a two-hander.
+- **Mogward 0.1.1**: Buying back two items quickly can no longer buy the wrong one: the second waits for the merchant's list to update.
+- **Mogward 0.1.1**: A look that leaves your collection is recorded once, even if the game reports it several times.
+- **Mogward 0.1.1**: The "Looks to keep" window updates by itself when your bags change.
+
 ## New: Mogward 0.1.0, and Benchwise 0.1.1 (2026-12-09)
 - **Mogward** (`/mw`): tooltips say whether a transmog look is really collected and why not (weapon skill, level); re-checks collection messages; buy-back card after selling and a warning before deleting an uncollected look; a ticket record. Joins the Class Kit (2.4.0).
 - **Benchwise 0.1.1**: Confirming a night no longer changes tonight's plan afterwards: the window, the whispers and the announcement still show the players who were recorded as sitting, and Re-record keeps the same sitters.

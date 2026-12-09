@@ -15,6 +15,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Lootward**
 - **Gapwise**
 - **Benchwise**
+- **Stackwise**
 
 ## Friendwise: when did I last see my friends online?
 
@@ -71,6 +72,12 @@ Commands: `/gap` window · `/gap check` · `/gap plan <dungeon>` / `/gap plan` �
 Commands: `/bench` window · `/bench new barrow|hyjal|onyxia|custom` · `/bench guild` · `/bench add <name> [tank|heal|dps]` · `/bench role <name> <role>` · `/bench core|offer|away <name>` · `/bench play|sit|auto <name>` · `/bench swap <name>` · `/bench plan` · `/bench split` · `/bench lockouts` · `/bench whisper` · `/bench announce [guild]` · `/bench invite` · `/bench confirm` · `/bench undo` · `/bench stats` · `/bench ledger [name]` · `/bench comp <tank> <heal> [size]` · `/bench remind on|off` · `/bench off|on` · `/bench help` (also `/benchwise`)
 
 In the window: click a name to set the role, Shift-click for core, Ctrl-click to choose plays, sits or automatic, Alt-click for offers to sit, right-click for not here tonight, Shift-right-click to remove.
+
+## Stackwise: will this elixir actually do anything right now?
+
+**Every consumable tooltip says whether it adds, is wasted because only the highest buff per stat counts, or replaces the flask or Well Fed you already have. `/stk` lists your buffs (which one counts, which one is wasted) and every consumable in your bags with a Use button. After each use, Stackwise checks your character sheet and learns how this client really stacks.**
+
+Commands: `/stk` window · `/stk check` (buffs in chat) · `/stk bags` · `/stk log` · `/stk rules` · `/stk tooltip on|off` · `/stk notice on|off` · `/stk sound on|off` · `/stk forget` · `/stk test` · `/stk status` · `/stk off` / `/stk on` · `/stk help` (also `/stackwise`)
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

@@ -124,7 +124,17 @@ function S.UsePreClick(btn)
   if S.InCombat() or S.Paused() then return end
   local r = btn.row
   if not r then btn:SetAttribute("type", nil); return end
-  local bag, slot = S.Locate(r)
+  -- The button takes both the down and the up event, and PreClick runs for each; the item used on the first one
+  -- is locked (or gone, if it was the last) by the second. That is not "not in your bags".
+  local t = S.Now()
+  local bag, slot = S.Locate({ id = r.id, link = r.link, bag = btn.bag, slot = btn.slot }, true)
+  if not bag then bag, slot = S.Locate(r) end
+  if bag then btn.okAt = t end
+  if not bag and btn.okAt and t - btn.okAt < 1 and btn.bag and not S.ItemAt(btn.bag, btn.slot) then
+    btn:SetAttribute("type", nil)
+    btn.okAt = nil
+    return
+  end
   if not bag then
     btn:SetAttribute("type", nil)
     S.say((r.link or r.name) .. " is not in your bags any more; nothing was used.")

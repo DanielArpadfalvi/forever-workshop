@@ -54,13 +54,14 @@
       "name": "Crafter's Pack",
       "title": "Forever Workshop Crafter's Pack",
       "summary": "Four profession helpers in one download: crafting cooldowns on every character, a crafting log, fishing catch tables and skill cap reminders.",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "cf": 1860892,
       "addons": [
         "Cooldowner",
         "Craftlore",
         "Catchbook",
-        "Skillcap"
+        "Skillcap",
+        "Batchwise"
       ]
     },
     {
@@ -68,7 +69,7 @@
       "name": "Party Pack",
       "title": "Forever Workshop Party Pack",
       "summary": "Six group and social helpers in one download: friend notes, guild news, a roll log, dungeon run diary, dungeon entry checks and resurrection tracking.",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "cf": 1861206,
       "addons": [
         "Friendwise",

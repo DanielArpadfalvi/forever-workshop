@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Batchwise
+## Notes: Watches your "Create All" crafting: materials, bag room and time before you start, live progress, a sound and taskbar flash when the batch finishes or stops early (and why), and a check that every craft really gave its item.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: BatchwiseDB
+## SavedVariablesPerCharacter: BatchwiseCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/batchwise
+
+Batchwise.lua
+BatchwiseUI.lua

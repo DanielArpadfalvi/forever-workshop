@@ -10,7 +10,7 @@
 -- Effects and amounts are read from the client's own tooltips. Nothing is sent unless you press Share.
 Stackwise = {}
 local S = Stackwise
-S.VERSION = "0.1.0"
+S.VERSION = "0.1.1"
 S.SETTLE = 1.2          -- seconds after a use before the stats are compared
 S.FOOD_WAIT = 40        -- seconds to wait for Well Fed after you start eating
 S.LOG_MAX = 40
@@ -22,6 +22,7 @@ local function isSecret(v) return issecretvalue ~= nil and issecretvalue(v) == t
 local function str(v) if type(v) == "string" and not isSecret(v) and v ~= "" then return v end end
 local function num(v) if type(v) == "number" and not isSecret(v) and v == v then return v end end
 S.isSecret, S.str, S.num = isSecret, str, num
+S.Now = function() return (GetTime and num(GetTime())) or 0 end
 
 local function rest(ok, ...) if ok then return ... end end
 local function call(f, ...)
@@ -114,6 +115,7 @@ function S.ParseEffects(text)
   text = str(text)
   if not text then return nil end
   text = lower(text):sub(1, S.MAX_TEXT)
+  text = text:gsub("(%d),(%d%d%d)", "%1%2"):gsub("(%d),(%d%d%d)", "%1%2")   -- "1,200" is one number
   local out, any = {}, false
   local function put(k, n)
     if k and n and n > 0 and (not out[k] or n > out[k]) then out[k] = n; any = true end
@@ -534,7 +536,7 @@ function S.Judge(c, auras)
       if best and bestN >= n then
         v.lost[#v.lost + 1] = { stat = k, by = best, amount = n, theirs = bestN }
         lost = lost + 1
-      elseif unknownBy and not best then
+      elseif unknownBy then   -- a rival of unknown amount may beat it: never counted as a sure gain
         v.lost[#v.lost + 1] = { stat = k, by = unknownBy, amount = n, unsure = true }
         maybe = maybe + 1
       else
@@ -788,10 +790,11 @@ function S.IndexBags()
 end
 
 -- The bag slot holding exactly this link now (another item, or another copy with a different link, is not it).
-function S.Locate(row)
+-- allowLocked: the item in its known slot still counts while it is locked (being used right now).
+function S.Locate(row, allowLocked)
   if not row then return nil end
   local it = row.bag and S.ItemAt(row.bag, row.slot)
-  if it and it.id == row.id and (not row.link or it.link == row.link) and not it.locked then return row.bag, row.slot end
+  if it and it.id == row.id and (not row.link or it.link == row.link) and (allowLocked or not it.locked) then return row.bag, row.slot end
   for _, bag in ipairs(S.Bags()) do
     for slot = 1, math.min(numSlots(bag), 200) do
       local x = S.ItemAt(bag, slot)
@@ -831,33 +834,49 @@ end
 
 -- The last quiet moment: stats and buffs before a consumable is used (taken out of combat, nothing pending).
 -- The one before it is kept too: the game may report the new buff a moment before the cast itself.
+-- A few recent snapshots are kept (a buff can be updated more than once before the cast event arrives), and the time
+-- each buff was first seen. Stats read right after a gear change or level-up are not trusted (seq -1): the character
+-- sheet catches up a moment later.
+S.HISTORY = 6
 function S.Snapshot()
   if inCombat() or session.pending then return end
   local raw = S.RawAuras()
-  session.prev = session.auras and { base = session.base, auras = session.auras, raw = session.raw, seq = session.baseSeq } or nil
-  session.base = S.ReadStats()
-  session.raw = raw
-  session.auras = S.ReadAuras(raw)
-  session.baseSeq = session.equipSeq
-  session.snapAt = clock()
+  local t = clock()
+  local settled = t - (session.seqAt or -1e9) >= S.SETTLE
+  local snap = { base = S.ReadStats(), raw = raw, auras = S.ReadAuras(raw), at = t, seq = settled and session.equipSeq or -1 }
+  local seen, old = {}, session.firstSeen or {}
+  for _, a in ipairs(raw) do seen[a.key] = old[a.key] or t end
+  session.firstSeen = seen
+  session.history = session.history or {}
+  table.insert(session.history, 1, snap)
+  while #session.history > S.HISTORY do table.remove(session.history) end
+  session.base, session.raw, session.auras, session.baseSeq, session.snapAt = snap.base, raw, snap.auras, snap.seq, t
 end
 
--- Snapshot to judge a cast of spellId by: the latest one, unless it already holds this cast's new buff.
+-- Snapshot to judge a cast of spellId by: the latest one that does not yet hold this cast's new buff.
 function S.BeforeCast(spellId)
-  if not session.auras then
+  local hist = session.history or {}
+  local cur = hist[1]
+  if not cur then
     local raw = S.RawAuras()
     return { base = S.ReadStats(), auras = S.ReadAuras(raw), raw = raw, seq = session.equipSeq }
   end
-  local cur = { base = session.base, auras = session.auras, raw = session.raw, seq = session.baseSeq }
-  local prev = session.prev
-  if prev and session.snapAt and clock() - session.snapAt < 1 then
-    local had = {}
-    for _, a in ipairs(prev.auras) do had[a.key] = true end
-    for _, a in ipairs(cur.auras) do
-      if a.spellId == spellId and not had[a.key] then return prev end
-    end
+  local t, fresh, any = clock(), {}, false
+  for _, a in ipairs(cur.raw or {}) do
+    local first = session.firstSeen and session.firstSeen[a.key]
+    if a.spellId == spellId and first and t - first < 1 then fresh[a.key] = true; any = true end
   end
-  return cur
+  if not any then return cur end
+  for _, s in ipairs(hist) do
+    local clean = true
+    for _, a in ipairs(s.raw or {}) do if fresh[a.key] then clean = false; break end end
+    if clean then return s end
+  end
+  -- every kept snapshot already holds it: judge without it, and do not check the sheet
+  local auras, raw = {}, {}
+  for _, a in ipairs(cur.auras or {}) do if not fresh[a.key] then auras[#auras + 1] = a end end
+  for _, a in ipairs(cur.raw or {}) do if not fresh[a.key] then raw[#raw + 1] = a end end
+  return { auras = auras, raw = raw, seq = -1 }
 end
 
 -- After a use ----------------------------------------------------------------------------------------------------------------------
@@ -1082,8 +1101,21 @@ function S.ShareText(auras)
   local wasted = S.Wasted(auras)
   local msg = "Stackwise: " .. (#parts > 0 and table.concat(parts, ", ") or "no consumable buffs")
   if #wasted > 0 then msg = msg .. " (" .. #wasted .. " not counting)" end
-  if #msg > 250 then msg = msg:sub(1, 247) .. "..." end
+  if #msg > 250 then msg = S.Utf8Cut(msg, 247) .. "..." end
   return msg
+end
+
+-- The first n bytes of s, without a broken UTF-8 character at the end (the game rejects invalid chat text).
+function S.Utf8Cut(s, n)
+  s = s:sub(1, n)
+  local i = #s
+  while i > 0 and s:byte(i) >= 128 and s:byte(i) < 192 do i = i - 1 end
+  if i > 0 and s:byte(i) >= 192 then
+    local lead = s:byte(i)
+    local need = (lead >= 240 and 4) or (lead >= 224 and 3) or 2
+    if #s - i + 1 < need then s = s:sub(1, i - 1) end
+  end
+  return s
 end
 
 function S.Channel()
@@ -1324,8 +1356,11 @@ function S.OnEvent(_, event, ...)
     if isSecret(unit) or unit ~= "player" then return end
     if session.pending then S.OnAura() else S.Snapshot(); render() end
   elseif event == "PLAYER_EQUIPMENT_CHANGED" or event == "PLAYER_LEVEL_UP" then
+    -- the character sheet updates a moment after these events (UnitLevel/UnitStat are still old during
+    -- PLAYER_LEVEL_UP): take the new baseline once it has settled
     session.equipSeq = session.equipSeq + 1
-    if not session.pending then S.Snapshot() end
+    session.seqAt = clock()
+    after(S.SETTLE + 0.1, function() if not session.pending then S.Snapshot() end end)
   elseif event == "BAG_UPDATE_DELAYED" then
     if not inCombat() then S.IndexBags() end
     render()

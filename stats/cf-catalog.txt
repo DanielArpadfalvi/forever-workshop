@@ -12,7 +12,7 @@
 1854616|Clown Suit|4
 1861161|Coatwise Poison Timer|6
 1860944|Cooldowner Craft Cooldowns|6
-1860892|Crafter's Pack (Craftlore +3)|6
+1860892|Crafter's Pack (Craftlore +4)|6
 1861347|Cratewise Waylaid Crate Filler|4
 1861522|Cuewise|1
 1860858|Wayfarer Pack (DingDiary +17)|6

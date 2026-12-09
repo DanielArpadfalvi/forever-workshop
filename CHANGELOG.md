@@ -2,6 +2,14 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Batchwise 0.1.0, and Stackwise 0.1.1 (2026-12-09)
+- **Batchwise** (`/bw`): plans a Create All batch (materials, bag room, time, station), shows progress, says why a batch stopped early, and checks that every finished craft gave its item, with ticket text. Joins the Crafter's pack (1.1.0).
+- **Stackwise 0.1.1**: A consumable whose buff showed up (or updated) more than once before the cast no longer gets a false "refresh" receipt with no check.
+- **Stackwise 0.1.1**: The character-sheet check now waits for your stats to settle after a level-up or gear change, so level gains are no longer counted as the consumable's effect.
+- **Stackwise 0.1.1**: "Use selected" no longer says "not in your bags, nothing was used" right after it used the item.
+- **Stackwise 0.1.1**: When a buff of unreadable amount (such as Prayer of Fortitude) competes for a stat, the verdict is "may be wasted", even if a weaker buff is also there.
+- **Stackwise 0.1.1**: Amounts written with a thousands comma ("1,200") are read correctly, and Share no longer cuts a long message in the middle of an accented letter.
+
 ## New: Stackwise 0.1.0, and Mogward 0.1.1 (2026-12-09)
 - **Stackwise** (`/stk`): a tooltip verdict on whether an elixir, flask, scroll, juju or food adds anything under Forever's stacking rules; checks your character sheet after each use; a window of your buffs and bag consumables with a secure Use selected button. Joins the Party pack (1.4.0).
 - **Mogward 0.1.1**: "Wear to collect" no longer records a look as "not saved" when the game never put the item on (level requirement, a locked item); it also waits if the item is busy or your cursor holds something.

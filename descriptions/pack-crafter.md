@@ -10,6 +10,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Craftlore**
 - **Catchbook**
 - **Skillcap**
+- **Batchwise**
 
 ## Cooldowner: which crafting cooldowns are ready?
 
@@ -34,6 +35,12 @@ Commands: `/catch` · `/catch <item>` · `/catch zones` · `/catch tooltip on|of
 **Crafted ten more bolts and got no skill-up?** Professions stop at 75, 150 and 225 until you learn the next rank. Skillcap tells you before you get there.
 
 Commands: `/skillcap` · `/skillcap warn on|off`
+
+## Batchwise: did your Create All really finish?
+
+**Watches your "Create All" crafting: it tells you up front how many you can make, whether the results fit in your bags and how long it takes, shows the progress, alerts you with a sound and a taskbar flash when the batch finishes or stops early (and says why), and checks that every craft really gave its item.**
+
+Commands: `/bw` window (batch log) · `/bw plan` · `/bw log [n]` · `/bw ticket [n]` · `/bw test` · `/bw status` · `/bw auto on|off` (progress panel) · `/bw strip on|off` (plan line) · `/bw sound on|off` · `/bw flash on|off` · `/bw done on|off` (also alert on a clean finish) · `/bw min <n>` · `/bw off` / `/bw on` · `/bw clear` · `/bw help`
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

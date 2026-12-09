@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#16263a"/><stop offset="1" stop-color="#060b12"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5d27a"/><stop offset="1" stop-color="#b9831d"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2b4f78"/><stop offset="0.5" stop-color="#4d7fb3"/><stop offset="1" stop-color="#2b4f78"/></linearGradient>
+    <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#d49a2a"/></linearGradient>
+    <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fe08f"/><stop offset="1" stop-color="#3f9a3f"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <circle cx="200" cy="200" r="150" fill="none" stroke="#e0b060" stroke-width="12"/>
+  <!-- the hourglass: slow crafting -->
+  <rect x="138" y="66" width="124" height="16" rx="6" fill="url(#gold)"/>
+  <rect x="138" y="226" width="124" height="16" rx="6" fill="url(#gold)"/>
+  <path d="M152 82 L248 82 C248 124 216 140 206 154 C216 168 248 184 248 226 L152 226 C152 184 184 168 194 154 C184 140 152 124 152 82 Z"
+        fill="url(#glass)" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M170 98 L230 98 C228 118 212 128 200 140 C188 128 172 118 170 98 Z" fill="url(#sand)"/>
+  <path d="M200 160 L200 192" stroke="#ffd24a" stroke-width="5" stroke-linecap="round"/>
+  <path d="M166 222 C176 196 224 196 234 222 Z" fill="url(#sand)"/>
+  <!-- the batch: crafts done, one running, the rest to go -->
+  <g stroke="url(#gold)" stroke-width="6" stroke-linejoin="round">
+    <rect x="92" y="270" width="40" height="40" rx="7" fill="url(#fill)"/>
+    <rect x="136" y="270" width="40" height="40" rx="7" fill="url(#fill)"/>
+    <rect x="180" y="270" width="40" height="40" rx="7" fill="url(#fill)"/>
+    <rect x="224" y="270" width="40" height="40" rx="7" fill="#24344a"/>
+    <rect x="268" y="270" width="40" height="40" rx="7" fill="#24344a"/>
+  </g>
+  <rect x="224" y="270" width="20" height="40" rx="6" fill="#4d7fb3"/>
+  <g fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.9">
+    <path d="M102 290 L110 298 L123 282"/>
+    <path d="M146 290 L154 298 L167 282"/>
+    <path d="M190 290 L198 298 L211 282"/>
+  </g>
+</svg>

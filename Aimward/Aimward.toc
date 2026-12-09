@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Aimward
+## Notes: Why did your buff land on that NPC? Checks the targeting and casting settings that decide where your spells go, names the addon or option that changed them, records buffs and heals that went to an NPC, and puts your own values back on a click.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: AimwardDB
+## SavedVariablesPerCharacter: AimwardCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/aimward
+
+Aimward.lua
+AimwardUI.lua

@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Aimward 0.1.0 (2026-12-10)
+- **Aimward** (`/aim`): why a buff or heal with no target landed on an NPC. Checks the soft-target, interact and mouseover settings, names what changed them (from the call stack only) and what changed since you last played, logs real misfires out of combat, and fixes one setting or puts your own values back on a click, never in combat. Joins the Class Kit (2.9.0).
+
 ## New: Fixbook 0.1.0 (2026-12-10)
 - **Fixbook** (`/fixes`): Blizzard's WoW: Forever hotfix notes (December 1–9) in the game, sorted by what concerns your character: class, race, profession rank, items you carry, quests in your log and your zone, each with its source. To-do checks (Apprentice Riding, Mooncloth Boots, lost quest items), tooltip lines on changed items and spells, and one quiet line when you enter a changed zone. Read only. Joins the Wayfarer pack (1.10.0).
 

@@ -112,7 +112,7 @@
       "name": "Class Kit",
       "title": "Forever Workshop Class Kit",
       "summary": "A helper for every class in one download: warrior stance bars, paladin auras, hunter pets, rogue Ravenholdt and poisons, priest buffs, shaman Ankhs, mage Polymorph, warlock shards and Dreadsteed, druid form bars.",
-      "version": "2.8.0",
+      "version": "2.9.0",
       "cf": 1860939,
       "addons": [
         "Coatwise",
@@ -136,7 +136,8 @@
         "Resistwise",
         "Scrollwise",
         "Oomwise",
-        "Relicwise"
+        "Relicwise",
+        "Aimward"
       ]
     }
   ]

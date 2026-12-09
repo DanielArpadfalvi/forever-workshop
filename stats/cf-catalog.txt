@@ -76,7 +76,7 @@
 1861180|Runlog Run Diary|6
 1861211|Savewise Gold Goal|4
 1860854|Second Wind Corpse Run|6
-1860939|Class Kit (Selfcheck +21)|6
+1860939|Class Kit (Selfcheck +22)|6
 1861216|Shardwise Shard Tracker|6
 1861188|Skillcap Skill Limits|6
 1860828|Slotwatch|4

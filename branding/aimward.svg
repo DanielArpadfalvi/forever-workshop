@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#1c2a38"/><stop offset="1" stop-color="#070b10"/></radialGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4656"/><stop offset="1" stop-color="#161b23"/></linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff6d0"/><stop offset="1" stop-color="#f2c75a"/></radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <circle cx="200" cy="200" r="168" fill="none" stroke="#80c0ff" stroke-width="10" stroke-dasharray="70 18"/>
+  <!-- the ward: a shield -->
+  <path d="M200 66 L310 104 L304 214 C298 280 256 320 200 344 C144 320 102 280 96 214 L90 104 Z"
+    fill="url(#shield)" stroke="#80c0ff" stroke-width="9" stroke-linejoin="round"/>
+  <!-- the reticle: where the spell should go -->
+  <g fill="none" stroke="#e8f2ff" stroke-width="9" stroke-linecap="round">
+    <circle cx="200" cy="186" r="58"/>
+    <line x1="200" y1="110" x2="200" y2="140"/>
+    <line x1="200" y1="232" x2="200" y2="262"/>
+    <line x1="124" y1="186" x2="154" y2="186"/>
+    <line x1="246" y1="186" x2="276" y2="186"/>
+  </g>
+  <!-- the buff, a golden spark, held in the centre -->
+  <circle cx="200" cy="186" r="20" fill="url(#glow)" stroke="#2a1d0c" stroke-width="4"/>
+  <!-- a settings switch below: turned back the right way -->
+  <g stroke="#0b1018" stroke-width="5">
+    <rect x="160" y="276" width="80" height="36" rx="18" fill="#4aa0e8"/>
+    <circle cx="222" cy="294" r="13" fill="#f4f8ff"/>
+  </g>
+</svg>

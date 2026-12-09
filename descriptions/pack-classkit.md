@@ -28,6 +28,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Scrollwise**
 - **Oomwise**
 - **Relicwise**
+- **Aimward**
 
 ## Coatwise: is my poison, oil or sharpening stone about to wear off?
 
@@ -188,6 +189,14 @@ Commands: - `/relic` (or `/relicwise`): the window, with Yours, All relics and C
 - `/relic auto on|off`: the note about a relic that acts on nothing you have (on by default)
 - `/relic off | on`: pause or resume on this character
 - `/relic help`
+
+## Aimward: why did my buff land on that NPC?
+
+**Your buff went to the guard next to you, not to you. Aimward checks the targeting and casting settings that decide where your spells go, names the addon or option that changed them and when, writes down each buff or heal that went to an NPC, and puts your own values back when you click.**
+
+Commands: `/aim` window · `/aim check` · `/aim list` · `/aim changes` · `/aim misfires` · `/aim fix friend|interact|mouse|enemy|selfcast|clickmove` · `/aim mine` · `/aim putback` · `/aim keep on|off` · `/aim notes on|off` · `/aim copy` · `/aim clear` (asks to confirm) · `/aim status` · `/aim test` · `/aim off` / `/aim on` · `/aim help`
+
+`/aimward` always works. Aimward only takes `/aim` if no other addon is using it.
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

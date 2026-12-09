@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Tunebook
+## Notes: Notices silent class tuning: compares the text, numbers, cost, cast time, range and cooldown of your spells, racials, talents and pet abilities with your last login, and logs what changed without anything changing on your side.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: TunebookDB
+## SavedVariablesPerCharacter: TunebookCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/tunebook
+
+Tunebook.lua
+TunebookUI.lua

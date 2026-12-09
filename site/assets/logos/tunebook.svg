@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#1c2a44"/><stop offset="1" stop-color="#070b16"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3e6c4"/><stop offset="1" stop-color="#d9c493"/></linearGradient>
+    <radialGradient id="orb" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#d8f0ff"/><stop offset="0.45" stop-color="#5fb0ff"/><stop offset="1" stop-color="#1d4f9a"/></radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- open spellbook -->
+  <path d="M200 120 C160 98 100 94 52 106 L52 312 C100 300 160 304 200 326 Z" fill="url(#page)" stroke="url(#gold)" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M200 120 C240 98 300 94 348 106 L348 312 C300 300 240 304 200 326 Z" fill="url(#page)" stroke="url(#gold)" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M200 120 L200 326" stroke="#8a6a2a" stroke-width="5"/>
+  <!-- left page: a spell and its text -->
+  <circle cx="122" cy="162" r="30" fill="url(#orb)" stroke="#1d3d6a" stroke-width="4"/>
+  <path d="M110 170 C116 146 140 150 132 166 C126 178 108 170 118 156" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.9"/>
+  <g stroke="#7a6a50" stroke-width="7" stroke-linecap="round">
+    <path d="M78 214 L172 220"/><path d="M78 248 L150 252"/><path d="M78 282 L172 286"/>
+  </g>
+  <!-- old number struck out, new number marked -->
+  <path d="M150 244 L182 256" stroke="#c8402c" stroke-width="7" stroke-linecap="round"/>
+  <!-- right page: tuning fork -->
+  <g fill="none" stroke="url(#gold)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M250 132 L250 214 C250 240 298 240 298 214 L298 132" stroke-width="14"/>
+    <path d="M274 236 L274 296" stroke="#d2a64e" stroke-width="14"/>
+  </g>
+  <circle cx="274" cy="300" r="10" fill="url(#gold)"/>
+  <!-- vibration marks -->
+  <g stroke="#5fb0ff" stroke-width="5" stroke-linecap="round" fill="none">
+    <path d="M230 150 C222 162 222 178 230 190"/><path d="M318 150 C326 162 326 178 318 190"/>
+  </g>
+  <!-- up / down: buffed or nerfed -->
+  <path d="M232 280 L232 250 M220 262 L232 248 L244 262" stroke="#40c060" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M318 248 L318 278 M306 266 L318 280 L330 266" stroke="#c8402c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <!-- ribbon bookmark -->
+  <path d="M312 100 L312 140 L326 128 L340 140 L340 98" fill="#3f7fd0" stroke="#1d3d6a" stroke-width="3" stroke-linejoin="round"/>
+</svg>

@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Tunebook 0.1.0 (2026-12-09)
+- **Tunebook** (`/tune`): remembers what your client says about your spells, talents and pet abilities, and logs changes nothing on your side explains (silent hotfixes), with a report and an optional click-to-ask line. Joins the Class Kit (2.1.0).
+
 ## New: Claimward 0.1.0 (2026-12-09)
 - **Claimward** (`/claim`): remembers each quest's reward choices, stops a turn-in when the window is missing some (close and talk again, or a two-click "Complete anyway"), checks that the reward arrived and keeps receipts for support. Joins the Wayfarer pack (1.2.0).
 

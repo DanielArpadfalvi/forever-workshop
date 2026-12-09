@@ -20,6 +20,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Sheepwise**
 - **Pactbook**
 - **Formwise**
+- **Tunebook**
 
 ## Coatwise: is my poison, oil or sharpening stone about to wear off?
 
@@ -104,6 +105,12 @@ Commands: `/pact` window · `/pact status` · `/pact list` materials and gold ·
 **Learned Pounce at 36 and never put it on your stealth bar?** A druid has a separate action bar for Cat Form, for prowling, for Bear Form and for Moonkin Form, and the game never puts a new ability on any of them. Formwise checks each form bar against the abilities you know and fills the empty slots when you ask.
 
 Commands: `/forms` (window) · `/forms list` · `/forms place [cat|prowl|bear|moonkin|all]` · `/forms ignore <form> <spell>` · `/forms unignore <form> <spell>` · `/forms ignored` · `/forms notes on|off` · `/forms bars` · `/forms bars reset` · `/forms off|on` · `/forms help` (also `/formwise`)
+
+## Tunebook: what changed in your spells since last login?
+
+**Touch of the Grave went from 5% to 4%, Mend Pet from 245 to 306 per tick, and players found out on the forums, days before (or without) a patch note.** Tunebook remembers what your own client says about your spells, racials, talents and pet abilities, and tells you when something is different the next time you log in, with nothing changed on your side.
+
+Commands: `/tune` (the log) · `/tune recent [n]` · `/tune spell <name>` · `/tune check` · `/tune report` · `/tune share party|guild` · `/tune ignore|unignore <spell>` · `/tune stats` · `/tune alerts on|off` · `/tune auto on|off` · `/tune tooltip on|off` · `/tune sound on|off` · `/tune forget confirm` · `/tune forget all confirm` · `/tune off|on` · `/tune help` (also `/tunebook`)
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

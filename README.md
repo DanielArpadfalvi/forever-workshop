@@ -44,6 +44,7 @@ Website: https://forever-workshop.pages.dev
 | **Batchwise** | Create All watcher: plans the batch, says why it stopped early, checks each craft gave its item. | `/bw` |
 | **Deedbook** | Shows which addon whispered, invited, traded or posted in your name, and flags the chat-scanning bot pattern. | `/deeds` |
 | **Passwise** | Keeps the BoP loot trade window: time left, promises, a warning before it closes, one-click put-in. | `/pw` |
+| **Tallywise** | Adds up what all your quests need per item and warns before a turn-in takes what another quest needs. | `/tally` |
 | **Recipe Pocket** | Recipe tooltips say which of your characters knows it, can learn it now, or needs more skill. | `/rp` |
 | **Mailroom** | Empties the mailbox in one click, rides out "Internal mail error", and gives you a receipt. | `/mr` |
 | **Haul** | Live nodes per hour and gold per hour while gathering, priced by Auctionator if you have it. | `/haul` |

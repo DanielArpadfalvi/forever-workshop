@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#1f3346"/><stop offset="1" stop-color="#0a1119"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5d27a"/><stop offset="1" stop-color="#b9831d"/></linearGradient>
+    <linearGradient id="parch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1dfb0"/><stop offset="1" stop-color="#c9a96a"/></linearGradient>
+    <linearGradient id="slot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2f22"/><stop offset="1" stop-color="#1c150d"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <circle cx="200" cy="200" r="150" fill="none" stroke="#8fc0e0" stroke-width="12"/>
+  <!-- the tally card -->
+  <rect x="112" y="78" width="176" height="104" rx="10" fill="url(#parch)" stroke="url(#gold)" stroke-width="8"/>
+  <g stroke="#4a2f12" stroke-width="11" stroke-linecap="round">
+    <path d="M146 100 L146 160"/><path d="M172 100 L172 160"/><path d="M198 100 L198 160"/><path d="M224 100 L224 160"/>
+    <path d="M132 150 L258 108"/>
+  </g>
+  <!-- one stack in the bags, two quests that want it -->
+  <rect x="172" y="214" width="56" height="56" rx="8" fill="url(#slot)" stroke="url(#gold)" stroke-width="7"/>
+  <text x="221" y="262" font-family="Georgia, serif" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="end">10</text>
+  <g fill="none" stroke="#e0b060" stroke-width="7" stroke-linecap="round">
+    <path d="M172 250 L142 280"/><path d="M228 250 L258 280"/>
+  </g>
+  <g fill="#ffd24a">
+    <rect x="128" y="276" width="16" height="34" rx="5"/><circle cx="136" cy="320" r="8"/>
+    <rect x="256" y="276" width="16" height="34" rx="5"/><circle cx="264" cy="320" r="8"/>
+  </g>
+  <circle cx="200" cy="300" r="22" fill="#b33a2a" stroke="#ffd0c0" stroke-width="5"/>
+  <path d="M190 290 L210 310 M210 290 L190 310" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+</svg>

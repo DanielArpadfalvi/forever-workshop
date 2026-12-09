@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Tallywise
+## Notes: Do you really have enough for every quest that needs the same item? Adds up what all quests in your log need per item, shows the shortfall, and warns in the quest window before a turn-in takes items (or a quest item) another quest still needs.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: TallywiseDB
+## SavedVariablesPerCharacter: TallywiseCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/tallywise
+
+Tallywise.lua
+TallywiseUI.lua

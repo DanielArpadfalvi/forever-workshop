@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Tallywise 0.1.0 (2026-12-09)
+- **Tallywise** (`/tally`): adds up what all the quests in your log need per item and compares it with your bags, so two quests at 10/10 sharing one stack of 10 show "10 short". The quest window warns before a turn-in takes items or a quest item another quest still needs. Tooltips and `/tally if <quest>`. Joins the Wayfarer pack (1.4.0).
+
 ## New: Deedbook 0.1.0 and Passwise 0.1.0 (2026-12-09)
 - **Deedbook** (`/deeds`): records what your addons do in your name (whispers, invites, trades, channel posts, mail, deleted items), names the addon, says whether you clicked first, and flags the chat-scanning auto-whisper pattern. Sends and blocks nothing. Joins the Party pack (1.5.0).
 - **Passwise** (`/pw`): lists Bind on Pickup loot you can still trade to the group, with time left, rolls and who was there; promise or offer it, put it in the trade with one click, and get a warning before the window closes. Joins the Party pack (1.5.0).

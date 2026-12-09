@@ -24,6 +24,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Rewindbook**
 - **Claimward**
 - **Levelward**
+- **Tallywise**
 
 ## Ding Diary: the story of every level
 
@@ -132,6 +133,12 @@ Commands: `/claim` window (quests in your log and receipts) · `/claim check` ·
 **Stay at the level you chose. Levelward keeps an XP budget for your level cap, covers the quest Complete button when the turn-in would take you past it, lists the finished quests you can still hand in, and warns when only a few kills are left.**
 
 Commands: `/lvw` window · `/lvw cap <level> | here | +N | off` · `/lvw margin <XP> | <n>% | off` · `/lvw quests` · `/lvw log` · `/lvw alts` · `/lvw status` · `/lvw test` · `/lvw block on|off` · `/lvw auto on|off` · `/lvw warn on|off` · `/lvw sound on|off` · `/lvw forget` · `/lvw off` / `/lvw on` · `/lvw help` (also `/levelward`)
+
+## Tallywise: do you really have enough for every quest that needs it?
+
+**Adds up what all the quests in your log need per item and compares it with your bags. "10/10" on two quests with only 10 Linen Cloth is "10 short", and the quest window tells you before a turn-in takes items, or a quest item, that another quest still needs.**
+
+Commands: `/tally` window · `/tally list` · `/tally status` · `/tally if <quest name or ID>` · `/tally mute <item>` · `/tally unmute <item>` · `/tally mutes` · `/tally alert on|off` · `/tally panel on|off` · `/tally tooltip on|off` · `/tally all on|off` · `/tally sound on|off` · `/tally test` · `/tally off` / `/tally on` · `/tally help`
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

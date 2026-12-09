@@ -476,8 +476,14 @@ function C.HideForCombat()
   if copy then copy:Hide() end
 end
 
-local hooked = false
+local hooked, clickHooked = false, false
 local function hookFrames()
+  -- Clicking another letter while one is open does not hide and show OpenMailFrame again, so the coin cover must
+  -- follow the click itself (a post-hook: Blizzard's code runs untouched).
+  if not clickHooked and type(_G.InboxFrame_OnClick) == "function" and type(hooksecurefunc) == "function" then
+    clickHooked = true
+    hooksecurefunc("InboxFrame_OnClick", function() pcall(C.Render) end)
+  end
   if hooked then return end
   local of = _G.OpenMailFrame
   if type(of) == "table" and of.HookScript then

@@ -11,7 +11,7 @@
 -- Out-of-combat mail and trade APIs only: nothing is sent or clicked for you, nothing protected is touched.
 Coinward = {}
 local C = Coinward
-C.VERSION = "0.1.0"
+C.VERSION = "0.1.1"
 C.MAX_LOG = 300
 C.CONFIRM_WINDOW = 5      -- seconds a first click on Return / Take / Accept anyway stays armed
 C.SEND_WAIT = 30          -- seconds a sent mail may wait for the server's "sent" answer
@@ -210,16 +210,19 @@ function C.MailKey(m)
   local expires = math.floor((now() + (m.days or 0) * 86400) / 3600)
   return (m.sender or "?") .. "|" .. (m.money or 0) .. "|" .. (m.subject or "") .. "|" .. expires
 end
-local function keyBase(k) return (k:gsub("|%-?%d+$", "")) end
-local function keyHour(k) return tonumber(k:match("|(%-?%d+)$")) or 0 end
+-- A remembered key may end in "#2", "#3": identical mails from one sender are remembered one by one.
+local function keyBase(k) return ((k:gsub("#%d+$", "")):gsub("|%-?%d+$", "")) end
+local function keyHour(k) return tonumber((k:gsub("#%d+$", "")):match("|(%-?%d+)$")) or 0 end
 -- The same mail read an hour later can round to the next hour.
 function C.SameMail(a, b)
   if not a or not b then return false end
   return keyBase(a) == keyBase(b) and math.abs(keyHour(a) - keyHour(b)) <= 1
 end
 
-function C.Seen(key)
-  for k, t in pairs(me.seen) do if C.SameMail(k, key) then return k, t end end
+-- claimed: remembered keys already matched to another mail in this scan (so two identical mails are two records).
+function C.Seen(key, claimed)
+  if me.seen[key] and not (claimed and claimed[key]) then return key, me.seen[key] end
+  for k, t in pairs(me.seen) do if not (claimed and claimed[k]) and C.SameMail(k, key) then return k, t end end
   return nil
 end
 
@@ -248,17 +251,21 @@ end
 function C.OnInbox()
   if not me or not session.mail then return end
   local list = C.ScanInbox()
-  local new = {}
+  local new, claimed = {}, {}
   for _, m in ipairs(list) do
-    local k, firstSeen = C.Seen(m.key)
+    local k, firstSeen = C.Seen(m.key, claimed)
     if not k then
-      me.seen[m.key] = now()
+      k = m.key
+      local n = 1
+      while me.seen[k] do n = n + 1; k = m.key .. "#" .. n end
+      me.seen[k] = now()
       C.LogAdd({ kind = "arrived", who = m.sender and C.Full(m.sender) or "?", money = m.money, subject = m.subject,
         item = m.hasItem or nil })
       new[#new + 1] = m
     else
       m.firstSeen = firstSeen
     end
+    claimed[k] = true
   end
   for _, m in ipairs(list) do if not m.firstSeen then m.firstSeen = now() end end
   session.flagged = list
@@ -297,7 +304,9 @@ end
 function C.Verify(m)
   if not m then return nil end
   local cur = C.ReadMail(m.i)
-  if cur and cur.sender == m.sender and cur.money == m.money and cur.subject == m.subject then return cur end
+  -- the expiry (daysLeft) too: an identical mail sent at another time is not the one that was clicked
+  if cur and cur.sender == m.sender and cur.money == m.money and cur.subject == m.subject
+    and (not m.key or C.SameMail(C.MailKey(cur), m.key)) then return cur end
   return nil
 end
 

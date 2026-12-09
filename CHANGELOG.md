@@ -2,6 +2,11 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Fixes: Coinward 0.1.1 (2026-12-09)
+- **Coinward 0.1.1**: The coin cover now follows you when you click from one open letter to another, so a stranger's gold is covered even if a friend's letter was open first.
+- **Coinward 0.1.1**: Two identical gold mails from the same stranger are now recorded as two arrivals instead of one.
+- **Coinward 0.1.1**: Return and Take also check the mail's expiry, so a look-alike mail sent at another time is never acted on by mistake.
+
 ## New: Coinward 0.1.0 (2026-12-09)
 - **Coinward** (`/cw`): covers Open All and the coin button when a stranger mails you gold (Return / Trust / Take, two clicks), covers Trade when a stranger gives gold for nothing, and keeps a copyable record for an appeal. Joins the Ledger pack (1.2.0).
 

@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Pagewise 0.1.0 (2026-12-09)
+- **Pagewise** (`/pages`): tracks the 15 Green Hills of Stranglethorn pages across bags, bank, warband bank and mail. A chapter board (ready, page in bank or mail, missing pages, handed in), spares with value, a quiet drop line, tooltips, an LF line put in your chat box, and an opt-in guild and group swap finder. Joins the Wayfarer pack (1.7.0).
+
 ## New: Markward 0.1.0 (2026-12-09)
 - **Markward** (`/mkw`): reads your Marks of Honor, battleground reputation and honor before and after each match and compares them with your own usual for that battleground and result. One neutral line in your own chat frame only when a match paid less (never for full bags, mail, caps, late joins or draws), a copyable ticket note, and a 30-mark cap warning when you queue. Joins the Party pack (1.9.0).
 

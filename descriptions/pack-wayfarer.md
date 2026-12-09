@@ -27,6 +27,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Tallywise**
 - **Trainward**
 - **Rulewise**
+- **Pagewise**
 
 ## Ding Diary: the story of every level
 
@@ -171,6 +172,12 @@ Commands: - `/rules` (or `/rulewise`): the rulebook. `/rules status`
 - `/rules test`: a sample note
 - `/rules off | on`: pause or resume on this character
 - `/rules help`
+
+## Pagewise: which Stranglethorn pages do you still need?
+
+**Barnil Stonepot's book takes 15 pages in four chapters. Pagewise counts every page in your bags, bank and mail, knows which chapters you already handed in, and tells you exactly which pages are missing and which ones are spares.**
+
+Commands: `/pages` window · `/pages list` · `/pages alts` · `/pages lf` · `/pages share on|off` · `/pages ask` · `/pages alert on|off` · `/pages card on|off` · `/pages tip on|off` · `/pages forget <character>` · `/pages test` · `/pages off` / `/pages on` · `/pages help` (`/pagewise` works too; `/pages` is only taken if no other addon uses it)
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

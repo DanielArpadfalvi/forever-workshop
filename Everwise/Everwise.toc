@@ -1,0 +1,21 @@
+## Interface: 16001
+## Title: Everwise
+## Notes: One window for daily play: XP per hour and level log, quest items, durability, bag space, money, mail, professions, group and all your characters.
+## Author: Forever Workshop
+## Version: 0.1.0
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/everwise
+## SavedVariables: EverwiseDB
+## SavedVariablesPerCharacter: EverwiseCharDB
+
+Core.lua
+Modules\level.lua
+Modules\tally.lua
+Modules\gear.lua
+Modules\bags.lua
+Modules\money.lua
+Modules\mail.lua
+Modules\prof.lua
+Modules\group.lua
+Modules\alts.lua
+UI.lua

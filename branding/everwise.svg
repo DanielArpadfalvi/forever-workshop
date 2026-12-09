@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#16303a"/><stop offset="1" stop-color="#060c10"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="0.5" stop-color="#d6a83a"/><stop offset="1" stop-color="#8f6a17"/></linearGradient>
+    <linearGradient id="owl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a7a52"/><stop offset="1" stop-color="#4a3420"/></linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e7c1"/><stop offset="1" stop-color="#cfb07a"/></linearGradient>
+    <radialGradient id="eye" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#bff4ea"/><stop offset="1" stop-color="#3fb3a0"/></radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- the ring: nine studs for the nine modules -->
+  <circle cx="200" cy="200" r="168" fill="none" stroke="url(#gold)" stroke-width="10"/>
+  <g fill="#7fd3c8" stroke="#060c10" stroke-width="3">
+    <circle cx="200" cy="32" r="10"/>
+    <circle cx="308" cy="71" r="10"/>
+    <circle cx="365" cy="171" r="10"/>
+    <circle cx="345" cy="284" r="10"/>
+    <circle cx="257" cy="358" r="10"/>
+    <circle cx="143" cy="358" r="10"/>
+    <circle cx="55" cy="284" r="10"/>
+    <circle cx="35" cy="171" r="10"/>
+    <circle cx="92" cy="71" r="10"/>
+  </g>
+  <!-- the open book -->
+  <g stroke="#3a2a12" stroke-width="6" stroke-linejoin="round">
+    <path d="M200 300 C170 284 128 280 88 288 V326 C128 318 170 322 200 338 Z" fill="url(#page)"/>
+    <path d="M200 300 C230 284 272 280 312 288 V326 C272 318 230 322 200 338 Z" fill="url(#page)"/>
+  </g>
+  <!-- the owl, perched on the book -->
+  <g stroke="#1e140a" stroke-width="6" stroke-linejoin="round">
+    <path d="M130 120 L150 78 L178 106 Q200 98 222 106 L250 78 L270 120 Q292 170 276 236 Q262 292 200 298 Q138 292 124 236 Q108 170 130 120 Z" fill="url(#owl)"/>
+    <path d="M150 210 Q200 186 250 210 Q246 272 200 284 Q154 272 150 210 Z" fill="#c9a874" stroke-width="4"/>
+  </g>
+  <g stroke="#7a5a32" stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M176 228 q8 8 16 0"/><path d="M208 228 q8 8 16 0"/><path d="M190 252 q10 8 20 0"/>
+  </g>
+  <!-- eyes -->
+  <g stroke="url(#gold)" stroke-width="7">
+    <circle cx="164" cy="152" r="34" fill="url(#eye)"/>
+    <circle cx="236" cy="152" r="34" fill="url(#eye)"/>
+  </g>
+  <circle cx="164" cy="154" r="14" fill="#0b1418"/>
+  <circle cx="236" cy="154" r="14" fill="#0b1418"/>
+  <circle cx="169" cy="148" r="5" fill="#ffffff"/>
+  <circle cx="241" cy="148" r="5" fill="#ffffff"/>
+  <path d="M200 176 L188 192 L200 206 L212 192 Z" fill="url(#gold)" stroke="#1e140a" stroke-width="4" stroke-linejoin="round"/>
+</svg>

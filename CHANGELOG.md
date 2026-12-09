@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Everwise 0.1.0 (2026-12-10)
+- **Everwise** (`/ew`): an all-in-one companion that bundles seventeen Forever Workshop addons into nine modules in one window: levelling (XP per hour, time to level, level pages, rested), quest items, durability, bags, gold by source with a goal and trade log, mailboxes and restock, crafting cooldowns and skill caps, group level spread and the server countdown, and an alts grid. One quiet notice list; a module stays off when its standalone addon is loaded. Read only. Its own CurseForge project.
+
 ## New: Closewise 0.1.0 (2026-12-09)
 - **Closewise** (`/closing`): a countdown for server shutdown and restart notices. A movable bar that follows moved and cancelled notices, what still fits (your own median time for this dungeon, Hearthstone, battleground queue, rested area), optional warnings, a Tell group button that sends only on a click, and a log of notices. Joins the Party pack (1.11.0).
 

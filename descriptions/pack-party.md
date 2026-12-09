@@ -21,6 +21,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Queuewise**
 - **Hailwise**
 - **Pitchwise**
+- **Markward**
 
 ## Friendwise: when did I last see my friends online?
 
@@ -123,6 +124,12 @@ Commands: - `/hw` (or `/hailwise`): the window. `/hw status`, `/hw list`
 Commands: `/pitch` window · `/pitch <ony|barrow|hyjal|ubrs|scholo|strat|dm|brd|lbrs>` card in chat · `/pitch line [place]` · `/pitch w <name> [place]` · `/pitch t [place]` (target) · `/pitch r [place]` (last whisper) · `/pitch role tank|heal|dps|auto` · `/pitch note <text>|clear` · `/pitch part <name> on|off` · `/pitch parts` · `/pitch alts [place]` · `/pitch forget <character>` · `/pitch status` · `/pitch test` · `/pitch off` / `/pitch on` · `/pitch help`
 
 `/pitchwise` always works. Pitchwise only takes `/pitch` if no other addon uses it.
+
+## Markward: did that battleground pay you what it usually does?
+
+**Reads your Marks of Honor, your battleground reputation and your honor before and after every match, and tells you when a match paid less than usual. You also get a plain-text note you can copy into a ticket, a warning when your marks would go over the Unique (30) limit, and mark counts in tooltips.**
+
+Commands: `/mkw` window · `/mkw last [n]` · `/mkw usual` · `/mkw ticket [n]` · `/mkw marks` · `/mkw line short|all|off` · `/mkw cap on|off` · `/mkw tip on|off` · `/mkw test` · `/mkw forget last` · `/mkw clear` · `/mkw off` / `/mkw on` · `/mkw help` (`/markward` works too; `/mkw` is only taken if no other addon uses it)
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

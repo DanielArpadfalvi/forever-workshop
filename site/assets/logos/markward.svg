@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#3a2416"/><stop offset="1" stop-color="#120a06"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7dc8a"/><stop offset="1" stop-color="#b47a18"/></linearGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a8262a"/><stop offset="0.5" stop-color="#e04a3c"/><stop offset="1" stop-color="#a8262a"/></linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f6a8c"/><stop offset="1" stop-color="#1c3346"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- the ward: a shield behind the medal -->
+  <path d="M200 40 L330 86 L330 190 C330 270 272 326 200 360 C128 326 70 270 70 190 L70 86 Z" fill="url(#shield)" stroke="#c9a04a" stroke-width="8" stroke-linejoin="round"/>
+  <!-- ribbon -->
+  <path d="M160 70 L200 70 L190 168 L150 168 Z" fill="url(#ribbon)"/>
+  <path d="M200 70 L240 70 L250 168 L210 168 Z" fill="url(#ribbon)"/>
+  <!-- the Mark of Honor medal -->
+  <circle cx="200" cy="222" r="78" fill="url(#gold)" stroke="#7a5210" stroke-width="6"/>
+  <circle cx="200" cy="222" r="58" fill="none" stroke="#8a5e14" stroke-width="5"/>
+  <!-- a check mark: it paid what it should -->
+  <path d="M168 224 L192 248 L236 196" fill="none" stroke="#2f7a2f" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- tally of three marks -->
+  <rect x="146" y="318" width="20" height="10" rx="3" fill="#f0d070" transform="rotate(-8 156 323)"/>
+  <rect x="190" y="322" width="20" height="10" rx="3" fill="#f0d070"/>
+  <rect x="234" y="318" width="20" height="10" rx="3" fill="#f0d070" transform="rotate(8 244 323)"/>
+</svg>

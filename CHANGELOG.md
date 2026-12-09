@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Markward 0.1.0 (2026-12-09)
+- **Markward** (`/mkw`): reads your Marks of Honor, battleground reputation and honor before and after each match and compares them with your own usual for that battleground and result. One neutral line in your own chat frame only when a match paid less (never for full bags, mail, caps, late joins or draws), a copyable ticket note, and a 30-mark cap warning when you queue. Joins the Party pack (1.9.0).
+
 ## New: Craftward 0.1.0 (2026-12-09)
 - **Craftward** (`/cward`): when the unlearn-profession popup opens, a card under it lists what you would lose: recipes from recipe items (with prices seen), recipes no other character knows, cooldowns, gear and tools that need the profession, profession-only materials, and what it makes for your class. Keeps a snapshot after you unlearn. It never touches the popup. Joins the Crafter's pack (1.3.0).
 

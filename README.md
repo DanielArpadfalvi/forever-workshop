@@ -58,6 +58,7 @@ Website: https://forever-workshop.pages.dev
 | **Oomwise** | Will my mana last this fight? A mana planner for hunters, feral druids and any mana user. | `/oom` |
 | **Relicwise** | Does my relic do anything for me? Libram, totem and idol checks against your spellbook, plus all 46 Forever relics with sources. | `/relic` |
 | **Craftward** | What do I lose if I drop this profession? A card under the unlearn popup with recipes, gear and materials at stake. | `/cward` |
+| **Markward** | Did that battleground pay you what it usually does? Marks, rep and honor before and after, compared with your own history. | `/mkw` |
 | **Recipe Pocket** | Recipe tooltips say which of your characters knows it, can learn it now, or needs more skill. | `/rp` |
 | **Mailroom** | Empties the mailbox in one click, rides out "Internal mail error", and gives you a receipt. | `/mr` |
 | **Haul** | Live nodes per hour and gold per hour while gathering, priced by Auctionator if you have it. | `/haul` |

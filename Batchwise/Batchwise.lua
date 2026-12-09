@@ -12,7 +12,7 @@
 -- Out-of-combat profession, spellcast and bag APIs only: no combat log, nothing sent, nothing crafted for you.
 Batchwise = {}
 local B = Batchwise
-B.VERSION = "0.1.0"
+B.VERSION = "0.1.1"
 B.MAX_LOG = 80            -- receipts kept per character
 B.START_WAIT = 4          -- seconds for the first cast to start after "Create"; no cast -> nothing is logged
 B.GAP = 3                 -- seconds without a new cast after a craft before the batch counts as stopped
@@ -389,9 +389,26 @@ function B.OnSelect(kind, id)
   if not (prev and r and B.SameRecipe(prev.recipe, r)) then B.Changed("select") else B.Changed("plan") end
 end
 
+-- The recipe shown in the 12.x profession window. The list's "recipe selected" callback does not fire when the window
+-- reopens on the recipe it showed last, so the form itself is asked.
+function B.FormRecipeID()
+  local pf = _G.ProfessionsFrame
+  local page = type(pf) == "table" and pf.CraftingPage
+  local form = type(page) == "table" and page.SchematicForm
+  if type(form) ~= "table" or type(form.GetRecipeInfo) ~= "function" then return nil end
+  local info = call(form.GetRecipeInfo, form)
+  return type(info) == "table" and num(info.recipeID) or nil
+end
+
 -- Re-read the selected recipe (a classic index may now point at another recipe).
 function B.Selected()
   local s = session.sel
+  local formID = B.FormRecipeID()
+  if formID and not (s and s.kind == "modern" and s.id == formID) then
+    local r = B.ReadModern(formID)
+    session.sel = r and { kind = "modern", id = formID, recipe = r } or nil
+    return r
+  end
   if not s then return nil end
   local r = B.Recipe(s.kind, s.id)
   if not r or not B.SameRecipe(r, s.recipe) then
@@ -425,15 +442,30 @@ function B.OnCraftRequest(kind, id, count)
   -- The game refuses a new craft while one is being cast ("Another action is in progress"): the post-hook still runs,
   -- so the running batch is kept and the refused call is ignored.
   if old and not old.ending and (old.casting or B.CastingThis(old)) then return end
-  if old and not old.ending then B.EndBatch(old, "replaced", true)
-  elseif old then B.Finalize(old, false) end
   me.seq = (me.seq or 0) + 1
   local b = { id = me.seq, recipe = r, want = count, done = 0, started = clockNow(), t = now(), before = snapshot(r),
     durations = {}, interrupts = 0, results = 0, made = 0, warn = {} }
   b.plan = B.Plan(r, count)
   b.warn = B.PlanWarnings(r, b.plan)
   local ls = session.lastStart
-  if ls and B.CastMatches(b, ls.spell, ls.name) and clockNow() - ls.at <= 1 then b.castStart = ls.at; b.lastEvent = ls.at end
+  local started = ls and B.CastMatches(b, ls.spell, ls.name) and clockNow() - ls.at <= 1
+  if started then b.castStart = ls.at; b.lastEvent = ls.at end
+  if old and not old.ending and not started then
+    -- The game may still refuse this call (no materials, no station...): the running batch is replaced only when the
+    -- new batch's first cast starts. A new batch that never casts is dropped and the old one goes on.
+    session.pending = b
+    after(B.START_WAIT, function() if session.pending == b then session.pending = nil end end)
+    return
+  end
+  B.StartBatch(b)
+end
+
+function B.StartBatch(b)
+  if session.pending == b then session.pending = nil end
+  local old = session.batch
+  if old and old ~= b then
+    if not old.ending then B.EndBatch(old, "replaced", true) else B.Finalize(old, false) end
+  end
   session.batch = b
   B.ScheduleGap(b, B.START_WAIT)
   B.Changed("start")
@@ -487,20 +519,25 @@ function B.GapCheck(b)
   B.EndBatch(b, B.StopReason(b))
 end
 
-function B.OnCastStart(spell)
+function B.OnCastStart(spell, guid)
   spell = num(spell)
-  local b = session.batch
   session.lastStart = { spell = spell, at = clockNow() }
+  local p = session.pending
+  if p and B.CastMatches(p, spell) then B.StartBatch(p) end   -- the game took the new Create: it replaces the old batch
+  local b = session.batch
   if not b or b.ending or not B.CastMatches(b, spell) then return end
   b.tok = (b.tok or 0) + 1          -- a pending "stopped?" check is void
-  b.castStart, b.lastEvent, b.casting = clockNow(), clockNow(), true
+  b.castStart, b.lastEvent, b.casting, b.castGUID = clockNow(), clockNow(), true, str(guid)
   B.Changed("progress")
 end
 
 function B.OnCastSucceeded(spell)
   spell = num(spell)
   local b = session.batch
-  if not b or b.ending or not B.CastMatches(b, spell) then return end
+  -- Another spell or an item used during the batch (a potion, equipping, disenchanting...) can move items: no bag claim.
+  if b and not B.CastMatches(b, spell) then B.Taint("another spell or item was used"); return end
+  if not b or b.ending then return end
+  if b.combat and not inCombat() then b.combat = nil end   -- a craft finished after the fight: the fight did not stop it
   local t = clockNow()
   -- Cycle time: from the previous craft's end (or this cast's start) to now; it includes the short pause between crafts.
   local from = b.lastDone or b.castStart
@@ -515,11 +552,14 @@ function B.OnCastSucceeded(spell)
   B.Changed("progress")
 end
 
-function B.OnCastStopped(spell, how)
+function B.OnCastStopped(spell, how, guid)
   spell = num(spell)
   local b = session.batch
   if not b or b.ending then return end
   if spell and not B.CastMatches(b, spell) then return end
+  -- While a craft is being cast, a failure with another cast GUID is a refused extra press, not the running cast.
+  guid = str(guid)
+  if b.casting and b.castGUID and guid and guid ~= b.castGUID then return end
   if how == "interrupted" or how == "failed" then
     -- A failed repeat between two crafts (bags full, a reagent gone) counts as much as an interrupted cast.
     b.interrupts = b.interrupts + 1
@@ -544,7 +584,10 @@ end
 
 -- Error messages: kind of stop. Only an error close to one of the batch's casts counts (not a coincidence elsewhere).
 local ERRS = {
-  { "bags", { "ERR_INV_FULL", "ERR_BAG_FULL", "ERR_ITEM_MAX_COUNT" }, { "inventory is full", "bag is full", "carry any more" } },
+  -- "Bags full" only on the game's own "Inventory is full." ("That bag is full." comes from moving items by hand, and
+  -- "You can't carry any more of those items." is the item's own limit, not bag room).
+  { "bags", { "ERR_INV_FULL" }, { "inventory is full" } },
+  { "limit", { "ERR_ITEM_MAX_COUNT" }, { "carry any more" } },
   { "materials", { "SPELL_FAILED_REAGENTS" }, { "missing reagent" } },
   { "moving", { "SPELL_FAILED_MOVING", "ERR_NOT_WHILE_MOVING" }, { "while moving" } },
   { "station", { "SPELL_FAILED_REQUIRES_SPELL_FOCUS" }, { "^requires " } },
@@ -576,13 +619,24 @@ function B.OnError(msg)
   if not msg or not b or b.ending then return end
   local ref = b.lastEvent or b.started
   if clockNow() - ref > B.ERR_WINDOW and not b.casting then return end
-  b.err = { kind = B.ErrorKind(msg), text = msg }
+  local kind = B.ErrorKind(msg)
+  -- A specific reason ("Can't do that while moving") is not overwritten by a vaguer one ("Interrupted", an unrelated
+  -- message), whichever order the client sends them in.
+  if b.err and B.ErrRank(kind) < B.ErrRank(b.err.kind) then return end
+  b.err = { kind = kind, text = msg }
 end
 
--- Something else touched the bags (loot, mail, vendor, trade, bank, auction, a deleted item): the bag check stays silent.
+function B.ErrRank(kind)
+  if kind == "other" then return 0 elseif kind == "interrupted" then return 1 end
+  return 2
+end
+
+-- Something else touched the bags (loot, mail, vendor, trade, bank, auction, a deleted item, a quest turn-in, equipping,
+-- another spell or item use): the bag check stays silent.
 function B.Taint(what)
-  local b = session.batch
+  local b, p = session.batch, session.pending
   if b then b.tainted = b.tainted or what end
+  if p then p.tainted = p.tainted or what end
 end
 
 function B.StopReason(b)
@@ -600,6 +654,7 @@ B.REASONS = {
   finished = "finished", replaced = "replaced by a new batch", combat = "combat", bags = "bags full",
   materials = "out of materials", moving = "you moved", station = "away from the crafting station",
   closed = "profession window closed", interrupted = "interrupted", unknown = "stopped (reason unknown)",
+  limit = "you carry the most of this item allowed",
   cancelled = "tracking paused",
 }
 function B.ReasonText(reason) return B.REASONS[reason] or tostring(reason) end
@@ -639,7 +694,12 @@ function B.Verify(b, settled)
     v.state = "unchecked"; v.why = "a new batch started before the bags settled"; return v
   end
   -- Materials used for casts that never finished (the cast was interrupted after the server took them).
-  if readable and extra and extra >= 1 then v.wasted = extra end
+  -- Not when the bags hold an item beyond what the counted crafts give: another craft did finish (its success event came
+  -- after the batch ended or was missed), so the materials are not proven lost.
+  if readable and extra and extra >= 1 then
+    local explained = r.outID and (v.made == nil or v.made >= (b.done + 1) * r.minMade)
+    if not explained then v.wasted = extra end
+  end
   if not r.outID then
     v.state = (v.wasted > 0) and "wasted" or "noitem"
     return v
@@ -877,6 +937,7 @@ function B.SetPaused(p)
   if p then
     local b = session.batch
     if b then b.final = true; b.tok = (b.tok or 0) + 1; session.batch = nil end   -- a pending batch is dropped, not logged
+    session.pending = nil
     if B.HideAll then B.HideAll() end
     say("paused on this character: crafting is not watched and nothing shows by itself. /bw on to resume.")
   else
@@ -1014,13 +1075,22 @@ for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_REGEN_DISABLED", "P
   "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_FAILED",
   "UNIT_SPELLCAST_FAILED_QUIET", "UNIT_SPELLCAST_STOP", "UPDATE_TRADESKILL_CAST_STOPPED", "TRADE_SKILL_ITEM_CRAFTED_RESULT",
   "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE", "BAG_UPDATE_DELAYED", "UI_ERROR_MESSAGE",
-  "LOOT_OPENED", "MAIL_SHOW", "MERCHANT_SHOW", "TRADE_SHOW", "BANKFRAME_OPENED", "AUCTION_HOUSE_SHOW", "DELETE_ITEM_CONFIRM", "GUILDBANKFRAME_OPENED" }) do
+  "LOOT_OPENED", "MAIL_SHOW", "MERCHANT_SHOW", "TRADE_SHOW", "BANKFRAME_OPENED", "AUCTION_HOUSE_SHOW", "DELETE_ITEM_CONFIRM", "GUILDBANKFRAME_OPENED",
+  "QUEST_TURNED_IN", "PLAYER_EQUIPMENT_CHANGED" }) do
   pcall(f.RegisterEvent, f, e)   -- an event this client does not know is skipped
 end
 
 local TAINT = { LOOT_OPENED = "loot", MAIL_SHOW = "mailbox", MERCHANT_SHOW = "vendor", TRADE_SHOW = "trade",
   BANKFRAME_OPENED = "bank", AUCTION_HOUSE_SHOW = "auction house", DELETE_ITEM_CONFIRM = "an item was deleted",
-  GUILDBANKFRAME_OPENED = "guild bank" }
+  GUILDBANKFRAME_OPENED = "guild bank", QUEST_TURNED_IN = "a quest turn-in", PLAYER_EQUIPMENT_CHANGED = "equipment changed" }
+
+-- Bag and list updates come in bursts: the plan line is re-read at most a few times a second.
+function B.PlanSoon()
+  if not (C_Timer and C_Timer.After) then B.Changed("plan"); return end
+  if session.planQueued then return end
+  session.planQueued = true
+  after(0.25, function() session.planQueued = nil; B.Changed("plan") end)
+end
 
 function B.OnEvent(_, event, ...)
   if event == "ADDON_LOADED" then
@@ -1041,18 +1111,18 @@ function B.OnEvent(_, event, ...)
   end
   if B.Paused() then return end
   local a1, a2, a3 = ...
-  if event == "UNIT_SPELLCAST_START" then if a1 == "player" then B.OnCastStart(a3) end
+  if event == "UNIT_SPELLCAST_START" then if a1 == "player" then B.OnCastStart(a3, a2) end
   elseif event == "UNIT_SPELLCAST_SUCCEEDED" then if a1 == "player" then B.OnCastSucceeded(a3) end
-  elseif event == "UNIT_SPELLCAST_INTERRUPTED" then if a1 == "player" then B.OnCastStopped(a3, "interrupted") end
-  elseif event == "UNIT_SPELLCAST_FAILED" or event == "UNIT_SPELLCAST_FAILED_QUIET" then if a1 == "player" then B.OnCastStopped(a3, "failed") end
-  elseif event == "UNIT_SPELLCAST_STOP" then if a1 == "player" then B.OnCastStopped(a3, "stop") end
+  elseif event == "UNIT_SPELLCAST_INTERRUPTED" then if a1 == "player" then B.OnCastStopped(a3, "interrupted", a2) end
+  elseif event == "UNIT_SPELLCAST_FAILED" or event == "UNIT_SPELLCAST_FAILED_QUIET" then if a1 == "player" then B.OnCastStopped(a3, "failed", a2) end
+  elseif event == "UNIT_SPELLCAST_STOP" then if a1 == "player" then B.OnCastStopped(a3, "stop", a2) end
   elseif event == "UPDATE_TRADESKILL_CAST_STOPPED" then
     local b = session.batch
     if b and not b.ending then B.ScheduleGap(b, B.GAP) end
   elseif event == "TRADE_SKILL_ITEM_CRAFTED_RESULT" then B.OnCraftResult(a1)
-  elseif event == "TRADE_SKILL_SHOW" then B.InstallHooks(); B.Changed("show")
+  elseif event == "TRADE_SKILL_SHOW" then B.InstallHooks(); B.Changed("show"); B.PlanSoon()   -- again once the window has drawn
   elseif event == "TRADE_SKILL_CLOSE" then B.OnTradeClose()
-  elseif event == "TRADE_SKILL_LIST_UPDATE" or event == "BAG_UPDATE_DELAYED" then B.Changed("plan")
+  elseif event == "TRADE_SKILL_LIST_UPDATE" or event == "BAG_UPDATE_DELAYED" then B.PlanSoon()
   elseif event == "UI_ERROR_MESSAGE" then B.OnError(str(a2) or str(a1))
   elseif TAINT[event] then B.Taint(TAINT[event])
   end

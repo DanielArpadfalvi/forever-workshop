@@ -2,6 +2,17 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Fixes: Batchwise 0.1.1 (2026-12-09)
+- **Batchwise 0.1.1**: Pressing Create All when the game refuses it (no materials, no station) no longer ends your running batch as "replaced by a new batch".
+- **Batchwise 0.1.1**: Pressing Create again while a craft is being cast no longer counts as an interrupted cast.
+- **Batchwise 0.1.1**: "Bags full" is now named only when the game says "Inventory is full."; hitting an item's carry limit gets its own reason.
+- **Batchwise 0.1.1**: "You moved" is no longer replaced by a vaguer "interrupted" when the game sends both messages.
+- **Batchwise 0.1.1**: A short fight that your crafting survived is no longer blamed for a later stop.
+- **Batchwise 0.1.1**: No more false "materials gone" when a craft finished just after the batch was counted as stopped.
+- **Batchwise 0.1.1**: The bag check now stays quiet after a quest turn-in, changing equipment, or using another item or spell during the batch, instead of reporting a false loss.
+- **Batchwise 0.1.1**: The plan line now appears when the profession window reopens on the recipe it showed last.
+- **Batchwise 0.1.1**: The plan line refreshes at most a few times a second during bursts of bag updates.
+
 ## New: Batchwise 0.1.0, and Stackwise 0.1.1 (2026-12-09)
 - **Batchwise** (`/bw`): plans a Create All batch (materials, bag room, time, station), shows progress, says why a batch stopped early, and checks that every finished craft gave its item, with ticket text. Joins the Crafter's pack (1.1.0).
 - **Stackwise 0.1.1**: A consumable whose buff showed up (or updated) more than once before the cast no longer gets a false "refresh" receipt with no check.

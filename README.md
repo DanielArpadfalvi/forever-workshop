@@ -39,6 +39,7 @@ Website: https://forever-workshop.pages.dev
 | **Coinward** | Stranger-gold guard: covers Open All and Trade when someone you don't know sends gold, and keeps a record for an appeal. | `/cw` |
 | **Setward** | Set bonus guard: tooltips say which bonus an item breaks or completes, with a swap-back card after a costly swap. | `/setward` |
 | **Benchwise** | Fair raid bench: who sits tonight, with role minimums, reasons, lockout checks and a ledger. | `/bench` |
+| **Mogward** | Transmog look guard: says why a look isn't saved yet, warns before you sell or delete one, keeps a ticket record. | `/mw` |
 | **Recipe Pocket** | Recipe tooltips say which of your characters knows it, can learn it now, or needs more skill. | `/rp` |
 | **Mailroom** | Empties the mailbox in one click, rides out "Internal mail error", and gives you a receipt. | `/mr` |
 | **Haul** | Live nodes per hour and gold per hour while gathering, priced by Auctionator if you have it. | `/haul` |

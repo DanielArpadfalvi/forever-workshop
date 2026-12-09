@@ -2,6 +2,16 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Mogward 0.1.0, and Benchwise 0.1.1 (2026-12-09)
+- **Mogward** (`/mw`): tooltips say whether a transmog look is really collected and why not (weapon skill, level); re-checks collection messages; buy-back card after selling and a warning before deleting an uncollected look; a ticket record. Joins the Class Kit (2.4.0).
+- **Benchwise 0.1.1**: Confirming a night no longer changes tonight's plan afterwards: the window, the whispers and the announcement still show the players who were recorded as sitting, and Re-record keeps the same sitters.
+- **Benchwise 0.1.1**: The save check counts each player once, even if their answer arrives more than once, and ignores answers with broken numbers.
+- **Benchwise 0.1.1**: Only questions sent through your group or guild get an answer; a whisper from a stranger does not see your save.
+- **Benchwise 0.1.1**: If the game refuses to send the save question (no group or guild, a busy channel, or addon messages blocked during a boss fight), Benchwise says so instead of waiting for answers that cannot come.
+- **Benchwise 0.1.1**: Invite players turns your party into a raid when more than five people are needed. When you are not in a group yet, it invites four and tells you how many are left for the next click.
+- **Benchwise 0.1.1**: Two groups? no longer puts a player you benched yourself into one of the groups.
+- **Benchwise 0.1.1**: Names typed with accented letters (for example /bench add with an accented name) now match the player's name in the game.
+
 ## New: Benchwise 0.1.0, and Setward 0.1.1 (2026-12-09)
 - **Benchwise** (`/bench`): a fair, explained bench rotation for fixed-size raids, with tank and healer minimums, leader overrides, a lockout check, swap and split, click-only whispers and invites, and a confirmable ledger. Joins the Party pack (1.3.0).
 - **Setward 0.1.1**: Swap back only puts on the exact piece you took off (same enchant and suffix), never another copy of it; a level-up or spec change no longer makes it lose track of that piece.

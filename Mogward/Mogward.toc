@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Mogward
+## Notes: Keeps the looks you have not really collected: a tooltip line that asks the collection itself, a note when a look will not be saved until you train a weapon skill, a check after every "added to your appearance collection" message, and a Buy back card when you sell an item whose look you lack.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: MogwardDB
+## SavedVariablesPerCharacter: MogwardCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/mogward
+
+Mogward.lua
+MogwardUI.lua

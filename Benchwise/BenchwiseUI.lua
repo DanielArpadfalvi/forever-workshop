@@ -239,8 +239,9 @@ function B.BuildUI()
   end)
   guild:SetPoint("LEFT", fromGroup, "RIGHT", 4, 0)
   local locks = button(ui, "Check saves", 96, function()
-    local _, why = B.AskLockouts()
-    if why == "custom" then B.say("save checks work for Barrow Deeps, Hyjal and Onyxia.") end
+    local n, why = B.AskLockouts()
+    if why == "custom" then B.say("save checks work for Barrow Deeps, Hyjal and Onyxia.")
+    elseif not why and n == 0 then B.say(B.NO_ASK_TEXT) end
   end)
   locks:SetPoint("LEFT", guild, "RIGHT", 4, 0)
   ui.modeBtn = button(ui, "Ledger", 96, function()
@@ -262,9 +263,7 @@ function B.BuildUI()
   end)
   announce:SetPoint("LEFT", whisper, "RIGHT", 4, 0)
   local invite = button(ui, "Invite players", 122, function()
-    local n, why = B.InviteIn()
-    local msgs = { combat = "not in combat.", notlead = "only the leader or an assistant can invite.", nosession = "no pool yet." }
-    B.say(msgs[why] or ("invited " .. B.Plural(n, "player") .. "."))
+    B.say(B.InviteText(B.InviteIn()))
   end)
   invite:SetPoint("LEFT", announce, "RIGHT", 4, 0)
 

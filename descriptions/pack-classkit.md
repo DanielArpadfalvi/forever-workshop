@@ -23,6 +23,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Tunebook**
 - **Respecwise**
 - **Setward**
+- **Mogward**
 
 ## Coatwise: is my poison, oil or sharpening stone about to wear off?
 
@@ -125,6 +126,12 @@ Commands: `/rsp` window · `/rsp status` · `/rsp when <gold> [legacy|pet]` · `
 **Shows on every item tooltip which set bonus wearing it would break or complete, and in which ring, trinket or weapon slot it is safe. If a swap still costs you a bonus, a small card offers Swap back. `/setward` lists every set you own: what is active, what comes next, and which piece in your bags gets it.**
 
 Commands: `/setward` window · `/setward check` (the same in chat) · `/setward back` · `/setward keep` · `/setward ignore <set>` · `/setward watch <set>` · `/setward tooltip on|off` · `/setward alert on|off` · `/setward auto on|off` · `/setward empty on|off` · `/setward sound on|off` · `/setward learn` · `/setward forget` · `/setward test` · `/setward status` · `/setward off` / `/setward on` · `/setward help` (also `/sward`)
+
+## Mogward: is that look really in your collection?
+
+**Asks the appearance collection itself, item by item, and stands between you and losing a look you never really collected. It tells you which loot will not be saved until you train a weapon skill, checks every "added to your appearance collection" message a few seconds later, and puts a Buy back button beside the merchant when you sell an item whose look you lack.**
+
+Commands: `/mw` window · `/mw bags` · `/mw log` · `/mw check <item link>` · `/mw buyback` · `/mw back` · `/mw report [days]` · `/mw last [n]` · `/mw audit` · `/mw quality <0-5>` · `/mw tooltip on|off` · `/mw notes on|off` · `/mw sell on|off` · `/mw delete on|off` · `/mw give on|off` · `/mw auto on|off` · `/mw sound on|off` · `/mw test` · `/mw status` · `/mw off` / `/mw on` · `/mw clear` · `/mw help` (also `/mogward`)
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

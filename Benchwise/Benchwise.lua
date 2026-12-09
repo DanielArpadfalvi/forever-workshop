@@ -8,7 +8,7 @@
 
 local B = {}
 _G.Benchwise = B
-B.VERSION = "0.1.0"
+B.VERSION = "0.1.1"
 B.PREFIX = "BENCHWISE"
 B.MAX_LEVEL = 60          -- Forever's level cap (GetMaxPlayerLevel reports the engine's 80)
 B.KEEP_NIGHTS = 60        -- nights kept per ledger
@@ -117,7 +117,10 @@ end
 local function SendAddon(msg, kind, target)
   local f = api(C_ChatInfo, "SendAddonMessage")
   if not f then return false end
-  return pcall(f, B.PREFIX, msg, kind, target)
+  -- 12.x returns Enum.SendAddonMessageResult (0 = success; throttle, lockdown, not in guild... are not);
+  -- older clients return a boolean or nothing
+  local okk, r = pcall(f, B.PREFIX, msg, kind, target)
+  return okk and (r == nil or r == true or r == 0)
 end
 
 -- Names ------------------------------------------------------------------------------------------
@@ -131,6 +134,28 @@ function B.Norm(name)
   return name
 end
 
+-- string.upper/lower only know ASCII; names may use accented letters (a typed lower-case a-acute must
+-- become the capital A-acute the game writes).
+-- Latin-1 (U+00C0-U+00FE) and the even/odd pairs of Latin Extended-A (U+0100-U+012F, U+014A-U+0177).
+local function cp2(a, b) return (a - 192) * 64 + (b - 128) end
+local function enc2(cp) return string.char(192 + math.floor(cp / 64), 128 + cp % 64) end
+local function caseShift(cp, up)
+  if cp >= 0xC0 and cp <= 0xFE and cp ~= 0xD7 and cp ~= 0xF7 and cp ~= 0xDF then
+    if up and cp >= 0xE0 then return cp - 32 end
+    if not up and cp < 0xE0 then return cp + 32 end
+  elseif (cp >= 0x100 and cp <= 0x12F) or (cp >= 0x14A and cp <= 0x177) then
+    if up and cp % 2 == 1 then return cp - 1 end
+    if not up and cp % 2 == 0 then return cp + 1 end
+  end
+  return cp
+end
+local function utf8Case(s, up)
+  s = up and s:upper() or s:lower()
+  return (s:gsub("([\195-\197])([\128-\191])", function(a, b) return enc2(caseShift(cp2(a:byte(), b:byte()), up)) end))
+end
+local function utf8Upper(s) return utf8Case(s, true) end
+local function utf8Lower(s) return utf8Case(s, false) end
+
 -- A typed name ("bob", "BOB-Realm") written the way the game writes it ("Bob").
 function B.TypedName(name)
   if type(name) ~= "string" then return nil end
@@ -142,7 +167,7 @@ function B.TypedName(name)
   if base:find("[%s%d%p]") then return nil end
   local first, rest = base:match("^([%z\1-\127\194-\244][\128-\191]*)(.*)$")
   if not first then return nil end
-  return B.Norm(first:upper() .. rest:lower() .. (realm or ""))
+  return B.Norm(utf8Upper(first) .. utf8Lower(rest) .. (realm or ""))
 end
 
 -- Raids --------------------------------------------------------------------------------------------
@@ -192,13 +217,15 @@ B.Invalidate = invalidate
 
 -- History per player, derived from the confirmed nights so it can never drift:
 -- played, sat, streak (sits in a row on the nights they were there), lastSat, lastPlayed, nights.
-function B.AllStats(key)
+-- skip: a night id left out (tonight's own recorded night, see B.RotationStats).
+function B.AllStats(key, skip)
   local l, k = B.Ledger(key)
   statsCache = statsCache or {}
+  if skip then k = k .. "\0" .. tostring(skip) end
   if statsCache[k] then return statsCache[k] end
   local out = {}
   local nights = {}
-  for i, n in ipairs(l.nights) do nights[i] = n end
+  for _, n in ipairs(l.nights) do if skip == nil or n.id ~= skip then nights[#nights + 1] = n end end
   table.sort(nights, function(a, b)
     if (a.at or 0) ~= (b.at or 0) then return (a.at or 0) < (b.at or 0) end
     return (a.n or 0) < (b.n or 0)
@@ -223,6 +250,12 @@ end
 local EMPTY_STATS = { played = 0, sat = 0, streak = 0, nights = 0 }
 function B.Stats(name, key)
   return B.AllStats(key)[name] or EMPTY_STATS
+end
+
+-- The history tonight's plan is built from: the ledger without tonight's own recorded night, so confirming
+-- (or re-recording) does not make tonight's sitters "owed" and flip the plan that was just recorded.
+function B.RotationStats(name)
+  return B.AllStats(nil, session and session.confirmed)[name] or EMPTY_STATS
 end
 
 -- Roles -------------------------------------------------------------------------------------------
@@ -427,7 +460,7 @@ B.Hash = hash
 function B.Before(a, b, seed)
   if (a.core and 1 or 0) ~= (b.core and 1 or 0) then return a.core and true or false end
   if (a.offer and 1 or 0) ~= (b.offer and 1 or 0) then return b.offer and true or false end
-  local sa, sb = B.Stats(a.name), B.Stats(b.name)
+  local sa, sb = B.RotationStats(a.name), B.RotationStats(b.name)
   if sa.streak ~= sb.streak then return sa.streak > sb.streak end
   -- sat share: sa.sat / sa.nights vs sb.sat / sb.nights, without dividing
   local lhs, rhs = sa.sat * sb.nights, sb.sat * sa.nights
@@ -479,7 +512,7 @@ function B.Plan()
     return true
   end
   local function why(e)
-    local s = B.Stats(e.name)
+    local s = B.RotationStats(e.name)
     if s.streak > 0 then return "sat last time" end
     if e.offer then return "needed (offered to sit)" end
     if s.nights == 0 then return "first night in the rotation" end
@@ -499,7 +532,7 @@ function B.Plan()
     for _, e in ipairs(cands) do
       if plan.counts[role] >= (comp[role] or 0) then break end
       if e.role == role and e.force ~= "sit" and not chosen[e.name] then
-        local s = B.Stats(e.name)
+        local s = B.RotationStats(e.name)
         take(e, s.streak > 0 and "sat last time" or ("needed as " .. ROLE_WORD[role]))
       end
     end
@@ -524,7 +557,7 @@ function B.Plan()
   for _, e in ipairs(cands) do
     if not chosen[e.name] then
       plan.sit[#plan.sit + 1] = e.name
-      local s = B.Stats(e.name)
+      local s = B.RotationStats(e.name)
       local r
       if e.force == "sit" then r = "leader's call"
       elseif e.offer then r = "offered to sit"
@@ -553,7 +586,7 @@ function B.Split()
   local cands = {}
   for _, name in ipairs(session.order) do
     local e = session.pool[name]
-    if e and not e.away and not lockBlocks(e, raid) then cands[#cands + 1] = e end
+    if e and not e.away and not lockBlocks(e, raid) and e.force ~= "sit" then cands[#cands + 1] = e end
   end
   if #cands < raid.size * 2 then return nil end
   table.sort(cands, function(a, b) return B.Before(a, b, seed) end)
@@ -636,7 +669,17 @@ function B.AskLockouts()
   return sent
 end
 
+B.NO_ASK_TEXT = "the save question could not go out (no group or guild, or addon messages are blocked right now); only your own save is known."
 function B.QueryPending() return pending.query end
+
+-- A number field of an answer from another player: digits only, short; anything else reads as 0.
+local function answerNumber(s)
+  if type(s) ~= "string" or #s > 20 or not s:match("^%d+$") then return 0 end
+  return tonumber(s) or 0
+end
+B.AnswerNumber = answerNumber
+-- Questions only count when they come over the group or the guild (never a whisper from a stranger).
+local ASK_CHANNELS = { RAID = true, PARTY = true, INSTANCE_CHAT = true, GUILD = true }
 
 -- True when someone saved to this raid cannot join our run.
 function B.LockBlocks(theirId, theirKilled, myId)
@@ -651,7 +694,7 @@ function B.OnAddonMessage(prefix, msg, channel, sender)
   local me = B.Norm(UnitName and UnitName("player"))
   local kind, raidKey, a, b, c = strsplit(";", msg)
   if kind == "Q" and B.RAIDS[raidKey or ""] then
-    if who == me then return end
+    if who == me or not ASK_CHANNELS[channel] then return end
     local t = now()
     if lastAnswer[who] and t - lastAnswer[who] < B.REPLY_GAP then return end
     lastAnswer[who] = t
@@ -662,10 +705,12 @@ function B.OnAddonMessage(prefix, msg, channel, sender)
     if not session or not q or q.raid ~= raidKey then return end
     local e = session.pool[who]
     if not e then return end
-    local id, killed, total = tonumber(a) or 0, tonumber(b) or 0, tonumber(c) or 0
+    local id, killed, total = answerNumber(a), answerNumber(b), answerNumber(c)
     local mine = session.myLock and session.myLock.id or 0
     e.lock = { raid = raidKey, id = id, killed = killed, total = total, blocked = B.LockBlocks(id, killed, mine) }
-    q.answers = q.answers + 1
+    -- a player who answers again replaces their answer but is counted once
+    q.from = q.from or {}
+    if not q.from[who] then q.from[who] = true; q.answers = q.answers + 1 end
     B.Changed()
   end
 end
@@ -792,13 +837,32 @@ function B.InviteIn()
   elseif InGroup() then
     for i = 1, (GetNumSubgroupMembers and GetNumSubgroupMembers() or 0) do local n = B.Norm(UnitName("party" .. i)); if n then inGroup[n] = true end end
   end
-  local n = 0
-  for _, name in ipairs(B.Plan().play) do
-    if not inGroup[name] then
-      if pcall(f, name) then n = n + 1 end
+  local todo = {}
+  for _, name in ipairs(B.Plan().play) do if not inGroup[name] then todo[#todo + 1] = name end end
+  -- a party holds 5: a party that would overflow becomes a raid first; alone, only 4 can be invited
+  -- until someone joins (a group of one cannot be converted)
+  local members = plain(GetNumGroupMembers and GetNumGroupMembers()) or 0
+  local room
+  if InRaid() then room = 40 - members
+  elseif InGroup() then
+    room = 5 - members
+    if members + #todo > 5 then
+      local conv = api(C_PartyInfo, "ConvertToRaid")
+      if conv and pcall(conv) then room = 40 - members end
     end
+  else room = 4 end
+  local n, left = 0, 0
+  for _, name in ipairs(todo) do
+    if n >= room then left = left + 1
+    elseif pcall(f, name) then n = n + 1 end
   end
-  return n
+  return n, nil, left > 0 and left or nil
+end
+
+function B.InviteText(n, why, left)
+  local msgs = { combat = "not in combat.", notlead = "only the leader or an assistant can invite.", nosession = "no pool yet.", noapi = "inviting is not available." }
+  if msgs[why] then return msgs[why] end
+  return ("invited %s.%s"):format(plural(n, "player"), left and (" " .. left .. " more once someone has joined: click again (the party becomes a raid).") or "")
 end
 
 -- Confirming records the night: who played and who sat. Two clicks. Confirming again the same session
@@ -1131,6 +1195,7 @@ SlashCmdList.BENCHWISE = function(input)
     local n, why = B.AskLockouts()
     if why == "nosession" then notStarted()
     elseif why == "custom" then say("lockout checks work for Barrow Deeps, Hyjal and Onyxia.")
+    elseif n == 0 then say(B.NO_ASK_TEXT)
     else say(("asked Benchwise users about their %s save; answers arrive within %d seconds."):format(B.RaidDef().short, B.QUERY_TIME)) end
   elseif cmd == "whisper" then
     local n, extra = B.WhisperSitters()
@@ -1142,9 +1207,7 @@ SlashCmdList.BENCHWISE = function(input)
     local n, why = B.Announce(rest:lower() == "guild" and "GUILD" or nil)
     if why == "nosession" then notStarted() elseif why == "nochannel" then say("not in a group or guild: nothing to post to.") end
   elseif cmd == "invite" then
-    local n, why = B.InviteIn()
-    local msgs = { combat = "not in combat.", notlead = "only the leader or an assistant can invite.", nosession = "no pool yet." }
-    say(msgs[why] or ("invited " .. plural(n, "player") .. "."))
+    say(B.InviteText(B.InviteIn()))
   elseif cmd == "confirm" then
     if not session then notStarted(); return end
     if B.Armed("confirm") then

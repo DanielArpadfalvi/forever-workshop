@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#2e1a3e"/><stop offset="1" stop-color="#0d0714"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5d27a"/><stop offset="1" stop-color="#b9831d"/></linearGradient>
+    <linearGradient id="robe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b788e0"/><stop offset="1" stop-color="#5a2f86"/></linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c4a6e"/><stop offset="1" stop-color="#132338"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <circle cx="200" cy="200" r="150" fill="none" stroke="#b080e0" stroke-width="12"/>
+  <!-- the look: a tunic on a hanger -->
+  <path d="M150 112 Q160 96 176 96" fill="none" stroke="url(#gold)" stroke-width="7" stroke-linecap="round"/>
+  <path d="M110 136 L176 108 L242 136" fill="none" stroke="url(#gold)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M146 122 L118 140 L94 196 L122 208 L136 176 L136 288 L216 288 L216 176 L230 208 L258 196 L234 140 L206 122 Q176 146 146 122 Z" fill="url(#robe)" stroke="#2a1440" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M136 228 L216 228" stroke="url(#gold)" stroke-width="9"/>
+  <!-- the ward: a shield with a check -->
+  <path d="M268 178 L322 198 C324 244 305 274 268 292 C231 274 212 244 214 198 Z" fill="url(#shield)" stroke="url(#gold)" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M244 236 L262 254 L294 218" fill="none" stroke="#7ee08a" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -3,7 +3,7 @@
 -- no combat data, no quests, nothing to min-max.
 
 local WL = _G.Wanderlust
-WL.VERSION = "0.1.4"
+WL.VERSION = "0.1.5"
 
 local DEFAULTS = { tracker = true, sound = true, day = nil, progress = {}, seen = {}, subzones = {},
   streak = 0, lastFullDay = nil, totalDone = 0 }
@@ -17,9 +17,60 @@ local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff8fc8ffWanderlust:|r "
 local function secret(v) return issecretvalue and issecretvalue(v) end
 local function known(v) if v ~= nil and not secret(v) then return v end end
 local function dateKey(t) return date("%Y-%m-%d", t) end
+-- The date `days` days from today. Counted from today's local noon, so a 23- or 25-hour day
+-- (daylight saving switch) never skips or repeats a date.
+local function shiftedKey(days)
+  local now = time()
+  local t = date("*t", now)
+  local noon = now + (12 - t.hour) * 3600 - t.min * 60 - t.sec
+  return dateKey(noon + days * 86400)
+end
+WL.ShiftedKey = shiftedKey
 
 -- Paused on this character: no tracker, toasts or sounds; adventures are still ticked off quietly.
 function WL.Paused() return cdb ~= nil and cdb.paused == true end
+
+-- Saved data: damaged or foreign values fall back to the defaults (a fresh table is built for each list).
+local KNOWN = {}
+for _, a in ipairs(WL.ADVENTURES) do KNOWN[a.id] = a end
+local function isDay(v) return type(v) == "string" and v:match("^%d%d%d%d%-%d%d%-%d%d$") ~= nil end
+function WL.Sanitize(d)
+  for _, k in ipairs({ "tracker", "sound" }) do if type(d[k]) ~= "boolean" then d[k] = DEFAULTS[k] end end
+  if not isDay(d.day) then d.day = nil end
+  if not isDay(d.lastFullDay) then d.lastFullDay = nil end
+  for _, k in ipairs({ "streak", "totalDone" }) do
+    local v = d[k]
+    d[k] = (type(v) == "number" and v >= 0 and v < 1e9 and v == math.floor(v)) and v or 0
+  end
+  local progress = {}
+  if type(d.progress) == "table" then
+    for id, v in pairs(d.progress) do
+      if KNOWN[id] and type(v) == "number" and v >= 0 then progress[id] = math.min(v, KNOWN[id].goal) end
+    end
+  end
+  d.progress = progress
+  local seen = {}
+  if type(d.seen) == "table" then
+    for id, keys in pairs(d.seen) do
+      if KNOWN[id] and type(keys) == "table" then
+        local t, n = {}, 0
+        for key, v in pairs(keys) do
+          if type(key) == "string" and v == true and n < 200 then t[key] = true; n = n + 1 end
+        end
+        seen[id] = t
+      end
+    end
+  end
+  d.seen = seen
+  local sub, n = {}, 0
+  if type(d.subzones) == "table" then
+    for key, v in pairs(d.subzones) do
+      if type(key) == "string" and v == true and n < 5000 then sub[key] = true; n = n + 1 end
+    end
+  end
+  d.subzones = sub
+  return d
+end
 
 -- Day handling ------------------------------------------------------------------------------
 function WL.EnsureDay()
@@ -28,7 +79,8 @@ function WL.EnsureDay()
     db.day = key
     db.progress = {}
     db.seen = {}
-    today = nil
+    today = WL.Pick(key, 3)
+    WL.UpdateTracker()   -- a new day: the tracker shows the new set at once (db.day is already set: no loop)
   end
   if not today then today = WL.Pick(key, 3) end
   return today
@@ -49,7 +101,7 @@ end
 -- The streak still running today: 0 once a full day was missed.
 function WL.Streak()
   local last = db.lastFullDay
-  if last and (last == dateKey() or last == dateKey(time() - 86400)) then return db.streak or 0 end
+  if last and (last == dateKey() or last == shiftedKey(-1)) then return db.streak or 0 end
   return 0
 end
 
@@ -70,7 +122,7 @@ function WL.Add(id, amount, uniqueKey)
     db.totalDone = (db.totalDone or 0) + 1
     WL.Toast("|cff8fc8ffAdventure complete:|r " .. a.text)
     if allDone() then
-      local yesterday = dateKey(time() - 86400)
+      local yesterday = shiftedKey(-1)
       if db.lastFullDay == yesterday then db.streak = (db.streak or 0) + 1
       elseif db.lastFullDay ~= db.day then db.streak = 1 end
       db.lastFullDay = db.day
@@ -231,6 +283,7 @@ function WL.OnSubzone()
 end
 
 function WL.Tick()
+  if db then WL.EnsureDay() end   -- past midnight the tracker moves on to the new day by itself
   local now = GetTime()
   if lastTick and IsResting() then
     local d = now - lastTick
@@ -257,16 +310,33 @@ local ev = CreateFrame("Frame")
 WL.events = ev
 for _, e in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED",
   "ZONE_CHANGED_INDOORS", "LOOT_OPENED", "PLAYER_CONTROL_LOST", "ITEM_TEXT_BEGIN", "SCREENSHOT_SUCCEEDED",
-  "GROUP_JOINED", "UNIT_SPELLCAST_SUCCEEDED" }) do ev:RegisterEvent(e) end
+  "GROUP_JOINED", "UNIT_SPELLCAST_SUCCEEDED", "PLAYER_LOGIN" }) do ev:RegisterEvent(e) end
+
+-- Is a slash command free (not used by the game or another addon)?
+function WL.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.WANDERLUST then return false end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "WANDERLUST" and type(key) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" or secret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
 
 local HEARTHSTONE = { [8690] = true, [556] = true }   -- Hearthstone, Astral Recall
 
 ev:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
   if event == "ADDON_LOADED" then
     if arg1 ~= "Wanderlust" then return end
-    WanderlustDB = WanderlustDB or {}
+    if type(WanderlustDB) ~= "table" then WanderlustDB = {} end
     db = WanderlustDB
-    for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = (type(v) == "table") and {} or v end end
+    WL.Sanitize(db)
     if type(WanderlustCharDB) ~= "table" then WanderlustCharDB = {} end
     cdb = WanderlustCharDB
     buildTracker()
@@ -276,6 +346,11 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
       if C_ChatInfo and C_ChatInfo.PerformEmote then hooksecurefunc(C_ChatInfo, "PerformEmote", onEmote) end
     end
     C_Timer.NewTicker(5, WL.Tick)
+    return
+  end
+  if event == "PLAYER_LOGIN" then
+    -- the short /wl only when the game or another addon does not use it (every addon has loaded by now)
+    if SLASH_WANDERLUST2 == nil and WL.SlashFree("/wl") then SLASH_WANDERLUST2 = "/wl" end
     return
   end
   if not db then return end
@@ -298,7 +373,6 @@ end)
 
 -- Slash commands ------------------------------------------------------------------------------------------
 SLASH_WANDERLUST1 = "/wanderlust"
-SLASH_WANDERLUST2 = "/wl"
 SlashCmdList.WANDERLUST = function(input)
   local cmd = (input or ""):lower():match("^%s*(%S*)")
   if cmd == "off" or cmd == "pause" then
@@ -322,9 +396,10 @@ SlashCmdList.WANDERLUST = function(input)
   elseif cmd == "stats" then
     say(("adventures completed: %d. Current day streak: %d."):format(db.totalDone or 0, WL.Streak()))
   elseif cmd == "tomorrow" then
-    local list = WL.Pick(dateKey(time() + 86400), 3)
+    local list = WL.Pick(shiftedKey(1), 3)
     say("tomorrow: " .. list[1].text .. " / " .. list[2].text .. " / " .. list[3].text)
   else
+    if SLASH_WANDERLUST2 == nil then say("/wl is used by another addon; use /wanderlust here.") end
     say("v" .. WL.VERSION .. " commands: /wl (today) | tracker | stats | tomorrow | sound")
     say("/wl off pauses Wanderlust on this character (adventures still tick off quietly), /wl on resumes. /wl hide | show for the tracker.")
   end

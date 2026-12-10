@@ -2,7 +2,7 @@
 ## Title: Boonwise
 ## Notes: For priests, druids, mages and paladins: /boon lists who in your group is missing your class buff or about to lose it.
 ## Author: Forever Workshop
-## Version: 0.1.3
+## Version: 0.1.4
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/boonwise
 

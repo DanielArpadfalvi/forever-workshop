@@ -5,7 +5,7 @@
 
 local HL = {}
 _G.Haul = HL
-HL.VERSION = "0.1.3"
+HL.VERSION = "0.1.4"
 local DEFAULTS = { shown = true, best = {}, history = {} }
 local IDLE_END = 600    -- a session pauses after 10 minutes without loot
 local BEST_MIN = 5      -- a run must last 5 minutes to count as a zone best
@@ -18,6 +18,9 @@ local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff8fd18fHaul:|r " .. ms
 function HL.IsPaused() return type(HaulCharDB) == "table" and HaulCharDB.paused == true end
 -- Lines Haul prints on its own (run ended, new best): off with /haul quiet or while paused.
 local function note(msg) if not HL.IsPaused() and not (db and db.quiet) then say(msg) end end
+
+-- "1 node", "3 nodes"
+function HL.Nodes(n) return ("%d %s"):format(n, n == 1 and "node" or "nodes") end
 
 function HL.Money(c)
   c = math.floor(c or 0)
@@ -126,7 +129,8 @@ function HL.Rates(s)
   return s.nodes / hours, s.value / hours, mins
 end
 
-function HL.End()
+-- silent: end the run without any chat line (a stale run ended at login or /reload)
+function HL.End(silent)
   if not session then return end
   local s = session
   session = nil
@@ -139,7 +143,7 @@ function HL.End()
     local best = db.best[s.zone]
     if mins >= BEST_MIN and (not best or gph > best.gph) then
       db.best[s.zone] = { gph = gph, nph = nph }
-      if best then note(("new best in %s: %s per hour!"):format(s.zone, HL.Money(gph))) end
+      if best and not silent then note(("new best in %s: %s per hour!"):format(s.zone, HL.Money(gph))) end
     end
   end
   HL.Refresh()
@@ -168,7 +172,7 @@ function HL.Refresh()
   end
   if not session or not db.shown or HL.IsPaused() then frame:Hide(); return end
   local nph, gph, mins = HL.Rates()
-  frame.text:SetText(("|cff8fd18fHaul|r  %d nodes, %s\n%.0f nodes/h   %s/h   (%d min)"):format(session.nodes, HL.Money(session.value), nph, HL.Money(gph), math.floor(mins)))
+  frame.text:SetText(("|cff8fd18fHaul|r  %s, %s\n%.0f nodes/h   %s/h   (%d min)"):format(HL.Nodes(session.nodes), HL.Money(session.value), nph, HL.Money(gph), math.floor(mins)))
   frame:Show()
 end
 
@@ -176,7 +180,7 @@ function HL.Report(s)
   s = s or session
   if not s then say("no gathering run going. Loot a herb, ore or skin to start one."); return end
   local nph, gph, mins = HL.Rates(s)
-  say(("%s, %d min: %d nodes, %s (%s per hour)."):format(s.zone, math.floor(mins), s.nodes, HL.Money(s.value), HL.Money(gph)))
+  say(("%s, %d min: %s, %s (%s per hour)."):format(s.zone, math.floor(mins), HL.Nodes(s.nodes), HL.Money(s.value), HL.Money(gph)))
   local list = {}
   for name, it in pairs(s.items) do list[#list + 1] = { name = name, it = it } end
   table.sort(list, function(a, b) return a.it.value > b.it.value end)
@@ -195,9 +199,9 @@ ev:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 ev:SetScript("OnEvent", function(_, event, a1)
   if event == "ADDON_LOADED" then
     if a1 ~= "Haul" then return end
-    HaulDB = HaulDB or {}
+    HaulDB = type(HaulDB) == "table" and HaulDB or {}
     db = HaulDB
-    for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = type(v) == "table" and {} or v end end
+    HL.Sanitize(db)
     HaulCharDB = type(HaulCharDB) == "table" and HaulCharDB or {}
     HL.Restore()
   elseif event == "GET_ITEM_INFO_RECEIVED" then
@@ -207,7 +211,7 @@ ev:SetScript("OnEvent", function(_, event, a1)
     local z = zoneNow()
     if session and z and session.zone ~= "?" and z ~= session.zone then
       local s = HL.End()
-      if s and s.nodes > 0 then note(("run in %s ended: %d nodes, %s."):format(s.zone, s.nodes, HL.Money(s.value))) end
+      if s and s.nodes > 0 then note(("run in %s ended: %s, %s."):format(s.zone, HL.Nodes(s.nodes), HL.Money(s.value))) end
     elseif session and z and session.zone == "?" then session.zone = z end
   elseif event == "CHAT_MSG_LOOT" and db then
     if issecretvalue and issecretvalue(a1) then return end
@@ -215,6 +219,27 @@ ev:SetScript("OnEvent", function(_, event, a1)
     if link then HL.Add(link, n) end
   end
 end)
+-- Saved data is checked on load: wrong types are reset, broken entries dropped, the history capped.
+function HL.Sanitize(d)
+  for k, v in pairs(DEFAULTS) do
+    if type(v) == "table" then
+      if type(d[k]) ~= "table" then d[k] = {} end
+    elseif type(d[k]) ~= type(v) then d[k] = v end
+  end
+  local best = {}
+  for zone, b in pairs(d.best) do
+    if type(zone) == "string" and type(b) == "table" and type(b.gph) == "number" and type(b.nph) == "number" then
+      best[zone] = { gph = b.gph, nph = b.nph }
+    end
+  end
+  d.best = best
+  local hist = {}
+  for _, h in ipairs(d.history) do if type(h) == "table" then hist[#hist + 1] = h end end
+  while #hist > 30 do table.remove(hist, 1) end
+  d.history = hist
+  if d.quiet ~= nil and d.quiet ~= true then d.quiet = nil end
+end
+
 -- After /reload the saved run comes back if loot came less than IDLE_END ago (by the wall clock,
 -- since GetTime() restarts with the computer); an older one is ended into the history.
 function HL.Restore()
@@ -225,7 +250,7 @@ function HL.Restore()
   s.start, s.last = s.start + shift, s.last + shift
   if s.lastNode then s.lastNode = s.lastNode + shift end
   session = s
-  if idle > IDLE_END then HL.End() else HL.Refresh() end
+  if idle > IDLE_END then HL.End(true) else HL.Refresh() end -- quiet at login: no "new best" line
 end
 
 if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(15, function()

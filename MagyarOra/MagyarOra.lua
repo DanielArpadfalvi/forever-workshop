@@ -13,7 +13,7 @@ end
 
 local MI = {}
 _G.MagyarOra = MI
-MI.VERSION = "0.1.4"
+MI.VERSION = "0.1.5"
 local DEFAULTS = { mark = true, alert = true, sound = true, ekezet = false, alerted = {} }
 local db
 
@@ -133,6 +133,13 @@ function MI.Duration(sec)
   return ("%d perc"):format(m)
 end
 
+-- "+1", "-6", "+3,5" (half-hour zones such as India or Newfoundland)
+function MI.HourDiff(sec)
+  local h = sec / 3600
+  if h == math.floor(h) then return ("%+d"):format(h) end
+  return (("%+.1f"):format(h):gsub("%.", ","))
+end
+
 local function offLabel(off)
   local h = off / 3600
   local s = (h == math.floor(h)) and ("%+d"):format(h) or ("%+.1f"):format(h)
@@ -156,11 +163,15 @@ function MI.Lockouts()
   local out = {}
   if not GetNumSavedInstances or not GetSavedInstanceInfo then return out end
   local okn, count = pcall(GetNumSavedInstances)
-  count = okn and num(count) or 0
+  count = okn and num(count)
+  if not count then return out, true end   -- the list could not be read: unknown, not "none"
   for i = 1, count do
-    local ok, name, _, reset, _, locked, _, _, _, _, diffName = pcall(GetSavedInstanceInfo, i)
-    name, reset = ok and str(name), ok and num(reset)
-    if name and locked and not (issecretvalue and issecretvalue(locked)) and reset and reset > 0 then
+    local ok, name, _, reset, _, locked, extended, _, _, _, diffName = pcall(GetSavedInstanceInfo, i)
+    if not ok then return out, true end
+    name, reset = str(name), num(reset)
+    if issecretvalue and (issecretvalue(locked) or issecretvalue(extended)) then return out, true end
+    -- an extended lockout is a saved one too
+    if name and (locked or extended) and reset and reset > 0 then
       out[#out + 1] = { name = name, reset = reset, diff = str(diffName) }
     end
   end
@@ -172,17 +183,18 @@ function MI.Report()
   local now = time()
   local hu, loc, srv = MI.HuOffset(now), MI.LocalOffset(now), MI.ServerOffset(now)
   say(("Magyar idő: |cffffffff%s|r (%s)"):format(hhmm(now, hu), hu == 7200 and "nyári időszámítás" or "téli időszámítás"))
-  if loc ~= hu then say(("Nálad: |cffffffff%s|r (%s, %+d óra a magyarhoz képest)"):format(hhmm(now, loc), offLabel(loc), (loc - hu) / 3600)) end
+  if loc ~= hu then say(("Nálad: |cffffffff%s|r (%s, %s óra a magyarhoz képest)"):format(hhmm(now, loc), offLabel(loc), MI.HourDiff(loc - hu))) end
   if srv and srv ~= hu then say(("Szerveridő: |cffffffff%s|r (%s)"):format(hhmm(now, srv), offLabel(srv))) end
   local d, w = MI.DailyReset(), MI.WeeklyReset()
   if d then say(("Napi reset: %s, %s múlva"):format(MI.When(now + d, now), MI.Duration(d))) end
   if w then say(("Heti reset: %s, %s múlva"):format(MI.When(now + w, now), MI.Duration(w))) end
-  local locks = MI.Lockouts()
+  local locks, partial = MI.Lockouts()
   for i = 1, math.min(8, #locks) do
     local l = locks[i]
     say(("  %s%s: lejár %s (%s múlva)"):format(l.name, l.diff and l.diff ~= "" and (" (" .. l.diff .. ")") or "", MI.When(now + l.reset, now), MI.Duration(l.reset)))
   end
-  if #locks == 0 and GetNumSavedInstances then say("Nincs mentett kazamata vagy raid.") end
+  if partial then say("A mentett kazamaták listáját most nem tudom teljesen leolvasni, próbáld újra később.")
+  elseif #locks == 0 and GetNumSavedInstances then say("Nincs mentett kazamata vagy raid.") end
 end
 
 -- "20:30" értelmezése egy adott eltolásban (ma), és átváltása a többibe.
@@ -245,7 +257,7 @@ function MI.Tick(now)
     local at = math.floor((now + sec + 300) / 600)
     if db.alerted["w" .. at] or db.alerted[kind .. at] then return end
     for k in pairs(db.alerted) do
-      local t = tonumber(k:match("%d+$"))
+      local t = type(k) == "string" and tonumber(k:match("%d+$"))
       if not t or t < at - 6 then db.alerted[k] = nil end
     end
     db.alerted[kind .. at] = true
@@ -276,25 +288,50 @@ end
 local ev = CreateFrame("Frame")
 MI.events = ev
 for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN" }) do ev:RegisterEvent(e) end
+
+-- Is a slash command free (not used by the game or another addon)?
+function MI.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.MAGYARORA then return false end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "MAGYARORA" and type(key) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
 ev:SetScript("OnEvent", function(_, event, arg1)
   if event == "ADDON_LOADED" then
     if arg1 == "Blizzard_TimeManager" then hookClock() end
     if arg1 ~= "MagyarOra" then return end
-    MagyarOraDB = MagyarOraDB or {}
+    if type(MagyarOraDB) ~= "table" then MagyarOraDB = {} end
     db = MagyarOraDB
-    for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = type(v) == "table" and {} or v end end
+    -- damaged or foreign saved values fall back to the defaults
+    for k, v in pairs(DEFAULTS) do if type(db[k]) ~= type(v) then db[k] = type(v) == "table" and {} or v end end
+    local alerted, n = {}, 0
+    for k, v in pairs(db.alerted) do
+      if type(k) == "string" and v == true and k:match("^[dw]%d+$") and n < 50 then alerted[k] = true; n = n + 1 end
+    end
+    db.alerted = alerted
     MI.db = db
-    MagyarOraCharDB = MagyarOraCharDB or {}
+    if type(MagyarOraCharDB) ~= "table" then MagyarOraCharDB = {} end
     for _, e in ipairs(MARK_EVENTS) do AddChatFilter(e, filter) end
   elseif event == "PLAYER_LOGIN" then
+    -- the short /ora only when the game or another addon does not use it (every addon has loaded by now)
+    if SLASH_MAGYARORA2 == nil and MI.SlashFree("/ora") then SLASH_MAGYARORA2 = "/ora" end
+    if MI.ticker then return end   -- PLAYER_LOGIN comes once; no second ticker
     hookClock()
     if RequestRaidInfo then RequestRaidInfo() end
-    if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(30, function() MI.Tick() end) end
+    if C_Timer and C_Timer.NewTicker then MI.ticker = C_Timer.NewTicker(30, function() MI.Tick() end) end
   end
 end)
 
-SLASH_MAGYARORA1 = "/ora"
-SLASH_MAGYARORA2 = "/magyarora"
+SLASH_MAGYARORA1 = "/magyarora"
 SlashCmdList.MAGYARORA = function(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = cmd:lower()
@@ -322,6 +359,8 @@ SlashCmdList.MAGYARORA = function(input)
   elseif cmd == "jelol" or cmd == "jelöl" then db.mark = not db.mark; say("időpontok átváltása a chatben: " .. (db.mark and "be" or "ki"))
   elseif cmd == "riaszt" then db.alert = not db.alert; say("figyelmeztetés 15 perccel a reset előtt: " .. (db.alert and "be" or "ki"))
   elseif cmd == "ekezet" then db.ekezet = not db.ekezet; say(db.ekezet and "ő és ű betűk bekapcsolva" or "ő/ű helyett ö/ü (vagy telepítsd az Ékezetfixet)")
-  elseif cmd == "help" then say("v" .. MI.VERSION .. ": /ora | /ora 20:30 | helyi 19:30 | szerver 20:00 | jelol | riaszt | hang | off / on (szünet ezen a karakteren)")
+  elseif cmd == "help" then
+    if SLASH_MAGYARORA2 == nil then say("az /ora-t egy másik addon használja, itt a /magyarora működik.") end
+    say("v" .. MI.VERSION .. ": /ora | /ora 20:30 | helyi 19:30 | szerver 20:00 | jelol | riaszt | hang | off / on (szünet ezen a karakteren)")
   else MI.Report() end
 end

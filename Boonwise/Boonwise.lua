@@ -13,7 +13,7 @@ end
 local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
 Boonwise = {}
 local B = Boonwise
-B.VERSION = "0.1.3"
+B.VERSION = "0.1.4"
 B.SOON = 180
 
 -- class -> { buff names that count (single and group versions), who needs it ("all" or "mana") }
@@ -142,11 +142,14 @@ end
 
 function B.Slash(msg)
   local cmd = ((msg or ""):match("^%s*(.-)%s*$")):lower()
-  if cmd == "help" then print_("/boon  who in your group is missing your class buff"); return end
+  if cmd == "help" then print_("/boonwise (or /boon)  who in your group is missing your class buff"); return end
   if InCombatLockdown and InCombatLockdown() then print_("After the fight."); return end
   local r = B.Scan()
   if not r then print_("Your class has no group buff to track (priest, druid, mage and paladin do)."); return end
-  if #r.missing == 0 and #r.soon == 0 and #r.unknown == 0 then
+  if r.total == 0 and #r.unknown == 0 then
+    -- nobody alive, online and in range was checked: no verdict
+    print_("No one in range to check (dead, offline or out of range).")
+  elseif #r.missing == 0 and #r.soon == 0 and #r.unknown == 0 then
     print_(string.format("Everyone in range has %s (%d).", r.label, r.total))
   else
     if #r.missing > 0 then print_(string.format("|cffffd060Missing %s|r: %s", r.label, table.concat(r.missing, ", "))) end
@@ -156,9 +159,28 @@ function B.Slash(msg)
   if #r.out > 0 then print_("|cff888888Out of range: " .. table.concat(r.out, ", ") .. "|r") end
 end
 
+-- Is a slash command already used by the game or another addon?
+function B.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "BOONWISE" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function B.OnEvent(_, e)
   if e == "PLAYER_LOGIN" then
-    SLASH_BOONWISE1 = "/boon"; SLASH_BOONWISE2 = "/boonwise"
+    -- "/boonwise" always; the short "/boon" only if nothing else uses it
+    SLASH_BOONWISE1 = "/boonwise"
+    if not B.SlashTaken("/boon") then SLASH_BOONWISE2 = "/boon" end
     SlashCmdList.BOONWISE = B.Slash
   end
 end

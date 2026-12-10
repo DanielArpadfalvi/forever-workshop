@@ -5,10 +5,10 @@
 ## What it does
 - **Missing:** group members in range without your class buff: Fortitude, Mark of the Wild, Arcane Intellect, or a blessing from you.
 - **Running out:** those whose buff ends within 3 minutes.
-- **Smart about it:** Arcane Intellect is only asked for players with mana; dead, offline and out-of-range players are listed apart. Group versions (Prayer of Fortitude, Gift of the Wild, Arcane Brilliance, Greater Blessings) count.
+- **Smart about it:** Arcane Intellect is only asked for players with mana; dead and offline players are left out, out-of-range players are listed apart, and buffs the game hides are flagged for a check by hand instead of called missing. Group versions (Prayer of Fortitude, Gift of the Wild, Arcane Brilliance, Greater Blessings) count.
 
 ## Commands
-`/boon` (also `/boonwise`)
+`/boon` (also `/boonwise`; `/boon` only if no other addon uses it)
 
 ## Notes
 - Works in parties and raids. Out of combat only; nothing is cast for you and nothing is sent. Free and open source (MIT).

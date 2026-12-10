@@ -8,7 +8,7 @@
 - **Safe:** locked boxes are left alone, and it refuses while a vendor, bank, trade, mail or auction window is open (so nothing is sold or moved by mistake).
 
 ## Commands
-`/open` · `/open list` · `/open notify on|off` (also `/openwise`)
+`/open` · `/open list` · `/open notify on|off` · `/open off` / `/open on` (pause on this character). All also work as `/openwise`, which is always there; `/open` is only claimed if no other addon uses it.
 
 ## Notes
 - Nothing is opened by itself. Nothing is printed in combat and nothing is sent. Free and open source (MIT).

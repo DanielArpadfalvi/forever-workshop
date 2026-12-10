@@ -18,7 +18,7 @@ end
 
 local L = {}
 _G.MagyarLFG = L
-L.VERSION = "0.1.5"
+L.VERSION = "0.1.6"
 L.CHANNEL = "MagyarLFG"
 L.TAG = "[MLFG]"
 local DEFAULTS = { autojoin = true, hide = true, notify = true, sound = true, roles = {}, ttl = 1800, ekezet = false }
@@ -86,10 +86,23 @@ end
 
 -- "|" would break the message (and the field separator), so it becomes "/".
 local function clean(s) return ((s or ""):gsub("|", "/")) end
--- cut to at most n bytes without splitting an accented letter
+-- cut to at most n bytes without splitting an accented letter (a letter that fits whole is kept)
 local function cut(s, n)
   if #s <= n then return s end
-  return (s:sub(1, math.max(0, n)):gsub("[\192-\255][\128-\191]*$", ""))
+  if n <= 0 then return "" end
+  s = s:sub(1, n)
+  local i = n
+  while i > 0 do
+    local b = s:byte(i)
+    if b < 128 then return s end            -- ends on a plain ASCII byte
+    if b >= 192 then break end              -- found the lead byte of the last letter
+    i = i - 1
+  end
+  if i == 0 then return s end
+  local lead = s:byte(i)
+  local need = lead >= 240 and 4 or lead >= 224 and 3 or 2
+  if n - i + 1 < need then return s:sub(1, i - 1) end
+  return s
 end
 L.Cut = cut
 L.GOAL_MAX = 80
@@ -129,7 +142,10 @@ function L.Receive(msg, author)
   local e = L.Parse(msg)
   if not e or not author or author == "" then return nil end
   if e.kind == "closed" then L.list[author] = nil; L.Refresh(); return e end
+  -- a hand-typed line may be longer than ours: keep the shown goal short (whole letters only)
+  e.goal = cut(e.goal, L.GOAL_MAX)
   e.author = author
+  L.Prune()
   e.t = time()
   local isNew = not L.list[author] or L.list[author].goal ~= e.goal
   L.list[author] = e
@@ -166,11 +182,13 @@ function L.Sorted()
   return out
 end
 
+local function plain(v) return type(v) == "string" and not (issecretvalue and issecretvalue(v)) and v or nil end
 local function isOurChannel(...)
-  local base = select(9, ...)
-  local full = select(4, ...)
-  if type(base) == "string" and base:lower() == L.CHANNEL:lower() then return true end
-  return type(full) == "string" and full:lower():find(L.CHANNEL:lower(), 1, true) ~= nil
+  -- a hidden (secret) channel name is not ours: comparing it would raise an error
+  local base = plain(select(9, ...))
+  local full = plain(select(4, ...))
+  if base and base:lower() == L.CHANNEL:lower() then return true end
+  return full ~= nil and full:lower():find(L.CHANNEL:lower(), 1, true) ~= nil
 end
 L.isOurChannel = isOurChannel
 
@@ -188,11 +206,19 @@ function L.Send(text, urgent)
   end
   local now = GetTime()
   -- a "Betelt" (full) notice always goes out at once: it ends your own ad
-  if not urgent then
-    if now - lastPost < 30 then say(("várj még %d mp-et a következő hirdetésig."):format(math.ceil(30 - (now - lastPost)))); return false end
-    lastPost = now
+  if not urgent and now - lastPost < 30 then
+    say(("várj még %d mp-et a következő hirdetésig."):format(math.ceil(30 - (now - lastPost)))); return false
   end
-  SendChatMessage(text, "CHANNEL", nil, id)
+  local lockdown = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  if lockdown then
+    local okL, locked = pcall(lockdown)
+    if not okL or locked then say("a játék most nem enged chatüzenetet küldeni. Próbáld újra kicsit később."); return false end
+  end
+  if not pcall(SendChatMessage, text, "CHANNEL", nil, id) then
+    say("a hirdetést nem sikerült elküldeni. Próbáld újra.")
+    return false
+  end
+  if not urgent then lastPost = now end
   return true
 end
 
@@ -204,7 +230,8 @@ end
 function L.PostGroup(goal, roles, note)
   if not goal or goal == "" then say("mit viszel? /mlfg csoport Deadmines tank heal"); return end
   local lvl = UnitLevel and UnitLevel("player") or 0
-  local level = lvl > 0 and ("%d-%d"):format(math.max(1, lvl - 3), lvl + 3) or ""
+  -- WoW: Forever caps at level 60 (even if the client reports a higher maximum)
+  local level = lvl > 0 and ("%d-%d"):format(math.max(1, math.min(lvl, 60) - 3), math.min(60, lvl + 3)) or ""
   local max = (IsInRaid and IsInRaid()) and 40 or 5
   return L.Send(L.Format("group", goal, roles, level, ("%d/%d"):format(groupSize(), max), note))
 end
@@ -225,6 +252,21 @@ end
 -- Jelentkezés: a suttogást csak előkészíti, az Enter a tiéd.
 function L.Apply(e)
   if not e then return end
+  -- OpenChat would overwrite text you have typed but not sent yet
+  local U = ChatFrameUtil
+  local getters = { (U and U.GetActiveWindow) or ChatEdit_GetActiveWindow, (U and U.ChooseBoxForSend) or ChatEdit_ChooseBoxForSend }
+  for i = 1, 2 do
+    local fn = getters[i]
+    local okB, box = false, nil
+    if type(fn) == "function" then okB, box = pcall(fn) end
+    if okB and type(box) == "table" and type(box.GetText) == "function" then
+      local okT, t = pcall(box.GetText, box)
+      if not okT or (issecretvalue and issecretvalue(t)) or (type(t) == "string" and t:find("%S")) then
+        say("a chatablakban szöveg van. Előbb küldd el vagy töröld, aztán kattints újra.")
+        return
+      end
+    end
+  end
   local roles = {}
   for r in pairs(db.roles) do roles[#roles + 1] = r end
   table.sort(roles)
@@ -354,15 +396,25 @@ L.Filter = filter
 
 local ev = CreateFrame("Frame")
 L.events = ev
-for _, e in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "CHAT_MSG_CHANNEL" }) do ev:RegisterEvent(e) end
+for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "CHAT_MSG_CHANNEL" }) do ev:RegisterEvent(e) end
 ev:SetScript("OnEvent", function(_, event, msg, author, ...)
+  if event == "PLAYER_LOGIN" then
+    -- the short /mlfg only when the game or another addon does not use it (every addon has loaded by now)
+    if SLASH_MAGYARLFG2 == nil and L.SlashFree("/mlfg") then SLASH_MAGYARLFG2 = "/mlfg" end
+    return
+  end
   if event == "ADDON_LOADED" then
     if msg ~= "MagyarLFG" then return end
-    MagyarLFGDB = MagyarLFGDB or {}
+    if type(MagyarLFGDB) ~= "table" then MagyarLFGDB = {} end
     db = MagyarLFGDB
-    for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = type(v) == "table" and {} or v end end
+    -- damaged or foreign saved values fall back to the defaults
+    for k, v in pairs(DEFAULTS) do if type(db[k]) ~= type(v) then db[k] = type(v) == "table" and {} or v end end
+    local roles = {}
+    for _, r in pairs(L.ROLES) do if db.roles[r] == true then roles[r] = true end end
+    db.roles = roles
+    if db.ttl < 60 or db.ttl > 7200 then db.ttl = DEFAULTS.ttl end
     L.db = db
-    MagyarLFGCharDB = MagyarLFGCharDB or {}
+    if type(MagyarLFGCharDB) ~= "table" then MagyarLFGCharDB = {} end
     AddChatFilter("CHAT_MSG_CHANNEL", filter)
   elseif not db then return
   elseif event == "PLAYER_ENTERING_WORLD" then
@@ -374,8 +426,24 @@ ev:SetScript("OnEvent", function(_, event, msg, author, ...)
 end)
 if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(30, function() if db then L.Refresh() end end) end
 
-SLASH_MAGYARLFG1 = "/mlfg"
-SLASH_MAGYARLFG2 = "/magyarlfg"
+-- Is a slash command free (not used by the game or another addon)?
+function L.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.MAGYARLFG then return false end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "MAGYARLFG" and type(key) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+SLASH_MAGYARLFG1 = "/magyarlfg"
 SlashCmdList.MAGYARLFG = function(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = norm(cmd)
@@ -419,7 +487,8 @@ SlashCmdList.MAGYARLFG = function(input)
     db.autojoin = not db.autojoin
     say("automatikus belépés a " .. L.CHANNEL .. " csatornába: " .. (db.autojoin and "be" or "ki (belépni: /mlfg join)"))
   elseif cmd == "help" then
+    if SLASH_MAGYARLFG2 == nil then say("az /mlfg-t egy másik addon használja, itt a /magyarlfg működik.") end
     say("v" .. L.VERSION .. ": /mlfg (ablak) | csoport <cél> [tank heal dps] [- megj] | keresek <cél> [szerep] | betelt | szerepem <szerepek> | join | autojoin | csend | nyers")
-    say("/mlfg off | on: szünet vagy újraindítás ezen a karakteren | hang: hangjelzés ki/be")
+    say("/mlfg off | on: szünet vagy újraindítás ezen a karakteren | hang: hangjelzés ki/be | ekezet: ő/ű betűk")
   else L.Window() end
 end

@@ -2,7 +2,7 @@
 ## Title: Magyar Óra
 ## Notes: Magyar idő mindenhol: resetek és lockoutok magyar időben, átváltás külföldről játszóknak (/ora 20:30). /ora
 ## Author: Forever Workshop
-## Version: 0.1.4
+## Version: 0.1.5
 ## SavedVariables: MagyarOraDB
 ## SavedVariablesPerCharacter: MagyarOraCharDB
 ## OptionalDeps: Ekezetfix

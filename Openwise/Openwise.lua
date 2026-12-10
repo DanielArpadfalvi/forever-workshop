@@ -4,7 +4,7 @@
 -- macro "/open" to a key to empty them quickly). Locked boxes are left alone. Nothing is opened by itself.
 Openwise = {}
 local O = Openwise
-O.VERSION = "0.1.3"
+O.VERSION = "0.1.4"
 O.SKIP = { "Lockbox", "Junkbox", "Footlocker", "Locked" }   -- only used when the item's tooltip cannot be read
 O.RETRY = 15          -- seconds: an item that did not open on the last /open is skipped for this long
 
@@ -145,7 +145,7 @@ function O.Open()
 end
 
 local function help()
-  print_("/open  open the next item  ·  /open list  ·  /open notify on|off")
+  print_("/open (or /openwise)  open the next item  ·  /open list  ·  /open notify on|off")
   print_("/open off  pause Openwise on this character (no notes)  ·  /open on  resume")
 end
 
@@ -178,13 +178,33 @@ function O.OnEvent(_, e)
   end
 end
 
+-- Is a slash command already used by the game or another addon?
+function O.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "OPENWISE" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function O.Init()
-  OpenwiseDB = OpenwiseDB or {}
-  for k, v in pairs(defaults) do if OpenwiseDB[k] == nil then OpenwiseDB[k] = v end end
+  if type(OpenwiseDB) ~= "table" then OpenwiseDB = {} end
+  for k, v in pairs(defaults) do if type(OpenwiseDB[k]) ~= type(v) then OpenwiseDB[k] = v end end
   O.db = OpenwiseDB
   if type(OpenwiseCharDB) ~= "table" then OpenwiseCharDB = {} end
+  if OpenwiseCharDB.paused ~= nil and type(OpenwiseCharDB.paused) ~= "boolean" then OpenwiseCharDB.paused = nil end
   O.Scan(true)
-  SLASH_OPENWISE1 = "/open"; SLASH_OPENWISE2 = "/openwise"
+  -- "/openwise" always; the short "/open" only if no other addon uses it
+  SLASH_OPENWISE1 = "/openwise"
+  if not O.SlashTaken("/open") then SLASH_OPENWISE2 = "/open" end
   SlashCmdList.OPENWISE = O.Slash
 end
 

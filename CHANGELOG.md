@@ -2,6 +2,30 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Boonwise 0.1.4 (2026-12-10)
+- /boon no longer says "everyone has your buff" when nobody in range could be checked.
+- /boonwise always works; the short /boon is only claimed if no other addon uses it.
+
+## Update: Haul 0.1.4 (2026-12-10)
+- No more "new best" line in chat at login when an old run is closed.
+- "1 node" instead of "1 nodes"; damaged saved data is repaired on load instead of causing errors.
+
+## Update: Openwise 0.1.4 (2026-12-10)
+- /openwise always works; the short /open is only claimed if no other addon uses it.
+- Damaged saved settings are reset at login instead of causing an error.
+
+## Update: MagyarLFG 0.1.6 (2026-12-10)
+- Javítva: az ékezetes betű nem vész el a hirdetés végén, a szintsáv nem lép túl a 60-as szinten, és a Jelentkezem gomb nem írja felül a chatbe begépelt szöveget.
+- Biztonságosabb küldés: ha a játék épp letiltja a chatet, szól, és nem számít bele a 30 mp-es várakozásba; a /mlfg csak akkor a miénk, ha más addon nem használja (a /magyarlfg mindig működik).
+
+## Update: MagyarOra 0.1.5 (2026-12-10)
+- Javítva: félórás időzónában (pl. India) pontos az eltérés, a meghosszabbított lockout is látszik, és ha a lista nem olvasható, nem írja, hogy nincs mentett kazamata.
+- A sérült mentett adatok nem okoznak hibát; az /ora csak akkor a miénk, ha más addon nem használja (a /magyarora mindig működik).
+
+## Update: Wanderlust 0.1.5 (2026-12-10)
+- The day streak no longer breaks on daylight-saving switch days, and the tracker moves to the new day's adventures at midnight by itself.
+- Damaged saved data no longer causes errors; /wl is only claimed if no other addon uses it (/wanderlust always works).
+
 ## Update: Alarmwise 0.1.4 (2026-12-10)
 - The short /timer and /alarm commands are used only when no other addon has them; /alarmwise always works.
 - The centre-screen alarm text uses the current client's raid-warning display, and broken saved timers no longer cause errors.

@@ -42,7 +42,8 @@ function P.Refresh()
   if not ui or not ui:IsShown() then return end
   local s, t, p, j = P.Stats()
   local last = P.char and P.char.last and ("last look " .. P.Day(P.char.last)) or "no look yet"
-  ui.header:SetText(string.format("%d changes  ·  %d spells, %d talents, %d pet abilities remembered  ·  %s", j, s, t, p, last))
+  ui.header:SetText(string.format("%s  ·  %s, %s, %s remembered  ·  %s", P.Count(j, "change"), P.Count(s, "spell"), P.Count(t, "talent"),
+    P.Count(p, "pet ability", "pet abilities"), last))
   ui.detail:SetText(P.LogText(ui.filter))
   ui.child:SetHeight(math.max(1, (ui.detail.GetStringHeight and ui.detail:GetStringHeight() or 300) + 10))
   for key, b in pairs(ui.tabs) do if key == ui.filter then b:LockHighlight() else b:UnlockHighlight() end end
@@ -73,7 +74,7 @@ end
 function P.ShareClick(want)
   local n, info = P.Share(want, ui and ui.filter or "all")
   if ui then
-    ui.msg = n and string.format("Asked %s about %d change(s).", info:lower(), n) or info
+    ui.msg = n and string.format("Asked %s about %s.", (info:lower():gsub("_", " ")), P.Count(n, "change")) or info
     P.Refresh()
   end
   return n, info
@@ -125,7 +126,7 @@ function P.BuildUI()
   ui.check = button(ui, "Look again", 92); ui.check:SetPoint("RIGHT", ui.party, "LEFT", -6, 0)
   ui.check:SetScript("OnClick", function()
     local res, why = P.Scan("manual")
-    ui.msg = res and (res.found > 0 and (res.found .. " new change(s).") or "No unexplained change.") or (why == "combat" and "After the fight." or "Paused.")
+    ui.msg = res and (res.found > 0 and (P.Count(res.found, "new change") .. ".") or "No unexplained change.") or (why == "combat" and "After the fight." or "Paused.")
     P.Refresh()
   end)
   ui.status = ui:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -136,6 +137,7 @@ function P.BuildUI()
 
   ui:SetScript("OnShow", function() P.Refresh() end)
   ui:SetScript("OnHide", function()
+    if ui:IsShown() then return end   -- Alt+Z hid the whole UI; the window was not closed
     if ui.auto then P.autoClosed = true end   -- closed after it opened by itself: no more auto-opening this session
     ui.auto = nil
     ui.msg = nil

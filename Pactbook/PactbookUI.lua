@@ -51,6 +51,7 @@ function P.BuildUI()
   ui:SetScript("OnShow", function() P.Refresh() end)
   -- closed at a chain NPC (X or Esc): do not open again at that NPC this session
   ui:SetScript("OnHide", function()
+    if ui:IsShown() then return end   -- Alt+Z hid the whole UI; the window was not closed
     if P.session.npc then P.session.dismissed[P.session.npc] = true; P.session.npc = nil end
   end)
   return ui

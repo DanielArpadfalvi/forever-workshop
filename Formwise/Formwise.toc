@@ -2,7 +2,7 @@
 ## Title: Formwise
 ## Notes: Druid form bars: which cat, prowl, bear and moonkin abilities you know but never put on that form's bar, and which buttons there can't be used in the form. Fills empty slots only when you ask.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: FormwiseDB
 ## SavedVariablesPerCharacter: FormwiseCharDB
 ## X-License: MIT

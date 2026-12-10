@@ -11,7 +11,8 @@
 -- install it, and nothing is sent anywhere unless you press a button.
 Tunebook = {}
 local P = Tunebook
-P.VERSION = "0.1.0"
+P.VERSION = "0.1.1"
+P.CMD = "/tune"
 P.CONFIRM_SECS = 30        -- a new value must be read again this much later (or in a later session)
 P.SCAN_DELAY = 8           -- first look after login, once the spell data is loaded
 P.RESCAN_DELAY = 3         -- debounce for spellbook / talent / gear events
@@ -25,7 +26,11 @@ P.TOOLTIP_DAYS = 30
 
 local defaults = { alerts = true, auto = false, tooltip = true, sound = false }
 
-local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff7fb8ffTunebook|r " .. msg) end
+local function print_(msg)
+  -- when another addon owns /tune, every hint names /tunebook instead
+  if P.CMD ~= "/tune" then msg = msg:gsub("/tune([%s%)%.,])", P.CMD .. "%1"):gsub("/tune$", P.CMD) end
+  DEFAULT_CHAT_FRAME:AddMessage("|cff7fb8ffTunebook|r " .. msg)
+end
 P.print = print_
 
 local function secret(...)
@@ -92,6 +97,9 @@ function P.Percent(o, v)
   if r == 0 then return "" end
   return string.format(" (%s%d%%)", p > 0 and "+" or "-", r)
 end
+
+-- "1 spell", "3 spells"
+function P.Count(n, one, many) return n .. " " .. (n == 1 and one or (many or (one .. "s"))) end
 
 local function words(s) local out = {}; for w in (s or ""):gmatch("%S+") do out[#out + 1] = w end; return out end
 local function clip(s, n) if #s > n then return s:sub(1, n - 3) .. "..." end return s end
@@ -841,12 +849,18 @@ function P.ShareChannel(want)
   local inGroup = IsInGroup and call(IsInGroup)
   local inGuild = IsInGuild and call(IsInGuild)
   if want == "guild" then return inGuild and "GUILD" or nil end
-  if want == "party" or want == "group" then
-    if inRaid then return "RAID" end
-    if inGroup then return "PARTY" end
-    return nil
-  end
-  if inRaid then return "RAID" elseif inGroup then return "PARTY" elseif inGuild then return "GUILD" end
+  -- an instance-only group (battleground, dungeon finder) talks in INSTANCE_CHAT
+  local inst, home = rawget(_G, "LE_PARTY_CATEGORY_INSTANCE"), rawget(_G, "LE_PARTY_CATEGORY_HOME")
+  local instOnly = inst and home and IsInGroup and call(IsInGroup, inst) == true and call(IsInGroup, home) ~= true
+  local groupCh = instOnly and "INSTANCE_CHAT" or (inRaid and "RAID") or (inGroup and "PARTY") or nil
+  if want == "party" or want == "group" then return groupCh end
+  if groupCh then return groupCh elseif inGuild then return "GUILD" end
+end
+
+function P.ChatLockdown()
+  local f = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  if type(f) ~= "function" then return false end
+  return call(f) == true
 end
 
 local function send(msg, channel)
@@ -860,14 +874,17 @@ function P.Share(want, filter)
   local channel = P.ShareChannel(want)
   if not channel then return nil, want == "guild" and "You are not in a guild." or "You are not in a group." end
   if P.lastShare and now() - P.lastShare < P.SHARE_GAP then return nil, "Just shared; wait a few seconds." end
+  if P.ChatLockdown() then return nil, "Chat is locked right now (encounter in progress); nothing was sent." end
   local list = P.Entries(filter or "all")
   local mine = {}
   for _, e in ipairs(list) do if e.k ~= "build" then mine[#mine + 1] = e end end
   local lines = P.ShareLines(mine)
   if #lines == 0 then return nil, "Nothing to share yet." end
   local n = 0
-  for _, l in ipairs(lines) do if send(l, channel) then n = n + 1 end end
+  -- a "|" the chat would read as an escape code is sent as "/"
+  for _, l in ipairs(lines) do if send((l:gsub("|", "/")), channel) then n = n + 1 end end
   P.lastShare = now()
+  if n == 0 then return nil, "The message could not be sent." end
   return n, channel
 end
 
@@ -984,21 +1001,22 @@ function P.Slash(msg)
   elseif cmd == "check" then
     local res, why = P.Scan("manual")
     if not res then print_(why == "combat" and "In combat: Tunebook looks again when the fight is over." or "Not now."); return end
-    print_(string.format("Looked at %d spells, %d talents and %d pet abilities: %s.", res.spells, res.talents, res.pet,
-      res.found > 0 and (res.found .. " new change(s), see /tune") or "no unexplained change"))
+    print_(string.format("Looked at %s, %s and %s: %s.", P.Count(res.spells, "spell"), P.Count(res.talents, "talent"),
+      P.Count(res.pet, "pet ability", "pet abilities"), res.found > 0 and (P.Count(res.found, "new change") .. ", see /tune") or "no unexplained change"))
     P.Deliver()
   elseif cmd == "report" then
     if P.ShowReport then P.ShowReport() end
   elseif cmd == "share" then
     local n, info = P.Share(arg ~= "" and arg or nil)
-    if n then print_(string.format("Asked %s about %d change(s).", info:lower(), n)) else print_(info) end
+    if n then print_(string.format("Asked %s about %s.", (info:lower():gsub("_", " ")), P.Count(n, "change"))) else print_(info) end
   elseif cmd == "ignore" or cmd == "unignore" then
     if arg == "" then print_("Which spell? /tune ignore <spell name>"); return end
     P.db.ignore[arg] = cmd == "ignore" or nil
     print_((cmd == "ignore" and "Ignoring " or "Watching again: ") .. rawArg .. ".")
   elseif cmd == "stats" then
     local s, t, p, j = P.Stats()
-    print_(string.format("This character: %d spells, %d talents and %d pet abilities remembered. %d changes in the log.", s, t, p, j))
+    print_(string.format("This character: %s, %s and %s remembered. %s in the log.", P.Count(s, "spell"), P.Count(t, "talent"),
+      P.Count(p, "pet ability", "pet abilities"), P.Count(j, "change")))
     if P.char and P.char.last then print_("Last look: " .. P.Day(P.char.last) .. ". Values moved by your own changes this session: " .. (P.moved or 0) .. ".") end
   elseif cmd == "alerts" or cmd == "auto" or cmd == "tooltip" or cmd == "sound" then
     P.db[cmd] = onoff(arg, P.db[cmd])
@@ -1028,6 +1046,23 @@ function P.SetupChar()
   if type(TunebookCharDB) ~= "table" then TunebookCharDB = {} end
   local c = TunebookCharDB
   for _, k in ipairs({ "spells", "talents", "pet", "gone", "ctx" }) do if type(c[k]) ~= "table" then c[k] = {} end end
+  -- records are rebuilt: only tables under string keys, and their helper tables only when they are tables
+  for _, k in ipairs({ "spells", "talents", "pet", "ctx" }) do
+    local clean = {}
+    for key, r in pairs(c[k]) do
+      if type(key) == "string" and type(r) == "table" then
+        for _, sub in ipairs({ "pend", "st", "dy", "miss" }) do if r[sub] ~= nil and type(r[sub]) ~= "table" then r[sub] = nil end end
+        clean[key] = r
+      end
+    end
+    c[k] = clean
+  end
+  local gone = {}
+  for key, t in pairs(c.gone) do if type(key) == "string" and type(t) == "number" then gone[key] = t end end
+  c.gone = gone
+  if c.lastParts ~= nil and type(c.lastParts) ~= "table" then c.lastParts = nil end
+  for _, k in ipairs({ "scans", "count", "talCount", "last" }) do if c[k] ~= nil and type(c[k]) ~= "number" then c[k] = nil end end
+  if c.paused ~= true then c.paused = nil end
   P.char = c
 end
 
@@ -1037,8 +1072,19 @@ function P.Setup()
   for k, v in pairs(defaults) do if type(db[k]) ~= "boolean" then db[k] = v end end
   for _, k in ipairs({ "journal", "ignore" }) do if type(db[k]) ~= "table" then db[k] = {} end end
   local clean = {}
-  for _, e in ipairs(db.journal) do if type(e) == "table" and type(e.k) == "string" then clean[#clean + 1] = e end end
+  for _, e in ipairs(db.journal) do
+    if type(e) == "table" and type(e.k) == "string" then
+      if type(e.t) ~= "number" then e.t = nil end
+      if e.chars ~= nil and type(e.chars) ~= "table" then e.chars = nil end
+      if e.q ~= nil and type(e.q) ~= "string" then e.q = nil end
+      clean[#clean + 1] = e
+    end
+  end
+  while #clean > P.JOURNAL_MAX do table.remove(clean, 1) end
   db.journal = clean
+  local ignore = {}
+  for k, v in pairs(db.ignore) do if type(k) == "string" and v == true then ignore[k] = true end end
+  db.ignore = ignore
   if type(db.nextId) ~= "number" then db.nextId = 0 end
   for _, e in ipairs(db.journal) do if type(e.no) ~= "number" then db.nextId = db.nextId + 1; e.no = db.nextId end end
   if type(db.seenUpTo) ~= "number" then db.seenUpTo = db.nextId end
@@ -1071,13 +1117,31 @@ local function hookTooltips()
   end
 end
 
+function P.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= P.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "TUNEBOOK" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or secret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function P.Init()
   if P.ready then return end
   P.ready = true
   P.Setup()
   P.loginAt = now()
   hookTooltips()
-  SLASH_TUNEBOOK1 = "/tune"; SLASH_TUNEBOOK2 = "/tunebook"
+  -- /tunebook always; the short /tune only when nothing else uses it
+  SLASH_TUNEBOOK1 = "/tunebook"
+  if P.SlashFree("/tune") then SLASH_TUNEBOOK2 = "/tune"; P.CMD = "/tune" else SLASH_TUNEBOOK2 = nil; P.CMD = "/tunebook" end
   SlashCmdList.TUNEBOOK = P.Slash
   -- spell data fills in after login: the first look is a few seconds later, and quiet either way
   P.RequestScan("login", P.SCAN_DELAY)

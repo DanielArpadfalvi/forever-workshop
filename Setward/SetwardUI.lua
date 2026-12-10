@@ -92,6 +92,8 @@ function S.BuildCard()
   card.sets:SetPoint("LEFT", card.keep, "RIGHT", 4, 0)
   -- closing the card (X, Esc) is the same as Keep: the swap is not offered again
   card:SetScript("OnHide", function()
+    -- still "shown" means the whole UI was hidden (Alt+Z, a cinematic): not an answer, the card comes back with it
+    if card:IsShown() then return end
     local a = card.alert
     card.alert = nil
     if not S.quietHide and a and not a.sample then S.Keep(a) end

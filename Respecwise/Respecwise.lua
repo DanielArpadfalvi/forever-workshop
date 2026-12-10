@@ -13,7 +13,7 @@
 -- Out-of-combat trainer and money events only: no combat log, nothing sent, nothing clicked for you.
 Respecwise = {}
 local R = Respecwise
-R.VERSION = "0.1.1"
+R.VERSION = "0.1.2"
 R.DAY = 86400
 R.WEEK = 7 * 86400              -- the step length players report; replaced by what is learned
 R.MAX_HISTORY = 60
@@ -153,10 +153,43 @@ function R.NumGroups()
   return n or 1
 end
 
--- "31/20/0": points per talent tree (classic talent API; nil where the client has none).
+-- 12.x clients (Forever): talents live in C_Traits / C_ClassTalents. Points per tree (a single tree split into
+-- sub-trees counts per sub-tree), in the order the client lists them; nil when any read fails or looks odd.
+local function traitBuild()
+  local CT, T = C_ClassTalents, C_Traits
+  if not (CT and T and T.GetConfigInfo and T.GetTreeNodes and T.GetNodeInfo) then return nil end
+  local cfg = num(call(CT.GetActiveConfigID))
+  if not cfg then return nil end
+  local info = call(T.GetConfigInfo, cfg)
+  local trees = type(info) == "table" and type(info.treeIDs) == "table" and info.treeIDs
+  if not trees or #trees == 0 then return nil end
+  local spent, order = {}, {}
+  for ti, tree in ipairs(trees) do
+    local nodes = call(T.GetTreeNodes, tree)
+    if type(nodes) ~= "table" then return nil end
+    for _, nodeID in ipairs(nodes) do
+      local n = call(T.GetNodeInfo, cfg, nodeID)
+      if type(n) ~= "table" then return nil end   -- a failed read: no build rather than a wrong one
+      if num(n.ID) and n.ID ~= 0 and n.isVisible ~= false and (num(n.maxRanks) or 0) > 0 then
+        local sub = #trees == 1 and num(n.subTreeID)
+        local k = sub and ("s" .. sub) or ("t" .. ti)
+        local r = num(n.ranksPurchased) or num(n.currentRank)
+        if r == nil then return nil end
+        if not spent[k] then spent[k] = 0; order[#order + 1] = k end
+        spent[k] = spent[k] + r
+      end
+    end
+  end
+  if #order == 0 or #order > 5 then return nil end
+  local parts = {}
+  for i, k in ipairs(order) do parts[i] = tostring(spent[k]) end
+  return table.concat(parts, "/")
+end
+
+-- "31/20/0": points per talent tree (classic talent API, else C_Traits; nil where the client has neither).
 function R.Build()
   local n = num(call(GetNumTalentTabs))
-  if not n or n < 1 then return nil end
+  if not n or n < 1 then return rest(pcall(traitBuild)) end
   local parts = {}
   for t = 1, math.min(n, 5) do
     local a, _, c, _, e = call(GetTalentTabInfo, t)
@@ -819,7 +852,23 @@ function R.Init()
     end
   end
   db.chars = type(db.chars) == "table" and db.chars or {}
-  for k, v in pairs(db.chars) do if type(k) ~= "string" or type(v) ~= "table" then db.chars[k] = nil end end
+  for k, v in pairs(db.chars) do
+    if type(k) ~= "string" or type(v) ~= "table" then
+      db.chars[k] = nil
+    else
+      if type(v.name) ~= "string" then v.name = nil end
+      if type(v.level) ~= "number" then v.level = nil end
+      if type(v.spent) ~= "number" then v.spent = nil end
+      if type(v.groups) ~= "number" then v.groups = nil end
+      if type(v.t) ~= "number" then v.t = nil end
+      if type(v.tracks) ~= "table" then v.tracks = nil
+      else
+        for kind, tr in pairs(v.tracks) do
+          if type(tr) ~= "table" or type(tr.k) ~= "number" or type(tr.t) ~= "number" or tr.k < 1 then v.tracks[kind] = nil end
+        end
+      end
+    end
+  end
   RespecwiseCharDB = type(RespecwiseCharDB) == "table" and RespecwiseCharDB or {}
   me = RespecwiseCharDB
   me.tracks = type(me.tracks) == "table" and me.tracks or {}
@@ -834,7 +883,13 @@ function R.Init()
   me.history = type(me.history) == "table" and me.history or {}
   for i = #me.history, 1, -1 do
     local e = me.history[i]
-    if type(e) ~= "table" or type(e.t) ~= "number" or type(e.cost) ~= "number" then table.remove(me.history, i) end
+    if type(e) ~= "table" or type(e.t) ~= "number" or type(e.cost) ~= "number" then table.remove(me.history, i)
+    else
+      if type(e.build) ~= "string" then e.build = nil end
+      if type(e.kind) ~= "string" then e.kind = "talents" end
+      if type(e.group) ~= "number" then e.group = nil end
+      if type(e.groups) ~= "number" then e.groups = nil end
+    end
   end
   while #me.history > R.MAX_HISTORY do table.remove(me.history) end
   me.spent = type(me.spent) == "table" and me.spent or {}
@@ -988,12 +1043,31 @@ function R.Hook()
   end
 end
 
+-- Is a slash command free (not used by the game or another addon)?
+function R.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= R.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "RESPECWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or isSecret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function R.OnEvent(_, event, ...)
   if event == "ADDON_LOADED" then
     local name = ...
     if isSecret(name) or name ~= "Respecwise" then return end
     R.Init()
-    SLASH_RESPECWISE1 = "/rsp"; SLASH_RESPECWISE2 = "/respecwise"
+    -- /respecwise always; the short /rsp only when no other addon or the game uses it
+    SLASH_RESPECWISE1 = "/respecwise"
+    if R.SlashFree("/rsp") then SLASH_RESPECWISE2 = "/rsp" else SLASH_RESPECWISE2 = nil end
     SlashCmdList.RESPECWISE = R.Slash
     R.Hook()
     return

@@ -10,7 +10,7 @@
 -- Forever's reworked sets are read as they are now. Out-of-combat APIs only; nothing is sent; nothing protected is called.
 Setward = {}
 local S = Setward
-S.VERSION = "0.1.1"
+S.VERSION = "0.1.2"
 S.DEBOUNCE = 0.3          -- seconds: several slots change at once in a gear swap
 S.ALERT_TTL = 900         -- seconds an unanswered "bonus lost" card stays valid
 S.MIN_THRESHOLD = 2       -- set bonuses start at 2 pieces
@@ -701,8 +701,9 @@ function S.ItemAt(bag, slot)
 end
 
 -- Set pieces in the given bags: { bag, slot, id, link, key, uid } (uid tells two copies of one item apart).
+-- Second result: item ID -> count of wearable items whose set is not known yet (still loading, or read in combat).
 function S.ScanPieces(bags)
-  local out = {}
+  local out, unresolved = {}, {}
   for _, bag in ipairs(bags) do
     for slot = 1, math.min(numSlots(bag), 200) do
       local it = S.ItemAt(bag, slot)
@@ -713,23 +714,46 @@ function S.ScanPieces(bags)
           if key == nil and not inCombat() then key = S.SetKey(it.link or it.id, nil, nil, bag, slot) end
           if key then
             out[#out + 1] = { bag = bag, slot = slot, id = it.id, link = it.link, key = key, uid = bag .. ":" .. slot }
+          elseif key == nil then
+            unresolved[it.id] = (unresolved[it.id] or 0) + 1
           end
+        elseif not info then
+          unresolved[it.id] = (unresolved[it.id] or 0) + 1
         end
       end
     end
   end
-  return out
+  return out, unresolved
 end
 
 function S.BagPieces() local bags = S.BagLists(); return S.ScanPieces(bags) end
 
+-- A piece whose data is still loading is not "gone": what the last visit saw of it is kept, and the bank is read
+-- again when the item data arrives.
+S.MAX_BANK = 200
 function S.ScanBank()
   if not session.bankOpen or not me then return end
   local _, bank = S.BagLists()
   local list = {}
-  for _, p in ipairs(S.ScanPieces(bank)) do list[#list + 1] = { id = p.id, link = p.link, key = p.key } end
+  local pieces, unresolved = S.ScanPieces(bank)
+  for _, p in ipairs(pieces) do list[#list + 1] = { id = p.id, link = p.link, key = p.key } end
+  for _, old in ipairs(me.bank or {}) do
+    local n = type(old) == "table" and unresolved[old.id]
+    if n and n > 0 and old.key then
+      unresolved[old.id] = n - 1
+      list[#list + 1] = old
+    end
+  end
+  while #list > S.MAX_BANK do table.remove(list) end
   me.bank, me.bankAt = list, now()
+  session.bankPending = next(unresolved) ~= nil or nil
   render()
+end
+
+function S.RescanBankSoon()
+  if session.bankTimer then return end
+  session.bankTimer = true
+  after(0.5, function() session.bankTimer = nil; if session.bankOpen then S.ScanBank() end end)
 end
 
 -- Where this exact copy is in your bags (same enchant, suffix, gems: the full item string). Another copy of the
@@ -940,16 +964,34 @@ function S.Init()
   for k, rec in pairs(db.sets) do
     if type(k) ~= "string" or type(rec) ~= "table" then db.sets[k] = nil
     else
-      rec.order = type(rec.order) == "table" and rec.order or {}
-      rec.n = type(rec.n) == "table" and rec.n or {}
-      rec.hi = type(rec.hi) == "table" and rec.hi or {}
-      rec.pieces = type(rec.pieces) == "table" and rec.pieces or {}
+      local order = {}
+      for _, t in ipairs(type(rec.order) == "table" and rec.order or {}) do if type(t) == "string" then order[#order + 1] = t end end
+      rec.order = order
+      for _, f in ipairs({ "n", "hi" }) do
+        local m = {}
+        if type(rec[f]) == "table" then
+          for t, v in pairs(rec[f]) do if type(t) == "string" and type(v) == "number" and v == v then m[t] = v end end
+        end
+        rec[f] = m
+      end
+      local pieces = {}
+      for _, t in ipairs(type(rec.pieces) == "table" and rec.pieces or {}) do if type(t) == "string" then pieces[#pieces + 1] = t end end
+      rec.pieces = pieces
+      if type(rec.name) ~= "string" then rec.name = nil end
+      if type(rec.total) ~= "number" then rec.total = nil end
     end
   end
   SetwardCharDB = type(SetwardCharDB) == "table" and SetwardCharDB or {}
   me = SetwardCharDB
   me.ignore = type(me.ignore) == "table" and me.ignore or {}
   me.bank = type(me.bank) == "table" and me.bank or {}
+  for i = #me.bank, 1, -1 do
+    local p = me.bank[i]
+    if type(p) ~= "table" or type(p.id) ~= "number" or (type(p.key) ~= "string") then table.remove(me.bank, i)
+    elseif type(p.link) ~= "string" then p.link = nil end
+  end
+  while #me.bank > S.MAX_BANK do table.remove(me.bank) end
+  for k, v in pairs(me.ignore) do if type(k) ~= "string" or v ~= true then me.ignore[k] = nil end end
   S.db, S.me = db, me
 end
 
@@ -1090,12 +1132,31 @@ function S.InstallTooltip()
   end
 end
 
+-- Is a slash command free (not used by the game or another addon)?
+function S.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= S.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "SETWARD" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or isSecret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function S.OnEvent(_, event, ...)
   if event == "ADDON_LOADED" then
     local name = ...
     if isSecret(name) or name ~= "Setward" then return end
     S.Init()
-    SLASH_SETWARD1 = "/setward"; SLASH_SETWARD2 = "/sward"
+    -- /setward always; the short /sward only when no other addon or the game uses it
+    SLASH_SETWARD1 = "/setward"
+    if S.SlashFree("/sward") then SLASH_SETWARD2 = "/sward" else SLASH_SETWARD2 = nil end
     SlashCmdList.SETWARD = S.Slash
     S.InstallTooltip()
     return
@@ -1116,6 +1177,7 @@ function S.OnEvent(_, event, ...)
   elseif event == "PLAYERBANKSLOTS_CHANGED" then S.ScanBank()
   elseif event == "GET_ITEM_INFO_RECEIVED" then
     if not session.equip and not inCombat() then S.CheckChange() end
+    if session.bankOpen and session.bankPending then S.RescanBankSoon() end
     render()
   end
 end

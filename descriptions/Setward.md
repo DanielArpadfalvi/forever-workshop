@@ -13,7 +13,7 @@ On December 9, the day the Tier 1 sets went live, WoW: Forever players found out
 - **Per-set alerts.** Leaving a set on purpose? Turn its alerts off (`/setward ignore <set>` or the window's Alerts button).
 
 ## Commands
-`/setward` window · `/setward check` (the same in chat) · `/setward back` · `/setward keep` · `/setward ignore <set>` · `/setward watch <set>` · `/setward tooltip on|off` · `/setward alert on|off` · `/setward auto on|off` · `/setward empty on|off` · `/setward sound on|off` · `/setward learn` · `/setward forget` · `/setward test` · `/setward status` · `/setward off` / `/setward on` · `/setward help` (also `/sward`)
+`/setward` window · `/setward check` (the same in chat) · `/setward back` · `/setward keep` · `/setward ignore <set>` · `/setward watch <set>` · `/setward tooltip on|off` · `/setward alert on|off` · `/setward auto on|off` · `/setward empty on|off` · `/setward sound on|off` · `/setward learn` · `/setward forget` · `/setward test` · `/setward status` · `/setward off` / `/setward on` · `/setward help` (also `/sward`, when no other addon uses it)
 
 ## Good to know
 - Setward never changes your gear by itself. Gear moves only when you click Swap back or Wear best piece, out of combat, and nothing protected is called.

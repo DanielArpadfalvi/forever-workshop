@@ -10,7 +10,7 @@
 - **Follows your client:** the first time you shift or prowl out of combat it notes which bar the form really uses, so a client that keeps you on the cat bar while stealthed is handled too.
 
 ## Commands
-`/forms` (window) · `/forms list` · `/forms place [cat|prowl|bear|moonkin|all]` · `/forms ignore <form> <spell>` · `/forms unignore <form> <spell>` · `/forms ignored` · `/forms notes on|off` · `/forms bars` · `/forms bars reset` · `/forms off|on` · `/forms help` (also `/formwise`)
+`/forms` (window) · `/forms list` · `/forms place [cat|prowl|bear|moonkin|all]` · `/forms ignore <form> <spell>` · `/forms unignore <form> <spell>` · `/forms ignored` · `/forms notes on|off` · `/forms bars` · `/forms bars reset` · `/forms off|on` · `/forms help` (`/formwise` always works; the short `/forms` only when no other addon uses it)
 
 ## Good to know
 - For druids only; on other characters it stays silent.

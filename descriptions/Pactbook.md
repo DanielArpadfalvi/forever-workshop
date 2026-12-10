@@ -12,7 +12,7 @@
 - Talking to Gorzeeki Wildeyes, Mor'zul, Lord Banehollow or Ur'dan opens the window (out of combat). Close it and it stays closed at that NPC.
 
 ## Commands
-`/pact` window · `/pact status` · `/pact list` materials and gold · `/pact ritual` · `/pact post` · `/pact alts` · `/pact done <step>` / `/pact undo <step>` · `/pact tooltip|remind|auto|sync on|off` · `/pact off|on` · `/pact reset yes` · `/pact help` (also `/pactbook`)
+`/pact` window · `/pact status` · `/pact list` materials and gold · `/pact ritual` · `/pact post` · `/pact alts` · `/pact done <step>` / `/pact undo <step>` · `/pact tooltip|remind|auto|sync on|off` · `/pact off|on` · `/pact reset yes` · `/pact help` (`/pactbook` always works; the short `/pact` only when no other addon uses it)
 
 ## Good to know
 - Warlocks only; on other characters it stays silent and `/pact alts` lists your warlocks.

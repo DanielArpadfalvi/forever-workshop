@@ -16,7 +16,7 @@
 - **Tooltips:** a recently changed spell shows "Tunebook 2026-12-09: your pet for 245 -> 306 (+25%)".
 
 ## Commands
-`/tune` (the log) · `/tune recent [n]` · `/tune spell <name>` · `/tune check` · `/tune report` · `/tune share party|guild` · `/tune ignore|unignore <spell>` · `/tune stats` · `/tune alerts on|off` · `/tune auto on|off` · `/tune tooltip on|off` · `/tune sound on|off` · `/tune forget confirm` · `/tune forget all confirm` · `/tune off|on` · `/tune help` (also `/tunebook`)
+`/tune` (the log) · `/tune recent [n]` · `/tune spell <name>` · `/tune check` · `/tune report` · `/tune share party|guild` · `/tune ignore|unignore <spell>` · `/tune stats` · `/tune alerts on|off` · `/tune auto on|off` · `/tune tooltip on|off` · `/tune sound on|off` · `/tune forget confirm` · `/tune forget all confirm` · `/tune off|on` · `/tune help` (`/tunebook` always works; the short `/tune` only when no other addon uses it)
 
 ## Good to know
 - It learns from the moment you install it; nothing is shipped. The first login is the baseline, so it cannot know what changed before that. "Noticed" is the first time your client showed the new value, not the hour it was changed.

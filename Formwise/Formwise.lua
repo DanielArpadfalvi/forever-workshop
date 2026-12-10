@@ -7,9 +7,14 @@
 -- Forever client (12.x engine): every read goes through a wrapper with pcall and a secret-value check.
 Formwise = {}
 local F = Formwise
-F.VERSION = "0.1.0"
+F.VERSION = "0.1.1"
+F.CMD = "/forms"
 
-local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffff9a3cFormwise|r " .. msg) end
+local function print_(msg)
+  -- when another addon owns /forms, every hint names /formwise instead
+  if F.CMD ~= "/forms" then msg = msg:gsub("/forms([%s%)%.,])", F.CMD .. "%1"):gsub("/forms$", F.CMD) end
+  DEFAULT_CHAT_FRAME:AddMessage("|cffff9a3cFormwise|r " .. msg)
+end
 F.print = print_
 
 -- ---------------------------------------------------------------------------------------------------------------
@@ -620,16 +625,58 @@ function F.OnEvent(_, e)
   end
 end
 
+-- Saved data rebuilt into fresh tables: bar offsets 1-9, ignores of known form:spell pairs, known spell keys.
+function F.Sanitize(rawDB, rawChar)
+  local db, c = {}, {}
+  rawDB = type(rawDB) == "table" and rawDB or {}
+  rawChar = type(rawChar) == "table" and rawChar or {}
+  local p = rawDB.pos
+  if type(p) == "table" and type(p[1]) == "string" and #p[1] <= 20 then
+    db.pos = { p[1], type(p[2]) == "string" and #p[2] <= 20 and p[2] or p[1], tonumber(p[3]) or 0, tonumber(p[4]) or 0 }
+  end
+  c.paused = rawChar.paused == true or nil
+  c.notes = rawChar.notes ~= false
+  c.offsets = {}
+  for key, o in pairs(type(rawChar.offsets) == "table" and rawChar.offsets or {}) do
+    if F.BY_KEY[key] and type(o) == "number" and o >= 1 and o <= 9 and o == math.floor(o) then c.offsets[key] = o end
+  end
+  c.ignore = {}
+  for k, v in pairs(type(rawChar.ignore) == "table" and rawChar.ignore or {}) do
+    local fk, sk
+    if type(k) == "string" then fk, sk = k:match("^(%a+):(.+)$") end
+    if fk and F.BY_KEY[fk] and F.GROUP[sk] and v == true then c.ignore[k] = true end
+  end
+  if type(rawChar.seen) == "table" then
+    c.seen = {}
+    for k, v in pairs(rawChar.seen) do if F.GROUP[k] and v == true then c.seen[k] = true end end
+  end
+  return db, c
+end
+
+function F.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= F.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "FORMWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or anySecret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function F.Init()
-  FormwiseDB = FormwiseDB or {}
+  FormwiseDB, FormwiseCharDB = F.Sanitize(FormwiseDB, FormwiseCharDB)
   F.db = FormwiseDB
-  FormwiseCharDB = FormwiseCharDB or {}
   F.char = FormwiseCharDB
-  F.char.ignore = F.char.ignore or {}
-  F.char.offsets = F.char.offsets or {}
-  if F.char.notes == nil then F.char.notes = true end
   F.ResetNames()
-  SLASH_FORMWISE1 = "/forms"; SLASH_FORMWISE2 = "/formwise"
+  -- /formwise always; the short /forms only when nothing else uses it
+  SLASH_FORMWISE1 = "/formwise"
+  if F.SlashFree("/forms") then SLASH_FORMWISE2 = "/forms"; F.CMD = "/forms" else SLASH_FORMWISE2 = nil; F.CMD = "/formwise" end
   SlashCmdList.FORMWISE = F.Slash
   -- quiet login: remember what is known now, say nothing
   if not F.char.paused then F.Seed() end

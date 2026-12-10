@@ -16,7 +16,7 @@ On WoW: Forever, unlearning talents costs 1g, then 5g, then 10g, and 5g more eac
 - **A trainer hint:** opening a trainer that offers a respec gives one chat line with the price and the next drop. You can turn it off.
 
 ## Commands
-`/rsp` window · `/rsp status` · `/rsp when <gold> [legacy|pet]` · `/rsp plan <n> [legacy|pet]` · `/rsp seen <gold> [legacy|pet]` · `/rsp paid <gold> [days ago] [legacy|pet]` · `/rsp history` · `/rsp alts` · `/rsp model` · `/rsp test` · `/rsp auto on|off` · `/rsp hint on|off` · `/rsp sound on|off` · `/rsp forget yes` · `/rsp off` / `/rsp on` · `/rsp help` (also `/respecwise`)
+`/rsp` window · `/rsp status` · `/rsp when <gold> [legacy|pet]` · `/rsp plan <n> [legacy|pet]` · `/rsp seen <gold> [legacy|pet]` · `/rsp paid <gold> [days ago] [legacy|pet]` · `/rsp history` · `/rsp alts` · `/rsp model` · `/rsp test` · `/rsp auto on|off` · `/rsp hint on|off` · `/rsp sound on|off` · `/rsp forget yes` · `/rsp off` / `/rsp on` · `/rsp help` (`/respecwise` always works; `/rsp` only when no other addon uses it)
 
 ## Good to know
 - Respecwise never clicks Accept or Cancel for you and touches nothing protected. You pay with the game's own button, as always.

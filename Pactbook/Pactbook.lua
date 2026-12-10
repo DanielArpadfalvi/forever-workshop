@@ -6,11 +6,13 @@
 -- come from class quests (Voidwalker, Succubus, Felhunter, Inferno, Ritual of Doom...) when you reach
 -- their level. It never clicks, buys or posts anything by itself; the party post is a button.
 local P = Pactbook
-P.VERSION = "0.1.1"
+P.VERSION = "0.1.2"
 P.PREFIX = "PACTBOOK"
 P.PROTO = 1
 P.SEND_GAP = 5         -- seconds between our group broadcasts
 P.STALE = 900          -- group entries older than this are dropped
+P.REPLY_GAP = 1        -- seconds between two answers to "Q" (a spammed query cannot make us flood)
+P.CMD = "/pact"
 
 local db, me, char     -- PactbookDB (account), this character's record, PactbookCharDB
 local session = { log = {}, party = {}, lastSend = -1000, queue = {}, dismissed = {} }
@@ -26,7 +28,11 @@ local function hasSecret(...)
 end
 P.isSecret = isSecret
 
-local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff9482c9Pactbook:|r " .. msg) end
+local function say(msg)
+  -- when another addon owns /pact, every hint names /pactbook instead
+  if P.CMD ~= "/pact" then msg = msg:gsub("/pact([%s%)%.,])", P.CMD .. "%1"):gsub("/pact$", P.CMD) end
+  DEFAULT_CHAT_FRAME:AddMessage("|cff9482c9Pactbook:|r " .. msg)
+end
 P.say = say
 local function api(ns, name) return (ns and ns[name]) or _G[name] end
 P.api = api
@@ -101,16 +107,49 @@ end
 -- Saved data -----------------------------------------------------------------------------------------
 local OPTS = { tooltip = true, remind = true, auto = true, sync = true }
 
+-- Saved data is rebuilt into fresh tables on load: only known steps, items and options, numbers in range.
+local function count(v, max) if type(v) == "number" and v == v and v >= 0 and v <= max then return math.floor(v) end end
+function P.Sanitize(raw)
+  local out = { chars = {}, counts = {}, opts = {} }
+  raw = type(raw) == "table" and raw or {}
+  local i = 0
+  for key, rec in pairs(type(raw.chars) == "table" and raw.chars or {}) do
+    if type(key) == "string" and #key <= 80 and type(rec) == "table" and i < 50 then
+      i = i + 1
+      local r = { done = {}, items = {} }
+      for qid, v in pairs(type(rec.done) == "table" and rec.done or {}) do if P.BY_ID[qid] and v == true then r.done[qid] = true end end
+      for k, n in pairs(type(rec.items) == "table" and rec.items or {}) do
+        if P.ITEM[k] and k ~= "soulshard" then r.items[k] = count(n, 100000) end
+      end
+      r.level = count(rec.level, 200)
+      r.steps = count(rec.steps, #P.STEPS)
+      r.dread = rec.dread == true or nil
+      out.chars[key] = r
+    end
+  end
+  for qid, list in pairs(type(raw.counts) == "table" and raw.counts or {}) do
+    local st = P.BY_ID[qid]
+    if st and type(list) == "table" then
+      for _, need in ipairs(st.need or {}) do
+        local n = count(list[need[1]], 1000)
+        if n and n > 0 then out.counts[qid] = out.counts[qid] or {}; out.counts[qid][need[1]] = n end
+      end
+    end
+  end
+  local opts = type(raw.opts) == "table" and raw.opts or {}
+  for k, v in pairs(OPTS) do if type(opts[k]) == "boolean" then out.opts[k] = opts[k] else out.opts[k] = v end end
+  return out
+end
+
 function P.Init()
-  PactbookDB = PactbookDB or {}
+  PactbookDB = P.Sanitize(PactbookDB)
   db = PactbookDB
-  db.chars = db.chars or {}
-  db.counts = db.counts or {}      -- [questID][item key] = count learned from the live quest log
-  db.opts = db.opts or {}
-  for k, v in pairs(OPTS) do if db.opts[k] == nil then db.opts[k] = v end end
-  PactbookCharDB = PactbookCharDB or {}
+  if type(PactbookCharDB) ~= "table" then PactbookCharDB = {} end
   char = PactbookCharDB
-  char.reminded = char.reminded or {}
+  local reminded = {}
+  for _, m in ipairs(P.MILESTONES) do if type(char.reminded) == "table" and char.reminded[m.key] == true then reminded[m.key] = true end end
+  char.reminded = reminded
+  if char.paused ~= true then char.paused = nil end
   P.active = P.IsWarlock()
   if P.active then
     local key = charKey()
@@ -402,12 +441,31 @@ function P.Flush()
 end
 
 -- Group sync (addon messages only, never chat) -------------------------------------------------------
+local function inRaid() return IsInRaid ~= nil and IsInRaid() == true end
+-- The group's own channel: INSTANCE_CHAT in an instance-only group (battleground, dungeon finder), else RAID or PARTY.
 local function groupKind()
-  if IsInRaid and IsInRaid() then return "RAID" end
+  local inst, home = rawget(_G, "LE_PARTY_CATEGORY_INSTANCE"), rawget(_G, "LE_PARTY_CATEGORY_HOME")
+  if inst and home and IsInGroup and IsInGroup(inst) and not IsInGroup(home) then return "INSTANCE_CHAT" end
+  if inRaid() then return "RAID" end
   if IsInGroup and IsInGroup() then return "PARTY" end
   return nil
 end
 P.groupKind = groupKind
+local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
+
+-- Names (short, as UnitName gives them) of everyone in your group now.
+local function rosterNames()
+  local names = {}
+  local n = (GetNumGroupMembers and GetNumGroupMembers()) or 0
+  if isSecret(n) or type(n) ~= "number" then n = 0 end
+  local prefix = inRaid() and "raid" or "party"
+  for i = 1, math.min(n, 40) do
+    local nm = UnitName(prefix .. i)
+    if type(nm) == "string" and not isSecret(nm) then names[nm] = true end
+  end
+  return names
+end
+P.rosterNames = rosterNames
 
 local function sendAddon(msg, kind)
   local f = api(C_ChatInfo, "SendAddonMessage")
@@ -424,7 +482,7 @@ end
 
 function P.Decode(msg)
   if type(msg) ~= "string" then return nil end
-  local proto, mask, kit, shards, dread = msg:match("^S:(%d+):([01]+):([01]):(%d+):([01])$")
+  local proto, mask, kit, shards, dread = msg:match("^S:(%d%d?):([01]+):([01]):(%d%d?):([01])$")
   if not proto then return nil end
   local done = 0
   for c in mask:gmatch("1") do done = done + 1 end
@@ -460,12 +518,18 @@ function P.OnAddonMessage(prefix, msg, kind, sender)
   local mine = UnitName("player")
   if not name or (not isSecret(mine) and name == mine) then return end
   if not P.active or P.IsPaused() or not db.opts.sync then return end
+  -- only group channels, only people in your group now
+  if not GROUP_CHANNELS[kind] or not groupKind() or not rosterNames()[name] then return end
+  if #msg > 64 then return end
   if msg == "Q" then
+    local t = clock()
+    if session.lastReply and t - session.lastReply < P.REPLY_GAP then return end
+    session.lastReply = t
     P.Broadcast(true)
     return
   end
   local rec = P.Decode(msg)
-  if rec then
+  if rec and #rec.mask == #P.STEPS then
     rec.t = clock()
     session.party[name] = rec
     if P.Refresh then P.Refresh() end
@@ -474,15 +538,8 @@ end
 
 -- Drops people who left the group or went quiet.
 function P.PruneParty()
-  local inGroup = {}
   local kind = groupKind()
-  local n = (GetNumGroupMembers and GetNumGroupMembers()) or 0
-  if isSecret(n) or type(n) ~= "number" then n = 0 end
-  for i = 1, n do
-    local unit = kind == "RAID" and ("raid" .. i) or ("party" .. i)
-    local nm = UnitName(unit)
-    if nm and not isSecret(nm) then inGroup[nm] = true end
-  end
+  local inGroup = rosterNames()
   local t = clock()
   for name, rec in pairs(session.party) do
     if not kind or not inGroup[name] or t - (rec.t or 0) > P.STALE then session.party[name] = nil end
@@ -510,11 +567,10 @@ end
 
 -- Ritual check ---------------------------------------------------------------------------------------
 local function groupHasClass(classFile)
-  local kind = groupKind()
   local n = (GetNumGroupMembers and GetNumGroupMembers()) or 0
   if isSecret(n) or type(n) ~= "number" then return false end
   for i = 1, n do
-    local unit = kind == "RAID" and ("raid" .. i) or ("party" .. i)
+    local unit = inRaid() and ("raid" .. i) or ("party" .. i)
     local _, cls = UnitClass(unit)
     if not isSecret(cls) and cls == classFile then return true end
   end
@@ -561,12 +617,23 @@ function P.PlanText()
   return ("[Pactbook] Dreadsteed ritual in Dire Maul West: %s, %d Soul Shards, %s, warlocks binding: %d. Kill Immol'thar first, then guard the Bell, Wheel and Candle."):format(kit, shards, door, P.Binders())
 end
 
+local function chatLockdown()
+  local f = api(C_ChatInfo, "InChatMessagingLockdown")
+  if not f then return false end
+  local okk, v = pcall(f)
+  return okk and not isSecret(v) and v == true
+end
+P.chatLockdown = chatLockdown
+
+-- Only from a button or /pact post. Never in chat lockdown; a failed send is not reported as posted.
 function P.PostPlan()
   local kind = groupKind()
   if not kind then say("You are not in a group; nothing was posted.") return false end
+  if chatLockdown() then say("Chat is locked right now (encounter in progress); nothing was posted.") return false end
   local f = api(C_ChatInfo, "SendChatMessage")
   if not f then return false end
-  f(P.PlanText(), kind)
+  local okk = pcall(f, (P.PlanText():gsub("|", "/")), kind)
+  if not okk then say("The plan could not be posted.") return false end
   return true
 end
 
@@ -675,7 +742,7 @@ local HELP = {
   "/pact  open or close the window  ·  /pact status  one line in chat  ·  /pact list  materials and gold",
   "/pact ritual  Dire Maul ritual check  ·  /pact post  post the ritual plan to party/raid (no names)",
   "/pact alts  your other warlocks  ·  /pact done <step> / undo <step>  correct a step by hand",
-  "/pact tooltip|remind|auto|sync on|off  ·  /pact off|on  pause or resume on this character  ·  /pact reset yes",
+  "/pact tooltip||remind||auto||sync on||off  ·  /pact off|on  pause or resume on this character  ·  /pact reset yes",
 }
 
 local function onOff(arg, cur)
@@ -693,7 +760,7 @@ function P.Slash(msg)
     for _, a in ipairs(list) do
       local r = a.rec
       local items = {}
-      for key, n in pairs(r.items or {}) do items[#items + 1] = P.ITEM[key].name .. " " .. n end
+      for key, n in pairs(r.items or {}) do if P.ITEM[key] then items[#items + 1] = P.ITEM[key].name .. " " .. n end end
       table.sort(items)
       say(("%s (%s): %s%s"):format(a.name, r.level or "?", r.dread and "Dreadsteed" or ((r.steps or 0) .. "/" .. #P.STEPS .. " steps"),
         #items > 0 and (" · " .. table.concat(items, ", ")) or ""))
@@ -741,6 +808,22 @@ function P.Slash(msg)
   end
 end
 
+function P.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= P.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "PACTBOOK" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or isSecret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 -- NPC auto-open --------------------------------------------------------------------------------------
 -- Opens the window when you talk to a chain NPC, out of combat, unless you closed it at that NPC.
 function P.OnNpc()
@@ -773,8 +856,9 @@ f:SetScript("OnEvent", function(_, event, ...)
     if ... == "Pactbook" then
       P.Init()
       if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, P.PREFIX) end
-      SLASH_PACTBOOK1 = "/pact"
-      SLASH_PACTBOOK2 = "/pactbook"
+      -- /pactbook always; the short /pact only when no other addon or the game uses it
+      SLASH_PACTBOOK1 = "/pactbook"
+      if P.SlashFree("/pact") then SLASH_PACTBOOK2 = "/pact"; P.CMD = "/pact" else SLASH_PACTBOOK2 = nil; P.CMD = "/pactbook" end
       SlashCmdList.PACTBOOK = P.Slash
       if P.HookTooltip then P.HookTooltip() end
     end

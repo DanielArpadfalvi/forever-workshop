@@ -2,6 +2,33 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Pactbook 0.1.2 (2026-12-10)
+- Group sync now only listens to your current group (no whispers) and works in battleground and dungeon-finder groups. The "Post plan" button respects chat lockdown and never fails silently.
+- /pactbook always works and /pact is taken only if free. Saved data is cleaned on load, Alt+Z no longer stops the window opening at an NPC, and the help line shows correctly.
+
+## Update: Formwise 0.1.1 (2026-12-10)
+- Saved settings are checked on load, so a damaged value can no longer break the bar check.
+- /formwise always works and /forms is taken only if no other addon uses it.
+
+## Update: Tunebook 0.1.1 (2026-12-10)
+- The "Ask group" button works in battleground and dungeon-finder groups, waits out chat lockdown, and never sends stray "|" characters. /tunebook always works and /tune is taken only if free.
+- Correct plurals ("1 pet ability"), saved data cleaned and capped on load, and Alt+Z no longer stops the log from opening by itself.
+
+## Update: Respecwise 0.1.2 (2026-12-10)
+- Receipts now note your old talent build on the Forever client too.
+- /rsp is only claimed when no other addon uses it (/respecwise always works), and damaged saved data no longer breaks /rsp alts.
+
+## Update: Setward 0.1.2 (2026-12-10)
+- Alt+Z no longer dismisses the "set bonus lost" card, and bank pieces still loading are no longer dropped from your set list.
+- /sward is only claimed when free, and damaged saved data is cleaned on load.
+
+## Update: Mogward 0.1.2 (2026-12-10)
+- Alt+Z no longer dismisses the Buy back card, and the bank list follows deposits and withdrawals without dropping items still loading.
+- "Not saved" is only reported after half a minute of checks, the delete warning sits on the delete box itself, and /mw is only claimed when free.
+
+## Update: Class Kit 2.10.3 (2026-12-10)
+- Includes Pactbook 0.1.2, Formwise 0.1.1, Tunebook 0.1.1, Respecwise 0.1.2, Setward 0.1.2, Mogward 0.1.2: see their notes above.
+
 ## Update: Aurawise 0.1.1 (2026-12-10)
 - Big raids now receive the whole paladin plan, and posts use instance chat in battlegrounds.
 - Addon messages only count from your own group, and there are no aura notes at login or while dead; /aw is only taken when free.

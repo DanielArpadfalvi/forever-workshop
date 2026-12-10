@@ -11,7 +11,7 @@
 -- Out-of-combat APIs only: nothing is sold, deleted, bought or equipped unless you click.
 Mogward = {}
 local M = Mogward
-M.VERSION = "0.1.1"
+M.VERSION = "0.1.2"
 M.MAX_LOG = 300
 M.MAX_KNOWN = 3000
 M.AUDIT_MAX = 400
@@ -462,16 +462,29 @@ function M.OnAbilities()
   end)
 end
 
--- Bank: remembered per character when you open it (only the looks to keep).
+-- Bank: remembered per character while it is open (only the looks to keep). An item whose data is still loading is
+-- not "gone": what the last visit saw of it is kept, and the bank is read again when the data arrives.
 function M.OnBank()
-  if not me then return end
-  local out = {}
+  if not me or not session.bank then return end
+  local out, loading = {}, {}
   for _, e in ipairs(M.ScanBags(M.BankIDs())) do
     local v = M.Judge(e.link)
-    if M.Guarded(v) and #out < M.MAX_BANK then out[#out + 1] = { link = e.link, kind = v.kind } end
+    if v.kind == "loading" then loading[e.link] = (loading[e.link] or 0) + 1
+    elseif M.Guarded(v) and #out < M.MAX_BANK then out[#out + 1] = { link = e.link, kind = v.kind } end
+  end
+  for _, old in ipairs(me.bank or {}) do
+    local n = loading[old.link]
+    if n and n > 0 and #out < M.MAX_BANK then loading[old.link] = n - 1; out[#out + 1] = old end
   end
   me.bank = out
+  session.bankPending = next(loading) ~= nil or nil
   render()
+end
+
+function M.OnBankSoon()
+  if session.bankTimer then return end
+  session.bankTimer = true
+  after(0.5, function() session.bankTimer = nil; M.OnBank() end)
 end
 
 -- "Added to your appearance collection": checked a few seconds later --------------------------------------------------
@@ -517,6 +530,9 @@ function M.CheckClaim(key)
     M.LogAdd({ kind = "unverified", link = c.link, id = v.id })
     return "unverified"
   end
+  -- the collection can lag the message: a "no" is only final after the last check
+  local nextDelay = M.CLAIM_DELAYS[c.tries + 1]
+  if nextDelay then after(nextDelay - (M.CLAIM_DELAYS[c.tries] or 0), function() M.CheckClaim(key) end); return "wait" end
   session.claims[key] = nil
   M.LogAdd({ kind = "notsaved", link = c.link, id = v.id, src = v.sourceID, why = M.VerdictText(v) })
   M.Tell("the game said " .. c.link .. " was added to your appearances, but it is not in your collection ("
@@ -1067,6 +1083,7 @@ function M.Init()
   me = MogwardCharDB
   me.bank = type(me.bank) == "table" and me.bank or {}
   for i = #me.bank, 1, -1 do if type(me.bank[i]) ~= "table" or type(me.bank[i].link) ~= "string" then table.remove(me.bank, i) end end
+  while #me.bank > M.MAX_BANK do table.remove(me.bank) end
   session.learnPattern = M.LearnPattern()
   M.db, M.me = db, me
 end
@@ -1181,7 +1198,7 @@ end
 local f = CreateFrame("Frame")
 M.eventFrame = f
 for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "BAG_UPDATE_DELAYED",
-  "BANKFRAME_OPENED", "MERCHANT_SHOW", "MERCHANT_UPDATE", "MERCHANT_CLOSED", "DELETE_ITEM_CONFIRM", "CURSOR_CHANGED",
+  "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED", "MERCHANT_SHOW", "MERCHANT_UPDATE", "MERCHANT_CLOSED", "DELETE_ITEM_CONFIRM", "CURSOR_CHANGED",
   "TRADE_SHOW", "TRADE_PLAYER_ITEM_CHANGED", "MAIL_SHOW", "MAIL_CLOSED", "MAIL_SEND_INFO_UPDATE", "CHAT_MSG_SYSTEM",
   "TRANSMOG_COLLECTION_SOURCE_ADDED", "TRANSMOG_COLLECTION_SOURCE_REMOVED", "TRANSMOG_COLLECTION_UPDATED",
   "SPELLS_CHANGED", "SKILL_LINES_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_EQUIPMENT_CHANGED", "GET_ITEM_INFO_RECEIVED" }) do
@@ -1214,12 +1231,31 @@ function M.OnLogin()
   after(20, function() if not session.audited then M.Audit() end end)   -- quiet: found losses go to the record
 end
 
+-- Is a slash command free (not used by the game or another addon)?
+function M.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= M.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "MOGWARD" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or isSecret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function M.OnEvent(_, event, ...)
   if event == "ADDON_LOADED" then
     local name = ...
     if isSecret(name) or name ~= "Mogward" then return end
     M.Init()
-    SLASH_MOGWARD1 = "/mw"; SLASH_MOGWARD2 = "/mogward"
+    -- /mogward always; the short /mw only when no other addon or the game uses it
+    SLASH_MOGWARD1 = "/mogward"
+    if M.SlashFree("/mw") then SLASH_MOGWARD2 = "/mw" else SLASH_MOGWARD2 = nil end
     SlashCmdList.MOGWARD = M.Slash
     M.InstallHooks()
     return
@@ -1229,8 +1265,10 @@ function M.OnEvent(_, event, ...)
   if event == "PLAYER_LOGIN" then M.OnLogin()
   elseif event == "PLAYER_REGEN_DISABLED" then M.OnCombat(true)
   elseif event == "PLAYER_REGEN_ENABLED" then M.OnCombat(false)
-  elseif event == "BAG_UPDATE_DELAYED" then M.OnBags()
-  elseif event == "BANKFRAME_OPENED" then after(0.5, M.OnBank)
+  elseif event == "BAG_UPDATE_DELAYED" then M.OnBags(); if session.bank then M.OnBankSoon() end
+  elseif event == "BANKFRAME_OPENED" then session.bank = true; M.OnBankSoon()
+  elseif event == "BANKFRAME_CLOSED" then session.bank = false
+  elseif event == "PLAYERBANKSLOTS_CHANGED" then if session.bank then M.OnBankSoon() end
   elseif event == "MERCHANT_SHOW" then M.OnMerchantShow()
   elseif event == "MERCHANT_UPDATE" then M.OnMerchantUpdate()
   elseif event == "MERCHANT_CLOSED" then M.OnMerchantClosed()
@@ -1247,7 +1285,9 @@ function M.OnEvent(_, event, ...)
   elseif event == "TRANSMOG_COLLECTION_UPDATED" then M.Forget()
   elseif event == "SPELLS_CHANGED" or event == "SKILL_LINES_CHANGED" or event == "PLAYER_LEVEL_UP" then M.OnAbilities()
   elseif event == "PLAYER_EQUIPMENT_CHANGED" then M.OnEquipmentChanged()
-  elseif event == "GET_ITEM_INFO_RECEIVED" then if session.renderTimer == nil then session.renderTimer = true; after(0.5, function() session.renderTimer = nil; render() end) end
+  elseif event == "GET_ITEM_INFO_RECEIVED" then
+    if session.bank and session.bankPending then M.OnBankSoon() end
+    if session.renderTimer == nil then session.renderTimer = true; after(0.5, function() session.renderTimer = nil; render() end) end
   end
 end
 f:SetScript("OnEvent", function(...)

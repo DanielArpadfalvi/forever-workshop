@@ -7,7 +7,7 @@ WoW: Forever players are losing appearances without being told. Quest and loot r
 ## What it does
 - **A tooltip line that tells the truth.** Look collected · Look known (from another item) · New look: wear it once to collect it · **New look, not saved until you learn Two-Handed Swords (Weapon Master): keep it** · collectable at level 40 (plate and mail) · your class can't collect it, another character can. While item data is still loading it says "checking...", never "uncollected".
 - **A note when you loot a look that would be lost silently** (one line per item, after combat if you are fighting), and **one line when a skill or level you gain makes kept items collectable**.
-- **Checks the game's word.** A few seconds after every "added to your appearance collection" message, Mogward asks the collection again. If the look is not there, you get one line and an entry in the record. Looks that leave your collection are recorded too (a brief flicker after a reload is ignored), and a quiet audit after login checks the looks Mogward saw collected earlier.
+- **Checks the game's word.** After every "added to your appearance collection" message, Mogward asks the collection again over the next half minute. If the look is still not there, you get one line and an entry in the record. Looks that leave your collection are recorded too (a brief flicker after a reload is ignored), and a quiet audit after login checks the looks Mogward saw collected earlier.
 - **Buy back card.** Sell an item whose look you lack and a small card opens beside the merchant with a **Buy back** button. Mogward first waits a moment, because some items teach their look when sold. Before buying, it finds the exact item in the buyback list again. Closing the card means "keep them sold".
 - **A warning beside the delete box** when the item you are about to delete has an uncollected look. Deletes that go ahead are recorded.
 - **Notes when you trade or mail** such an item away (once per item and trade or mailbox visit).
@@ -15,7 +15,7 @@ WoW: Forever players are losing appearances without being told. Quest and loot r
 - **Copy report** turns the record into plain text with item IDs and appearance source IDs, ready for a ticket or a bug report thread.
 
 ## Commands
-`/mw` window · `/mw bags` · `/mw log` · `/mw check <item link>` · `/mw buyback` · `/mw back` · `/mw report [days]` · `/mw last [n]` · `/mw audit` · `/mw quality <0-5>` · `/mw tooltip on|off` · `/mw notes on|off` · `/mw sell on|off` · `/mw delete on|off` · `/mw give on|off` · `/mw auto on|off` · `/mw sound on|off` · `/mw test` · `/mw status` · `/mw off` / `/mw on` · `/mw clear` · `/mw help` (also `/mogward`)
+`/mw` window · `/mw bags` · `/mw log` · `/mw check <item link>` · `/mw buyback` · `/mw back` · `/mw report [days]` · `/mw last [n]` · `/mw audit` · `/mw quality <0-5>` · `/mw tooltip on|off` · `/mw notes on|off` · `/mw sell on|off` · `/mw delete on|off` · `/mw give on|off` · `/mw auto on|off` · `/mw sound on|off` · `/mw test` · `/mw status` · `/mw off` / `/mw on` · `/mw clear` · `/mw help` (`/mogward` always works; `/mw` only when no other addon uses it)
 
 ## Good to know
 - Mogward never sells, deletes, buys back or equips anything on its own. Every action needs your click, it never acts in combat, and before acting it checks that the item is still the one you picked.

@@ -90,6 +90,8 @@ function M.BuildSold()
   soldCard.ok = button(soldCard, "Keep them sold", 120, function() soldCard:Hide() end)
   soldCard.ok:SetPoint("BOTTOMLEFT", 10, 10)
   soldCard:SetScript("OnHide", function()
+    -- still "shown" means the whole UI was hidden (Alt+Z, a cinematic): not an answer
+    if soldCard:IsShown() then return end
     -- closing the card (X, Esc, the button) is the answer: these entries stop asking
     if not M.quietHide and not soldCard.sample then M.DismissSold() end
     soldCard.sample = nil
@@ -137,6 +139,18 @@ function M.ShowSold(list)
 end
 
 -- Delete warning ----------------------------------------------------------------------------------------------------------------
+-- The game's delete box itself (by its exact popup name), not whatever popup happens to be first on screen.
+M.DELETE_POPUPS = { "DELETE_ITEM", "DELETE_GOOD_ITEM", "DELETE_QUEST_ITEM", "DELETE_GOOD_QUEST_ITEM" }
+function M.DeletePopup()
+  local find = rawget(_G, "StaticPopup_FindVisible")
+  if type(find) ~= "function" then return nil end
+  for _, which in ipairs(M.DELETE_POPUPS) do
+    local d = M.call(find, which)
+    if type(d) == "table" and shown(d) then return d end
+  end
+  return nil
+end
+
 function M.BuildDeleteWarn()
   if delWarn then return delWarn end
   delWarn = window("MogwardDelete", 320, 84, "FULLSCREEN_DIALOG")
@@ -151,8 +165,8 @@ function M.ShowDeleteWarn(d)
   delWarn.title:SetText("Mogward: " .. ORANGE .. "this look is not collected|r")
   delWarn.text:SetText(WHITE .. d.link .. "|r\n" .. (M.VerdictText(d.v) or "") .. ".\n" .. GREY .. "Deleting it loses the look.|r")
   delWarn:ClearAllPoints()
-  local pop = _G.StaticPopup1
-  if shown(pop) then delWarn:SetPoint("BOTTOM", pop, "TOP", 0, 6) else delWarn:SetPoint("TOP", UIParent, "TOP", 0, -100) end
+  local pop = M.DeletePopup()
+  if pop then delWarn:SetPoint("BOTTOM", pop, "TOP", 0, 6) else delWarn:SetPoint("TOP", UIParent, "TOP", 0, -100) end
   delWarn:Show()
   return true
 end

@@ -2,7 +2,7 @@
 ## Title: Grantwise
 ## Notes: Did the quest really teach you the spell? Reads the spells and recipes a quest's reward panel promises, checks your spellbook after the turn-in, tells you once if one is missing (or arrives late), keeps ticket text, and shows your alts which quests taught your other characters their spells.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: GrantwiseDB
 ## SavedVariablesPerCharacter: GrantwiseCharDB
 ## X-License: MIT

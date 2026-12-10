@@ -2,7 +2,7 @@
 ## Title: Creditward
 ## Notes: Did that quest step count? Tells you once, out of combat, when an accepted quest never reached your log, a turn-in did not go through or did not stick, a quest you already completed is still in your log, all objectives are done but the quest is not, your bags hold more quest items than the quest counts, or quests and progress were lost since your last logout. Keeps ticket text. Read-only.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: CreditwardDB
 ## SavedVariablesPerCharacter: CreditwardCharDB
 ## X-License: MIT

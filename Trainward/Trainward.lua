@@ -11,7 +11,7 @@
 -- Read-only: nameplates and units out of combat. No chat or addon messages, no combat log, nothing in combat.
 Trainward = {}
 local W = Trainward
-W.VERSION = "0.1.0"
+W.VERSION = "0.1.1"
 W.MAX_LOG = 200          -- incidents kept
 W.MAX_RUNNERS = 300      -- players remembered
 W.MAX_TRAINS = 3         -- trains kept per incident
@@ -579,8 +579,7 @@ function W.ResetTrains()
   if W.HideAlert then W.HideAlert() end
 end
 
--- Evidence: a creature of a train that targets you. Read on UNIT_TARGET, also in combat, but only while a train is
--- remembered; one unit, guarded.
+-- Evidence: a creature of a train that targets you. Read on UNIT_TARGET while a train is remembered; one unit, guarded.
 -- Out of combat only: in a fight a creature may target you because you hit it, which is no evidence of a train.
 function W.CheckTarget(u)
   if not next(session.trains) or W.Paused() or inCombat() then return end

@@ -13,7 +13,7 @@
 -- Read-only: no chat or addon messages, no item or cursor use, no protected calls, no chat hooks. Unknown stays unknown.
 Fixbook = Fixbook or {}
 local F = Fixbook
-F.VERSION = "0.1.0"
+F.VERSION = "0.1.1"
 F.CAP = 60                   -- Forever's level cap, even when the client says more
 F.STALE_DAYS = 14            -- after this many days the notes say newer hotfixes are missing
 F.SETTLE = 3                 -- seconds after a loading screen before the zone is read
@@ -24,6 +24,8 @@ F.MAX_BANK = 200
 F.MAX_STR = 80
 F.RIDING_SPELL = 33388       -- Apprentice Riding
 F.RIDING_LEVEL = 40
+-- level 40 class mounts (and the level 60 ones): Summon Warhorse / Charger, Summon Felsteed / Dreadsteed
+F.CLASS_MOUNTS = { PALADIN = { 13819, 23214, 34769, 34767 }, WARLOCK = { 5784, 23161 } }
 
 -- The 12.x client hides some values from addons ("secret" values). Anything secret is treated as unknown.
 local function isSecret(v) return issecretvalue ~= nil and issecretvalue(v) == true end
@@ -635,6 +637,17 @@ function F.FIXES.riding(ctx)
   local known = F.KnowsSpell(F.RIDING_SPELL)
   if known == nil then return { state = "unknown", text = "Your spellbook could not be read." } end
   if known then return { state = "done", text = "You know Apprentice Riding." } end
+  -- Blizzard's fix is for characters who got their class mount: without a known class mount only you can tell
+  local mount = false
+  for _, id in ipairs(F.CLASS_MOUNTS[ctx.class or ""] or {}) do
+    if F.KnowsSpell(id) == true then mount = true; break end
+  end
+  if not mount then
+    return { state = "check", text = "Apprentice Riding is not in your spellbook, and Fixbook does not see your class "
+      .. "mount. Blizzard's fix is for characters who completed the level 40 class mount quests: if you did, mounting "
+      .. "your class mount should grant it; players report this did not always work (forum, Dec 9; not confirmed by "
+      .. "Blizzard)." }
+  end
   return { state = "todo", text = "Apprentice Riding is not in your spellbook. If you have done your class mount quests, "
     .. "Blizzard says mounting your class mount now grants it. Players report this did not always work (forum, Dec 9; "
     .. "not confirmed by Blizzard): "
@@ -956,7 +969,7 @@ function F.CheckZone()
   for _, e in ipairs(list) do me.told[e.id] = true end
   local label = F.WhereLabel() or "this zone"
   local first = list[1]
-  local more = #list > 1 and (" and " .. plural(#list - 1, "more")) or ""
+  local more = #list > 1 and (" and " .. (#list - 1) .. " more") or ""
   say(plural(#list, "recent hotfix", "recent hotfixes") .. " for " .. label .. ": " .. first.title .. " ("
     .. F.ShortDate(first.date) .. ")" .. more .. ". /fixes here")
   return #list
@@ -1401,7 +1414,10 @@ function F.OnEvent(_, event, ...)
     if F.HideForCombat then F.HideForCombat() end
   elseif event == "PLAYER_REGEN_ENABLED" then
     if session.bankOpen then F.ScanBank() end
-  elseif DIRTY[event] then F.MarkDirty()
+  elseif DIRTY[event] then
+    F.MarkDirty()
+    -- an item moved into or out of a bank bag fires only bag events: the bank cache is read again while it is open
+    if event == "BAG_UPDATE_DELAYED" and session.bankOpen then F.ScanBank() end
   elseif event == "BANKFRAME_OPENED" then session.bankOpen = true; F.ScanBank()
   elseif event == "PLAYERBANKSLOTS_CHANGED" then if session.bankOpen then F.ScanBank() end
   elseif event == "BANKFRAME_CLOSED" then session.bankOpen = false

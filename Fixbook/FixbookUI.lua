@@ -22,7 +22,7 @@ end
 local function window(name, w, h)
   local fr = CreateFrame("Frame", name, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   fr:SetSize(w, h)
-  fr:SetFrameStrata("DIALOG")
+  fr:SetFrameStrata("HIGH")   -- below the game's popups (DIALOG)
   fr:SetMovable(true); fr:EnableMouse(true); fr:RegisterForDrag("LeftButton")
   fr:SetScript("OnDragStart", fr.StartMoving); fr:SetScript("OnDragStop", fr.StopMovingOrSizing)
   fr:SetClampedToScreen(true)

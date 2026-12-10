@@ -32,7 +32,7 @@ On Forever, creatures that chase another player can turn on you when they pass y
 ## Good to know
 
 - Trainward sees trains only on **enemy nameplates**. If they are off (V), `/trains status` tells you.
-- It only reads nameplates out of combat. When a fight starts, the card closes and nothing is read until the fight ends. One exception: Trainward still notices when a creature from a train it saw turns to target you.
+- It only reads nameplates out of combat. When a fight starts, the card closes and nothing is read until the fight ends. A creature from a train that turns to target you is noticed only before the fight starts, never during it.
 - Trainward is read-only. It sends no chat or addon messages and does not use the combat log. It never targets, marks or casts anything.
 - A logged fight is not proof that anyone meant it. Trainward records what the nameplates showed, not why it happened.
 - It is off in battlegrounds and arenas. In dungeons it is off unless you turn it on, because your own group's pulls are not trains.

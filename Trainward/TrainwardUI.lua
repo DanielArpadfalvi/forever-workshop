@@ -75,6 +75,8 @@ end
 -- Closing the card by hand (X or Esc) keeps it closed for the trains it showed.
 local function onCardHide()
   if hiding or not card then return end
+  -- OnHide also fires when UIParent hides (Alt+Z, a cinematic): the card is still "shown" then, and that is no choice
+  if card:IsShown() then return end
   if not card.sample then
     for _, key in ipairs(card.keys or {}) do W.session.dismissed[key] = true end
   end

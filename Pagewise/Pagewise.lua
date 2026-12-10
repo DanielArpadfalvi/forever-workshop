@@ -13,7 +13,7 @@
 -- Read-only: no item moves, no protected calls, no chat sends by the addon, no combat log.
 Pagewise = {}
 local M = Pagewise
-M.VERSION = "0.1.0"
+M.VERSION = "0.1.1"
 M.PREFIX = "Pagewise"
 M.QUIET = 10              -- seconds after login or /reload with nothing in chat
 M.MAX_CHARS = 50
@@ -248,7 +248,17 @@ function M.ScanMail()
       if seen < items then return nil end
     end
   end
-  return { t = M.Now(), p = counts, part = (total ~= nil and total > n) or nil }
+  return { t = M.Now(), p = counts, part = (total ~= nil and total > n) or nil }, n
+end
+-- Is the mailbox open right now? An inbox read with no mailbox open (another addon checking the inbox, a late event)
+-- can come back empty, and an empty read must not wipe the pages stored at the last visit.
+function M.MailOpen()
+  if session.busy.mail then return true end
+  local E = rawget(_G, "Enum")
+  local k = type(E) == "table" and type(E.PlayerInteractionType) == "table" and num(E.PlayerInteractionType.MailInfo)
+  if k and session.busy["pim" .. k] then return true end
+  local frame = rawget(_G, "MailFrame")
+  return type(frame) == "table" and type(frame.IsShown) == "function" and call(frame.IsShown, frame) == true
 end
 
 -- Analysis ------------------------------------------------------------------------------------------------------------------
@@ -1263,8 +1273,8 @@ function M.OnEvent(_, event, ...)
     if event == "MAIL_SHOW" then M.RequestScan() end
     if M.BUSY_CLOSE[event] or event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" then M.RequestScan() end
   elseif event == "MAIL_INBOX_UPDATE" then
-    local m = M.ScanMail()
-    if m then M.RememberMail(m) end
+    local m, n = M.ScanMail()
+    if m and (n > 0 or M.MailOpen()) then M.RememberMail(m) end
     M.RequestScan()
   elseif event == "QUEST_TURNED_IN" then
     local qid = num((...))

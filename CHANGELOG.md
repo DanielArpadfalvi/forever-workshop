@@ -2,6 +2,27 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Trainward 0.1.1 (2026-12-10)
+- Hiding the interface with Alt+Z no longer dismisses a train alert; the card is still there when the UI comes back.
+- The description now says correctly that creatures targeting you are only noticed before a fight, never during it.
+
+## Update: Pagewise 0.1.1 (2026-12-10)
+- Pages in your mail are no longer forgotten when another addon or a late event checks the inbox while no mailbox is open.
+
+## Update: Grantwise 0.1.1 (2026-12-10)
+- A promised spell that turns up after a relog now gets its one "in your spellbook now" line, even when the turn-in was long ago.
+- /grant is now claimed only if no other addon uses it (checked after all addons load); /grantwise always works.
+
+## Update: Creditward 0.1.1 (2026-12-10)
+- /credit is now claimed only if no other addon uses it (checked after all addons load); /creditward always works.
+
+## Update: Fixbook 0.1.1 (2026-12-10)
+- The zone line now says "and 2 more", and items you move into bank bags are noticed while the bank is open.
+- The Apprentice Riding check is a to-do only when Fixbook sees your class mount (otherwise a check), and the window no longer covers the game's popups.
+
+## Update: Wayfarer Pack 1.13.4 (2026-12-10)
+- Includes Trainward 0.1.1, Pagewise 0.1.1, Grantwise 0.1.1, Creditward 0.1.1, Fixbook 0.1.1: see their notes above.
+
 ## Update: Hearthbook 0.1.4 (2026-12-10)
 - An unknown hearthstone cooldown now shows as unknown instead of "ready", and damaged saved data no longer breaks /hs.
 - /hs is only claimed when no other addon uses it (/hearthbook always works).

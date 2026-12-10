@@ -2,7 +2,7 @@
 ## Title: Trainward
 ## Notes: Mob trains near you: a card out of combat when creatures after another player come your way (close, tagged by someone else, or lost their runner), and a log of fights that started right after a train, with copyable text for a ticket.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: TrainwardDB
 ## SavedVariablesPerCharacter: TrainwardCharDB
 ## X-License: MIT

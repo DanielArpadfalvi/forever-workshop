@@ -15,7 +15,7 @@
 -- clicked or automated; the hooks are post-hooks on the quest window buttons and only take notes.
 Creditward = {}
 local M = Creditward
-M.VERSION = "0.1.0"
+M.VERSION = "0.1.1"
 M.ACCEPT_GRACE = 8        -- seconds after Accept for the first look
 M.ACCEPT_SECOND = 20      -- a quest still not in the log at this second look is called missing
 M.ACCEPT_LATE = { 30, 90, 300 } -- later looks for a quest that arrives late (seconds after the accept)
@@ -1503,9 +1503,8 @@ function M.OnEvent(_, event, ...)
     local name = ...
     if isSecret(name) or name ~= "Creditward" then return end
     M.Init()
+    -- /creditward always; /credit is claimed at PLAYER_LOGIN, once every addon has loaded, and only if it is free
     SLASH_CREDITWARD1 = "/creditward"
-    M.longSlash = M.SlashTaken("/credit")
-    if not M.longSlash then SLASH_CREDITWARD2 = "/credit" end
     SlashCmdList.CREDITWARD = M.Slash
     M.InstallHooks()
     if M.InitUI then M.InitUI() end
@@ -1521,7 +1520,10 @@ function M.OnEvent(_, event, ...)
     M.Flush()
     return
   end
-  if event == "PLAYER_LOGIN" then M.OnLogin()
+  if event == "PLAYER_LOGIN" then
+    M.longSlash = M.SlashTaken("/credit")
+    if M.longSlash then SLASH_CREDITWARD2 = nil else SLASH_CREDITWARD2 = "/credit" end
+    M.OnLogin()
   elseif event == "PLAYER_ENTERING_WORLD" then M.OnEnteringWorld()
   elseif event == "PLAYER_LOGOUT" then if not inCombat() then M.Scan("logout") end
   elseif event == "QUEST_LOG_UPDATE" or event == "QUEST_WATCH_UPDATE" then

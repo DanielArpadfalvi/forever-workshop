@@ -24,4 +24,4 @@ Many WoW: Forever abilities come from quests, not from the trainer: the hunter's
 - `/grant off` pauses it on this character, and the options turn each line off. The sound is off by default.
 - A quest's spells can differ by race, so the hints for your alts say where the data came from and how old it is.
 - Everything stays on your computer. It sends nothing, posts nothing and reads no combat data, so it works under Forever's addon limits.
-- Tested with 185 automated checks in each of four API modes. Free and open source (MIT).
+- Tested with over 200 automated checks in each of four API modes. Free and open source (MIT).

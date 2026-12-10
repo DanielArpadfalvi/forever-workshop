@@ -25,4 +25,4 @@ WoW: Forever players keep running into quest steps that silently did not count. 
 - `/credit off` pauses it on this character, and the options turn each kind of line off. The sound is off by default.
 - Creditward cannot see what the server will do. It reports what your quest log shows and leaves the decision to you.
 - Everything stays on your computer. It sends nothing, posts nothing and reads no combat data, so it works under Forever's addon limits.
-- Tested with 234 automated checks in each of four API modes. Free and open source (MIT).
+- Tested with 237 automated checks in each of four API modes. Free and open source (MIT).

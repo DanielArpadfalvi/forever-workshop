@@ -12,7 +12,7 @@ Fixbook carries Blizzard's WoW: Forever hotfix notes from December 1 to 9, 2026,
   - an item in your bags, gear or bank ("you carry Major Healthstone"; the bank is read when you visit it, and shows its age);
   - a quest in your log ("The Man in the Iron Chains" is in your quest log).
 - **To do.** Live checks where a hotfix asks you to act:
-  - **Apprentice Riding** for paladins and warlocks from level 40: is it in your spellbook? Blizzard's fix is to mount your class mount. Fixbook also says that players report this fix did not work for everyone.
+  - **Apprentice Riding** for paladins and warlocks from level 40: is it in your spellbook? Blizzard's fix is to mount your class mount, so it is a to-do when Fixbook sees your class mount, and a check for you otherwise. Fixbook also says that players report this fix did not work for everyone.
   - **Mooncloth Boots** for tailors above 240: open your Tailoring window once and Fixbook tells you whether the recipe is there. If it is missing, Meilosh teaches it again.
   - **Lost quest items:** the Moonsilver Blade for "Old Fire-Eye" (Ott in Tarren Mill sells a replacement), the Symbol of Life (Danitha Morr) and The Bloody Missive (Bartender Lillian, Theramore Inn).
   - **Quests that changed:** for example, "The Man in the Iron Chains" can now be handed in at the entrance to Alcaz Prison.

@@ -2,7 +2,7 @@
 ## Title: Fixbook
 ## Notes: Which of this week's Forever hotfixes concern you? Blizzard's hotfix notes in the game, matched to your class, race, professions, items and quests, with live checks (missing Apprentice Riding, Mooncloth Boots, lost quest items) and tooltip lines where the game's own tooltip is out of date.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: FixbookDB
 ## SavedVariablesPerCharacter: FixbookCharDB
 ## X-License: MIT

@@ -11,7 +11,7 @@
 -- Read-only: quest window, spellbook and profession APIs out of combat. Nothing is sent, clicked or automated.
 Grantwise = {}
 local M = Grantwise
-M.VERSION = "0.1.0"
+M.VERSION = "0.1.1"
 M.GRACE = 60              -- seconds after the turn-in before a missing spell is called missing
 M.CHECK_AT = { 3, 15, 61 } -- checks after the turn-in (seconds); later ones come from spellbook events
 M.LATE_AFTER = 300        -- a spell that arrives later than this (or after being missing) "arrived late"
@@ -563,7 +563,9 @@ function M.Notify(msg, rec, why, kind)
   if kind == "late" and not db.opts.late then return false end
   if kind ~= "late" and kind ~= "ding" and not db.opts.alert then return false end
   local recent = rec == nil or (M.Now() - (rec.t or 0)) <= M.RECENT
-  if why == "login" and not recent then return false end
+  -- an old "missing" found at login is window-only; a spell that turned up after a relog is the news the player
+  -- relogged for, so its one "late" line is said (after the quiet window)
+  if why == "login" and not recent and kind ~= "late" then return false end
   if inCombat() or M.InQuiet() then
     for _, q in ipairs(session.queue) do if q == msg then return false end end
     if #session.queue < 10 then session.queue[#session.queue + 1] = msg end
@@ -1063,8 +1065,8 @@ function M.OnEvent(_, event, ...)
     local name = ...
     if isSecret(name) or name ~= "Grantwise" then return end
     M.Init()
+    -- /grantwise always; /grant is claimed at PLAYER_LOGIN, once every addon has loaded, and only if it is free
     SLASH_GRANTWISE1 = "/grantwise"
-    if not M.SlashTaken("/grant") then SLASH_GRANTWISE2 = "/grant" end
     SlashCmdList.GRANTWISE = M.Slash
     if M.InitUI then M.InitUI() end
     return
@@ -1079,7 +1081,9 @@ function M.OnEvent(_, event, ...)
     M.Flush()
     return
   end
-  if event == "PLAYER_LOGIN" then M.OnLogin()
+  if event == "PLAYER_LOGIN" then
+    if M.SlashTaken("/grant") then SLASH_GRANTWISE2 = nil else SLASH_GRANTWISE2 = "/grant" end
+    M.OnLogin()
   elseif event == "PLAYER_ENTERING_WORLD" then M.OnEnteringWorld()
   elseif event == "SPELLS_CHANGED" then session.bookSeen = true; session.book = nil; M.RequestScan("spells")
   elseif event == "LEARNED_SPELL_IN_SKILL_LINE" or event == "LEARNED_SPELL_IN_TAB" then session.book = nil; M.RequestScan("learned")

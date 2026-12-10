@@ -2,7 +2,7 @@
 ## Title: Pagewise
 ## Notes: Which Green Hills of Stranglethorn pages do you still need? Counts every page in your bags, bank and mail, knows which chapters you handed in, tells needed pages from spares, shows them on tooltips and across your characters, puts a "LF pages" line in your chat box, and can find swaps in your guild and group (opt-in).
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: PagewiseDB
 ## SavedVariablesPerCharacter: PagewiseCharDB
 ## X-License: MIT

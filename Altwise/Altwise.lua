@@ -5,7 +5,7 @@
 -- Account-wide, nothing is sent.
 Altwise = {}
 local A = Altwise
-A.VERSION = "0.1.2"
+A.VERSION = "0.1.3"
 A.RATE_TIME = 8 * 3600   -- seconds for 5% of a level while resting
 A.CAP = 1.5              -- rested XP cap, in levels
 A.MAX_LEVEL = 60
@@ -95,12 +95,16 @@ function A.List(now)
       if not c.resting and e.key ~= key then rest = rest .. " |cffff8040not in an inn|r" end
     end
     local where = e.key == key and "here" or ((c.zone or "?") .. ", " .. ago(now - (c.t or now)))
-    lines[#lines + 1] = string.format("   %s %d  %s  %s  (%s)", name, c.level or 0, rest, A.Money(c.money), where)
+    -- an unknown level or purse shows "?", never 0
+    local level = type(c.level) == "number" and string.format("%d", c.level) or "?"
+    local money = type(c.money) == "number" and A.Money(c.money) or "?"
+    lines[#lines + 1] = string.format("   %s %s  %s  %s  (%s)", name, level, rest, money, where)
   end
   return lines
 end
 
-local function help() print_("/alts  your characters and their rested XP  ·  /alts forget <Name-Realm>") end
+A.CMD = "/altwise"
+local function help() print_(A.CMD .. "  your characters and their rested XP  ·  " .. A.CMD .. " forget <Name-Realm>") end
 
 function A.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
@@ -108,7 +112,7 @@ function A.Slash(msg)
   cmd = cmd:lower()
   if cmd == "help" then help()
   elseif cmd == "forget" then
-    if rest == "" then print_("Which character? /alts forget <Name> or <Name-Realm>"); return end
+    if rest == "" then print_("Which character? " .. A.CMD .. " forget <Name> or <Name-Realm>"); return end
     local want, found, matches = rest:lower(), nil, {}
     for k in pairs(A.db.chars) do
       if k:lower() == want then found = k end
@@ -136,13 +140,52 @@ function A.OnEvent(_, e)
   end
 end
 
+-- Saved characters come back as a fresh, checked table: a broken entry or field is dropped instead of breaking /alts.
+local function finite(v, lo, hi) return type(v) == "number" and v == v and v >= lo and v <= hi and v or nil end
+local function text(v, max) return type(v) == "string" and v ~= "" and v:sub(1, max) or nil end
+function A.Clean(chars)
+  local out = {}
+  if type(chars) ~= "table" then return out end
+  for k, c in pairs(chars) do
+    if type(k) == "string" and k ~= "" and #k <= 100 and type(c) == "table" then
+      out[k] = {
+        name = text(c.name, 64), class = text(c.class, 32), zone = text(c.zone, 100),
+        level = finite(c.level, 1, 200), xp = finite(c.xp, 0, 1e9), xpMax = finite(c.xpMax, 0, 1e9),
+        rested = finite(c.rested, 0, 1e9), resting = c.resting == true, money = finite(c.money, 0, 1e13),
+        t = finite(c.t, 0, 1e10),
+      }
+    end
+  end
+  return out
+end
+
+-- Is a slash command free (not used by the game or another addon)?
+function A.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= A.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "ALTWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function A.Init()
-  AltwiseDB = AltwiseDB or {}
+  if type(AltwiseDB) ~= "table" then AltwiseDB = {} end
   for k, v in pairs(defaults) do if AltwiseDB[k] == nil then AltwiseDB[k] = (type(v) == "table") and {} or v end end
+  AltwiseDB.chars = A.Clean(AltwiseDB.chars)
   A.db = AltwiseDB
   key = A.Key()
   A.Save()
-  SLASH_ALTWISE1 = "/alts"; SLASH_ALTWISE2 = "/altwise"
+  -- /altwise always; the short /alts only when nothing else uses it
+  SLASH_ALTWISE1 = "/altwise"
+  if A.SlashFree("/alts") then SLASH_ALTWISE2 = "/alts"; A.CMD = "/alts" else SLASH_ALTWISE2 = nil; A.CMD = "/altwise" end
   SlashCmdList.ALTWISE = A.Slash
 end
 

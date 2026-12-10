@@ -9,7 +9,7 @@
 - **Stays out of the way:** off in combat and while you type; Space still jumps when there is nothing to accept.
 
 ## Commands
-Space · 1-9 in any NPC dialog · `/tk toggle` · `/tk card`
+Space · 1-9 in any NPC dialog · `/tk toggle` · `/tk card` · `/tk off|on` (pause on this character) · also `/talkkeys` (`/tk` only if no other addon uses it)
 
 ## Notes
 - The normal quest window stays; the card sits beside it.

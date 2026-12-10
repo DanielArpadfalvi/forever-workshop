@@ -11,12 +11,14 @@ local function hasSecret(...)
 end
 Duelwise = {}
 local D = Duelwise
-D.VERSION = "0.1.3"
+D.VERSION = "0.1.4"
 
-local defaults = { notify = true, foes = {} }
 local queue = {}
 
-local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffff9040Duelwise|r " .. msg) end
+local function print_(msg)
+  if SLASH_DUELWISE2 ~= "/duels" then msg = msg:gsub("/duels", "/duelwise") end  -- /duels belongs to another addon
+  DEFAULT_CHAT_FRAME:AddMessage("|cffff9040Duelwise|r " .. msg)
+end
 D.print = print_
 
 -- Turns a global string like "%1$s has defeated %2$s in a duel" into a pattern and the order of the captures.
@@ -169,14 +171,63 @@ function D.OnEvent(_, e, msg)
   end
 end
 
+-- Saved data is rebuilt into a fresh table: bad or hand-edited entries are dropped, counts are whole numbers,
+-- and the record keeps at most MAX_FOES opponents (the most recently met).
+D.MAX_FOES = 500
+local function count(v) v = tonumber(v); if not v or v ~= v or v < 0 or v == math.huge then return 0 end return math.floor(v) end
+function D.Sanitize(src)
+  local out = { notify = true, foes = {} }
+  if type(src) ~= "table" then return out end
+  if src.notify == false then out.notify = false end
+  local list = {}
+  if type(src.foes) == "table" then
+    for name, f in pairs(src.foes) do
+      if type(name) == "string" and name ~= "" and #name <= 64 and type(f) == "table" then
+        local e = { w = count(f.w), l = count(f.l), fled = count(f.fled) }
+        if e.fled > e.l then e.fled = e.l end
+        local last = tonumber(f.last)
+        if last and last == last and last > 0 and last < 4e9 then e.last = math.floor(last) end
+        if type(f.class) == "string" and #f.class <= 20 then e.class = f.class end
+        local lvl = tonumber(f.level)
+        if lvl and lvl >= 1 and lvl <= 100 then e.level = math.floor(lvl) end
+        if e.w + e.l > 0 then list[#list + 1] = { name = name, e = e } end
+      end
+    end
+  end
+  table.sort(list, function(a, b)
+    if (a.e.last or 0) ~= (b.e.last or 0) then return (a.e.last or 0) > (b.e.last or 0) end
+    return a.name < b.name
+  end)
+  for i = 1, math.min(#list, D.MAX_FOES) do out.foes[list[i].name] = list[i].e end
+  return out
+end
+
+-- "/duels" only if no other addon uses it; "/duelwise" always.
+function D.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "DUELWISE" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function D.Init()
-  DuelwiseDB = DuelwiseDB or {}
-  for k, v in pairs(defaults) do if DuelwiseDB[k] == nil then DuelwiseDB[k] = (type(v) == "table") and {} or v end end
+  DuelwiseDB = D.Sanitize(DuelwiseDB)
   D.db = DuelwiseDB
   if type(DuelwiseCharDB) ~= "table" then DuelwiseCharDB = {} end
+  if DuelwiseCharDB.paused ~= true then DuelwiseCharDB.paused = nil end
   D.Build()
   D.frame:RegisterEvent("CHAT_MSG_SYSTEM"); D.frame:RegisterEvent("PLAYER_REGEN_ENABLED")
-  SLASH_DUELWISE1 = "/duels"; SLASH_DUELWISE2 = "/duelwise"
+  SLASH_DUELWISE1 = "/duelwise"
+  if SLASH_DUELWISE2 == nil and not D.SlashTaken("/duels") then SLASH_DUELWISE2 = "/duels" end
   SlashCmdList.DUELWISE = D.Slash
 end
 

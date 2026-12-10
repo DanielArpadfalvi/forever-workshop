@@ -9,7 +9,7 @@
 - Reads only the game's own duel result lines that name you; other people's duels are ignored.
 
 ## Commands
-`/duels` · `/duels <name>` · `/duels notify on|off` · `/duels reset` (also `/duelwise`)
+`/duels` · `/duels <name>` · `/duels notify on|off` · `/duels off|on` (pause on this character) · `/duels reset` (also `/duelwise`; `/duels` only if no other addon uses it)
 
 ## Notes
 - Nothing is sent to anyone; the record stays on your computer. Free and open source (MIT).

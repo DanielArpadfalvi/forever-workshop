@@ -5,7 +5,7 @@
 
 local MR = {}
 _G.Mailroom = MR
-MR.VERSION = "0.1.3"
+MR.VERSION = "0.1.4"
 local DEFAULTS = { receipts = {} }
 local STEP = 0.35       -- seconds between mailbox actions
 local MAX_RETRY = 3
@@ -68,7 +68,8 @@ function MR.Finish(reason)
   -- the client loads at most 50 mails; the rest wait on the server
   local shown, total = GetInboxNumItems()
   if not reason and type(total) == "number" and type(shown) == "number" and total > shown then
-    say(("%d more mails are waiting on the server. Close and reopen the mailbox, then click again."):format(total - shown))
+    local more = total - shown
+    say(("%d more mail%s waiting on the server. Close and reopen the mailbox, then click again."):format(more, more == 1 and " is" or "s are"))
   end
 end
 
@@ -254,6 +255,57 @@ local function makeButton()
   if OpenAllMail and OpenAllMail.Hide then OpenAllMail:Hide() end
 end
 
+-- Saved receipts come back as a fresh, checked list: a broken entry is dropped instead of breaking /mr.
+local function count(v) return (type(v) == "number" and v == v and v >= 0 and v < 1e15) and math.floor(v) or 0 end
+function MR.CleanReceipts(list)
+  local out = {}
+  if type(list) ~= "table" then return out end
+  for _, r in ipairs(list) do
+    if type(r) == "table" and type(r.at) == "number" and r.at == r.at and r.at > 0 and r.at < 1e10 then
+      local c = { at = r.at, fromPlayers = {}, soldNames = {} }
+      for _, k in ipairs({ "gold", "items", "sold", "soldGold", "expired", "won", "outbid", "cancelled", "skipped", "stuck" }) do c[k] = count(r[k]) end
+      if type(r.fromPlayers) == "table" then
+        local n = 0
+        for name, g in pairs(r.fromPlayers) do
+          if n >= 50 then break end
+          if type(name) == "string" and name ~= "" and #name <= 64 and count(g) > 0 then c.fromPlayers[name] = count(g); n = n + 1 end
+        end
+      end
+      if type(r.soldNames) == "table" then
+        for _, s in ipairs(r.soldNames) do
+          if #c.soldNames >= 50 then break end
+          if type(s) == "string" then c.soldNames[#c.soldNames + 1] = s:sub(1, 100) end
+        end
+      end
+      out[#out + 1] = c
+    end
+  end
+  while #out > 20 do table.remove(out, 1) end
+  return out
+end
+
+-- /mailroom always; the short /mr only when no other addon or the game uses it.
+function MR.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.MAILROOM then return false end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "MAILROOM" and type(key) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+MR.CMD = "/mailroom"
+local function claimSlash()
+  SLASH_MAILROOM1 = "/mailroom"
+  if MR.SlashFree("/mr") then SLASH_MAILROOM2 = "/mr"; MR.CMD = "/mr" else SLASH_MAILROOM2 = nil; MR.CMD = "/mailroom" end
+end
+
 local ev = CreateFrame("Frame")
 MR.events = ev
 ev:RegisterEvent("ADDON_LOADED")
@@ -263,10 +315,12 @@ ev:RegisterEvent("UI_ERROR_MESSAGE")
 ev:SetScript("OnEvent", function(_, event, a1, a2)
   if event == "ADDON_LOADED" then
     if a1 ~= "Mailroom" then return end
-    MailroomDB = MailroomDB or {}
+    if type(MailroomDB) ~= "table" then MailroomDB = {} end
     db = MailroomDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = type(v) == "table" and {} or v end end
-    MailroomCharDB = MailroomCharDB or {}
+    db.receipts = MR.CleanReceipts(db.receipts)
+    if type(MailroomCharDB) ~= "table" then MailroomCharDB = {} end
+    claimSlash()
   elseif event == "MAIL_SHOW" then
     mailOpen = true
     makeButton()
@@ -279,7 +333,6 @@ ev:SetScript("OnEvent", function(_, event, a1, a2)
 end)
 
 SLASH_MAILROOM1 = "/mailroom"
-SLASH_MAILROOM2 = "/mr"
 SlashCmdList.MAILROOM = function(input)
   local cmd = (input or ""):lower():match("^%s*(%S*)")
   if cmd == "off" or cmd == "pause" then
@@ -289,15 +342,15 @@ SlashCmdList.MAILROOM = function(input)
       MR.button:Hide()
       if OpenAllMail and OpenAllMail.Show then OpenAllMail:Show() end
     end
-    say("paused on this character: no Collect all button. /mr on to resume.")
+    say("paused on this character: no Collect all button. " .. MR.CMD .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then
     MailroomCharDB.paused = nil
     if mailOpen then makeButton() end
     say("on again.")
-  elseif cmd == "" and paused() then say("paused \226\128\147 /mr on to resume")
+  elseif cmd == "" and paused() then say("paused \226\128\147 " .. MR.CMD .. " on to resume")
   elseif cmd == "go" then MR.Start()
   elseif cmd == "help" then
-    say("v" .. MR.VERSION .. ": click Collect all at a mailbox. /mr (last receipt) | go")
-    say("/mr off | on: pause or resume Mailroom on this character")
+    say("v" .. MR.VERSION .. ": click Collect all at a mailbox. " .. MR.CMD .. " (last receipt) | go")
+    say(MR.CMD .. " off | on: pause or resume Mailroom on this character")
   else MR.Last() end
 end

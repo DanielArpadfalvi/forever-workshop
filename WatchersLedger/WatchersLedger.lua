@@ -6,7 +6,7 @@
 
 local L = {}
 _G.WatchersLedger = L
-L.VERSION = "0.1.3"
+L.VERSION = "0.1.4"
 L.PREFIX = "WLEDGER"
 
 -- Data from pre-release game data (December 2026). Names are matched too, so a changed ID still works.
@@ -112,13 +112,35 @@ function L.Paused() return char ~= nil and char.paused == true end
 local function InCombat() return InCombatLockdown and InCombatLockdown() end
 local function InGroup() return IsInGroup and IsInGroup() end
 local function InRaid() return IsInRaid and IsInRaid() end
+-- Chat is locked during some encounters on the 12.x client: nothing can be sent then.
+local function Lockdown()
+  local f = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  if not f then return false end
+  local ok, v = pcall(f)
+  return ok and v == true
+end
+L.Lockdown = Lockdown
+-- The group's own channel: INSTANCE_CHAT in an instance group (battleground, finder), else RAID or PARTY.
+local function GroupChannel()
+  local pc = Enum and Enum.PartyCategory
+  local inst = LE_PARTY_CATEGORY_INSTANCE or (pc and pc.Instance)
+  local home = LE_PARTY_CATEGORY_HOME or (pc and pc.Home)
+  if inst and home and IsInGroup and IsInGroup(inst) and not IsInGroup(home) then return "INSTANCE_CHAT" end
+  return InRaid() and "RAID" or "PARTY"
+end
+L.GroupChannel = GroupChannel
+-- true when the message went out
 local function SendAddon(msg, kind, target)
   local f = api(C_ChatInfo, "SendAddonMessage")
-  if f then f(L.PREFIX, msg, kind, target) end
+  if not f or Lockdown() then return false end
+  local ok = pcall(f, L.PREFIX, msg, kind, target)
+  return ok
 end
 local function SendChat(text, kind)
   local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
-  f(text, kind)
+  if not f or Lockdown() then return false end
+  local ok = pcall(f, text, kind)
+  return ok
 end
 
 function L.StandingName(reaction)
@@ -312,12 +334,13 @@ end
 function L.ScanItems()
   if not char then return end
   local byKey, broochN, owlsN = L.ScanBagsByName()
+  local firstScan = lastOwls == nil
   for _, s in ipairs(L.SHARDS) do
     char.shards[s.key] = math.max(ItemCount(s.id, true), byKey[s.key] or 0)
   end
   local hadBrooch = (char.brooch or 0) > 0
   char.brooch = math.max(ItemCount(L.BROOCH_ID, true), broochN)
-  if char.brooch > 0 and not hadBrooch and char.rep and not db.reforgedAt then
+  if char.brooch > 0 and not hadBrooch and not firstScan and char.rep and not db.reforgedAt then
     db.reforgedAt = { reaction = char.rep.reaction, value = char.rep.value }
     if not L.Paused() then say(string.format("Brooch of the Wardens in your bags. Your Watchers standing now: %s. The door's requirement is at most this.", L.StandingName(char.rep.reaction))) end
   end
@@ -346,9 +369,11 @@ function L.ScanLockouts()
   local found
   local okn, count = pcall(GetNumSavedInstances)
   for i = 1, (okn and num(count) or 0) do
-    local ok, name, id, reset, _, locked, _, _, isRaid, _, _, numEnc, progress = pcall(GetSavedInstanceInfo, i)
+    local ok, name, id, reset, _, locked, extended, _, isRaid, _, _, numEnc, progress = pcall(GetSavedInstanceInfo, i)
     name, id, reset, numEnc, progress = ok and str(name), ok and num(id), ok and num(reset), ok and num(numEnc), ok and num(progress)
-    if name and locked and not secret(locked) and name:lower():find(L.RAID_MATCH, 1, true) then
+    -- an extended lockout is still a lockout
+    local saved = ok and ((not secret(locked) and locked) or (not secret(extended) and extended))
+    if name and saved and name:lower():find(L.RAID_MATCH, 1, true) then
       local bosses = {}
       for j = 1, (numEnc or 0) do
         local okb, bname, _, killed = pcall(GetSavedInstanceEncounterInfo, i, j)
@@ -474,21 +499,34 @@ function L.Broadcast(force)
     pendingBroadcast = true
     return
   end
+  if not SendAddon(L.Encode(char), GroupChannel()) then pendingBroadcast = true; return end   -- retried after combat
   lastBroadcast = now()
   pendingBroadcast = false
-  SendAddon(L.Encode(char), InRaid() and "RAID" or "PARTY")
 end
 
 function L.Query()
   if not InGroup() or L.Paused() then return end
-  SendAddon("Q", InRaid() and "RAID" or "PARTY")
+  SendAddon("Q", GroupChannel())
 end
 
+local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
+-- Only someone in the group right now may answer or ask.
+local function isMember(name)
+  if not InGroup() then return false end
+  for _, u in ipairs(groupUnits()) do
+    local n = UnitName(u)
+    if n and not secret(n) and n == name and not UnitIsUnit(u, "player") then return true end
+  end
+  return false
+end
+L.IsMember = isMember
+
 function L.OnAddonMessage(prefix, msg, channel, sender)
-  prefix, msg, sender = str(prefix), str(msg), str(sender)
+  prefix, msg, channel, sender = str(prefix), str(msg), str(channel), str(sender)
   if prefix ~= L.PREFIX or not msg or not sender then return end
+  if not GROUP_CHANNELS[channel] or #msg > 255 then return end   -- whispers and other channels are ignored
   local name = shortName(sender)
-  if name == UnitName("player") then return end
+  if name == UnitName("player") or not isMember(name) then return end
   if msg == "Q" then L.Broadcast(); return end
   local d = L.Decode(msg)
   if d then
@@ -645,7 +683,8 @@ end
 
 function L.Report()
   if not InGroup() then say(L.ReportText()); return end
-  SendChat(L.ReportText(), InRaid() and "RAID" or "PARTY")
+  if Lockdown() then say("Chat is locked right now (boss fight); try again after it."); return end
+  if not SendChat(L.ReportText(), GroupChannel()) then say("The report could not be sent.") end
 end
 
 -- Tooltip -----------------------------------------------------------------------------------
@@ -694,6 +733,89 @@ local function hookTooltips()
   end
 end
 
+-- Saved data -------------------------------------------------------------------------------
+-- Comes back as a fresh, checked table: a broken entry is dropped instead of breaking the window.
+local function fnum(v, lo, hi) return type(v) == "number" and v == v and v >= lo and v <= hi and v or nil end
+local function cleanChar(c)
+  if type(c) ~= "table" then return nil end
+  local out = newChar()
+  out.class = type(c.class) == "string" and c.class:sub(1, 32) or nil
+  if type(c.rep) == "table" and fnum(c.rep.value, -50000, 50000) then
+    local r = fnum(c.rep.reaction, 1, 8)
+    out.rep = { reaction = r and math.floor(r) or L.ReactionFor(c.rep.value), value = c.rep.value }
+  end
+  if type(c.log) == "table" then
+    local first = math.max(1, #c.log - L.LOG_MAX + 1)
+    for i = first, #c.log do
+      local e = c.log[i]
+      if type(e) == "table" and fnum(e.t, 0, 1e10) and fnum(e.d, 0, 1e6) then
+        out.log[#out.log + 1] = { t = e.t, d = e.d, raid = e.raid == true or nil, src = e.src == "owl" and "owl" or nil }
+      end
+    end
+  end
+  if type(c.shards) == "table" then
+    for _, s in ipairs(L.SHARDS) do out.shards[s.key] = fnum(c.shards[s.key], 0, 1000) or 0 end
+  end
+  out.brooch = fnum(c.brooch, 0, 1000) or 0
+  out.owls = fnum(c.owls, 0, 100000) or 0
+  local l = c.lock
+  if type(l) == "table" and fnum(l.resetAt, 0, 1e10) then
+    out.lock = { id = fnum(l.id, 0, 1e12), resetAt = l.resetAt, killed = fnum(l.killed, 0, 100) or 0, total = fnum(l.total, 0, 100) or 0, bosses = {} }
+  end
+  out.seen = fnum(c.seen, 0, 1e10) or 0
+  out.paused = c.paused == true or nil
+  return out
+end
+function L.Clean(d)
+  if type(d) ~= "table" then d = {} end
+  local out = { target = 6, tooltip = true, chars = {}, window = {} }
+  local t = fnum(d.target, 4, 8)
+  if t and L.BANDS[t] then out.target = t end
+  for _, r in ipairs(L.ROLES) do if d.role == r then out.role = r end end
+  if d.tooltip == false then out.tooltip = false end
+  out.owlValue = fnum(d.owlValue, 1, 100000)
+  if type(d.reforgedAt) == "table" and fnum(d.reforgedAt.reaction, 1, 8) and fnum(d.reforgedAt.value, -50000, 50000) then
+    out.reforgedAt = { reaction = d.reforgedAt.reaction, value = d.reforgedAt.value }
+  end
+  if type(d.window) == "table" then out.window = copy(d.window) end
+  if type(d.chars) == "table" then
+    for k, c in pairs(d.chars) do
+      if type(k) == "string" and k ~= "" and #k <= 100 then out.chars[k] = cleanChar(c) end
+    end
+  end
+  return out
+end
+
+-- /watchersledger always; the short /ledger and /watchers only when nothing else uses them.
+function L.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= L.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "WATCHERSLEDGER" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+L.CMD = "/watchersledger"
+local function claimSlash()
+  SLASH_WATCHERSLEDGER1 = "/watchersledger"
+  L.CMD = "/watchersledger"
+  local n = 1
+  for _, short in ipairs({ "/ledger", "/watchers" }) do
+    if L.SlashFree(short) then
+      n = n + 1; _G["SLASH_WATCHERSLEDGER" .. n] = short
+      if L.CMD == "/watchersledger" then L.CMD = short end
+    end
+  end
+  for i = n + 1, 3 do _G["SLASH_WATCHERSLEDGER" .. i] = nil end
+end
+
 -- Events ------------------------------------------------------------------------------------
 function L.Changed() if L.Refresh then L.Refresh() end end
 
@@ -714,10 +836,11 @@ f:RegisterEvent("PLAYER_REGEN_ENABLED")
 f:SetScript("OnEvent", function(_, event, ...)
   if event == "ADDON_LOADED" then
     if ... ~= "WatchersLedger" then return end
-    WatchersLedgerDB = WatchersLedgerDB or {}
+    WatchersLedgerDB = L.Clean(WatchersLedgerDB)
     db = WatchersLedgerDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = copy(v) end end
     L.db = db
+    claimSlash()
     local reg = api(C_ChatInfo, "RegisterAddonMessagePrefix")
     if reg then reg(L.PREFIX) end
     hookTooltips()
@@ -766,15 +889,16 @@ end)
 
 -- Slash commands ----------------------------------------------------------------------------
 local function help()
-  say("/ledger opens the window. Commands:")
-  say("  /ledger group | alts | you  - open a tab")
-  say("  /ledger target honored      - standing the door needs (neutral, friendly, honored, revered, exalted)")
-  say("  /ledger role tank           - ring type to show (melee, caster, healer, tank)")
-  say("  /ledger report              - post the group summary to party or raid chat")
-  say("  /ledger sync                - ask the group for fresh data")
-  say("  /ledger tooltip             - turn tooltip lines on or off")
-  say("  /ledger off | on             - pause or resume on this character (no tooltip lines or group messages)")
-  say("  /ledger forget Name-Realm   - remove a character from the alt list")
+  local c = L.CMD
+  say(c .. " opens the window. Commands:")
+  say("  " .. c .. " group | alts | you  - open a tab")
+  say("  " .. c .. " target honored      - standing the door needs (neutral, friendly, honored, revered, exalted)")
+  say("  " .. c .. " role tank           - ring type to show (melee, caster, healer, tank)")
+  say("  " .. c .. " report              - post the group summary to party or raid chat")
+  say("  " .. c .. " sync                - ask the group for fresh data")
+  say("  " .. c .. " tooltip             - turn tooltip lines on or off")
+  say("  " .. c .. " off | on             - pause or resume on this character (no tooltip lines or group messages)")
+  say("  " .. c .. " forget Name-Realm   - remove a character from the alt list")
 end
 
 function L.Slash(input)
@@ -785,11 +909,11 @@ function L.Slash(input)
     char.paused = true
     local w = L.Frame and L.Frame()
     if w and w:IsShown() then w:Hide() end
-    say("Paused on this character. /ledger on to resume.")
+    say("Paused on this character. " .. L.CMD .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then
     char.paused = nil; say("Resumed."); L.Broadcast(true)
   elseif cmd == "" then
-    if L.Paused() then say("paused – /ledger on to resume") end
+    if L.Paused() then say("paused – " .. L.CMD .. " on to resume") end
     if L.Toggle then L.Toggle() end
   elseif cmd == "you" or cmd == "group" or cmd == "alts" then if L.Show then L.Show(cmd) end
   elseif cmd == "target" then
@@ -815,6 +939,5 @@ function L.Slash(input)
   else help() end
 end
 
-SLASH_WATCHERSLEDGER1 = "/ledger"
-SLASH_WATCHERSLEDGER2 = "/watchers"
+SLASH_WATCHERSLEDGER1 = "/watchersledger"
 SlashCmdList.WATCHERSLEDGER = L.Slash

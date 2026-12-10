@@ -2,7 +2,7 @@
 ## Title: Watchers Ledger
 ## Notes: The Barrow Deeps door: Watchers reputation with an ETA, Brooch of the Wardens shards, lockouts and a group board.
 ## Author: Forever Workshop
-## Version: 0.1.3
+## Version: 0.1.4
 ## SavedVariables: WatchersLedgerDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/watchers-ledger

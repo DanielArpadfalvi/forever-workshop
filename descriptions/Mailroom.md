@@ -10,7 +10,7 @@
 - **Stops when your bags are full** and tells you.
 
 ## Commands
-Collect all (button on the inbox) · `/mr` (last receipt) · `/mr go`
+Collect all (button on the inbox) · `/mr` (last receipt) · `/mr go` · `/mr off` / `/mr on` (pause on this character) · `/mr help`. `/mailroom` always works; `/mr` is used only if no other addon has it.
 
 ## Notes
 - Replaces the game's own Open All button while it is loaded. Do not run it together with another mail-opening addon.

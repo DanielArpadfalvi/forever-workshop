@@ -8,7 +8,7 @@
 - **When it's full:** each line says how long until the rested bar is full, and warns if a character was left outside an inn.
 
 ## Commands
-`/alts` · `/alts forget <Name-Realm>` · `/alts help` (also `/altwise`)
+`/alts` · `/alts forget <Name-Realm>` · `/alts help`. `/altwise` always works; `/alts` is used only if no other addon has it.
 
 ## Notes
 - A character shows up after you log in with it once.

@@ -87,7 +87,7 @@ function L.CreateUI()
   ui.syncBtn = button(ui, "Sync", 70, function() L.Query(); L.Broadcast(true) end)
   ui.syncBtn:SetPoint("LEFT", ui.reportBtn, "RIGHT", 4, 0)
   local foot = ui:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  foot:SetPoint("BOTTOMRIGHT", -14, 18); foot:SetText("/ledger help")
+  foot:SetPoint("BOTTOMRIGHT", -14, 18); foot:SetText((L.CMD or "/watchersledger") .. " help")
 end
 
 function L.Show(which)

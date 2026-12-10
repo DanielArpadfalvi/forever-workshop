@@ -6,7 +6,7 @@
 
 local TK = {}
 _G.TalkKeys = TK
-TK.VERSION = "0.1.3"
+TK.VERSION = "0.1.4"
 local DEFAULTS = { enabled = true, card = true }
 local db
 local cdb             -- per character: { paused = true }
@@ -17,7 +17,10 @@ local pickedReward
 local modeAt = -10    -- when the current dialog opened
 local GUARD = 0.3     -- keys pressed this soon after a new dialog are ignored (a held Space must not run through a chain)
 
-local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffd0a0ffTalk Keys:|r " .. msg) end
+local function say(msg)
+  if SLASH_TALKKEYS2 ~= "/tk" then msg = msg:gsub("/tk ", "/talkkeys ") end  -- /tk belongs to another addon
+  DEFAULT_CHAT_FRAME:AddMessage("|cffd0a0ffTalk Keys:|r " .. msg)
+end
 
 local function typing()
   local eb = (ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()) or (GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus())
@@ -94,7 +97,13 @@ function TK.Paused() return cdb ~= nil and cdb.paused == true end
 function TK.Press(key)
   if not db or not db.enabled or not mode or TK.Paused() or dismissed then return false end
   if (InCombatLockdown and InCombatLockdown()) or typing() then return false end
-  if GetTime and GetTime() - modeAt < GUARD then return (key == "SPACE" and TK.SpaceAction() ~= nil) end
+  -- Too soon after a new dialog: a key we would use is swallowed without acting, so a quick second
+  -- press neither runs through a chain nor falls through to an action button.
+  if GetTime and GetTime() - modeAt < GUARD then
+    if key == "SPACE" then return TK.SpaceAction() ~= nil end
+    local g = tonumber(key)
+    return g ~= nil and g >= 1 and g <= 9 and entries[g] ~= nil
+  end
   if key == "SPACE" then
     local _, fn = TK.SpaceAction()
     if fn then fn(); return true end
@@ -117,6 +126,8 @@ local card
 local hiding          -- our own Hide calls, so OnHide can tell them from Esc
 local function hideCard() hiding = true; card:Hide(); hiding = false end
 function TK.Refresh()
+  -- The card takes keyboard input; it is created (and its key propagation set) only out of combat.
+  if not card and InCombatLockdown and InCombatLockdown() then return end
   if not card then
     card = CreateFrame("Frame", "TalkKeysCard", UIParent, "BackdropTemplate")
     card:SetSize(230, 40)
@@ -160,8 +171,10 @@ function TK.Refresh()
     if anchor and anchor.IsShown and anchor:IsShown() then card:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 4, -30)
     else card:SetPoint("LEFT", UIParent, "LEFT", 380, 80) end
     card:SetAlpha(1)
+    card.close:Show()
   else
     card:SetAlpha(0) -- keys still work, the card is just invisible
+    card.close:Hide() -- an invisible x must not catch clicks
   end
   card:Show()
 end
@@ -173,11 +186,13 @@ for _, e in ipairs({ "ADDON_LOADED", "GOSSIP_SHOW", "GOSSIP_CLOSED", "QUEST_GREE
 ev:SetScript("OnEvent", function(_, event, arg1)
   if event == "ADDON_LOADED" then
     if arg1 ~= "TalkKeys" then return end
-    TalkKeysDB = TalkKeysDB or {}
-    db = TalkKeysDB
-    for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = v end end
-    TalkKeysCharDB = TalkKeysCharDB or {}
-    cdb = TalkKeysCharDB
+    -- fresh, typed tables: a damaged or hand-edited file cannot break the keys
+    local src = type(TalkKeysDB) == "table" and TalkKeysDB or {}
+    db = {}
+    for k, v in pairs(DEFAULTS) do if type(src[k]) == "boolean" then db[k] = src[k] else db[k] = v end end
+    TalkKeysDB = db
+    cdb = { paused = (type(TalkKeysCharDB) == "table" and TalkKeysCharDB.paused == true) or nil }
+    TalkKeysCharDB = cdb
     return
   end
   if not db then return end
@@ -202,9 +217,26 @@ ev:SetScript("OnEvent", function(_, event, arg1)
   if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then TK.Refresh() else TK.Build() end
 end)
 
+-- "/tk" only if no other addon uses it; "/talkkeys" always.
+function TK.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "TALKKEYS" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
 SLASH_TALKKEYS1 = "/talkkeys"
-SLASH_TALKKEYS2 = "/tk"
+if SLASH_TALKKEYS2 == nil and not TK.SlashTaken("/tk") then SLASH_TALKKEYS2 = "/tk" end
 SlashCmdList.TALKKEYS = function(input)
+  if not db then return end
   local cmd = (input or ""):lower():match("^%s*(%S*)")
   if cmd == "off" or cmd == "pause" then cdb.paused = true; say("paused on this character. /tk on to resume."); TK.Refresh()
   elseif cmd == "on" or cmd == "resume" then cdb.paused = nil; dismissed = nil; say("resumed."); TK.Refresh()

@@ -2,6 +2,26 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Mailroom 0.1.4 (2026-12-10)
+- A damaged saved receipt can no longer break /mr, and the short /mr is used only when no other addon has it (/mailroom always works).
+- Fixed "1 more mails are waiting".
+
+## Update: WatchersLedger 0.1.4 (2026-12-10)
+- Group data is accepted only from your group, uses instance chat in instance groups, and waits out chat lockdown; damaged settings no longer break the window.
+- Extended lockouts count as saved, and logging in is quiet again. /watchersledger always works; /ledger and /watchers only when free.
+
+## Update: Altwise 0.1.3 (2026-12-10)
+- Damaged saved data no longer breaks /alts, and an unknown level or gold shows "?" instead of 0.
+- /altwise always works; the short /alts is used only when no other addon has it.
+
+## Update: Duelwise 0.1.4 (2026-12-10)
+- A damaged or hand-edited saved record no longer breaks /duels, and the record keeps your 500 most recent opponents.
+- /duels is only taken if no other addon uses it; /duelwise always works.
+
+## Update: TalkKeys 0.1.4 (2026-12-10)
+- The key card is never set up during combat, a quick second number press no longer fires an action button, and the hidden card's "x" no longer catches clicks.
+- Saved settings are checked at load; /tk is only taken if no other addon uses it, and /talkkeys always works.
+
 ## Update: PugSzotar 0.1.5 (2026-12-10)
 - A sérült mentett beállításokat betöltéskor kijavítja, így a chatszűrő nem akadhat el rajtuk.
 - A /pugszotar mindig működik, a /szotar csak akkor, ha más addon nem használja.

@@ -2,7 +2,7 @@
 ## Title: Mailroom
 ## Notes: Empty the mailbox in one click, ride out "Internal mail error", and get a receipt: auction sales, expired auctions, gold from players.
 ## Author: Forever Workshop
-## Version: 0.1.3
+## Version: 0.1.4
 ## SavedVariables: MailroomDB
 ## SavedVariablesPerCharacter: MailroomCharDB
 ## X-License: MIT

@@ -14,12 +14,12 @@ Blizzard has not said which standing the brooch needs, how fast the reputation c
 - **Learns the door:** when a reforged Brooch first shows up in your bags, it notes the standing you had, so you know what was enough.
 
 ## Commands
-`/ledger` window · `/ledger group` · `/ledger alts` · `/ledger target revered` (door target: neutral, friendly, honored, revered, exalted) · `/ledger role tank` (ring type: melee, caster, healer, tank) · `/ledger report` · `/ledger sync` · `/ledger tooltip` · `/ledger help` (also `/watchers`)
+`/ledger` window · `/ledger group` · `/ledger alts` · `/ledger target revered` (door target: neutral, friendly, honored, revered, exalted) · `/ledger role tank` (ring type: melee, caster, healer, tank) · `/ledger report` · `/ledger sync` · `/ledger tooltip` · `/ledger help` (also `/watchers`). `/watchersledger` always works; `/ledger` and `/watchers` are used only if no other addon has them.
 
 ## Notes
 - Item and faction IDs come from pre-release data for the December 9 raids. Names are matched as a fallback, but if something does not show up, please report it.
 - The door target defaults to Honored, because the real requirement is not known yet. Change it with one click.
-- Only `/ledger report` or the Report button writes to party or raid chat. Group data travels as hidden addon messages and waits until combat ends.
+- Only `/ledger report` or the Report button writes to party, raid or instance chat. Group data is only accepted from people in your group. Group data travels as hidden addon messages and waits until combat ends.
 - No personal data is collected. Free and open source (MIT).
 
 ## More from Forever Workshop

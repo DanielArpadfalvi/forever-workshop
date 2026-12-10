@@ -68,7 +68,7 @@ Commands: `/qlog` · `/qlog notify on|off` · `/qlog help` (also `/logkeeper`)
 
 **You hit a new level in the middle of a zone. Is there anything worth the trip back, and can you afford it?** Forever reworked spell ranks, so lists from the original game are no longer reliable. Trainwise reads your own class trainer's list from the game, including spells for later levels, and tells you at every level up what is new and what it costs.
 
-Commands: `/tw` window · `/tw list` · `/tw next` · `/tw save 30` (cost of everything through level 30) · `/tw alts` · `/tw notify on|off` · `/tw help` (also `/trainwise`)
+Commands: `/tw` window · `/tw list` · `/tw next` · `/tw save 30` (cost of everything through level 30) · `/tw alts` · `/tw notify on|off` · `/tw check on|off` (purchase check on this character) · `/tw watch on|off` (spellbook watch) · `/tw ticket` (text for a ticket) · `/tw off|on` (pause on this character) · `/tw help` (also `/trainwise`)
 
 ## Repwise: how many more to Honored?
 

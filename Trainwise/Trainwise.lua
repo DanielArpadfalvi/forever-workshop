@@ -9,7 +9,7 @@ local function hasSecret(...)
 end
 Trainwise = {}
 local W = Trainwise
-W.VERSION = "0.1.6"
+W.VERSION = "0.2.0"
 
 local defaults = { notify = true, chars = {} }
 
@@ -84,7 +84,7 @@ end
 local scanning = false
 function W.Scan()
   if scanning then return false end
-  if IsTradeskillTrainer and IsTradeskillTrainer() then return false end
+  if IsTradeskillTrainer and IsTradeskillTrainer() then W.atClassTrainer = false; return false end
   if not GetNumTrainerServices then return false end
   scanning = true
   local saved = {}
@@ -104,7 +104,10 @@ function W.Scan()
       local level = GetTrainerServiceLevelReq and GetTrainerServiceLevelReq(i) or 0
       local cost = GetTrainerServiceCost and GetTrainerServiceCost(i) or 0
       local key = name .. "|" .. (rank or "")
-      spells[key] = { name = name, rank = (rank ~= "" and rank) or nil, level = level or 0, cost = cost or 0, learned = category == "used" }
+      -- an ability requirement marks a talent-tied rank (unlearning the talent removes it): the spellbook watch skips it
+      local okReq, req = pcall(GetTrainerServiceNumAbilityReq or function() return 0 end, i)
+      req = okReq and type(req) == "number" and not hasSecret(req) and req > 0 or nil
+      spells[key] = { name = name, rank = (rank ~= "" and rank) or nil, level = level or 0, cost = cost or 0, learned = category == "used", req = req }
       count = count + 1
     end
   end
@@ -114,7 +117,9 @@ function W.Scan()
     end
   end
   scanning = false
-  if count == 0 or not W.IsClassList(spells) then return false end
+  if count == 0 or not W.IsClassList(spells) then W.atClassTrainer = false; return false end
+  W.atClassTrainer = true
+  if W.Check then W.Check.FromList(spells) end
   local c = W.Me()
   c.spells = spells
   c.scanned = time()
@@ -274,6 +279,7 @@ end
 
 local function help()
   print_("/tw  window  ·  /tw list  ·  /tw next  ·  /tw save 30 (cost through level 30)  ·  /tw alts  ·  /tw notify on|off")
+  print_("/tw check on|off  purchase check on this character  ·  /tw watch on|off  spellbook watch (off by default)  ·  /tw ticket  text for a ticket")
   print_("/tw off  pauses Trainwise messages on this character (trainer lists are still read quietly)  ·  /tw on  resumes")
 end
 
@@ -282,6 +288,7 @@ function W.Paused() return W.db ~= nil and W.Me().paused == true end
 
 function W.Slash(msg)
   local cmd, arg = (msg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
+  if W.Check and W.db and W.Check.Slash(cmd, arg) then return end
   if cmd == "off" or cmd == "pause" then
     W.Me().paused = true
     local f = W.Frame and W.Frame()
@@ -308,6 +315,8 @@ end
 
 local announced = false
 function W.OnEvent(_, e, ...)
+  -- the purchase check reads combat, talent, money and trainer state first; it guards hidden values itself
+  if W.Check and W.db then pcall(W.Check.Event, e, ...) end
   -- a level up is never skipped: if the new level is hidden, ask the game for it
   if e == "PLAYER_LEVEL_UP" then
     if not W.db then return end
@@ -341,6 +350,7 @@ function W.Init()
   W.Me()
   SLASH_TRAINWISE1 = "/tw"; SLASH_TRAINWISE2 = "/trainwise"
   SlashCmdList.TRAINWISE = W.Slash
+  if W.Check then pcall(W.Check.Init) end
 end
 
 W.frame = CreateFrame("Frame")

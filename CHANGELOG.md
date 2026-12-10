@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Trainwise 0.2.0 (2026-12-10)
+- New: purchase check. If the price of a ranked class spell left your gold at a class trainer, but the spell is not in your spellbook at all after about 10 seconds and a spellbook update, one quiet line says what you paid and suggests relogging first, then a ticket. If an earlier rank still shows, or anything cannot be read, nothing is said. `/tw check off` turns it off on this character.
+- New: `/tw ticket` shows copyable ticket text (spell, rank, cost, time, trainer, zone, no character name); `/tw ticket clear` empties it.
+- New, off by default: `/tw watch on` names trained class spells missing since your last logout, skipping talent resets, dual spec switches and talent-tied ranks.
+- Part of the Wayfarer pack (1.13.0).
+
 ## New: Fitwise 0.1.0 (2026-12-10)
 - **Fitwise** (`/fitwise`): finds conditional effects on your worn, bag and bank items (a creature type, a race or a place), shows out of combat which pieces fit your target and which worn pieces do nothing, adds tooltip lines, logs what you fight, and after 14 days says what to bank and what to carry. Seasons and other conditions are shown as not checked. Never equips or moves anything. Joins the Class Kit (2.10.0).
 

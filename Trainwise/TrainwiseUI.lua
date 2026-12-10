@@ -31,6 +31,11 @@ function W.Lines()
       lines[#lines + 1] = string.format("|cff808080Save %s to train everything through level %d.|r", W.Money(W.CostThrough(last, c)), last)
     end
   end
+  local open = W.Check and W.Check.Open() or 0
+  if open > 0 then
+    lines[#lines + 1] = " "
+    lines[#lines + 1] = string.format("|cffff7060%s|r  /tw ticket", open == 1 and "1 trainer or spellbook problem recorded." or (open .. " trainer or spellbook problems recorded."))
+  end
   lines[#lines + 1] = " "
   lines[#lines + 1] = "|cff9fd36bYour characters|r"
   for _, l in ipairs(W.AltLines()) do lines[#lines + 1] = l end
@@ -83,3 +88,43 @@ function W.Toggle()
 end
 
 function W.Frame() return ui end
+
+-- Ticket text in a window you can copy from (Ctrl+A, Ctrl+C). Typing does not change it. Esc closes it.
+local ticket
+function W.ShowTicket(text)
+  if not ticket then
+    ticket = CreateFrame("Frame", "TrainwiseTicketFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    ticket:SetSize(420, 260)
+    ticket:SetPoint("CENTER", 0, 60)
+    ticket:SetFrameStrata("DIALOG")
+    ticket:SetMovable(true); ticket:EnableMouse(true); ticket:RegisterForDrag("LeftButton")
+    ticket:SetScript("OnDragStart", ticket.StartMoving)
+    ticket:SetScript("OnDragStop", ticket.StopMovingOrSizing)
+    if ticket.SetBackdrop then
+      ticket:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, tileSize = 16, edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+    end
+    ticket:Hide()
+    tinsert(UISpecialFrames, "TrainwiseTicketFrame")
+    local title = ticket:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    title:SetPoint("TOPLEFT", 12, -10); title:SetText("Trainwise: text for a ticket")
+    local hint = ticket:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    hint:SetPoint("TOPLEFT", 12, -28); hint:SetText("Ctrl+A, then Ctrl+C to copy. No character name is included.")
+    local close = CreateFrame("Button", nil, ticket, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT", 0, 0)
+    local scroll = CreateFrame("ScrollFrame", "TrainwiseTicketScroll", ticket, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 12, -48); scroll:SetSize(372, 196)
+    local edit = CreateFrame("EditBox", nil, scroll)
+    edit:SetMultiLine(true); edit:SetAutoFocus(false); edit:SetWidth(368)
+    edit:SetFontObject(GameFontHighlightSmall)
+    edit:SetScript("OnEscapePressed", function(self) self:ClearFocus(); ticket:Hide() end)
+    edit:SetScript("OnTextChanged", function(self, user) if user then self:SetText(ticket.value or ""); self:HighlightText() end end)
+    scroll:SetScrollChild(edit)
+    ticket.edit = edit
+  end
+  ticket.value = text
+  ticket.edit:SetText(text)
+  ticket:Show()
+  ticket.edit:HighlightText()
+  ticket.edit:SetFocus()
+end
+
+function W.TicketFrame() return ticket end

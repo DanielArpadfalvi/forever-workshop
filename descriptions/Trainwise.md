@@ -10,8 +10,14 @@
 - **Your characters:** which of your characters have training waiting, and how much it costs.
 - **Keeps itself correct:** spells you learn are crossed off, and every trainer visit refreshes the list.
 
+## Purchase check (new in 0.2.0)
+Some players have reported on the Forever forums that a class trainer took their gold but the spell never reached the spellbook, and that trained ranks were missing from the spellbook later. Trainwise cannot fix that, but it can tell you when it happens to you, so you can act on it right away.
+- **After you train:** Trainwise notes the spell, rank, cost, trainer and zone. About 10 seconds later, if the price left your gold and the spell is not in your spellbook at all, you get one quiet line: what you paid, and that the spell is not there. Relog first; if it is still missing, `/tw ticket` gives you the details as text you can copy into a ticket (spell, rank, cost, time, trainer, zone, no character name).
+- **Careful by design:** no line if the gold was not taken, if the spell shows up in any way, or if the game hides or cannot read a value. Only a ranked spell ("Rank N") that is completely absent from your spellbook is reported. If an earlier rank of it still shows, nothing is said, and the same goes for passives, armor and riding skills and other unranked services, which may never appear in the spellbook. If two spells have the same price and only one payment is seen, neither is reported. Nothing in combat, nothing in the first 10 seconds after login, and each problem is mentioned once.
+- **Spellbook watch (optional, off by default):** `/tw watch on` compares your trained class spells at their highest rank with your last logout and names any that went missing. A talent reset, a dual spec switch or a talent-tied rank never counts as missing. It is off by default because the game does not always say clearly when talents changed.
+
 ## Commands
-`/tw` window · `/tw list` · `/tw next` · `/tw save 30` (cost of everything through level 30) · `/tw alts` · `/tw notify on|off` · `/tw help` (also `/trainwise`)
+`/tw` window · `/tw list` · `/tw next` · `/tw save 30` (cost of everything through level 30) · `/tw alts` · `/tw notify on|off` · `/tw check on|off` (purchase check on this character) · `/tw watch on|off` (spellbook watch) · `/tw ticket` (text for a ticket) · `/tw off|on` (pause on this character) · `/tw help` (also `/trainwise`)
 
 ## Notes
 - Profession trainers are ignored; this is for class spells.

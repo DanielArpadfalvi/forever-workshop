@@ -10,7 +10,7 @@ end
 
 local PD = {}
 _G.Podium = PD
-PD.VERSION = "0.2.2"
+PD.VERSION = "0.2.3"
 PD.HISTORY_MAX = 100
 local DEFAULTS = { auto = true, shelf = {}, matches = 0, wins = 0, mvps = 0, history = {}, maps = {}, best = {} }
 local db
@@ -22,10 +22,18 @@ PD.Say = say
 function PD.Paused() return PodiumCharDB and PodiumCharDB.paused and true or false end
 
 local function secret(v) return issecretvalue and issecretvalue(v) end
-local function num(v)
-  if secret(v) then return 0 end
+-- A hidden (secret) number is unknown, not zero: it reads as 0 so sorting never breaks, and the column is noted in
+-- `sink` (the board's .hidden set) so scores, awards, records and bests leave that column out for this match.
+local sink
+local function num(v, key)
+  if secret(v) then
+    if sink and key then sink[key] = true end
+    return 0
+  end
   return type(v) == "number" and v or 0
 end
+local function plural(n, one, many) return ("%d %s"):format(n, n == 1 and one or (many or one .. "s")) end
+PD.Plural = plural
 local function str(v)
   if secret(v) or type(v) ~= "string" or v == "" then return nil end
   return v
@@ -60,13 +68,15 @@ function PD.FromOldScore(...)
   local class, dmg, heal
   if isToken(a10) and not isToken(a9) then class, dmg, heal = a10, a11, a12 -- classic: rank, race, class, token
   else class, dmg, heal = a9, a10, a11 end -- modern: race, class, token
-  return { name = str(name), team = num(faction), kb = num(kb), hk = num(hk), deaths = num(deaths), honor = num(honor),
-    dmg = num(dmg), heal = num(heal), obj = 0, class = str(class) }
+  return { name = str(name), team = num(faction, "team"), kb = num(kb, "kb"), hk = num(hk, "hk"), deaths = num(deaths, "deaths"),
+    honor = num(honor, "honor"), dmg = num(dmg, "dmg"), heal = num(heal, "heal"), obj = 0, class = str(class) }
 end
 
 -- One row per player: name, team (0 Horde, 1 Alliance), kb, hk, deaths, honor, dmg, heal, obj, class
 function PD.ReadScoreboard()
   local rows = {}
+  local hidden = {}
+  sink = hidden
   local n = GetNumBattlefieldScores and num(GetNumBattlefieldScores()) or 0
   for i = 1, n do
     local r
@@ -74,10 +84,10 @@ function PD.ReadScoreboard()
       local ok, s = pcall(C_PvP.GetScoreInfo, i)
       if ok and type(s) == "table" and str(s.name) then
         local obj = 0
-        for _, st in ipairs(type(s.stats) == "table" and s.stats or {}) do obj = obj + num(st.pvpStatValue) end
-        r = { name = s.name, team = num(s.faction), kb = num(s.killingBlows), hk = num(s.honorableKills),
-          deaths = num(s.deaths), honor = num(s.honorGained), dmg = num(s.damageDone), heal = num(s.healingDone),
-          obj = obj, class = str(s.classToken), guid = str(s.guid) }
+        for _, st in ipairs(type(s.stats) == "table" and s.stats or {}) do obj = obj + num(st.pvpStatValue, "obj") end
+        r = { name = s.name, team = num(s.faction, "team"), kb = num(s.killingBlows, "kb"), hk = num(s.honorableKills, "hk"),
+          deaths = num(s.deaths, "deaths"), honor = num(s.honorGained, "honor"), dmg = num(s.damageDone, "dmg"),
+          heal = num(s.healingDone, "heal"), obj = obj, class = str(s.classToken), guid = str(s.guid) }
       end
     end
     if not r and GetBattlefieldScore then
@@ -88,25 +98,36 @@ function PD.ReadScoreboard()
           local cols = GetNumBattlefieldStats and num(GetNumBattlefieldStats()) or 0
           for c = 1, cols do
             local ok, v = pcall(GetBattlefieldStatData, i, c)
-            if ok then r.obj = r.obj + num(v) end
+            if ok then r.obj = r.obj + num(v, "obj") end
           end
         else r = nil end
       end
     end
     if r then rows[#rows + 1] = r end
   end
+  sink = nil
+  if next(hidden) then rows.hidden = hidden end
   return rows
+end
+
+local SCORE_KEYS = { "kb", "hk", "dmg", "heal", "obj" }
+-- Can this board name an MVP at all? Not when the game hid every scoring column.
+function PD.ScoreKnown(rows)
+  local hid = rows.hidden or {}
+  for _, k in ipairs(SCORE_KEYS) do if not hid[k] then return true end end
+  return false
 end
 
 -- MVP score: share of each column's total, so a healer and a flag runner can win too.
 function PD.Score(rows)
+  local hid = rows.hidden or {}
   local tot = { kb = 0, hk = 0, dmg = 0, heal = 0, obj = 0 }
   for _, r in ipairs(rows) do for k in pairs(tot) do tot[k] = tot[k] + r[k] end end
   local W = { kb = 3, hk = 1, dmg = 2, heal = 2, obj = 3 }
   for _, r in ipairs(rows) do
     local s = 0
-    for k, w in pairs(W) do if tot[k] > 0 then s = s + w * r[k] / tot[k] end end
-    r.score = s * 100 - r.deaths * 0.5
+    for k, w in pairs(W) do if tot[k] > 0 and not hid[k] then s = s + w * r[k] / tot[k] end end
+    r.score = s * 100 - (hid.deaths and 0 or r.deaths * 0.5)
   end
   table.sort(rows, function(a, b) if a.score ~= b.score then return a.score > b.score end return a.name < b.name end)
   return rows
@@ -135,16 +156,20 @@ PD.AWARDS = {
 function PD.Awards(rows)
   if #rows == 0 then return nil, {} end
   PD.Score(rows)
+  local hid = rows.hidden or {}
   local out = {}
   for _, a in ipairs(PD.AWARDS) do
-    local r = best(rows, a.key, a.minimum)
+    local r = not hid[a.key] and best(rows, a.key, a.minimum)
     if r then out[#out + 1] = { award = a, row = r } end
   end
   -- Iron Skin: fewest deaths among players who were really in the fight
   local fighters = {}
-  for _, r in ipairs(rows) do if r.hk >= 5 then fighters[#fighters + 1] = r end end
+  if not hid.deaths and not hid.hk then
+    for _, r in ipairs(rows) do if r.hk >= 5 then fighters[#fighters + 1] = r end end
+  end
   local iron = best(fighters, "deaths", 0, true)
   if iron then out[#out + 1] = { award = { id = "iron", title = "Iron Skin", what = "fewest deaths in the thick of it" }, row = iron } end
+  if not PD.ScoreKnown(rows) then return nil, out end
   return rows[1], out
 end
 
@@ -153,9 +178,11 @@ function PD.TeamBest(rows, team)
   for _, r in ipairs(rows) do if r.team == team then return r end end
 end
 
+-- 95400 is "95.4k" (not "95k", the same as 95000), and 999600 is "1.0M" (not "1000k").
 local function fmt(v)
-  if v >= 1000000 then return ("%.1fM"):format(v / 1000000) end
-  if v >= 1000 then return ("%.0fk"):format(v / 1000) end
+  if v >= 999500 then return ("%.1fM"):format(v / 1000000) end
+  if v >= 99950 then return ("%.0fk"):format(v / 1000) end
+  if v >= 1000 then return (("%.1fk"):format(v / 1000):gsub("%.0k$", "k")) end
   return tostring(v)
 end
 PD.Fmt = fmt
@@ -209,25 +236,27 @@ PD.Winner = winnerTeam
 
 -- Stores one finished match; returns the record and a list of "new personal best" lines.
 function PD.Record(rows, winner, map, dur, now)
-  local me = UnitName("player")
+  local hid = rows.hidden or {}
   local mine, rank
   for i, r in ipairs(rows) do if PD.IsMe(r) then mine, rank = r, i end end
   db.matches = db.matches + 1
   local won
-  if winner ~= nil and mine then won = (winner == mine.team) end
+  if winner ~= nil and mine and not hid.team then won = (winner == mine.team) end
   if won then db.wins = db.wins + 1 end
   local rec = { t = now, map = map, won = won, dur = dur, of = #rows, rank = rank, awards = {} }
   local news = {}
   if mine then
-    for _, k in ipairs(PD.BEST_KEYS) do rec[k[1]] = mine[k[1]] end
-    rec.deaths = mine.deaths
-    rec.mvp = rows[1] == mine
-    rec.teamMvp = PD.TeamBest(rows, mine.team) == mine
+    -- hidden columns stay unknown (nil) in the record, never 0
+    for _, k in ipairs(PD.BEST_KEYS) do if not hid[k[1]] then rec[k[1]] = mine[k[1]] end end
+    if not hid.deaths then rec.deaths = mine.deaths end
+    local known = PD.ScoreKnown(rows)
+    rec.mvp = known and rows[1] == mine
+    rec.teamMvp = known and not hid.team and PD.TeamBest(rows, mine.team) == mine
     if rec.mvp then db.mvps = db.mvps + 1 end
     for _, k in ipairs(PD.BEST_KEYS) do
       local key, label = k[1], k[2]
       local v, old = mine[key], db.best[key]
-      if v > 0 and (not old or v > old.v) then
+      if not hid[key] and v > 0 and (not old or v > old.v) then
         if old then news[#news + 1] = ("New personal best: %s %s (was %s)."):format(fmt(v), label, fmt(old.v)) end
         db.best[key] = { v = v, map = map, t = now }
       end
@@ -259,7 +288,9 @@ function PD.HistoryLines(limit)
     local res = h.won == true and "|cff66ff66won|r" or h.won == false and "|cffff6666lost|r" or "?"
     local place = h.rank and ("#%d/%d"):format(h.rank, h.of) or "-"
     local star = h.mvp and " |cffffc94dMVP|r" or h.teamMvp and " |cffffc94dteam MVP|r" or ""
-    local stats = h.kb and ("%d KB, %s dmg, %s heal"):format(h.kb, fmt(h.dmg or 0), fmt(h.heal or 0)) or "not on the board"
+    local onBoard = h.rank or h.kb
+    local stats = onBoard and ("%s KB, %s dmg, %s heal"):format(h.kb and tostring(h.kb) or "?", h.dmg and fmt(h.dmg) or "?",
+      h.heal and fmt(h.heal) or "?") or "not on the board"
     lines[#lines + 1] = ("%s %s %s %s, %s%s"):format(h.map, res, clock(h.dur), place, stats, star)
   end
   return lines
@@ -302,7 +333,7 @@ end
 
 function PD.MatchText(rows)
   local mvp, awards = PD.Awards(rows)
-  local me = UnitName("player")
+  local hid = rows.hidden or {}
   local lines = {}
   for _, a in ipairs(awards) do
     local who = PD.IsMe(a.row) and ("|cff66ff66" .. a.row.name .. " (you)|r") or a.row.name
@@ -316,16 +347,17 @@ function PD.MatchText(rows)
       lines[#lines + 1] = ("\nYou finished |cffffd100#%d of %d|r."):format(i, #rows)
     end
   end
-  if myTeam then
+  if myTeam and mvp and not hid.team then
     local ours, theirs = PD.TeamBest(rows, myTeam), PD.TeamBest(rows, 1 - myTeam)
     lines[#lines + 1] = ("Best on your team: %s.  Best on theirs: %s."):format(ours and ours.name or "-", theirs and theirs.name or "-")
   end
   if last and last.news then for _, n in ipairs(last.news) do lines[#lines + 1] = "|cff66ff66" .. n .. "|r" end end
+  if next(hid) then lines[#lines + 1] = "|cff909090The game hid some scoreboard columns this time: they were left out, not counted as zero.|r" end
   return mvp, table.concat(lines, "\n")
 end
 
 function PD.RecordText()
-  local lines = { ("|cffffd100%d battlegrounds, %d won, %d times MVP.|r"):format(db.matches, db.wins, db.mvps) }
+  local lines = { ("|cffffd100%s, %d won, MVP %s.|r"):format(plural(db.matches, "battleground"), db.wins, plural(db.mvps, "time")) }
   local rate = PD.HonorRate()
   if rate then lines[#lines + 1] = ("About %s honor per hour over the stored matches."):format(fmt(math.floor(rate))) end
   local h = PD.HistoryLines(8)
@@ -371,7 +403,7 @@ function PD.Show(rows)
   PD.view = "match"
   local mvp, text = PD.MatchText(rows)
   local res = last and last.won == true and "  |cff66ff66(won)|r" or last and last.won == false and "  |cffff6666(lost)|r" or ""
-  frame.top:SetText("|cffffc94dMVP:|r " .. mvp.name)
+  frame.top:SetText("|cffffc94dMVP:|r " .. (mvp and mvp.name or "unknown (scores hidden by the game)"))
   local podium = {}
   for i = 2, math.min(3, #rows) do podium[#podium + 1] = ("%d. %s"):format(i, rows[i].name) end
   frame.sub:SetText(table.concat(podium, "   ") .. res)
@@ -384,7 +416,7 @@ function PD.ShowRecord()
   if not frame then build() end
   PD.view = "record"
   frame.top:SetText("|cffffc94dYour record|r")
-  frame.sub:SetText("Stored on this character only")
+  frame.sub:SetText("All your characters on this account")
   frame.share:SetShown(last ~= nil)
   frame.toggle:SetText(last and "Last match" or "Close")
   body(PD.RecordText())
@@ -395,6 +427,7 @@ function PD.ShareText(rows)
   rows = rows or (last and last.rows)
   if not rows then return nil end
   local mvp, awards = PD.Awards(rows)
+  if not mvp then return nil end -- no MVP to name when the game hid the scores
   -- names without the realm, and awards dropped from the end until the line fits in one message
   local parts = {}
   for i = 1, math.min(4, #awards) do parts[#parts + 1] = awards[i].award.title .. ": " .. short(awards[i].row.name) end
@@ -420,7 +453,12 @@ function PD.Share()
   if not text then say("nothing to share yet."); return end
   local channel = PD.ShareChannel()
   if not channel then say("you are not in a group any more, so nothing was sent. " .. text); return end
-  SendChatMessage(text, channel)
+  -- the 12.x client blocks addon chat at times (chat lockdown): say so instead of raising an error
+  if C_ChatInfo and C_ChatInfo.InChatMessagingLockdown then
+    local okL, locked = pcall(C_ChatInfo.InChatMessagingLockdown)
+    if okL and locked and not secret(locked) then say("chat is locked by the game right now, so nothing was sent. Try again in a moment."); return end
+  end
+  if not pcall(SendChatMessage, text, channel) then say("the game blocked the message, so nothing was sent.") end
 end
 
 -- Match end ----------------------------------------------------------------------------------
@@ -515,7 +553,7 @@ SlashCmdList.PODIUM = function(input)
     local list = {}
     for title, n in pairs(db.shelf) do list[#list + 1] = ("%s x%d"):format(title, n) end
     table.sort(list)
-    say(("%d battlegrounds, %d won, %d times MVP. Trophies: %s"):format(db.matches, db.wins, db.mvps,
+    say(("%s, %d won, MVP %s. Trophies: %s"):format(plural(db.matches, "battleground"), db.wins, plural(db.mvps, "time"),
       #list > 0 and table.concat(list, ", ") or "none yet"))
   elseif cmd == "record" then PD.ShowRecord()
   elseif cmd == "history" then

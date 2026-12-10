@@ -2,7 +2,7 @@
 ## Title: Keyward
 ## Notes: Dungeon keys and attunements for Forever: what every character carries, chain progress, who in your group has the key, and a warning before you abandon a key quest.
 ## Author: Forever Workshop
-## Version: 0.1.5
+## Version: 0.1.6
 ## SavedVariables: KeywardDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/keyward

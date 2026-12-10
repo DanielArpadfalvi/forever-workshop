@@ -4,7 +4,7 @@
 -- Alerts are only for you (chat line and sound), never sent to anyone.
 Rarelore = {}
 local R = Rarelore
-R.VERSION = "0.2.3"
+R.VERSION = "0.2.4"
 R.ALERT_GAP = 120        -- seconds before the same rare alerts again
 R.NEW_SIGHTING = 300     -- a sighting this long after the last one counts as new
 R.MAX_SIGHTINGS = 10
@@ -24,6 +24,20 @@ function R.NpcId(guid)
   if kind ~= "Creature" then return nil end
   return tonumber(id)
 end
+
+-- The server, instance and zone part of a creature GUID ("Creature-0-server-instance-zoneUID-npc-spawn"). Layers
+-- (and the world after a server restart) have their own zone UID, so a corpse on one layer and the same rare alive
+-- on another say nothing about its respawn time.
+function R.SpawnWorld(guid)
+  if type(guid) ~= "string" then return nil end
+  local kind, _, server, instance, zone = strsplit("-", guid)
+  if kind ~= "Creature" or not zone then return nil end
+  return server .. "-" .. instance .. "-" .. zone
+end
+
+-- "1 time", "2 times"
+local function times(n) return n == 1 and "1 time" or (tostring(n) .. " times") end
+R.Times = times
 
 local function where()
   local x, y, map
@@ -53,7 +67,7 @@ function R.Ago(sec)
 end
 
 function R.Dur(sec)
-  if sec < 3600 then return string.format("%d min", math.floor(sec / 60 + 0.5)) end
+  if sec < 3600 then return string.format("%d min", math.max(1, math.floor(sec / 60 + 0.5))) end
   return string.format("%.1f h", sec / 3600)
 end
 
@@ -80,7 +94,7 @@ function R.Alert(npc, r)
   if lastAlert[npc] and now - lastAlert[npc] < R.ALERT_GAP then return end
   lastAlert[npc] = now
   local place = r.x and string.format(" at %s (%d, %d)", r.zone, math.floor(r.x + 0.5), math.floor(r.y + 0.5)) or (" in " .. r.zone)
-  print_(string.format("|cffffd200Rare: %s|r (level %s)%s. Seen %d times.", r.name, r.level or "?", place, r.seen))
+  print_(string.format("|cffffd200Rare: %s|r (level %s)%s. Seen %s.", r.name, r.level or "?", place, times(r.seen)))
   if R.db.sound and PlaySound then PlaySound(SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959, "Master") end
 end
 
@@ -142,8 +156,13 @@ function R.Seen(unit)
   local fresh = guid ~= r.lastGuid or not r.lastSeen or now - r.lastSeen > R.NEW_SIGHTING
   -- Alive again with a new GUID after a death we saw on this realm: one respawn measurement per death.
   if r.lastDeath and r.deathGuid ~= guid and r.respawnFrom ~= r.deathGuid then
-    if deathHere(r) then addRespawn(r, now - r.lastDeath) end
-    r.respawnFrom = r.deathGuid
+    -- only when the corpse and the new spawn are in the same world copy (same layer, no restart in between)
+    -- (another layer's copy is skipped without using up this death: the next spawn on the kill's layer still counts)
+    local w = R.SpawnWorld(guid)
+    if w and w == R.SpawnWorld(r.deathGuid) then
+      if deathHere(r) then addRespawn(r, now - r.lastDeath) end
+      r.respawnFrom = r.deathGuid
+    end
   end
   r.lastSeen, r.lastGuid = now, guid
   if fresh then
@@ -195,6 +214,7 @@ local function find(text)
 end
 
 local function help()
+  if SLASH_RARELORE2 ~= "/rare" then print_("(/rare belongs to another addon here: use /rarelore instead of /rare)") end
   print_("/rare  list  ·  /rare <name>  details  ·  /rare zone  rares in this zone  ·  /rare alert on|off  ·  /rare sound on|off  ·  /rare pin on|off  ·  /rare forget <name|all>")
   print_("/rare off  pause on this character (no alerts, sounds or tooltip lines; sightings are still noted quietly)  ·  /rare on  resume")
 end
@@ -231,7 +251,7 @@ function R.Slash(msg)
     if not e then print_("No rare called \"" .. text .. "\" seen yet."); return end
     local r = e.r
     local pinned = R.Pin(r)
-    print_(string.format("|cffffffff%s|r level %s%s, seen %d times. %s%s", r.name, r.level or "?", r.elite and " elite" or "", r.seen, R.Status(r), pinned and " (last spot pinned on the map)" or ""))
+    print_(string.format("|cffffffff%s|r level %s%s, seen %s. %s%s", r.name, r.level or "?", r.elite and " elite" or "", times(r.seen), R.Status(r), pinned and " (last spot pinned on the map)" or ""))
     for i = #r.sightings, math.max(1, #r.sightings - 4), -1 do
       local s = r.sightings[i]
       print_(string.format("   %s  %s", R.Ago(time() - s.t), s.x and string.format("%s (%d, %d)", s.zone, math.floor(s.x + 0.5), math.floor(s.y + 0.5)) or s.zone))
@@ -250,7 +270,7 @@ function R.TooltipUnit(tt)
   local r = npc and R.db.rares[npc]
   if r and r.seen > 0 then
     local s = R.Status(r)
-    tt:AddLine(string.format("Rarelore: seen %d times%s", r.seen, s ~= "" and (", " .. s) or ""), 0.75, 0.5, 1)
+    tt:AddLine(string.format("Rarelore: seen %s%s", times(r.seen), s ~= "" and (", " .. s) or ""), 0.75, 0.5, 1)
   end
 end
 
@@ -265,6 +285,20 @@ function R.OnEvent(_, e, unit)
   end
 end
 
+-- Is a slash command already registered by another addon (or the game)?
+function R.SlashTaken(cmd)
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "RARELORE" then
+      for i = 1, 20 do
+        local v = _G["SLASH_" .. key .. i]
+        if v == nil then break end
+        if type(v) == "string" and v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function R.Init()
   RareloreDB = RareloreDB or {}
   for k, v in pairs(defaults) do if RareloreDB[k] == nil then RareloreDB[k] = (type(v) == "table") and {} or v end end
@@ -277,7 +311,9 @@ function R.Init()
   elseif GameTooltip and GameTooltip.HookScript then
     pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetUnit", R.TooltipUnit)
   end
-  SLASH_RARELORE1 = "/rare"; SLASH_RARELORE2 = "/rarelore"
+  -- /rarelore always; the short /rare only when no other addon has claimed it
+  SLASH_RARELORE1 = "/rarelore"
+  SLASH_RARELORE2 = (not R.SlashTaken("/rare")) and "/rare" or nil
   SlashCmdList.RARELORE = R.Slash
 end
 

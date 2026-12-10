@@ -2,7 +2,7 @@
 
 **Never lose an escort to a trigger-happy party member again.**
 
-You walk into Ragefire Chasm, and someone accepts the escort before half the group has the quest. Again. EscortCheck fixes that.
+You reach Willix in Razorfen Kraul, and someone starts the escort before half the group has the quest. Again. EscortCheck fixes that.
 
 ## What it does
 - **Before you accept:** opening an escort quest in a party shows who already **has** the quest, who **needs** it and who is **too far away**.
@@ -14,7 +14,7 @@ You walk into Ragefire Chasm, and someone accepts the escort before half the gro
 `/ec show`: party status for the last quest you opened · `/ec mark` / `/ec unmark` · `/ec toggle` · `/ec sound` · `/ec test`
 
 ## Notes
-- Works only outside combat, using the standard quest and group API.
+- Uses the standard quest and group API. Nothing opens by itself in combat: a party member's Ready prompt waits until the fight ends (the start alert still shows).
 - Party members without the addon still see the party chat note.
 - Free and open source (MIT). No account, no data collection.
 

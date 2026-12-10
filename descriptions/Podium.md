@@ -10,14 +10,14 @@
 - **Best on each team:** besides the overall MVP, the best player on your team and on theirs.
 - **Your trophy shelf:** battlegrounds played, wins, times MVP and every award you collected (`/podium shelf`).
 - **One-click share:** post the podium to the battleground or group chat. If you are no longer in a group, nothing is sent.
-- **Forever-safe:** reads only the final scoreboard once the match is over, never the combat log. Values the game hides count as zero instead of causing errors.
+- **Forever-safe:** reads only the final scoreboard once the match is over, never the combat log. Values the game hides are left out of that match (shown as ?), never counted as zero.
 
 ## Commands
 `/podium` (last match) · `/podium record` · `/podium history` · `/podium maps` · `/podium best` · `/podium now` · `/podium shelf` · `/podium share` · `/podium auto` · `/podium reset yes`
 
 ## Notes
 - Needs a battleground scoreboard; world PvP is not covered.
-- Everything is stored per character, on your own computer.
+- Your record is shared by all your characters on this account and stored on your own computer. `/podium off` pauses it per character.
 - Free and open source (MIT).
 
 ## More from Forever Workshop

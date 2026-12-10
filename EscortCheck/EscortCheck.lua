@@ -10,7 +10,7 @@ end
 
 local EC = {}
 _G.EscortCheck = EC
-EC.VERSION = "0.1.5"
+EC.VERSION = "0.1.6"
 
 local PREFIX = "EscortCheck"
 -- auto: open the party window by itself on an escort quest; quiet: no chat lines after group events.
@@ -98,7 +98,8 @@ end
 function EC.Missing(list)
   local out = {}
   for _, m in ipairs(list) do
-    if m.has == false and m.reply ~= "HAVE" then out[#out + 1] = m.name end
+    -- 0.1.6: an unreadable quest log plus a NEED answer is still missing
+    if (m.has == false and m.reply ~= "HAVE") or (m.has == nil and m.reply == "NEED") then out[#out + 1] = m.name end
   end
   return out
 end
@@ -118,8 +119,10 @@ local frame, rows, askBtn
 local function statusText(m)
   if not m.online then return "|cff888888offline|r" end
   local s
-  if m.has == true or m.reply == "HAVE" or m.reply == "READY" then s = "|cff60d060has it|r"
+  -- 0.1.6: "Ready" is an answer, not proof of the quest: a log that says no still shows "needs it"
+  if m.has == true or m.reply == "HAVE" then s = "|cff60d060has it|r"
   elseif m.has == false or m.reply == "NEED" then s = "|cffff5050needs it|r"
+  elseif m.reply == "READY" then s = "|cff60d060has it|r"
   else s = "|cffc0c0c0unknown|r" end
   if m.reply == "READY" then s = s .. "  |cff60d060ready|r"
   elseif m.reply == "WAIT" then s = s .. "  |cffffb040wait!|r" end
@@ -196,7 +199,11 @@ local function buildFrame()
   end)
   button(frame, "Close", 238, function() frame:Hide() end)
   -- Closing the window (Close, the X or Esc) keeps it closed for this quest until /ec show.
-  frame:SetScript("OnHide", function() if shownQuest and shownQuest.id then dismissed[shownQuest.id] = true end end)
+  -- 0.1.6: Alt+Z hides UIParent and fires OnHide too, but the window is still "shown": that is not a close.
+  frame:SetScript("OnHide", function(self)
+    if self:IsShown() then return end
+    if shownQuest and shownQuest.id then dismissed[shownQuest.id] = true end
+  end)
 
   frame:SetScript("OnUpdate", function(self, elapsed)
     self.t = (self.t or 0) + elapsed
@@ -215,9 +222,22 @@ function EC.Show(questID, title)
 end
 
 -- Asking the party (button click only) ---------------------------------------------------
+-- 0.1.6: an instance group (group finder, battleground) has no PARTY channel; it uses INSTANCE_CHAT.
+function EC.Channel()
+  if not (IsInGroup and IsInGroup()) then return nil end
+  local home, inst = LE_PARTY_CATEGORY_HOME or 1, LE_PARTY_CATEGORY_INSTANCE or 2
+  if IsInGroup(inst) and not IsInGroup(home) then return "INSTANCE_CHAT" end
+  return "PARTY"
+end
+local function sendAddon(msg)
+  local ch = EC.Channel()
+  if ch and C_ChatInfo and C_ChatInfo.SendAddonMessage then pcall(C_ChatInfo.SendAddonMessage, PREFIX, msg, ch) end
+end
+
 function EC.AskParty()
   if not shownQuest then return end
-  if not (IsInGroup and IsInGroup()) then say("you are not in a party."); return end
+  local channel = EC.Channel()
+  if not channel then say("you are not in a party."); return end
   local missing = EC.Missing(EC.PartyStatus(shownQuest.id))
   local msg
   if #missing == 0 then
@@ -226,14 +246,21 @@ function EC.AskParty()
     msg = ("[EscortCheck] I'm about to start the escort \"%s\". %s, please pick it up first. Say when you're ready!")
       :format(shownQuest.title, table.concat(missing, ", "))
   end
-  SendChatMessage(msg, "PARTY")
-  if C_ChatInfo and C_ChatInfo.SendAddonMessage then
-    C_ChatInfo.SendAddonMessage(PREFIX, "ASK\t" .. tostring(shownQuest.id) .. "\t" .. (shownQuest.title:gsub("\t", " ")), "PARTY")
+  -- 0.1.6: chat can be locked (encounters); say so instead of raising an error
+  local lock = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  local okL, locked = false, false
+  if lock then okL, locked = pcall(lock) end
+  if okL and locked == true then
+    say("chat is locked right now; try Ask party again in a moment.")
+  elseif not pcall(SendChatMessage, msg:gsub("|", "||"), channel) then
+    say("the game did not send the party note.")
   end
+  sendAddon("ASK\t" .. tostring(shownQuest.id) .. "\t" .. (shownQuest.title:gsub("\t", " ")))
 end
 
 -- Someone else asked: show a small prompt with Ready / Wait.
 local prompt
+local lastReply = { key = nil, t = -100 }
 local function showPrompt(sender, questID, title)
   if not prompt then
     prompt = CreateFrame("Frame", "EscortCheckPrompt", UIParent, "BasicFrameTemplateWithInset")
@@ -247,9 +274,7 @@ local function showPrompt(sender, questID, title)
     prompt.text:SetJustifyH("LEFT")
     local function reply(word)
       return function()
-        if C_ChatInfo and C_ChatInfo.SendAddonMessage then
-          C_ChatInfo.SendAddonMessage(PREFIX, word, "PARTY")
-        end
+        sendAddon(word)
         prompt:Hide()
       end
     end
@@ -266,9 +291,46 @@ local function showPrompt(sender, questID, title)
     or (has and "|cff60d060You have it.|r") or "|cffff5050You don't have it yet: grab it from the NPC!|r"
   prompt.text:SetText(("%s wants to start the escort \"%s\".\n%s"):format(sender, title, line))
   prompt:Show()
-  if has ~= nil and C_ChatInfo and C_ChatInfo.SendAddonMessage then -- unknown: no answer rather than a wrong one
-    C_ChatInfo.SendAddonMessage(PREFIX, has and "HAVE" or "NEED", "PARTY")
+  -- unknown: no answer rather than a wrong one; 0.1.6: the same answer is not repeated within 3 seconds
+  if has ~= nil then
+    local ans, t = has and "HAVE" or "NEED", GetTime and GetTime() or 0
+    local key = tostring(questID) .. ans
+    if not (lastReply.key == key and t - lastReply.t < 3) then
+      lastReply.key, lastReply.t = key, t
+      sendAddon(ans)
+    end
   end
+end
+
+-- 0.1.6: only party members, on a group channel; titles are cut and shown as plain text;
+-- nothing pops up in combat (it waits until combat ends).
+local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
+local pendingAsk = nil
+function EC.IsPartyMember(short)
+  for i = 1, 4 do
+    local unit = "party" .. i
+    if UnitExists(unit) then
+      local n = text(UnitName(unit))
+      if n and n == short then return true end
+    end
+  end
+  return false
+end
+function EC.OnAsk(short, questID, title)
+  title = title or "?"
+  if #title > 80 then  -- cut on a UTF-8 character boundary, then escape
+    local cut = 80
+    while cut > 1 and title:byte(cut + 1) and title:byte(cut + 1) >= 128 and title:byte(cut + 1) < 192 do cut = cut - 1 end
+    title = title:sub(1, cut) .. "..."
+  end
+  title = title:gsub("|", "||")
+  if InCombatLockdown and InCombatLockdown() then pendingAsk = { short, questID, title }; return end
+  showPrompt(short, questID, title)
+end
+function EC.FlushAsk()
+  local p = pendingAsk
+  pendingAsk = nil
+  if p and EC.IsPartyMember(p[1]) then showPrompt(p[1], p[2], p[3]) end
 end
 
 -- Big alert when someone starts an escort ----------------------------------------------
@@ -311,6 +373,7 @@ ev:RegisterEvent("QUEST_DETAIL")
 ev:RegisterEvent("QUEST_ACCEPT_CONFIRM")
 ev:RegisterEvent("CHAT_MSG_ADDON")
 ev:RegisterEvent("GROUP_ROSTER_UPDATE")
+ev:RegisterEvent("PLAYER_REGEN_ENABLED")
 
 ev:SetScript("OnEvent", function(_, event, ...)
   if event == "ADDON_LOADED" then
@@ -328,7 +391,8 @@ ev:SetScript("OnEvent", function(_, event, ...)
     local title = text(GetTitleText and GetTitleText()) or "?"
     if id then lastQuest = { id = id, title = title } end
     local grouped = (IsInGroup and IsInGroup()) and true or false
-    if grouped and db.auto and not (id and dismissed[id]) and EC.LooksLikeEscort(id, text(GetQuestText and GetQuestText()), text(GetObjectiveText and GetObjectiveText()), title) then
+    local fighting = InCombatLockdown and InCombatLockdown()   -- 0.1.6: nothing opens by itself in combat
+    if grouped and db.auto and not fighting and not (id and dismissed[id]) and EC.LooksLikeEscort(id, text(GetQuestText and GetQuestText()), text(GetObjectiveText and GetObjectiveText()), title) then
       EC.Show(id, title)
     end
   elseif event == "QUEST_ACCEPT_CONFIRM" then
@@ -337,15 +401,17 @@ ev:SetScript("OnEvent", function(_, event, ...)
     EC.Alert(("%s started the escort: %s"):format(who, title))
     note(("%s started \"%s\". Accept the popup now to join!"):format(who, title))
   elseif event == "CHAT_MSG_ADDON" then
-    local prefix, msg, _, sender = ...
+    local prefix, msg, channel, sender = ...
     if secret(prefix) or prefix ~= PREFIX then return end
+    if secret(channel) or (channel ~= nil and not GROUP_CHANNELS[channel]) then return end
     msg, sender = text(msg), text(sender)
     if not msg or not sender then return end
     local short = sender:match("^[^-]+") or sender
     if short == UnitName("player") then return end
+    if not EC.IsPartyMember(short) then return end
     local kind, qid, title = strsplit("\t", msg)
     if kind == "ASK" then
-      showPrompt(short, tonumber(qid), title or "?")
+      EC.OnAsk(short, tonumber(qid), title)
     elseif kind == "READY" or kind == "WAIT" or kind == "HAVE" or kind == "NEED" then
       -- READY/WAIT are answers and win over the automatic HAVE/NEED.
       if not ((kind == "HAVE" or kind == "NEED") and (replies[short] == "READY" or replies[short] == "WAIT")) then
@@ -356,6 +422,8 @@ ev:SetScript("OnEvent", function(_, event, ...)
     end
   elseif event == "GROUP_ROSTER_UPDATE" then
     EC.Refresh()
+  elseif event == "PLAYER_REGEN_ENABLED" then
+    EC.FlushAsk()
   end
 end)
 

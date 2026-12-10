@@ -11,7 +11,7 @@
 - **No shipped rare list:** rare scanners use lists from the original game; Forever reworked its zones. Rarelore learns the rares you actually meet.
 
 ## Commands
-`/rare` · `/rare <name>` · `/rare zone` · `/rare alert on|off` · `/rare sound on|off` · `/rare pin on|off` · `/rare forget <name|all>` · `/rare help` (also `/rarelore`)
+`/rare` · `/rare <name>` · `/rare zone` · `/rare alert on|off` · `/rare sound on|off` · `/rare pin on|off` · `/rare forget <name|all>` · `/rare help` (also `/rarelore`; if another addon already owns `/rare`, Rarelore leaves it alone and you use `/rarelore`)
 
 ## Notes
 - It only notices what the game shows you: nameplates, your target and your mouseover. Turn on enemy nameplates for the best results.

@@ -16,7 +16,7 @@ local function hasSecret(...)
   return false
 end
 local K = _G.Keyward
-K.VERSION = "0.1.5"
+K.VERSION = "0.1.6"
 K.PREFIX = "KEYWARD"
 K.PROTO = 1
 K.SEND_GAP = 5
@@ -176,6 +176,8 @@ function K.ScanBags()
 end
 
 function K.ScanBank()
+  -- 0.1.6: a closed bank reads as empty; that must not wipe what was seen there
+  if session.bankOpen == false then return end
   local have = {}
   scan(bankList(), function(name) if K.ACCESS[name] then have[name] = true end end)
   me.bank = have
@@ -212,8 +214,14 @@ function K.ChainState(rec, chainKey, inLogSet)
   end
   local inLog
   if inLogSet then
+    -- 0.1.6: a quest ID in the log decides first (several steps share a title), then the title
     for i, st in ipairs(steps) do
-      if i > lastDone and inLogSet[K.Norm(st[1])] then inLog = i; break end
+      if i > lastDone and st[2] and inLogSet[st[2]] then inLog = i; break end
+    end
+    if not inLog then
+      for i, st in ipairs(steps) do
+        if i > lastDone and inLogSet[K.Norm(st[1])] then inLog = i; break end
+      end
     end
   elseif rec.chains[chainKey] then
     inLog = rec.chains[chainKey].inLog
@@ -225,7 +233,10 @@ end
 
 function K.ScanQuests()
   local set = {}
-  for _, e in ipairs(logTitles()) do set[K.Norm(e.title)] = true end
+  for _, e in ipairs(logTitles()) do
+    set[K.Norm(e.title)] = true
+    if type(e.id) == "number" and e.id > 0 then set[e.id] = true end
+  end
   session.log = set
   local flagged = api(C_QuestLog, "IsQuestFlaggedCompleted")
   for key in pairs(K.CHAINS) do
@@ -249,7 +260,7 @@ function K.Status(rec, inst)
     if rec.bags[item] then inBags[#inBags + 1] = item
     elseif rec.bank[item] then inBank[#inBank + 1] = item end
   end
-  if inst.key == "dalaran" and rec.holdsDalaran then inBags[#inBags + 1] = inst.items[1] end
+  if inst.key == "dalaran" and rec.holdsDalaran and #inBags == 0 then inBags[1] = inst.items[1] end -- 0.1.6: not twice
   if #inBags > 0 then return "bags", inBags end
   if #inBank > 0 then return "bank", inBank end
   if inst.chain then
@@ -298,10 +309,15 @@ function K.Decode(msg)
   return { proto = tonumber(proto), class = class, have = have }
 end
 
+-- 0.1.6: an instance group (battleground, group finder) talks on INSTANCE_CHAT, not PARTY or RAID.
 local function groupKind()
+  if not (IsInGroup and IsInGroup()) then return nil end
+  local home, inst = LE_PARTY_CATEGORY_HOME or 1, LE_PARTY_CATEGORY_INSTANCE or 2
+  if IsInGroup(inst) and not IsInGroup(home) then return "INSTANCE_CHAT" end
   if IsInRaid and IsInRaid() then return "RAID" end
-  if IsInGroup and IsInGroup() then return "PARTY" end
+  return "PARTY"
 end
+local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 K.groupKind = groupKind
 
 function K.Broadcast(force)
@@ -337,10 +353,13 @@ local function shortName(name)
   return (name:gsub("%-.*$", ""))
 end
 
-function K.OnAddonMessage(prefix, msg, _, sender)
+function K.OnAddonMessage(prefix, msg, channel, sender)
   if prefix ~= K.PREFIX then return end
+  -- 0.1.6: only group channels, and only from someone in the group right now (a whisper could fake it)
+  if channel ~= nil and not GROUP_CHANNELS[channel] then return end
   local who = shortName(sender)
   if not who or who == UnitName("player") then return end
+  if not K.IsMember(who) then return end
   local d = K.Decode(msg)
   if not d then return end
   if d.query then K.Broadcast(); return end
@@ -372,15 +391,24 @@ function K.Members()
   local kind = groupKind()
   if not kind then return list end
   local n = GetNumGroupMembers and GetNumGroupMembers() or 0
+  local raid = IsInRaid and IsInRaid()
   for i = 1, n do
-    local unit = (kind == "RAID") and ("raid" .. i) or ("party" .. i)
-    local name = UnitName(unit)
+    local unit = raid and ("raid" .. i) or ("party" .. i)
+    local name, realm = UnitName(unit)
     if name and not isSecret(name) and name ~= list[1].name then
+      -- 0.1.6: someone from another realm is "Name-Realm", as their addon messages are
+      if type(realm) == "string" and not isSecret(realm) and realm ~= "" then name = name .. "-" .. realm:gsub("%s", "") end
       local _, class = UnitClass(unit)
+      if isSecret(class) then class = nil end
       list[#list + 1] = { name = name, class = class }
     end
   end
   return list
+end
+
+function K.IsMember(name)
+  for _, m in ipairs(K.Members()) do if not m.me and m.name == name then return true end end
+  return false
 end
 
 function K.PruneParty()
@@ -425,7 +453,9 @@ function K.GroupLine(inst)
     return string.format("%s: %s (%s) - %s.", inst.name, table.concat(g.holders, ", "), table.concat(inst.items, " / "),
       inst.need == "one" and "the group is covered" or "optional")
   end
-  local line = string.format("%s: nobody here has the %s", inst.name, table.concat(inst.items, " or "))
+  -- 0.1.6: members without Keyward are unknown, so "nobody here" would be a guess
+  local line = string.format(#g.unknown > 0 and "%s: nobody who shares keys has the %s" or "%s: nobody here has the %s",
+    inst.name, table.concat(inst.items, " or "))
   if #g.pickers > 0 then line = line .. "; " .. table.concat(g.pickers, ", ") .. " may pick the lock (needs Lockpicking)" end
   if inst.bomb then line = line .. "; an Engineer's Seaforium Charge also works" end
   if #g.unknown > 0 then line = line .. "; unknown: " .. table.concat(g.unknown, ", ") end
@@ -454,7 +484,7 @@ function K.CheckEntry()
 end
 
 -- Abandon warning -----------------------------------------------------------------------------------------------
-function K.AbandonWarning(questName)
+function K.AbandonWarning(questName, questID)
   if not questName then return nil end
   local n = K.Norm(questName)
   if n == K.Norm(K.CHAINS.dalaran.holds) then
@@ -462,25 +492,32 @@ function K.AbandonWarning(questName)
   end
   for key, c in pairs(K.CHAINS) do
     local steps = K.Steps(key, me.faction)
-    for i, st in ipairs(steps) do
-      if K.Norm(st[1]) == n then
-        return string.format("%s is step %d of %d of the %s chain.", questName, i, #steps, c.name)
-      end
+    local at
+    for i, st in ipairs(steps) do   -- 0.1.6: the quest ID tells same-named steps apart
+      if questID and st[2] == questID then at = i; break end
     end
+    if not at then
+      for i, st in ipairs(steps) do if K.Norm(st[1]) == n then at = i; break end end
+    end
+    if at then return string.format("%s is step %d of %d of the %s chain.", questName, at, #steps, c.name) end
   end
 end
 
 function K.OnAbandon()
   if not db.opts.abandon or K.IsPaused() then return end
   local name = GetAbandonQuestName and GetAbandonQuestName()
+  local id
   -- Newer clients: C_QuestLog.GetAbandonQuest gives the quest ID.
-  if (not name or name == "") and C_QuestLog and C_QuestLog.GetAbandonQuest then
-    local id = C_QuestLog.GetAbandonQuest()
-    local title = id and C_QuestLog.GetTitleForQuestID and C_QuestLog.GetTitleForQuestID(id)
+  if C_QuestLog and C_QuestLog.GetAbandonQuest then
+    local okI, v = pcall(C_QuestLog.GetAbandonQuest)
+    if okI and type(v) == "number" and not isSecret(v) and v > 0 then id = v end
+  end
+  if (not name or name == "") and id and C_QuestLog.GetTitleForQuestID then
+    local title = C_QuestLog.GetTitleForQuestID(id)
     if title and not isSecret(title) then name = title end
   end
   if isSecret(name) then return end
-  local w = K.AbandonWarning(name)
+  local w = K.AbandonWarning(name, id)
   if w then say("|cffff6060Careful:|r " .. w) end
 end
 
@@ -632,7 +669,15 @@ function K.Slash(input)
     local kind = groupKind()
     if not kind then say("You are not in a group.") return end
     local line = K.GroupLine(inst):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:|]*:", ""):gsub("|r", "")
-    for _, part in ipairs(K.Chunks("[Keyward] " .. line, 250)) do SendChatMessage(part, kind) end
+    -- 0.1.6: chat can be locked (encounters, combat in instances); say so instead of raising an error
+    local lock = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+    if lock then
+      local okL, locked = pcall(lock)
+      if okL and locked == true then say("chat is locked right now; try /kw tell again in a moment.") return end
+    end
+    for _, part in ipairs(K.Chunks("[Keyward] " .. line:gsub("|", "||"), 250)) do
+      if not pcall(SendChatMessage, part, kind) then say("the game did not send the line.") break end
+    end
   elseif cmd == "alts" then
     for _, a in ipairs(K.Alts()) do
       local have = {}
@@ -661,7 +706,7 @@ end
 local f = CreateFrame("Frame")
 K.eventFrame = f
 for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "BAG_UPDATE_DELAYED",
-  "BANKFRAME_OPENED", "PLAYERBANKSLOTS_CHANGED", "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "GROUP_ROSTER_UPDATE",
+  "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED", "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "GROUP_ROSTER_UPDATE",
   "CHAT_MSG_ADDON", "PLAYER_REGEN_ENABLED", "PLAYER_LEVEL_UP" }) do f:RegisterEvent(e) end
 
 f:SetScript("OnEvent", function(_, event, ...)
@@ -685,8 +730,12 @@ f:SetScript("OnEvent", function(_, event, ...)
     K.CheckEntry()
   elseif event == "BAG_UPDATE_DELAYED" then
     K.MarkDirty("bags")
+    if session.bankOpen then K.MarkDirty("bank") end -- bank bags and bank tabs only report through BAG_UPDATE
   elseif event == "BANKFRAME_OPENED" or event == "PLAYERBANKSLOTS_CHANGED" then
+    if event == "BANKFRAME_OPENED" then session.bankOpen = true end
     K.MarkDirty("bank")
+  elseif event == "BANKFRAME_CLOSED" then
+    session.bankOpen = false
   elseif event == "QUEST_LOG_UPDATE" or event == "QUEST_TURNED_IN" then
     K.MarkDirty("quests")
   elseif event == "GROUP_ROSTER_UPDATE" then

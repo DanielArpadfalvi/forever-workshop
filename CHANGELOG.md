@@ -2,6 +2,30 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Podium 0.2.3 (2026-12-10)
+- Scoreboard values the game hides are now left out (shown as "?") instead of counted as zero, so MVPs, awards, results and personal bests stay correct.
+- Sharing is safe during chat lockdown, numbers read better ("95.4k"), and the record is labelled as shared by all your characters.
+
+## Update: Rarelore 0.2.4 (2026-12-10)
+- Respawn times no longer come from seeing a rare on two different layers, and a respawn due in under a minute no longer reads "0 min".
+- "Seen 1 time" grammar; if another addon owns /rare, Rarelore leaves it alone and uses /rarelore.
+
+## Update: Halftier 0.1.8 (2026-12-10)
+- Readiness checks show "??" instead of "NO" when Halftier cannot know yet (reputation not loaded, bank never opened).
+- Party sync now works in battleground groups and ignores whispers, and the version number shown is correct again.
+
+## Update: Keyward 0.1.6 (2026-12-10)
+- The Horde Onyxia chain is corrected, and every Onyxia step is tracked by quest ID, so the "The True Masters" parts show the right step.
+- Group lines no longer say "nobody" when someone's keys are unknown; cross-realm and instance-group members sync, whispers cannot fake key data, and bank keys stay tracked.
+
+## Update: EscortCheck 0.1.6 (2026-12-10)
+- Ready/Wait prompts now come only from your party (no whispered fakes) and wait until combat ends.
+- The party list no longer shows "has it" or "Everyone can join" when someone still needs the quest; asking works in instance groups, and Alt+Z no longer counts as closing the window.
+
+## Update: Voicebox 0.2.5 (2026-12-10)
+- "/vb me" off now also silences your own lines when the game hides who sent them.
+- Damaged saved settings are repaired at login instead of muting every voice line.
+
 ## Update: Trainwise 0.2.0 (2026-12-10)
 - New: purchase check. If the price of a ranked class spell left your gold at a class trainer, but the spell is not in your spellbook at all after about 10 seconds and a spellbook update, one quiet line says what you paid and suggests relogging first, then a ticket. If an earlier rank still shows, or anything cannot be read, nothing is said. `/tw check off` turns it off on this character.
 - New: `/tw ticket` shows copyable ticket text (spell, rank, cost, time, trainer, zone, no character name); `/tw ticket clear` empties it.

@@ -2,7 +2,7 @@
 ## Title: Podium
 ## Notes: An MVP screen after every battleground: awards for both teams, your match history, record per battleground and personal bests.
 ## Author: Forever Workshop
-## Version: 0.2.2
+## Version: 0.2.3
 ## SavedVariables: PodiumDB
 ## SavedVariablesPerCharacter: PodiumCharDB
 ## X-License: MIT

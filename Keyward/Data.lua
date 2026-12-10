@@ -88,19 +88,21 @@ K.CHAINS = {
   },
   ony = {
     name = "Drakefire Amulet",
+    -- Quest IDs checked against Wowhead Classic (December 2026). The six "The True Masters" steps share a
+    -- title, so only their IDs tell them apart.
     Alliance = {
-      { "Dragonkin Menace" }, { "The True Masters" }, { "The True Masters" }, { "The True Masters" },
-      { "The True Masters" }, { "The True Masters" }, { "The True Masters" },
-      { "Marshal Windsor" }, { "Abandoned Hope" }, { "A Crumpled Up Note" }, { "A Shred of Hope" },
-      { "Jail Break!" }, { "Stormwind Rendezvous" }, { "The Great Masquerade" },
-      { "The Dragon's Eye" }, { "Drakefire Amulet", 6502 },
+      { "Dragonkin Menace", 4182 }, { "The True Masters", 4183 }, { "The True Masters", 4184 }, { "The True Masters", 4185 },
+      { "The True Masters", 4186 }, { "The True Masters", 4223 }, { "The True Masters", 4224 },
+      { "Marshal Windsor", 4241 }, { "Abandoned Hope", 4242 }, { "A Crumpled Up Note", 4264 }, { "A Shred of Hope", 4282 },
+      { "Jail Break!", 4322 }, { "Stormwind Rendezvous", 6402 }, { "The Great Masquerade", 6403 },
+      { "The Dragon's Eye", 6501 }, { "Drakefire Amulet", 6502 },
     },
+    -- 0.1.6: the chain starts with Warlord's Command and Eitrigg's Wisdom ("Blood and Thunder" is not part of it).
     Horde = {
-      { "Blood and Thunder" },
-      { "Warlord's Command", 4903 }, { "For the Horde!" }, { "What the Wind Carries" },
-      { "The Champion of the Horde" }, { "The Testament of Rexxar" }, { "Oculus Illusions" },
-      { "Emberstrife" }, { "The Test of Skulls, Scryer" }, { "The Test of Skulls, Somnus" },
-      { "The Test of Skulls, Chronalis" }, { "The Test of Skulls, Axtroz" }, { "Ascension..." },
+      { "Warlord's Command", 4903 }, { "Eitrigg's Wisdom", 4941 }, { "For The Horde!", 4974 }, { "What the Wind Carries", 6566 },
+      { "The Champion of the Horde", 6567 }, { "The Testament of Rexxar", 6568 }, { "Oculus Illusions", 6569 },
+      { "Emberstrife", 6570 }, { "The Test of Skulls, Scryer", 6582 }, { "The Test of Skulls, Somnus", 6583 },
+      { "The Test of Skulls, Chronalis", 6584 }, { "The Test of Skulls, Axtroz", 6585 }, { "Ascension...", 6601 },
       { "Blood of the Black Dragon Champion", 6602 },
     },
     check = "Guides disagree on whether the Alliance amulet comes straight from the last quest or from Haleh in Winterspring.",

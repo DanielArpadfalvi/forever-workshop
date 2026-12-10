@@ -50,7 +50,7 @@ end
 local function checksText()
   local out = { GOLD .. "Before the next steps|r", "" }
   for _, c in ipairs(H.Checks(H.Me())) do
-    out[#out + 1] = (c.ok and (GREEN .. "OK|r ") or (RED .. "NO|r ")) .. c.text
+    out[#out + 1] = (c.unknown and (GOLD .. "??|r ") or c.ok and (GREEN .. "OK|r ") or (RED .. "NO|r ")) .. c.text
   end
   return table.concat(out, "\n")
 end

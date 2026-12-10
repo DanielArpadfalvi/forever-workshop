@@ -20,7 +20,7 @@ In Forever every key and attunement is per character, a new Dalaran sewer key jo
 - It never posts to chat unless you type `/kw tell`. Group sharing uses silent addon messages and can be turned off with `/kw sync`.
 - Scanning pauses in combat.
 - Data compiled from public Forever guides (December 2026). Where they disagree (the UBRS Seal, the Brooch of the Wardens, the Alliance amulet), Keyward shows a "Check" note instead of guessing. Please open an issue if something differs in game.
-- Tested with 606 automated checks. Free and open source (MIT).
+- Tested with 722 automated checks. Free and open source (MIT).
 
 ## More from Forever Workshop
 Free addons for Forever: Halftier (Tier 0.5 planner) · Doorcheck (raid entry) · Muster · Slotwatch · Pacekeeper · Questmates · Pugbook and many more at forever-workshop.pages.dev

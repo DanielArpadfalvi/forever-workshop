@@ -12,7 +12,7 @@ local function hasSecret(...)
   return false
 end
 local H = _G.Halftier
-H.VERSION = "0.1.6"
+H.VERSION = "0.1.8"
 H.PREFIX = "HALFTIER"
 H.PROTO = 1
 H.SEND_GAP = 5      -- seconds between our party broadcasts
@@ -369,11 +369,18 @@ function H.ScanBank()
   local rec = { class = me.class, t0 = {}, t05 = {} }
   scanContainers(H.BankList(), counts, rec)
   me.bank = counts
+  me.bankSeen = true
   me.bankT0, me.bankT05 = rec.t0, rec.t05
   for s in pairs(rec.t0) do me.t0[s] = true end
   for s in pairs(rec.t05) do me.t05[s] = true end
   H.InferFromPieces()
   return counts
+end
+
+-- Has this character's bank been read at least once? Until then an item missing from the bags is unknown, not absent.
+function H.BankSeen(rec)
+  rec = rec or me
+  return rec.bankSeen == true or next(rec.bank or {}) ~= nil
 end
 
 function H.Count(name, rec)
@@ -464,11 +471,22 @@ function H.GoldNeeded(rec)
   return math.max(0, g) * 10000
 end
 
--- Checks that block the next steps. Each { ok = bool, text = string, step = n }.
+-- Checks that block the next steps. Each { ok = true|false|nil, text = string, step = n }; ok == nil means unknown
+-- (reputation not readable yet, or the item may be in a bank Halftier has not seen): never shown as "NO".
 function H.Checks(rec)
   rec = rec or me
   local done, out = rec.done or 0, {}
-  local function add(ok, text, step) out[#out + 1] = { ok = ok and true or false, text = text, step = step } end
+  local function add(ok, text, step)
+    if ok == nil then out[#out + 1] = { ok = nil, unknown = true, text = text, step = step }
+    else out[#out + 1] = { ok = ok and true or false, text = text, step = step } end
+  end
+  local bankSeen = H.BankSeen(rec)
+  -- found in bags or bank: yes; missing but the bank was never read: unknown; otherwise no
+  local function have(found, text, step)
+    if found then add(true, text, step)
+    elseif not bankSeen then add(nil, text .. " (open your bank once so Halftier can look there too)", step)
+    else add(false, text, step) end
+  end
   if done < 29 then
     local level = (rec == me) and (UnitLevel("player") or 0) or (rec.level or 0)
     add(level >= H.MIN_LEVEL, "Level " .. H.MIN_LEVEL .. " to start (you are " .. level .. ")", 1)
@@ -476,7 +494,7 @@ function H.Checks(rec)
   for _, stage in ipairs(H.STAGES) do
     if done < stage.turnIn then
       for _, slot in ipairs(stage.slots) do
-        add(rec.t0[slot] or rec.t05[slot], "Tier 0 " .. H.SLOTS[slot].label .. " for step " .. stage.turnIn, stage.turnIn)
+        have(rec.t0[slot] or rec.t05[slot], "Tier 0 " .. H.SLOTS[slot].label .. " for step " .. stage.turnIn, stage.turnIn)
       end
     end
   end
@@ -485,12 +503,12 @@ function H.Checks(rec)
     if rec == me then rec.adStanding = st end
     local txt = "Argent Dawn Honored for the Hallowed Brazier (step 19)"
     if st == nil then txt = txt .. ": open your reputation panel so Halftier can see it" end
-    add(st and st >= 6, txt, 19)
+    if st == nil then add(nil, txt, 19) else add(st >= 6, txt, 19) end
   end
-  if done < 13 then add(H.Count("Crescent Key", rec) > 0, "Crescent Key for Dire Maul (or a group member's)", 13) end
-  if done < 26 then add(H.Count("Seal of Ascension", rec) > 0, "Seal of Ascension for Upper Blackrock Spire (or a group member's)", 26) end
-  if done >= 6 and done < 18 then add(H.Count("Extra-Dimensional Ghost Revealer", rec) > 0, "Extra-Dimensional Ghost Revealer (steps 9 and 18)", 9) end
-  if done < 5 then add(H.Count("Goblin Rocket Fuel", rec) > 0, "Goblin Rocket Fuel for the distiller (step 4)", 4) end
+  if done < 13 then have(H.Count("Crescent Key", rec) > 0, "Crescent Key for Dire Maul (or a group member's)", 13) end
+  if done < 26 then have(H.Count("Seal of Ascension", rec) > 0, "Seal of Ascension for Upper Blackrock Spire (or a group member's)", 26) end
+  if done >= 6 and done < 18 then have(H.Count("Extra-Dimensional Ghost Revealer", rec) > 0, "Extra-Dimensional Ghost Revealer (steps 9 and 18)", 9) end
+  if done < 5 then have(H.Count("Goblin Rocket Fuel", rec) > 0, "Goblin Rocket Fuel for the distiller (step 4)", 4) end
   if rec == me and done < 29 then
     local need, have = H.GoldNeeded(me), (GetMoney and GetMoney() or 0)
     add(have >= need, "Gold for the remaining fees: " .. H.Money(need) .. " (you have " .. H.Money(have) .. ")", nil)
@@ -533,7 +551,11 @@ function H.Decode(msg)
   return { proto = tonumber(proto), done = done, active = active > 0 and active or nil, class = class }
 end
 
+-- A battleground or other instance group without a home group talks on INSTANCE_CHAT: PARTY and RAID only reach
+-- the home group, and sending there from an instance group fails with a "not in a party/raid" error.
 local function groupKind()
+  local home, inst = LE_PARTY_CATEGORY_HOME, LE_PARTY_CATEGORY_INSTANCE
+  if inst and IsInGroup and IsInGroup(inst) and not (home and IsInGroup(home)) then return "INSTANCE_CHAT" end
   if IsInRaid and IsInRaid() then return "RAID" end
   if IsInGroup and IsInGroup() then return "PARTY" end
 end
@@ -568,6 +590,8 @@ local function fullName(name, realm)
   return name .. "-" .. realm
 end
 H.FullName = fullName
+H.GroupKind = groupKind
+local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 -- How a member is shown: without the realm when it is yours.
 function H.ShowName(full)
   local n, r = tostring(full):match("^(.-)%-(.+)$")
@@ -587,7 +611,7 @@ function H.Query(force)
 end
 
 function H.OnAddonMessage(prefix, msg, kind, sender)
-  if prefix ~= H.PREFIX then return end
+  if prefix ~= H.PREFIX or not GROUP_CHANNELS[kind] then return end -- group channels only, never whispers
   local who = fullName(sender)
   if not who or who == fullName(UnitName("player")) then return end
   local d = H.Decode(msg)
@@ -603,7 +627,7 @@ function H.PruneParty()
   if kind then
     local n = GetNumGroupMembers and GetNumGroupMembers() or 0
     for i = 1, n do
-      local unit = (kind == "RAID") and ("raid" .. i) or ("party" .. i)
+      local unit = (IsInRaid and IsInRaid()) and ("raid" .. i) or ("party" .. i)
       local key = fullName(UnitName(unit))
       if key then inGroup[key] = true end
     end
@@ -810,7 +834,7 @@ function H.Slash(input)
     end
     say("Gold for fees: " .. H.Money(H.GoldNeeded(me)) .. ".")
   elseif cmd == "check" then
-    for _, c in ipairs(H.Checks(me)) do say((c.ok and "|cff40c040OK|r " or "|cffff6060NO|r ") .. c.text) end
+    for _, c in ipairs(H.Checks(me)) do say((c.unknown and "|cffffd200??|r " or c.ok and "|cff40c040OK|r " or "|cffff6060NO|r ") .. c.text) end
   elseif cmd == "party" then
     H.PruneParty()
     local plan = H.PartyPlan()

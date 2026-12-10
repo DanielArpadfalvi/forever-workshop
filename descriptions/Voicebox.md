@@ -15,7 +15,7 @@
 ## Notes
 - Plays on the Dialog volume slider; `/vb sound master` if you have dialog turned down.
 - Off during combat by default, and it skips anything Forever hides from addons.
-- If a line will not play on your client, Voicebox falls back to the human voice and tells you once.
+- If a line will not play on your client, Voicebox falls back to the human voice; if nothing plays at all, it tells you once.
 - Free and open source (MIT).
 
 ## More from Forever Workshop

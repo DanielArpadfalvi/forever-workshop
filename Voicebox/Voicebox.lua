@@ -4,7 +4,7 @@
 
 local VB = {}
 _G.Voicebox = VB
-VB.VERSION = "0.2.4"
+VB.VERSION = "0.2.5"
 
 local DEFAULTS = {
   enabled = true, self = true, combat = false, sound = "Dialog",
@@ -249,12 +249,14 @@ function VB.OnChat(kind, text, sender, guid)
   if isSecret(guid) or guid == "" then guid = nil end
   if not db.combat and InCombatLockdown and InCombatLockdown() then return end
   local me = guid and UnitGUID("player") == guid
-  if me and not db.self then return end
   local short = sender and sender:match("^[^-]+") or sender
+  -- 0.2.5: without a readable GUID the name decides, so "/vb me" off also holds then
+  local mine
+  if guid then mine = me and true or false else mine = (short ~= nil and UnitName("player") == short) end
+  if mine and not db.self then return end
   if short and db.muted[short:lower()] then return end
   local line = VB.Match(text)
   if not line then return end
-  local mine = me or (short and UnitName("player") == short)
   if not mine then
     local key = (short or "?"):lower()
     if lastBySender[key] and GetTime() - lastBySender[key] < SENDER_GAP then return end
@@ -276,8 +278,12 @@ for e in pairs(EVENTS) do ev:RegisterEvent(e) end
 ev:SetScript("OnEvent", function(_, event, ...)
   if event == "ADDON_LOADED" then
     if ... ~= "Voicebox" then return end
-    VoiceboxDB = VoiceboxDB or {}
+    if type(VoiceboxDB) ~= "table" then VoiceboxDB = {} end
     db = VoiceboxDB
+    -- 0.2.5: a damaged or foreign value is replaced instead of breaking every chat line
+    for k, v in pairs(DEFAULTS) do
+      if db[k] ~= nil and type(db[k]) ~= type(v) then db[k] = nil end
+    end
     for k, v in pairs(DEFAULTS) do
       if db[k] == nil then
         if type(v) == "table" then db[k] = {}; for a, b in pairs(v) do db[k][a] = b end else db[k] = v end
@@ -292,6 +298,9 @@ ev:SetScript("OnEvent", function(_, event, ...)
       if n then realmed[k] = n end
     end
     for k, n in pairs(realmed) do db.muted[k] = nil; db.muted[n] = true end
+    for k, v in pairs(db.muted) do if type(k) ~= "string" or v ~= true then db.muted[k] = nil end end
+    for k in pairs(db.channels) do if DEFAULTS.channels[k] == nil then db.channels[k] = nil end end
+    if db.sound ~= "Dialog" and db.sound ~= "Master" and db.sound ~= "SFX" then db.sound = "Dialog" end
     -- settings from 0.1.x (computer voices) are no longer used
     db.map, db.volume, db.rate, db.maxLen, db.legacy = nil, nil, nil, nil, nil
     if type(VoiceboxCharDB) ~= "table" then VoiceboxCharDB = {} end

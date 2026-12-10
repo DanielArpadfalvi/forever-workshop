@@ -2,6 +2,27 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Hailwise 0.1.1 (2026-12-10)
+- Hailwise now keeps remembering new players after 300 records.
+- Alt+Z no longer stops the invite card from coming back after a fight, and the card can no longer cover a second game popup.
+
+## Update: Pitchwise 0.1.1 (2026-12-10)
+- Pitchwise no longer says you have no Drakefire Amulet while you are wearing it.
+- The line is never put over text you have typed but not sent yet (IM-style chat).
+
+## Update: Markward 0.1.1 (2026-12-10)
+- If your bags were full at the end of a battleground, Markward now tells you the missing marks may come by mail, even with the default line setting.
+
+## Update: Depthwise 0.1.1 (2026-12-10)
+- The guild roster is now read when "show offline members" is off; before, no numbers appeared in that case.
+
+## Update: Heraldwise 0.1.1 (2026-12-10)
+- A world buff that reaches you in any capital now completes the announced turn-in, and one drop seen from several capitals is logged once.
+- "Withdraw" no longer drops your announcement during a fight or a chat lockdown, when nobody can be told; try again once it is over.
+
+## Update: Party Pack 1.12.4 (2026-12-10)
+- Includes Hailwise 0.1.1, Pitchwise 0.1.1, Markward 0.1.1, Depthwise 0.1.1, Heraldwise 0.1.1: see their notes above.
+
 ## Update: Gapwise 0.1.3 (2026-12-10)
 - A dungeon's enemy range now counts different enemies, and a few early rooms can no longer make the whole dungeon read as "no XP".
 - Quieter after login and /reload, saved data is checked on load, and /gap is used only when free.

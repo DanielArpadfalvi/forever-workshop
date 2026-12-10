@@ -34,7 +34,8 @@ end
 local function window(name, w, h, strata)
   local f = CreateFrame("Frame", name, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetSize(w, h)
-  f:SetFrameStrata(strata or "DIALOG")
+  -- HIGH: below the game's popups, so a second popup stacked under the invite popup is never covered by the card
+  f:SetFrameStrata(strata or "HIGH")
   movable(f); backdrop(f)
   f:Hide()
   tinsert(UISpecialFrames, name)
@@ -153,6 +154,8 @@ function W.BuildCard()
   end
   -- closing it yourself (X or Esc) keeps it closed for this invite, even after a fight
   card:SetScript("OnHide", function(self)
+    -- Alt+Z hides the whole UI and fires OnHide too, but the card is still shown: not closed by you
+    if self:IsShown() then self.quiet = nil; return end
     local inv = W.session.invite
     if self.inv and inv == self.inv and not self.quiet then inv.closed = true end
     self.quiet = nil
@@ -223,6 +226,7 @@ function W.BuildAskCard()
   askCard.cancel = button(askCard, "Never mind", 130, function() W.CancelAsk(false) end)
   askCard.cancel:SetPoint("BOTTOMRIGHT", -10, 10)
   askCard:SetScript("OnHide", function(self)
+    if self:IsShown() then self.quiet = nil; return end   -- Alt+Z, not a close
     local a = W.session.ask
     if self.ask and a == self.ask and not self.quiet then a.closed = true end
     self.quiet = nil

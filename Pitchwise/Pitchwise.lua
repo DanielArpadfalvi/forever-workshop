@@ -12,7 +12,7 @@
 -- addon messages, no protected calls, no combat data.
 Pitchwise = {}
 local P = Pitchwise
-P.VERSION = "0.1.0"
+P.VERSION = "0.1.1"
 P.MAX_LINE = 255          -- the server's chat limit, in bytes
 P.MAX_NOTE = 80
 P.MAX_CHARS = 60
@@ -30,7 +30,7 @@ P.DEST = {
     items = { { name = "Brooch of the Wardens", need = "nice", what = "opens the last three bosses" } } },
   { key = "hyjal", name = "Hyjal Summit", short = "Hyjal", raid = true, size = 20, level = 60, names = { "Hyjal Summit" } },
   { key = "ony", name = "Onyxia's Lair", short = "Ony", raid = true, size = 40, level = 60, names = { "Onyxia's Lair" },
-    items = { { name = "Drakefire Amulet", id = 16309, need = "each", what = "lets you into the raid (it must be in your bags)" } },
+    items = { { name = "Drakefire Amulet", id = 16309, need = "each", what = "lets you into the raid" } },
     resist = 2 },
   { key = "ubrs", name = "Upper Blackrock Spire", short = "UBRS", raid = true, size = 10, rec = 58,
     names = { "Upper Blackrock Spire", "Blackrock Spire" },
@@ -412,9 +412,27 @@ function P.BankCount(id)
   return math.max(0, all - bags)
 end
 
--- Access items: "bags", "bank", "none" or nil (unknown).
+-- Equipped items by lower-case name and by item ID. unknown = an equipped item whose name is not loaded yet.
+function P.ReadWorn()
+  local names, ids, unknown = {}, {}, false
+  local link = global("GetInventoryItemLink")
+  if not link then return names, ids, true end
+  for slot = 1, 19 do
+    local l = str(call(link, "player", slot))
+    if l then
+      local id = idFromLink(l)
+      if id then ids[id] = true end
+      local n = nameFromLink(l)
+      if n then names[n:lower()] = true else unknown = true end
+    end
+  end
+  return names, ids, unknown
+end
+
+-- Access items: "bags", "worn", "bank", "none" or nil (unknown). A worn Drakefire Amulet counts like one in the bags.
 function P.ReadAccess(bagScan)
   local out = {}
+  local wornNames, wornIDs, wornUnknown = P.ReadWorn()
   for _, d in ipairs(P.DEST) do
     for _, it in ipairs(d.items or {}) do
       local key = it.name:lower()
@@ -428,12 +446,15 @@ function P.ReadAccess(bagScan)
           local ids = {}
           if db and db.ids[key] then ids[#ids + 1] = db.ids[key] end
           if it.id and it.id ~= ids[1] then ids[#ids + 1] = it.id end
-          local bank, unknown = false, false
+          local worn = wornNames[key] == true
+          for _, id in ipairs(ids) do if wornIDs[id] then worn = true end end
+          local bank, unknown = false, wornUnknown
           for _, id in ipairs(ids) do
             local c = P.BankCount(id)
             if c == nil then unknown = true elseif c > 0 then bank = true end
           end
-          if bank then out[key] = "bank" elseif bagScan and not unknown then out[key] = "none" end
+          if worn then out[key] = "worn"
+          elseif bank then out[key] = "bank" elseif bagScan and not unknown then out[key] = "none" end
         end
       end
     end
@@ -641,6 +662,7 @@ function P.Checks(s, d, now)
   for _, it in ipairs(d.items or {}) do
     local st = s.access and s.access[it.name:lower()]
     if st == "bags" then add("ok", it.name .. " in your bags (" .. it.what .. ").")
+    elseif st == "worn" then add("ok", it.name .. " worn (" .. it.what .. ").")
     elseif st == "bank" then
       add(it.need == "each" and "block" or "fix", it.name .. " is in your bank: it has to be in your bags (" .. it.what .. ").")
     elseif st == "none" then
@@ -724,7 +746,7 @@ function P.PartTexts(s, d, now, parts)
   if s.set then put("set", s.set.n .. "pc " .. s.set.name) end
   for _, it in ipairs(d.items or {}) do
     local st = s.access and s.access[it.name:lower()]
-    if st == "bags" then put("access", "have " .. it.name)
+    if st == "bags" or st == "worn" then put("access", "have " .. it.name)
     elseif st == "bank" then put("access", it.name .. " in bank")
     elseif st == "none" and it.need == "each" then put("access", "no " .. it.name .. " yet") end
   end
@@ -775,13 +797,19 @@ end
 
 -- The chat box is open with something the player typed: OpenChat and SendTellWithMessage would replace it (and the
 -- chat type), so the line is not put there.
+-- Both the focused box and the box OpenChat writes into are checked: with IM-style chat that box keeps unsent text
+-- without focus.
 function P.ChatBusy()
-  local box = call(api("ChatFrameUtil", "GetActiveWindow") or global("ChatEdit_GetActiveWindow"))
-  if type(box) ~= "table" or isSecret(box) or type(box.GetText) ~= "function" then return false end
-  local ok, t = pcall(box.GetText, box)
-  if not ok then return false end
-  if isSecret(t) then return true end
-  return type(t) == "string" and t:find("%S") ~= nil
+  local boxes = { call(api("ChatFrameUtil", "GetActiveWindow") or global("ChatEdit_GetActiveWindow")),
+    call(api("ChatFrameUtil", "ChooseBoxForSend") or global("ChatEdit_ChooseBoxForSend")) }
+  for i = 1, 2 do
+    local box = boxes[i]
+    if type(box) == "table" and not isSecret(box) and type(box.GetText) == "function" then
+      local ok, t = pcall(box.GetText, box)
+      if ok and (isSecret(t) or (type(t) == "string" and t:find("%S") ~= nil)) then return true end
+    end
+  end
+  return false
 end
 
 function P.OpenChat(text)
@@ -933,7 +961,7 @@ function P.CleanChar(v, now)
   local known = {}
   for _, d in ipairs(P.DEST) do for _, it in ipairs(d.items or {}) do known[it.name:lower()] = true end end
   for k, x in pairs(type(v.access) == "table" and v.access or {}) do
-    if known[k] and (x == "bags" or x == "bank" or x == "none") then c.access[k] = x end
+    if known[k] and (x == "bags" or x == "worn" or x == "bank" or x == "none") then c.access[k] = x end
   end
   for k, x in pairs(type(v.saved) == "table" and v.saved or {}) do
     if P.BY_KEY[k] and P.BY_KEY[k].raid and type(x) == "table" and goodTime(x.till) and x.till > now then

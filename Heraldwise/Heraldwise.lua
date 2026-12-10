@@ -13,7 +13,7 @@
 -- Incoming addon messages are checked against your guild or group roster, throttled per sender and bounded.
 Heraldwise = {}
 local H = Heraldwise
-H.VERSION = "0.1.0"
+H.VERSION = "0.1.1"
 H.PREFIX = "HERALDW"
 H.QUIET = 10              -- seconds after login or /reload before anything is said on its own
 H.FRESH = 120             -- a city buff with at most this much of its duration gone is a drop you were there for
@@ -543,14 +543,16 @@ function H.RecordDrop(key, at, city, src, n)
   local fac = H.BUFFS[key].faction or H.Faction()
   for i = #db.drops, 1, -1 do
     local d = db.drops[i]
-    if d.buff == key and math.abs(d.at - at) <= H.SAME_DROP and (d.city == city or not d.city or not city) then
+    -- one turn-in lands in every capital at once: the city is only where the buff found the player, so a guild mate in
+    -- Undercity and you in Orgrimmar saw the same drop. The faction tells two turn-ins of the same buff apart.
+    if d.buff == key and math.abs(d.at - at) <= H.SAME_DROP and (d.faction == fac or not d.faction or not fac) then
       -- the same drop seen again: your own sighting wins, the city is filled in, the count grows
       if src == "you" then d.src = "you"; d.at = math.floor(at) end
       d.city = d.city or city
       d.n = math.min(40, (d.n or 1) + (n or 1))
       -- the time may have moved: keep the log in time order (the gaps are computed from neighbours)
       table.sort(db.drops, function(x, y) return x.at < y.at end)
-      H.MarkAnnDropped(key, d.at, d.city)
+      H.MarkAnnDropped(key, d.at, d.faction or fac)
       H.Changed("drops")
       return d, false
     end
@@ -559,14 +561,16 @@ function H.RecordDrop(key, at, city, src, n)
   db.drops[#db.drops + 1] = d
   table.sort(db.drops, function(a, b) return a.at < b.at end)
   while #db.drops > H.MAX_DROPS do table.remove(db.drops, 1) end
-  H.MarkAnnDropped(key, d.at, city)
+  H.MarkAnnDropped(key, d.at, fac)
   if src == "you" then H.ShareDrop(d) end
   H.Changed("drops")
   return d, true
 end
-function H.MarkAnnDropped(key, at, city)
+-- An announcement's city is where the head is handed in; the buff then lands in every capital, so the city the drop was
+-- seen in says nothing about which turn-in it was. Only the buff, the time and the faction do.
+function H.MarkAnnDropped(key, at, faction)
   for _, a in ipairs(db.ann) do
-    if a.buff == key and not a.dropped and math.abs(a.at - at) <= H.ANN_KEEP and (not city or not a.city or a.city == city) then
+    if a.buff == key and not a.dropped and math.abs(a.at - at) <= H.ANN_KEEP and (not faction or not a.faction or a.faction == faction) then
       a.dropped = true
     end
   end
@@ -889,6 +893,14 @@ function H.Announce(minutes, key, city)
   return true, a
 end
 function H.CancelMine()
+  -- the withdrawal could not reach anyone now: keep the announcement rather than leave others counting down to it
+  local running = false
+  for _, a in ipairs(db.ann) do if a.mine then running = true; break end end
+  if running and (inCombat() or H.ChatLocked()) then
+    say(inCombat() and "after combat: a withdrawal cannot be sent in a fight." or
+      "chat is locked by the game right now, so a withdrawal cannot be sent; try again in a moment.")
+    return 0
+  end
   local removed = 0
   for i = #db.ann, 1, -1 do
     local a = db.ann[i]

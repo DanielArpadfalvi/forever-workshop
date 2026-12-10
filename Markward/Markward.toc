@@ -2,7 +2,7 @@
 ## Title: Markward
 ## Notes: Did that battleground pay you what it usually does? Reads your Marks of Honor, battleground reputation and honor before and after every match, flags a match that paid less than your usual (with a note for a ticket), warns when your marks would go over the Unique (30) limit, and adds mark counts to tooltips.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: MarkwardDB
 ## SavedVariablesPerCharacter: MarkwardCharDB
 ## X-License: MIT

@@ -2,7 +2,7 @@
 ## Title: Heraldwise
 ## Notes: World buffs now land only in capital cities. See announced head turn-ins with a countdown, your world buffs and what ends them, and the heads in your bags.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: HeraldwiseDB
 ## SavedVariablesPerCharacter: HeraldwiseCharDB
 ## X-License: MIT

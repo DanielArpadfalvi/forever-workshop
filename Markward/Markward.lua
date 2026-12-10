@@ -13,7 +13,7 @@
 -- no addon messages, no combat log.
 Markward = {}
 local M = Markward
-M.VERSION = "0.1.0"
+M.VERSION = "0.1.1"
 M.CAP = 30                -- every Mark of Honor is Unique (30) on Forever (Wowhead Forever item data, Dec 2026)
 M.MAX_MATCHES = 300
 M.MAX_CHARS = 50
@@ -655,7 +655,8 @@ function M.AfterLeave(try)
   if missing and try < M.FINAL_TRIES then return M.ScheduleFinal(try + 1) end
   local m = M.Finish(s)
   if m and m.result ~= "left" and db.opts.line ~= "off" then
-    if db.opts.line == "all" or M.Short(m) then M.Note(M.Line(m)) end
+    -- full bags at the end also get the line (default "short" too): it is the mailbox hint for the missing marks
+    if db.opts.line == "all" or M.Short(m) or (m.v and m.v.marks == "full") then M.Note(M.Line(m)) end
   end
   return m
 end

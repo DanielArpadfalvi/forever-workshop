@@ -12,7 +12,7 @@
 -- Read-only: it reads the guild roster. It sends nothing, posts nothing, changes no notes or ranks, has no combat code.
 Depthwise = {}
 local M = Depthwise
-M.VERSION = "0.1.0"
+M.VERSION = "0.1.1"
 M.CAP = 60                  -- the Forever level cap, whatever GetMaxPlayerLevel says
 M.SIZES = { 10, 20, 40 }
 M.RAIDS = { [10] = "Barrow Deeps", [20] = "Hyjal", [40] = "Onyxia" }
@@ -269,6 +269,9 @@ function M.ReadRoster(now)
   for i = 1, total do
     local ok, name, rank, ri, level, _, _, note, onote, online, _, class = pcall(GetGuildRosterInfo, i)
     if not ok then return nil, "read error" end
+    -- with offline members hidden the client lists only the online ones (Blizzard's own guild frame stops at the online
+    -- count) while GetNumGuildMembers still says the full size: an empty row there is the end of the list, not a bad read
+    if not complete and name == nil and level == nil then break end
     name, level = str(name), num(level)
     if not name or not level or level < 1 then return nil, "row " .. i .. " unreadable" end
     local on = (not isSecret(online)) and online == true

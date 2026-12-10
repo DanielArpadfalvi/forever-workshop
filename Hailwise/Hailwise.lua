@@ -14,7 +14,7 @@
 -- Reads the quest log and units out of combat. No addon messages, no chat filters, no automation.
 Hailwise = {}
 local W = Hailwise
-W.VERSION = "0.1.0"
+W.VERSION = "0.1.1"
 W.MAX_LOG = 200          -- quest log rows read at most
 W.MAX_OBJ = 12           -- objectives per quest
 W.MAX_MET = 300          -- players remembered (invites you got, asks you sent)
@@ -583,7 +583,8 @@ function W.Met(key, create)
   if not key then return nil end
   local m = db.met[key]
   if not m and create then
-    m = { n = 0, asked = 0 }
+    -- stamped now, so the cap drops the oldest record and never the one just made
+    m = { n = 0, asked = 0, last = now() }
     db.met[key] = m
     W.TrimMet()
   end

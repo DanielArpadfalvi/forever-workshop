@@ -25,6 +25,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Depthwise**
 - **Closewise**
 - **Heraldwise**
+- **Phasebook**
 
 ## Friendwise: when did I last see my friends online?
 
@@ -162,6 +163,12 @@ Commands: - `/herald`: open or close the window (`/heraldwise` always works, and
 - `/herald off|on`: pause or resume on this character
 - `/herald help`
 
+
+## Phasebook: when does that boss mechanic come next?
+
+**Forever's new raid bosses have no boss-mod timers.** Press a mark key when a mechanic happens; from the third pull Phasebook shows when each one comes and how often it repeats, as timer bars with the spread and the number of pulls behind them. The leader can share a boss's timeline with the raid (nothing changes until each player clicks Accept), or copy it as text. No boss data is shipped, and it never reads the combat log or posts in chat.
+
+Commands: `/phasebook` window · `/phasebook mark <1-8>` · `/phasebook label <1-8> <name>` · `/phasebook share` · `/phasebook export` · `/phasebook import` (`/phase` is only taken if no other addon uses it)
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.
 - Free and open source (MIT). Every module is also documented on https://forever-workshop.pages.dev

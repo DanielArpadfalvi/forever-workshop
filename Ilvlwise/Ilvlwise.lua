@@ -7,9 +7,10 @@ local GetDetailedItemLevelInfo = (C_Item and C_Item.GetDetailedItemLevelInfo) or
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Ilvlwise = {}
 local I = Ilvlwise
-I.VERSION = "0.1.4"
+I.VERSION = "0.1.5"
 
 local defaults = { tooltip = true }
+I.CMD = "/ilvlwise"
 
 I.SLOTS = {
   INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = { 3 }, INVTYPE_CHEST = { 5 }, INVTYPE_ROBE = { 5 },
@@ -41,11 +42,15 @@ function I.Info(link)
   return level, equipLoc
 end
 
+-- Item level in a slot: 0 when the slot is empty, nil when an item is worn but the game has not loaded its data yet.
 local function equippedLevel(slot)
   local link = GetInventoryItemLink("player", slot)
   if not link then return 0, false end
-  return (I.Info(link)) or 0, true
+  local level = I.Info(link)
+  if type(level) ~= "number" or level <= 0 then return nil, true end
+  return level, true
 end
+I.EquippedLevel = equippedLevel
 
 -- Tooltip text for an item link, or nil.
 function I.Text(link)
@@ -54,23 +59,30 @@ function I.Text(link)
   local slots = I.SLOTS[loc]
   if not slots then return string.format("Item level %d", level) end
   local cmp, cmpSlot
+  local unknown = false
   for _, s in ipairs(slots) do
     local l = equippedLevel(s)
-    if not cmp or l < cmp then cmp, cmpSlot = l, s end
+    if l == nil then unknown = true elseif not cmp or l < cmp then cmp, cmpSlot = l, s end
   end
   -- Two-handers: an off-hand item replaces the two-hander you wield, and a two-hander replaces both hands.
   local mhLink = GetInventoryItemLink("player", 16)
   local _, mhLoc = I.Info(mhLink)
-  if slots[1] == 17 and mhLoc == "INVTYPE_2HWEAPON" then
+  if (slots[1] == 17 or loc == "INVTYPE_2HWEAPON") and mhLink and not mhLoc then
+    unknown = true -- the main hand is not loaded: cannot tell whether it is a two-hander
+  elseif slots[1] == 17 and mhLoc == "INVTYPE_2HWEAPON" then
     cmp, cmpSlot = equippedLevel(16), 16
+    unknown = cmp == nil
   elseif loc == "INVTYPE_2HWEAPON" and mhLoc ~= "INVTYPE_2HWEAPON" and GetInventoryItemLink("player", 17) then
-    cmp = math.floor((equippedLevel(16) + equippedLevel(17)) / 2 + 0.5)
+    local a, b = equippedLevel(16), equippedLevel(17)
+    if a == nil or b == nil then unknown = true else cmp = math.floor((a + b) / 2 + 0.5) end
   end
   -- Hovering the very item you wear: no comparison.
   for _, s in ipairs(slots) do
     local worn = GetInventoryItemLink("player", s)
     if worn and worn == link then return string.format("Item level %d", level) end
   end
+  -- What you wear is not loaded yet: no verdict (it is not an empty slot).
+  if unknown or cmp == nil then return string.format("Item level %d", level) end
   local d = level - cmp
   local diff
   if cmp == 0 then diff = "|cff40ff40(slot empty)|r"
@@ -90,37 +102,48 @@ function I.OnTooltip(tip, data)
 end
 
 -- Average item level of your gear (empty slots count as 0; a two-hander counts for both hands).
+-- Worn items the game has not loaded yet are not counted as 0: they are left out and counted in the third return.
 function I.Average()
-  local sum, n, list = 0, 0, {}
-  local twoHand = false
+  local sum, n, list, loading = 0, 0, {}, 0
+  local twoHand, mhUnknown = false, false
   local mh = GetInventoryItemLink("player", 16)
-  if mh then local _, loc = I.Info(mh); twoHand = loc == "INVTYPE_2HWEAPON" end
+  if mh then local _, loc = I.Info(mh); twoHand = loc == "INVTYPE_2HWEAPON"; mhUnknown = not loc end
   for _, s in ipairs(I.AVG_SLOTS) do
     local l = equippedLevel(s)
     if s == 17 and twoHand then l = equippedLevel(16) end
-    sum, n = sum + l, n + 1
-    if not (s == 17 and twoHand) then list[#list + 1] = { slot = s, level = l } end
+    -- an empty off hand next to an unloaded main hand: it may be a two-hander, so the off hand is unknown too
+    if s == 17 and mhUnknown and l == 0 then l = nil end
+    if l == nil then loading = loading + 1
+    else
+      sum, n = sum + l, n + 1
+      if not (s == 17 and twoHand) then list[#list + 1] = { slot = s, level = l } end
+    end
   end
   table.sort(list, function(a, b) if a.level ~= b.level then return a.level < b.level end return a.slot < b.slot end)
-  return sum / n, list
+  return n > 0 and sum / n or nil, list, loading
 end
 
 local function help()
-  print_("/ilvl  average item level and weakest slots  ·  /ilvl tooltip on|off")
-  print_("/ilvl off | on  pause or resume Ilvlwise on this character")
+  local c = I.CMD
+  print_(c .. "  average item level and weakest slots  ·  " .. c .. " tooltip on|off")
+  print_(c .. " off | on  pause or resume Ilvlwise on this character")
 end
 
 function I.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
   if cmd == "off" or cmd == "pause" then
-    IlvlwiseCharDB.paused = true; print_("paused on this character. /ilvl on to resume.")
+    IlvlwiseCharDB.paused = true; print_("paused on this character. " .. I.CMD .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then
     IlvlwiseCharDB.paused = nil; print_("on again.")
-  elseif cmd == "" and paused() then print_("paused – /ilvl on to resume")
+  elseif cmd == "" and paused() then print_("paused – " .. I.CMD .. " on to resume")
   elseif cmd == "help" then help()
   elseif cmd == "tooltip" then I.db.tooltip = arg ~= "off"; print_("Tooltip line " .. (I.db.tooltip and "on" or "off"))
   elseif cmd == "" then
-    local avg, list = I.Average()
+    local avg, list, loading = I.Average()
+    if loading > 0 then
+      print_(string.format("%d of your items %s not loaded yet; try %s again in a moment.", loading, loading == 1 and "is" or "are", I.CMD))
+      return
+    end
     local weak = {}
     for i = 1, math.min(3, #list) do
       local e = list[i]
@@ -130,11 +153,29 @@ function I.Slash(msg)
   else help() end
 end
 
+-- A short slash command is claimed only when nothing else uses it.
+function I.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= I.Slash then return false end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "ILVLWISE" and type(key) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function I.Init()
-  IlvlwiseDB = IlvlwiseDB or {}
+  if type(IlvlwiseDB) ~= "table" then IlvlwiseDB = {} end
+  if type(IlvlwiseDB.tooltip) ~= "boolean" then IlvlwiseDB.tooltip = nil end
   for k, v in pairs(defaults) do if IlvlwiseDB[k] == nil then IlvlwiseDB[k] = v end end
   I.db = IlvlwiseDB
-  IlvlwiseCharDB = IlvlwiseCharDB or {}
+  if type(IlvlwiseCharDB) ~= "table" then IlvlwiseCharDB = {} end
   if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tip, data)
       -- Only the game's own item tooltips, not comparison copies inside other addons.
@@ -147,8 +188,10 @@ function I.Init()
       if tip and tip.HookScript then tip:HookScript("OnTooltipSetItem", I.OnTooltip) end
     end
   end
-  SLASH_ILVLWISE1 = "/ilvl"; SLASH_ILVLWISE2 = "/ilvlwise"
+  -- /ilvlwise always; the short /ilvl only when no other addon or the game uses it
+  SLASH_ILVLWISE1 = "/ilvlwise"; I.CMD = "/ilvlwise"
   SlashCmdList.ILVLWISE = I.Slash
+  if SLASH_ILVLWISE2 == "/ilvl" or I.SlashFree("/ilvl") then SLASH_ILVLWISE2 = "/ilvl"; I.CMD = "/ilvl" end
 end
 
 I.frame = CreateFrame("Frame")

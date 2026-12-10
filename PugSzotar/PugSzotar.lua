@@ -13,8 +13,7 @@ end
 
 local P = {}
 _G.PugSzotar = P
-P.VERSION = "0.1.4"
-local DEFAULTS = { on = true, always = false, cooldown = 600, max = 2, known = {}, ekezet = false, shown = 0 }
+P.VERSION = "0.1.5"
 local db
 local seen = {}   -- [szó] = mikor magyarázta utoljára
 
@@ -161,16 +160,49 @@ P.events = ev
 ev:RegisterEvent("ADDON_LOADED")
 ev:SetScript("OnEvent", function(_, _, name)
   if name ~= "PugSzotar" then return end
-  PugSzotarDB = PugSzotarDB or {}
+  PugSzotarDB = P.Sanitize(PugSzotarDB)
   db = PugSzotarDB
-  for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = type(v) == "table" and {} or v end end
   P.db = db
   if type(PugSzotarCharDB) ~= "table" then PugSzotarCharDB = {} end
   for _, e in ipairs(P.EVENTS) do AddChatFilter(e, filter) end
+  -- "/szotar" csak ha más addon nem használja; "/pugszotar" mindig működik.
+  if SLASH_PUGSZOTAR2 == nil and not P.SlashTaken("/szotar") then SLASH_PUGSZOTAR2 = "/szotar" end
 end)
 
-SLASH_PUGSZOTAR1 = "/szotar"
-SLASH_PUGSZOTAR2 = "/pugszotar"
+-- Mentett adatok: friss tábla, csak a jó típusú mezőkkel (a chatszűrő minden sorra ezekből számol).
+local function num(v, lo, hi, def)
+  if type(v) ~= "number" or v ~= v or v < lo or v > hi then return def end
+  return v
+end
+function P.Sanitize(old)
+  old = type(old) == "table" and old or {}
+  local out = { on = old.on ~= false, always = old.always == true, ekezet = old.ekezet == true, known = {},
+    cooldown = num(old.cooldown, 0, 86400, 600), max = math.floor(num(old.max, 1, 10, 2)),
+    shown = math.floor(num(old.shown, 0, 1e12, 0)) }
+  if type(old.known) == "table" then
+    for k, v in pairs(old.known) do
+      if type(k) == "string" and v == true and P.Explain(k) then out.known[k] = true end
+    end
+  end
+  return out
+end
+
+function P.SlashTaken(cmd)
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.PUGSZOTAR then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "PUGSZOTAR" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
+SLASH_PUGSZOTAR1 = "/pugszotar"
 SlashCmdList.PUGSZOTAR = function(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd, rest = cmd:lower(), rest:lower()
@@ -197,6 +229,7 @@ SlashCmdList.PUGSZOTAR = function(input)
     say(("v%s: %d kifejezés, eddig %d magyarázat."):format(P.VERSION, n, db.shown or 0))
     say("/szotar <szó> (keresés) | ismerem <szó> | felejt <szó> | lista | mindig | ki | be (minden karakteren)")
     say("/szotar off – szünet ezen a karakteren | /szotar on – folytatás")
+    if SLASH_PUGSZOTAR2 ~= "/szotar" then say("a /szotar-t már egy másik addon használja, írd ki: /pugszotar") end
   else
     P.Lookup(rest ~= "" and (cmd .. " " .. rest) or cmd)
   end

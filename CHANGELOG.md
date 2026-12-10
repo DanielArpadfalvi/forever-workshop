@@ -2,6 +2,30 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: PugSzotar 0.1.5 (2026-12-10)
+- A sérült mentett beállításokat betöltéskor kijavítja, így a chatszűrő nem akadhat el rajtuk.
+- A /pugszotar mindig működik, a /szotar csak akkor, ha más addon nem használja.
+
+## Update: Gyorsmondat 0.1.4 (2026-12-10)
+- Boss harc alatt, amikor a játék nem enged addonból üzenni, a mondat a chatsorba kerül, és te küldöd el. Kattintásra sosem írja felül a begépelt szöveget, és a hosszú mondatokat ékezethelyesen vágja.
+- A súgó buborék magyarul mondja meg, hová megy a mondat. A /gyorsmondat mindig működik, a /gy csak ha szabad.
+
+## Update: Honorwise 0.1.5 (2026-12-10)
+- Repeat kills follow the 1.12/Classic rule (10% less per kill, nothing after the 10th) instead of the old 25% rule, and the daily honor total applies that reduction.
+- /honorwise always works; /honor is used only if no other addon has it. Damaged saved data is repaired on load.
+
+## Update: Gearwise 0.1.3 (2026-12-10)
+- A quick second /gear command no longer gets undone by the first one's delayed retry, and damaged saved sets are cleaned on login.
+- /gearwise always works; /gear is used only when no other addon has it.
+
+## Update: Ilvlwise 0.1.5 (2026-12-10)
+- Gear the game has not loaded yet is no longer shown as an empty slot or counted as 0 in your average; /ilvl asks you to try again in a moment.
+- /ilvlwise always works; /ilvl is used only when no other addon has it.
+
+## Update: Rewardwise 0.1.4 (2026-12-10)
+- The gold $ "best value" mark waits until every reward's price is known.
+- /rewardwise always works; /reward is used only when no other addon has it.
+
 ## Update: Boonwise 0.1.4 (2026-12-10)
 - /boon no longer says "everyone has your buff" when nobody in range could be checked.
 - /boonwise always works; the short /boon is only claimed if no other addon uses it.

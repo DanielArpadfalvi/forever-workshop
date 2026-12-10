@@ -1,5 +1,7 @@
 -- Honorwise: is this player still worth honor today?
--- Honorable kills of the same player lose value each time on the same day (100%, 75%, 50%, 25%, then nothing).
+-- Honorable kills of the same player lose value each time on the same day: 10% less per repeated kill
+-- (100%, 90%, ... 10%, then nothing from the 11th kill), the patch 1.12 rule Classic has used since January 2020.
+-- The "Estimated Honor Points" in the kill line ignore this reduction, so the daily total applies it.
 -- Honorwise counts your honorable kills per player from the game's own "dies, honorable kill" lines, shows on enemy
 -- player tooltips how many times you killed them today and what the next kill is worth, and tells you once, out of
 -- combat, when someone is worth nothing more. /honor: today's kills, estimated honor and the players you farm most.
@@ -11,9 +13,8 @@ local function hasSecret(...)
 end
 Honorwise = {}
 local H = Honorwise
-H.VERSION = "0.1.4"
+H.VERSION = "0.1.5"
 
-local defaults = { notify = true, tooltip = true, day = { kills = {}, honor = 0, n = 0, ends = 0 } }
 local queue = {}
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffe0c040Honorwise|r " .. msg) end
@@ -22,8 +23,9 @@ H.print = print_
 local function paused() return HonorwiseCharDB and HonorwiseCharDB.paused and true or false end
 H.IsPaused = paused
 
--- Next kill value in percent after n kills today.
-function H.Next(n) return math.max(0, 100 - 25 * (n or 0)) end
+-- Next kill value in percent after n kills today (1.12 / Classic: -10% per repeated kill, nothing after 10).
+H.STEP, H.CAP = 10, 10
+function H.Next(n) return math.max(0, 100 - H.STEP * (n or 0)) end
 
 -- Global string -> pattern; %s and %d become captures, in order.
 function H.Pattern(fmt)
@@ -77,9 +79,10 @@ function H.Kill(name, honor)
   local d = H.Day()
   local n = (d.kills[name] or 0) + 1
   d.kills[name] = n
-  d.n, d.honor = d.n + 1, d.honor + (honor or 0)
-  if n == 4 and H.db.notify and not paused() then
-    queue[#queue + 1] = string.format("%s killed 4 times today: |cffff6060no more honor from them|r until the daily reset.", name)
+  -- the kill line's estimate ignores diminishing returns: this kill is worth Next(n - 1) percent of it
+  d.n, d.honor = d.n + 1, d.honor + (honor or 0) * H.Next(n - 1) / 100
+  if n == H.CAP and H.db.notify and not paused() then
+    queue[#queue + 1] = string.format("%s killed %d times today: |cffff6060no more honor from them|r until the daily reset.", name, n)
   end
   H.Flush()
   return n
@@ -145,10 +148,10 @@ function H.Slash(msg)
     table.sort(list, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.name < b.name end)
     local parts, spent = {}, 0
     for i, e in ipairs(list) do
-      if e.n >= 4 then spent = spent + 1 end
+      if e.n >= H.CAP then spent = spent + 1 end
       if i <= 5 then parts[#parts + 1] = string.format("%s %d", e.name, e.n) end
     end
-    print_(string.format("Today: %d honorable kills on %d players, about %d honor. Reset in %d h.", d.n, #list, d.honor,
+    print_(string.format("Today: %d honorable kills on %d players, about %d honor. Reset in %d h.", d.n, #list, math.floor(d.honor + 0.5),
       math.max(0, math.floor((d.ends - time()) / 3600 + 0.5))))
     print_(string.format("   Most killed: %s%s", table.concat(parts, ", "), spent > 0 and string.format("  (%d worth no more honor)", spent) or ""))
   else help() end
@@ -164,11 +167,47 @@ function H.OnEvent(_, e, msg)
   end
 end
 
+-- Saved data is rebuilt from known fields with the right types; anything else is dropped.
+local function num(v, lo) return (type(v) == "number" and v == v and v >= lo and v < 1e12) and v or nil end
+function H.Sanitize(db)
+  db = type(db) == "table" and db or {}
+  local out = { notify = db.notify ~= false, tooltip = db.tooltip ~= false }
+  local d = type(db.day) == "table" and db.day or {}
+  local day = { kills = {}, honor = num(d.honor, 0) or 0, n = 0, ends = num(d.ends, 0) or 0 }
+  if type(d.kills) == "table" then
+    local count = 0
+    for name, k in pairs(d.kills) do
+      k = num(k, 1)
+      if type(name) == "string" and name ~= "" and #name <= 64 and k and count < 2000 then
+        day.kills[name] = math.floor(k); day.n = day.n + day.kills[name]; count = count + 1
+      end
+    end
+  end
+  day.n = math.max(day.n, math.floor(num(d.n, 0) or 0))
+  out.day = day
+  return out
+end
+
+-- "/honor" only if no other addon uses it; "/honorwise" always.
+function H.SlashTaken(cmd)
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= H.Slash then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "HONORWISE" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function H.Init()
-  HonorwiseDB = HonorwiseDB or {}
-  for k, v in pairs(defaults) do if HonorwiseDB[k] == nil then HonorwiseDB[k] = (type(v) == "table") and { kills = {}, honor = 0, n = 0, ends = 0 } or v end end
+  HonorwiseDB = H.Sanitize(HonorwiseDB)
   H.db = HonorwiseDB
-  HonorwiseCharDB = HonorwiseCharDB or {}
+  if type(HonorwiseCharDB) ~= "table" then HonorwiseCharDB = {} end
   H.Build()
   H.frame:RegisterEvent("CHAT_MSG_COMBAT_HONOR_GAIN"); H.frame:RegisterEvent("PLAYER_REGEN_ENABLED")
   if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
@@ -176,7 +215,8 @@ function H.Init()
   elseif GameTooltip and GameTooltip.HookScript then
     GameTooltip:HookScript("OnTooltipSetUnit", H.OnTooltip)
   end
-  SLASH_HONORWISE1 = "/honor"; SLASH_HONORWISE2 = "/honorwise"
+  SLASH_HONORWISE1 = "/honorwise"
+  if SLASH_HONORWISE2 == nil and not H.SlashTaken("/honor") then SLASH_HONORWISE2 = "/honor" end
   SlashCmdList.HONORWISE = H.Slash
 end
 

@@ -4,11 +4,11 @@
 
 ## What it does
 - **Prices on the buttons:** each reward choice shows its vendor price (times the stack size) right on the button.
-- **Best value marked:** the most valuable choice gets a gold `$` mark.
+- **Best value marked:** the most valuable choice gets a gold `$` mark, once every price is known.
 - **One line in chat:** the choices with their prices, the best one in gold (not printed in combat).
 
 ## Commands
-`/reward line on|off` · `/reward tags on|off` (also `/rewardwise`)
+`/reward line on|off` · `/reward tags on|off` · `/reward off|on` (`/rewardwise` always works; the short `/reward` is used only when no other addon has it)
 
 ## Notes
 - Nothing is chosen for you: you still pick the reward yourself.

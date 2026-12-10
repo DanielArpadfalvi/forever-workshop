@@ -10,8 +10,7 @@ end
 
 local G = {}
 _G.Gyorsmondat = G
-G.VERSION = "0.1.3"
-local DEFAULTS = { custom = {}, ekezet = false, sent = 0 }
+G.VERSION = "0.1.4"
 local db
 
 local function S(s)
@@ -100,6 +99,29 @@ local function targetName()
   end
 end
 
+-- UTF-8-safe cut to n bytes: never ends in half a letter.
+function G.Cut(s, n)
+  if #s <= n then return s end
+  local i = n
+  while i > 0 do
+    local b = s:byte(i + 1)
+    if not b or b < 128 or b >= 192 then break end
+    i = i - 1
+  end
+  -- byte i+1 starts a letter (or is ASCII): everything up to i is whole letters
+  return s:sub(1, i)
+end
+
+-- 12.x: during a boss encounter the game blocks chat sent by addons.
+local function chatLocked()
+  local lock = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  if not lock then return false end
+  local ok, locked = pcall(lock)
+  if not ok or (issecretvalue and issecretvalue(locked)) then return false end
+  return locked == true
+end
+G.ChatLocked = chatLocked
+
 -- Hová menjen: kazamatában instance chat, raidben raid, csoportban party, egyébként say.
 function G.Channel()
   if IsInGroup and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end
@@ -110,20 +132,57 @@ end
 
 -- Csoportban azonnal megy a csoportnak. Egyedül soha nem küld magától /say-be: megnyitja a chatsort a mondattal,
 -- és te döntöd el, elküldöd-e (Enter). / In a group it goes to the group; alone it never posts to /say by itself.
-function G.Send(entry)
+-- Harc közben (boss) a játék nem enged addonból üzenni: ilyenkor a chatsorba teszi, és te küldöd el.
+-- Ha a játék mégsem küldi el, szól, és nem számolja elküldöttnek.
+function G.Send(entry, fromClick)
   local channel = G.Channel()
-  if channel == "SAY" then return G.Insert(entry), "edit" end
-  local text = G.Fill(entry[2], channel ~= "SAY" and targetName() or nil)
+  if channel == "SAY" then return G.Insert(entry, fromClick), "edit" end
+  local text = G.Cut(G.Fill(entry[2], targetName()), 255)
   if text:find("{t}") or text == "" then return end
-  SendChatMessage(text, channel)
+  if chatLocked() then
+    if G.Insert(entry, fromClick, true) then
+      say("harc közben a játék nem enged addonból üzenni: beírtam a chatsorba, nyomj Entert.")
+    else
+      say("harc közben a játék nem enged addonból üzenni. Nem ment ki semmi, próbáld újra a harc után.")
+    end
+    return nil, "locked"
+  end
+  if not pcall(SendChatMessage, text, channel) then
+    say("a játék nem küldte el az üzenetet.")
+    return nil, "failed"
+  end
   db.sent = (db.sent or 0) + 1
   return text
 end
 
-function G.Insert(entry)
-  local text = G.Fill(entry[2], targetName())
-  if ChatFrame_OpenChat then ChatFrame_OpenChat(text)
-  elseif ChatFrameUtil and ChatFrameUtil.OpenChat then ChatFrameUtil.OpenChat(text) end
+-- Az aktív vagy a küldésre kiválasztott chatsorban lévő, még el nem küldött szöveg.
+local function typedText()
+  local U = ChatFrameUtil
+  local fns = { (U and U.GetActiveWindow) or _G.ChatEdit_GetActiveWindow, (U and U.ChooseBoxForSend) or _G.ChatEdit_ChooseBoxForSend }
+  for i = 1, 2 do
+    if fns[i] then
+      local okB, box = pcall(fns[i])
+      if okB and type(box) == "table" and type(box.GetText) == "function" then
+        local okT, t = pcall(box.GetText, box)
+        if not okT or (issecretvalue and issecretvalue(t)) or (type(t) == "string" and t:find("%S")) then return true end
+      end
+    end
+  end
+  return false
+end
+
+-- Kattintásra nem írja felül, amit már begépeltél a chatsorba (parancsból a sorban maga a parancs áll).
+function G.Insert(entry, fromClick, quiet)
+  local text = G.Cut(G.Fill(entry[2], targetName()), 255)
+  if fromClick and typedText() then
+    if not quiet then say("a chatsorodban már van szöveg: küldd el vagy töröld, és kattints újra.") end
+    return nil
+  end
+  local open = (ChatFrameUtil and ChatFrameUtil.OpenChat) or _G.ChatFrame_OpenChat
+  if not open or not pcall(open, text) then
+    if not quiet then say("nem sikerült megnyitni a chatsort.") end
+    return nil
+  end
   return text
 end
 
@@ -150,6 +209,8 @@ function G.Find(q)
   if #q < 3 then return nil end
   for _, e in ipairs(all) do if norm(e[1]):find(q, 1, true) then return e end end
 end
+
+G.CHANNEL_NAMES = { INSTANCE_CHAT = "az instance", RAID = "a raid", PARTY = "a party" }
 
 -- Panel -------------------------------------------------------------------------------------------
 local win
@@ -204,13 +265,16 @@ function G.Window()
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     b:SetScript("OnClick", function(self, mouse)
       if not self.entry then return end
-      if mouse == "RightButton" then G.Insert(self.entry) else G.Send(self.entry) end
+      if mouse == "RightButton" then G.Insert(self.entry, true) else G.Send(self.entry, true) end
     end)
     b:SetScript("OnEnter", function(self)
       if not self.entry or not GameTooltip then return end
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
       GameTooltip:AddLine(G.Fill(self.entry[2], targetName()), 1, 1, 1, true)
-      GameTooltip:AddLine(S("Bal klikk: küldés (" .. G.Channel():lower() .. "). Jobb klikk: szerkesztés."), 0.6, 0.6, 0.6, true)
+      local ch = G.Channel()
+      local left = ch == "SAY" and "Bal klikk: beírja a chatsorba (egyedül nem küld magától, Enterrel te küldöd el)."
+        or ("Bal klikk: küldés " .. (G.CHANNEL_NAMES[ch] or ch) .. " chatbe.")
+      GameTooltip:AddLine(S(left .. " Jobb klikk: szerkesztés."), 0.6, 0.6, 0.6, true)
       GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -236,14 +300,44 @@ G.events = ev
 ev:RegisterEvent("ADDON_LOADED")
 ev:SetScript("OnEvent", function(_, _, name)
   if name ~= "Gyorsmondat" then return end
-  GyorsmondatDB = GyorsmondatDB or {}
+  GyorsmondatDB = G.Sanitize(GyorsmondatDB)
   db = GyorsmondatDB
-  for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = type(v) == "table" and {} or v end end
   G.db = db
+  -- "/gy" csak ha más addon nem használja; "/gyorsmondat" mindig működik.
+  if SLASH_GYORSMONDAT2 == nil and not G.SlashTaken("/gy") then SLASH_GYORSMONDAT2 = "/gy" end
 end)
 
-SLASH_GYORSMONDAT1 = "/gy"
-SLASH_GYORSMONDAT2 = "/gyorsmondat"
+-- Mentett adatok: csak a jó típusú mezők maradnak; a saját mondatok közül a hibásak kimaradnak.
+function G.Sanitize(old)
+  old = type(old) == "table" and old or {}
+  local out = { custom = {}, ekezet = old.ekezet == true, sent = 0 }
+  if type(old.sent) == "number" and old.sent == old.sent and old.sent >= 0 and old.sent < 1e12 then out.sent = math.floor(old.sent) end
+  if type(old.custom) == "table" then
+    for _, e in ipairs(old.custom) do
+      if type(e) == "table" and type(e[1]) == "string" and type(e[2]) == "string" and e[1]:find("%S") and e[2]:find("%S") then
+        out.custom[#out.custom + 1] = { (e[1]:gsub("|", "")), G.Cut((e[2]:gsub("|", "/")), 255) }
+      end
+    end
+  end
+  return out
+end
+
+function G.SlashTaken(cmd)
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.GYORSMONDAT then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "GYORSMONDAT" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
+SLASH_GYORSMONDAT1 = "/gyorsmondat"
 SlashCmdList.GYORSMONDAT = function(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   local c = cmd:lower()
@@ -252,7 +346,7 @@ SlashCmdList.GYORSMONDAT = function(input)
     if not label or label == "" then say("így add meg: /gy add Felirat = English sentence"); return end
     -- a "|" would break the chat message; the game allows 255 characters
     label, text = label:gsub("|", ""), text:gsub("|", "/")
-    if #text > 255 then text = text:sub(1, 255):gsub("[\192-\255][\128-\191]*$", "") end
+    text = G.Cut(text, 255)
     for _, e in ipairs(db.custom) do if norm(e[1]) == norm(label) then e[2] = text; say("frissítve: " .. e[1]); return end end
     db.custom[#db.custom + 1] = { label, text }
     say(("hozzáadva a Saját fülhöz: %s = %s"):format(label, text))
@@ -262,7 +356,8 @@ SlashCmdList.GYORSMONDAT = function(input)
     say("nincs ilyen saját mondat: " .. rest)
   elseif c == "ekezet" then db.ekezet = not db.ekezet; say(db.ekezet and "ő és ű betűk bekapcsolva" or "ő/ű helyett ö/ü (vagy telepítsd az Ékezetfixet)")
   elseif c == "help" then
-    say("v" .. G.VERSION .. ": /gy (panel) | /gy <felirat része> (küldés, pl. /gy iszom) | add Felirat = English | del Felirat")
+    say("v" .. G.VERSION .. ": /gy (panel) | /gy <felirat része> (küldés, pl. /gy iszom) | add Felirat = English | del Felirat | ekezet")
+    if SLASH_GYORSMONDAT2 ~= "/gy" then say("a /gy-t már egy másik addon használja, írd ki: /gyorsmondat") end
   elseif c == "" then G.Window()
   else
     local q = rest ~= "" and (cmd .. " " .. rest) or cmd

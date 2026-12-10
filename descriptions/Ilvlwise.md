@@ -8,10 +8,11 @@
 - **Your gear:** `/ilvl` shows the average item level of what you wear and your three weakest slots.
 
 ## Commands
-`/ilvl` · `/ilvl tooltip on|off` (also `/ilvlwise`)
+`/ilvl` · `/ilvl tooltip on|off` · `/ilvl off|on` (`/ilvlwise` always works; the short `/ilvl` is used only when no other addon has it)
 
 ## Notes
 - Item level is a rough guide: stats that suit your class matter more.
+- Items the game has not loaded yet are never counted as empty: the comparison waits until they are known.
 - Nothing is sent. Free and open source (MIT).
 
 ## More from Forever Workshop

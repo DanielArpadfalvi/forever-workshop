@@ -5,7 +5,7 @@
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Rewardwise = {}
 local R = Rewardwise
-R.VERSION = "0.1.3"
+R.VERSION = "0.1.4"
 R.RETRIES = 3
 
 local defaults = { line = true, tags = true }
@@ -22,6 +22,7 @@ function R.Money(c)
 end
 
 -- Choices: { index, link, name, count, value }, value nil when the item is not cached yet; best index.
+-- No best while any price is unknown: the unknown one may be worth more.
 function R.Choices()
   local out, best, missing = {}, nil, false
   for i = 1, (GetNumQuestChoices and GetNumQuestChoices() or 0) do
@@ -33,6 +34,7 @@ function R.Choices()
     out[#out + 1] = e
     if e.value and e.value > 0 and (not best or e.value > out[best].value) then best = i end
   end
+  if missing then best = nil end
   return out, best, missing
 end
 
@@ -84,7 +86,7 @@ function R.Show(try, window)
       local v = e.value == nil and "?" or (e.value == 0 and "no value" or R.Money(e.value))
       parts[#parts + 1] = (e.index == best and "|cffffd700" or "") .. (e.link or e.name) .. ((e.count > 1) and (" x" .. e.count) or "") .. " " .. v .. (e.index == best and "|r" or "")
     end
-    print_("Vendor value: " .. table.concat(parts, ", "))
+    print_("Vendor value: " .. table.concat(parts, ", ") .. (missing and " (some prices not loaded, no pick)" or ""))
   end
   return #list, best
 end
@@ -92,16 +94,35 @@ end
 -- Paused on this character (/reward off): no prices on the buttons and no chat line.
 function R.Paused() return R.char and R.char.paused and true or false end
 
+R.CMD = "/rewardwise"
 local function help()
-  print_("/reward line on|off  the chat line  ·  /reward tags on|off  prices on the buttons")
-  print_("/reward off  pause on this character  ·  /reward on  resume")
+  local c = R.CMD
+  print_(c .. " line on|off  the chat line  ·  " .. c .. " tags on|off  prices on the buttons")
+  print_(c .. " off  pause on this character  ·  " .. c .. " on  resume")
+end
+
+-- A short slash command is claimed only when nothing else uses it.
+function R.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= R.Slash then return false end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "REWARDWISE" and type(key) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
 end
 
 function R.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
-  if cmd == "off" or cmd == "pause" then R.char.paused = true; R.ClearTags(); print_("paused on this character. /reward on to resume.")
+  if cmd == "off" or cmd == "pause" then R.char.paused = true; R.ClearTags(); print_("paused on this character. " .. R.CMD .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then R.char.paused = nil; print_("on again for this character.")
-  elseif cmd == "" and R.Paused() then print_("paused – /reward on to resume")
+  elseif cmd == "" and R.Paused() then print_("paused – " .. R.CMD .. " on to resume")
   elseif cmd == "line" then R.db.line = arg ~= "off"; print_("Chat line " .. (R.db.line and "on" or "off"))
   elseif cmd == "tags" then R.db.tags = arg ~= "off"; if not R.db.tags then R.ClearTags() end; print_("Button prices " .. (R.db.tags and "on" or "off"))
   else help() end
@@ -115,13 +136,16 @@ function R.OnEvent(_, e)
 end
 
 function R.Init()
-  RewardwiseDB = RewardwiseDB or {}
+  if type(RewardwiseDB) ~= "table" then RewardwiseDB = {} end
+  for k in pairs(defaults) do if type(RewardwiseDB[k]) ~= "boolean" then RewardwiseDB[k] = nil end end
   for k, v in pairs(defaults) do if RewardwiseDB[k] == nil then RewardwiseDB[k] = v end end
   R.db = RewardwiseDB
   if type(RewardwiseCharDB) ~= "table" then RewardwiseCharDB = {} end
   R.char = RewardwiseCharDB
-  SLASH_REWARDWISE1 = "/reward"; SLASH_REWARDWISE2 = "/rewardwise"
+  -- /rewardwise always; the short /reward only when no other addon or the game uses it
+  SLASH_REWARDWISE1 = "/rewardwise"; R.CMD = "/rewardwise"
   SlashCmdList.REWARDWISE = R.Slash
+  if SLASH_REWARDWISE2 == "/reward" or R.SlashFree("/reward") then SLASH_REWARDWISE2 = "/reward"; R.CMD = "/reward" end
 end
 
 R.frame = CreateFrame("Frame")

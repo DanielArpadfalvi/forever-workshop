@@ -11,7 +11,7 @@ Explains English pug abbreviations and slang (LF1M, OOM, BRB, CC, kite... 181 te
 - **Search:** `/szotar kite`, `/szotar lista`.
 
 ## Commands
-`/szotar <word>` · `/szotar ismerem <word>` (I know it) · `/szotar felejt <word>` (forget) · `/szotar mindig` (always) · `/szotar lista` (list) · `/szotar ki` (off) · `/szotar be` (on)
+`/szotar <word>` · `/szotar ismerem <word>` (I know it) · `/szotar felejt <word>` (forget) · `/szotar mindig` (always) · `/szotar lista` (list) · `/szotar ki` (off) · `/szotar be` (on) · `/szotar off|on` (pause on this character). `/pugszotar` always works; `/szotar` is used only if no other addon has it.
 
 ## Notes
 - Explanations only show in your own chat window; nothing is sent to any channel.
@@ -28,7 +28,7 @@ Explains English pug abbreviations and slang (LF1M, OOM, BRB, CC, kite... 181 te
 - **Kereső:** `/szotar kite`, `/szotar lista`.
 
 ### Parancsok
-`/szotar <szó>` · `/szotar ismerem <szó>` · `/szotar felejt <szó>` · `/szotar mindig` · `/szotar lista` · `/szotar ki` · `/szotar be`
+`/szotar <szó>` · `/szotar ismerem <szó>` · `/szotar felejt <szó>` · `/szotar mindig` · `/szotar lista` · `/szotar ki` · `/szotar be` · `/szotar off|on` (szünet ezen a karakteren). A `/pugszotar` mindig működik; a `/szotar`-t csak akkor foglalja le, ha más addon nem használja.
 
 ### Megjegyzések
 - A magyarázat csak a te chatablakodban látszik, a csatornába nem megy ki semmi.

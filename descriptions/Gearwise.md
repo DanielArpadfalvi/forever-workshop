@@ -9,7 +9,7 @@
 - Out of combat only. Items missing from your bags are named. Sets are kept per character, up to twenty.
 
 ## Commands
-`/gear <name>` · `/gear save <name>` · `/gear delete <name>` · `/gear list` (also `/gearwise`)
+`/gear <name>` · `/gear save <name>` · `/gear delete <name>` · `/gear list` (`/gearwise` always works; the short `/gear` is used only when no other addon has it)
 
 ## Notes
 - Empty slots in a set are left as they are. Going from one-hand and off-hand to a two-hander needs a free bag slot for the off-hand. Free and open source (MIT).

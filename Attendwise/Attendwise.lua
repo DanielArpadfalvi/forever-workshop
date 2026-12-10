@@ -17,7 +17,7 @@ local function hasSecret(...)
   return false
 end
 local A = _G.Attendwise
-A.VERSION = "0.1.4"
+A.VERSION = "0.1.5"
 
 local db
 local state = { current = nil, outsideSince = nil, gen = 0, lastBoss = {} }
@@ -191,6 +191,16 @@ function A.MayBench(name)
   return false
 end
 
+A.REPLY_GAP = 10
+
+-- Chat is locked during some encounters on the 12.x client: nothing can be sent then.
+function A.Lockdown()
+  local f = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  if not f then return false end
+  local ok, v = pcall(f)
+  return ok and v == true
+end
+
 function A.OnWhisper(msg, sender)
   local rec = state.current
   if not rec or not db.opts.whisper or A.IsPaused() or type(msg) ~= "string" then return false end
@@ -207,7 +217,15 @@ function A.OnWhisper(msg, sender)
       or ("You are on the bench for " .. rec.name .. " tonight. Whisper 'unbench' to leave it.")
   end
   -- Reply to the full sender name: a raider from a connected realm needs the realm part.
-  SendChatMessage("[Attendwise] " .. reply, "WHISPER", nil, sender)
+  -- One reply per player every few seconds, never while chat is locked, and a failed send is not an error.
+  local t = GetTime and GetTime() or stamp()
+  state.replied = state.replied or {}
+  local last = state.replied[who]
+  if not (last and t - last < A.REPLY_GAP) and not A.Lockdown() then
+    state.replied[who] = t
+    local text = ("[Attendwise] " .. reply):gsub("|", "")
+    pcall(SendChatMessage, text, "WHISPER", nil, sender)
+  end
   return true
 end
 
@@ -223,7 +241,8 @@ function A.Status(rec, name)
     out.pct = math.floor(m.online * 100 / rec.snaps + 0.5)
     out.minutes = math.floor(m.online * db.opts.interval / 60)
     local first = m.firstOnline or m.first
-    out.late = first - rec.started > db.opts.late * 60
+    -- Late needs an arrival: someone who never came online that night is absent, not late.
+    out.late = m.online > 0 and first - rec.started > db.opts.late * 60
     local ended = rec.ended or rec.last or stamp()
     out.early = m.online > 0 and ended - m.last > db.opts.early * 60
   end
@@ -388,12 +407,76 @@ local listeners = {}
 function A.OnChange(fn) listeners[#listeners + 1] = fn end
 function A.Changed(what) for _, fn in ipairs(listeners) do fn(what) end end
 
+-- Saved variables come back as a fresh, checked table: a broken record or option is dropped or reset
+-- instead of erroring in the stats (or running the snapshot timer every frame).
+local LIMITS = { interval = { 60, 1800 }, credit = { 1, 100 }, late = { 0, 120 }, early = { 0, 120 }, weeks = { 1, 52 } }
+local function isNum(v) return type(v) == "number" and v == v and v > -math.huge and v < math.huge end
+local function cleanRecord(r)
+  if type(r) ~= "table" or not isNum(r.id) or not isNum(r.started) then return nil end
+  local out = { id = r.id, started = r.started, name = type(r.name) == "string" and r.name ~= "" and r.name:sub(1, 60) or "Raid",
+    zone = type(r.zone) == "string" and r.zone or nil, snaps = isNum(r.snaps) and math.max(0, math.floor(r.snaps)) or 0,
+    ended = isNum(r.ended) and r.ended or nil, last = isNum(r.last) and r.last or nil, manual = r.manual == true,
+    recorder = type(r.recorder) == "string" and r.recorder or nil, members = {}, bench = {}, bosses = {} }
+  if type(r.members) == "table" then
+    for name, m in pairs(r.members) do
+      if type(name) == "string" and type(m) == "table" then
+        local c = { class = type(m.class) == "string" and m.class or nil,
+          first = isNum(m.first) and m.first or out.started, last = isNum(m.last) and m.last or out.started,
+          seen = isNum(m.seen) and math.max(0, m.seen) or 0, online = isNum(m.online) and math.max(0, m.online) or 0,
+          inZone = isNum(m.inZone) and math.max(0, m.inZone) or 0, firstOnline = isNum(m.firstOnline) and m.firstOnline or nil }
+        out.members[name] = c
+      end
+    end
+  end
+  if type(r.bench) == "table" then
+    for name, b in pairs(r.bench) do
+      if type(name) == "string" and type(b) == "table" then
+        out.bench[name] = { added = isNum(b.added) and b.added or out.started, snaps = isNum(b.snaps) and math.max(0, b.snaps) or 0,
+          reason = type(b.reason) == "string" and b.reason or nil }
+      end
+    end
+  end
+  if type(r.bosses) == "table" then
+    for _, b in ipairs(r.bosses) do
+      if type(b) == "table" and type(b.name) == "string" then
+        local present = {}
+        if type(b.present) == "table" then for _, n in ipairs(b.present) do if type(n) == "string" then present[#present + 1] = n end end end
+        out.bosses[#out.bosses + 1] = { name = b.name, t = isNum(b.t) and b.t or out.started, present = present }
+      end
+    end
+  end
+  return out
+end
+
+function A.Sanitize(src)
+  if type(src) ~= "table" then src = {} end
+  local out = { raids = {}, opts = {} }
+  local o = type(src.opts) == "table" and src.opts or {}
+  for k, v in pairs(A.DEFAULTS) do
+    local lim = LIMITS[k]
+    if lim then
+      out.opts[k] = (isNum(o[k]) and o[k] >= lim[1] and o[k] <= lim[2]) and math.floor(o[k]) or v
+    else
+      if type(o[k]) == type(v) then out.opts[k] = o[k] else out.opts[k] = v end
+    end
+  end
+  if type(o.quiet) == "boolean" then out.opts.quiet = o.quiet end
+  local seq = isNum(src.seq) and math.floor(src.seq) or 0
+  if type(src.raids) == "table" then
+    for _, r in ipairs(src.raids) do
+      local c = cleanRecord(r)
+      if c then out.raids[#out.raids + 1] = c; if c.id > seq then seq = c.id end end
+    end
+  end
+  while #out.raids > A.MAX_RAIDS do table.remove(out.raids, 1) end
+  out.seq = seq
+  return out
+end
+
 function A.Init()
-  AttendwiseDB = AttendwiseDB or {}
+  AttendwiseDB = A.Sanitize(AttendwiseDB)
   db = AttendwiseDB
-  db.raids = db.raids or {}
-  db.opts = db.opts or {}
-  for k, v in pairs(A.DEFAULTS) do if db.opts[k] == nil then db.opts[k] = v end end
+  if type(AttendwiseCharDB) ~= "table" then AttendwiseCharDB = {} end
   A.db = db
   -- A record left open by a disconnect or reload goes on if we are still in that raid.
   for _, rec in ipairs(db.raids) do
@@ -487,6 +570,23 @@ function A.Slash(input)
   end
 end
 
+-- Is a slash command free (not used by the game or another addon)?
+function A.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= A.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "ATTENDWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or isSecret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 -- Events ------------------------------------------------------------------------------------------------------------------------
 local f = CreateFrame("Frame")
 A.eventFrame = f
@@ -498,7 +598,9 @@ f:SetScript("OnEvent", function(_, event, ...)
   if event == "ADDON_LOADED" then
     if ... == "Attendwise" then
       A.Init()
-      SLASH_ATTENDWISE1 = "/attend"; SLASH_ATTENDWISE2 = "/attendwise"
+      -- /attendwise always; the short /attend only when nothing else uses it.
+      SLASH_ATTENDWISE1 = "/attendwise"
+      if A.SlashFree("/attend") then SLASH_ATTENDWISE2 = "/attend" end
       SlashCmdList.ATTENDWISE = A.Slash
     end
   elseif not db then

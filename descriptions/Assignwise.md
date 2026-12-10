@@ -33,10 +33,12 @@ Against the raid you are in, Assignwise shows names that are not in the group (t
 ## Commands
 `/assign` window · `/assign new <name> [trash|boss|onyxia]` · `/assign send` · `/assign post` · `/assign whisper` · `/assign me` · `/assign frame` · `/assign ready` · `/assign sound`
 
+`/assignwise` always works and takes the same options; the short `/assign` is used only when no other addon already has it.
+
 ## Notes
 - Only the raid leader and assistants can send. Plans from anyone else are ignored.
 - Nothing is posted or whispered unless you click it.
-- Tested with 175 automated checks. Free and open source (MIT).
+- Tested with 247 automated checks. Free and open source (MIT).
 
 ## More from Forever Workshop
 Free addons for Forever: Attendwise (raid attendance) · Prepwise (raid consumables) · Reservewise (soft reserves) and many more at forever-workshop.pages.dev

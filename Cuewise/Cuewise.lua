@@ -20,7 +20,7 @@ local function hasSecret(...)
   return false
 end
 local C = _G.Cuewise
-C.VERSION = "0.1.5"
+C.VERSION = "0.1.6"
 
 local db
 local state = { targets = {}, lastCue = {}, done = {}, marked = {}, skills = {} }
@@ -338,13 +338,71 @@ local listeners = {}
 function C.OnChange(fn) listeners[#listeners + 1] = fn end
 function C.Changed(what) for _, fn in ipairs(listeners) do fn(what) end end
 
+C.MAX_WATCH = 100
+C.MAX_NAME = 80
+
+-- Saved settings come back checked: a wrong type or an out-of-range size falls back to the default
+-- instead of erroring in SetFont or the cooldown maths.
+local function num(v, lo, hi, def)
+  if type(v) ~= "number" or v ~= v or v < lo or v > hi then return def end
+  return math.floor(v)
+end
+function C.Sanitize(src)
+  if type(src) ~= "table" then src = {} end
+  local out = {}
+  for k, v in pairs(C.DEFAULTS) do
+    if type(src[k]) == type(v) then out[k] = src[k] else out[k] = v end
+  end
+  out.textSize = num(src.textSize, 20, 80, C.DEFAULTS.textSize)
+  out.markerSize = num(src.markerSize, 20, 80, C.DEFAULTS.markerSize)
+  out.cooldown = num(src.cooldown, 1, 60, C.DEFAULTS.cooldown)
+  if not C.COLORS[out.colors] then out.colors = "yellow" end
+  out.watch = {}
+  local n = 0
+  if type(src.watch) == "table" then
+    for name, on in pairs(src.watch) do
+      if n >= C.MAX_WATCH then break end
+      if type(name) == "string" and on == true and name ~= "" and #name <= C.MAX_NAME then out.watch[name] = true; n = n + 1 end
+    end
+  end
+  out.paused = {}
+  if type(src.paused) == "table" then
+    for k, v in pairs(src.paused) do if type(k) == "string" and v == true then out.paused[k] = true end end
+  end
+  out.ready = {}
+  if type(src.ready) == "table" then
+    for k, set in pairs(src.ready) do
+      if type(k) == "string" and type(set) == "table" then
+        local clean = {}
+        for q, v in pairs(set) do if type(q) == "string" and v == true then clean[q] = true end end
+        out.ready[k] = clean
+      end
+    end
+  end
+  return out
+end
+
 function C.Init()
-  CuewiseDB = CuewiseDB or {}
+  CuewiseDB = C.Sanitize(CuewiseDB)
   db = CuewiseDB
-  db.watch = db.watch or {}
-  for k, v in pairs(C.DEFAULTS) do if db[k] == nil then db[k] = v end end
-  if not C.COLORS[db.colors] then db.colors = "yellow" end
   C.db = db
+end
+
+-- Is a slash command free (not used by the game or another addon)?
+function C.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= C.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "CUEWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or isSecret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
 end
 
 -- Slash -------------------------------------------------------------------------------------------------------------------------
@@ -404,6 +462,10 @@ function C.Slash(input)
     C.Changed("opts")
   elseif cmd == "watch" then
     if rest == "" then say("/cue watch <name>") return end
+    if #rest > C.MAX_NAME then say("That name is too long.") return end
+    local count = 0
+    for _ in pairs(db.watch) do count = count + 1 end
+    if not db.watch[rest] and count >= C.MAX_WATCH then say("You watch " .. C.MAX_WATCH .. " names already; /cue unwatch one first.") return end
     db.watch[rest] = true
     C.Rebuild(); C.RefreshPlates()
     say("Watching for " .. rest .. ".")
@@ -466,7 +528,9 @@ f:SetScript("OnEvent", function(_, event, ...)
   if event == "ADDON_LOADED" then
     if ... == "Cuewise" then
       C.Init()
-      SLASH_CUEWISE1 = "/cue"; SLASH_CUEWISE2 = "/cuewise"
+      -- /cuewise always; the short /cue only when nothing else uses it.
+      SLASH_CUEWISE1 = "/cuewise"
+      if C.SlashFree("/cue") then SLASH_CUEWISE2 = "/cue" end
       SlashCmdList.CUEWISE = C.Slash
       if GameTooltip and GameTooltip.HookScript then GameTooltip:HookScript("OnShow", function(tt) C.OnTooltip(tt) end) end
     end

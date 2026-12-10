@@ -12,7 +12,7 @@
 - **No shipped data:** townsfolk markers elsewhere come from the original game; Forever reworked its towns. Townlore remembers where you actually found things.
 
 ## Commands
-`/town` · `/town repair | bank | flight | mail | ah | inn | stable | trainer | prof | vendor` · `/town pin on|off` · `/town forget` · `/town help` (also `/townlore`)
+`/town` · `/town repair | bank | flight | mail | ah | inn | stable | trainer | prof | vendor` · `/town pin on|off` · `/town forget` · `/town help` (`/townlore` always works; `/town` is used only if no other addon has it)
 
 ## Notes
 - The position stored is where you stood when you used the service, which is right next to it.

@@ -2,6 +2,30 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Reservewise 0.1.6 (2026-12-10)
+- Raid chat lines and whisper replies are skipped safely during boss-encounter chat lockdowns (you see them yourself instead), instance groups use instance chat, and reserve lists now reach every raider even when the game throttles addon messages.
+- Fixed old reserver names lingering on loot-roll frames, /sr end racing the list, and lists accepted by whisper; /sr is only taken if free (/reservewise always works).
+
+## Update: Townlore 0.1.3 (2026-12-10)
+- A damaged saved-places file no longer breaks /town, and the place list is capped (oldest unused places go first).
+- /town is only taken if no other addon uses it; /townlore always works.
+
+## Update: Backlog 0.1.3 (2026-12-10)
+- A damaged saved-whispers file no longer breaks /backlog; saved lists are checked and capped when you log in.
+- /missed is only taken if no other addon uses it; /backlog always works.
+
+## Update: Cuewise 0.1.6 (2026-12-10)
+- Fishing pool cues now include Stonescale Eel Swarm, Bloodsail Wreckage and Elemental Water.
+- /cue is only claimed when no other addon uses it (/cuewise always works); damaged settings no longer cause errors.
+
+## Update: Assignwise 0.1.5 (2026-12-10)
+- Assignments are only shared with players in your group, and plans now send and post correctly in battleground and dungeon-finder groups.
+- Sending is skipped with a note while chat is locked in an encounter, and one failed message no longer blocks all later sends until /reload. /assign is only claimed when free (/assignwise always works).
+
+## Update: Attendwise 0.1.5 (2026-12-10)
+- Players who never came online are now absent rather than late, and bench replies are limited to one every 10 seconds and skipped while chat is locked.
+- /attend is only claimed when free (/attendwise always works), and damaged saved data is repaired on load.
+
 ## Update: Mailroom 0.1.4 (2026-12-10)
 - A damaged saved receipt can no longer break /mr, and the short /mr is used only when no other addon has it (/mailroom always works).
 - Fixed "1 more mails are waiting".

@@ -4,7 +4,7 @@
 -- sent for you. Per character, the last 50 are kept.
 Backlog = {}
 local B = Backlog
-B.VERSION = "0.1.2"
+B.VERSION = "0.1.3"
 B.MAX = 50
 
 local defaults = { notify = true, chars = {} }
@@ -97,14 +97,55 @@ function B.OnEvent(_, e, a1, a2)
   end
 end
 
+-- 0.1.3: a saved character is rebuilt from checked fields; a malformed whisper is dropped instead of
+-- breaking /backlog.
+function B.CleanChar(c)
+  local out = { list = {} }
+  if type(c) ~= "table" then return out end
+  if c.paused == true then out.paused = true end
+  if type(c.list) == "table" then
+    for _, w in ipairs(c.list) do
+      if type(w) == "table" and type(w.from) == "string" and w.from ~= "" then
+        out.list[#out.list + 1] = { from = w.from:sub(1, 60), text = type(w.text) == "string" and w.text:sub(1, 600) or "",
+          t = tonumber(w.t) or 0, why = (w.why == "afk") and "afk" or "combat", new = w.new == true or nil, told = w.told == true or nil }
+      end
+    end
+  end
+  while #out.list > B.MAX do table.remove(out.list, 1) end
+  return out
+end
+
+-- 0.1.3: /backlog always; /missed only if no other addon already uses it.
+function B.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= B.Slash then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "BACKLOG" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function B.Init()
-  BacklogDB = BacklogDB or {}
-  for k, v in pairs(defaults) do if BacklogDB[k] == nil then BacklogDB[k] = (type(v) == "table") and {} or v end end
+  if type(BacklogDB) ~= "table" then BacklogDB = {} end
+  if type(BacklogDB.notify) ~= "boolean" then BacklogDB.notify = defaults.notify end
+  local chars = {}
+  if type(BacklogDB.chars) == "table" then
+    for k, c in pairs(BacklogDB.chars) do if type(k) == "string" then chars[k] = B.CleanChar(c) end end
+  end
+  BacklogDB.chars = chars
   B.db = BacklogDB
   local key = (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
   B.db.chars[key] = B.db.chars[key] or { list = {} }
   B.char = B.db.chars[key]
-  SLASH_BACKLOG1 = "/backlog"; SLASH_BACKLOG2 = "/missed"
+  SLASH_BACKLOG1 = "/backlog"
+  if SLASH_BACKLOG2 == nil and not B.SlashTaken("/missed") then SLASH_BACKLOG2 = "/missed" end
   SlashCmdList.BACKLOG = B.Slash
 end
 

@@ -2,7 +2,7 @@
 ## Title: Assignwise
 ## Notes: Raid assignments as plain lines ("{skull}: Tankone"), checked against your raid, sent to everyone with the addon and shown to each player as "your job". Chat posts and whispers only on click.
 ## Author: Forever Workshop
-## Version: 0.1.4
+## Version: 0.1.5
 ## SavedVariables: AssignwiseDB
 ## SavedVariablesPerCharacter: AssignwiseCharDB
 ## X-License: MIT

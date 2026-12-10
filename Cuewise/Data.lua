@@ -18,7 +18,8 @@ C.ORES = { "Copper Vein", "Tin Vein", "Silver Vein", "Iron Deposit", "Gold Vein"
 
 -- Fishing pools: names that start or end like these.
 C.POOL_PATTERNS = { "^School of ", "^Floating Wreckage", "^Oily Blackmouth School", "^Firefin Snapper School",
-  "^Greater Sagefish School", "^Sagefish School", "^Waterlogged Wreckage", "^Floating Debris", " Pool$" }
+  "^Greater Sagefish School", "^Sagefish School", "^Waterlogged Wreckage", "^Floating Debris", " Pool$",
+  "^Stonescale Eel Swarm", "^Bloodsail Wreckage", "^Patch of Elemental Water" }
 
 C.SKILLS = { herb = "Herbalism", ore = "Mining", pool = "Fishing" }
 

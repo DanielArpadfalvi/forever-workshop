@@ -4,9 +4,19 @@
 -- reserved it, and the leader can start a roll that only counts the reservers' /rolls.
 -- Posts to raid chat and answers whispers only while you run a session you started.
 -- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
+-- 0.1.6: every chat line goes through pcall and is skipped during a chat lockdown (boss encounters on
+-- the 12.x engine); the caller learns whether the line went out.
+local function chatLocked()
+  local f = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  if not f then return false end
+  local okk, locked = pcall(f)
+  return okk and locked == true
+end
 local function SendChatMessage(...)
+  if chatLocked() then return false end
   local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
-  if f then return f(...) end
+  if not f then return false end
+  return (pcall(f, ...))
 end
 
 -- The Forever client hides some values from addons during combat ("secret" values): they cannot be
@@ -18,7 +28,11 @@ local function hasSecret(...)
   return false
 end
 local R = _G.Reservewise
-R.VERSION = "0.1.5"
+R.VERSION = "0.1.6"
+R.ChatLocked = chatLocked
+R.MAX_ENTRIES = 400      -- reserves in one shared list (40 players x 5 plus room)
+R.MAX_SEEN = 400         -- remembered loot links per raid name
+R.MAX_SEEN_RAIDS = 20
 R.PREFIX = "RESERVEWISE"
 R.PROTO = 1
 R.MAX_LOG = 200
@@ -86,8 +100,21 @@ function R.RememberLoot(link)
   local it = R.ParseItem(link)
   if not it or not it.link then return end
   local raid = (db.session and db.session.raid) or "?"
-  db.seen[raid] = db.seen[raid] or {}
-  db.seen[raid][R.Norm(it.name)] = it.link
+  local key = R.Norm(it.name)
+  if not db.seen[raid] then
+    -- 0.1.6: bounded; a new raid name past the cap is simply not remembered
+    local n = 0
+    for _ in pairs(db.seen) do n = n + 1 end
+    if n >= R.MAX_SEEN_RAIDS then return end
+    db.seen[raid] = {}
+  end
+  local list = db.seen[raid]
+  if list[key] == nil then
+    local n = 0
+    for _ in pairs(list) do n = n + 1 end
+    if n >= R.MAX_SEEN then return end
+  end
+  list[key] = it.link
 end
 
 -- Session ---------------------------------------------------------------------------------------------------------
@@ -130,6 +157,10 @@ function R.End()
   log("Session ended")
   db.last = s
   db.session = nil
+  -- 0.1.6: list lines still queued would rebuild the ended list on other screens after the X; a running
+  -- roll would still name a winner the ended session cannot record.
+  session.queue = {}
+  session.roll = nil
   R.SendAddon("X")
   R.Changed("session")
   return s
@@ -291,7 +322,7 @@ function R.ItemText(it) return it.link or ("[" .. it.name .. "]") end
 
 -- Whispers ---------------------------------------------------------------------------------------------------------------
 local function reply(to, text)
-  SendChatMessage("[SR] " .. text, "WHISPER", nil, to)
+  return SendChatMessage("[SR] " .. text, "WHISPER", nil, to)
 end
 
 function R.OnWhisper(msg, sender)
@@ -406,22 +437,56 @@ function R.GroupKind()
   if IsInGroup and IsInGroup() then return "PARTY" end
 end
 
-function R.SendAddon(msg)
+-- 0.1.6: the channel to talk to the group on. An instance group (group finder, battleground) has no
+-- PARTY or RAID channel: it uses INSTANCE_CHAT.
+function R.ChatChannel()
   local kind = R.GroupKind()
+  if not kind then return nil end
+  if IsInGroup and IsInGroup(LE_PARTY_CATEGORY_INSTANCE or 2) then return "INSTANCE_CHAT" end
+  return kind
+end
+R.GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
+
+-- One addon message. Returns "sent", "retry" (throttled or chat lockdown: try again later) or "drop".
+function R.SendAddon(msg)
+  local kind = R.ChatChannel()
   local f = api(C_ChatInfo, "SendAddonMessage")
-  if kind and f then f(R.PREFIX, msg, kind) end
+  if not kind or not f then return "drop" end
+  if chatLocked() then return "retry" end
+  local okk, res = pcall(f, R.PREFIX, msg, kind)
+  if not okk then return "drop" end
+  if type(res) == "number" then
+    local E = Enum and Enum.SendAddonMessageResult
+    if res == ((E and E.Success) or 0) then return "sent" end
+    if E and (res == E.AddonMessageThrottle or res == E.ChannelThrottle) then return "retry" end
+    return "drop"
+  end
+  return res == false and "drop" or "sent"
 end
 
+-- 0.1.6: a throttled or locked-out line is put back and retried after a pause instead of being lost
+-- (a lost line left everyone else waiting for a list that never completed).
+R.MAX_RETRY = 120
 local function pump()
   local q = session.queue
+  local wait = R.SEND_GAP
   for _ = 1, R.SEND_BATCH do
-    local m = table.remove(q, 1)
+    local m = q[1]
     if not m then break end
-    R.SendAddon(m)
+    local res = R.SendAddon(m)
+    if res == "retry" then
+      session.retries = (session.retries or 0) + 1
+      if session.retries > R.MAX_RETRY then session.queue = {}; q = session.queue end
+      wait = 2
+      break
+    end
+    session.retries = 0
+    table.remove(q, 1)
   end
-  if #q > 0 and C_Timer and C_Timer.After then
-    C_Timer.After(R.SEND_GAP, pump)
+  if #q > 0 and R.GroupKind() and C_Timer and C_Timer.After then
+    C_Timer.After(wait, pump)
   else
+    session.queue = {}
     session.sending = false
   end
 end
@@ -470,11 +535,13 @@ local function trusted(name)
 end
 R.Trusted = trusted
 
-function R.OnAddonMessage(prefix, msg, _, sender)
-  if prefix ~= R.PREFIX or type(msg) ~= "string" then return end
+function R.OnAddonMessage(prefix, msg, channel, sender)
+  if prefix ~= R.PREFIX or type(msg) ~= "string" or type(sender) ~= "string" then return end
+  -- 0.1.6: group channels only (never whispers), bounded length, and only from someone in the group now.
+  if not R.GROUP_CHANNELS[channel] or #msg > 255 then return end
   local who = shortName(sender)
   if not who or who == me() then return end
-  if msg == "Q" then if R.IsOwner() then R.QueueSync() end return end
+  if msg == "Q" then if R.IsOwner() and R.Roster()[who] then R.QueueSync() end return end
   if not trusted(who) then return end
   if msg == "X" then
     if session.view and session.view.owner == who then session.view = nil; R.Changed("view") end
@@ -483,7 +550,7 @@ function R.OnAddonMessage(prefix, msg, _, sender)
   local proto, limit, locked, open, count, raid = msg:match("^S:(%d+):(%d+):(%d):(%d):(%d+):(.*)$")
   if proto then
     session.incoming = { owner = who, raid = raid, limit = tonumber(limit), locked = locked == "1", open = open == "1",
-      reserves = {}, won = {}, expect = tonumber(count), got = 0 }
+      reserves = {}, won = {}, expect = math.min(tonumber(count), R.MAX_ENTRIES), got = 0 }
     if session.incoming.expect == 0 then session.view = session.incoming; session.incoming = nil; R.Changed("view") end
     return
   end
@@ -520,9 +587,18 @@ function R.Chunks(text, max)
 end
 
 function R.Announce(text)
-  local kind = R.GroupKind()
-  if not kind then say(text) return end
-  for _, part in ipairs(R.Chunks(text, 245)) do SendChatMessage("[SR] " .. part, kind) end
+  local kind = R.ChatChannel()
+  if not kind then say(text) return false end
+  for _, part in ipairs(R.Chunks(text, 245)) do
+    if not SendChatMessage("[SR] " .. part, kind) then
+      -- 0.1.6: chat lockdown or a refused line: show it here instead of losing it
+      say(text)
+      say(chatLocked() and "Chat is locked during the encounter: the raid did not see this line."
+        or "The game did not post this line to the group.")
+      return false
+    end
+  end
+  return true
 end
 
 -- Rolls -------------------------------------------------------------------------------------------------------------------
@@ -684,10 +760,12 @@ function R.OnStartRoll(rollID)
   if not link then return end
   R.RememberLoot(link)
   local holders = R.Holders(link)
-  if #holders == 0 then return end
   for i = 1, (NUM_GROUP_LOOT_FRAMES or 4) do
     local frame = _G["GroupLootFrame" .. i]
-    if frame and frame.rollID == rollID then
+    if frame and frame.rollID == rollID and #holders == 0 then
+      -- 0.1.6: roll frames are reused; an unreserved item must not keep the last item's reservers
+      if frame.reservewiseText then frame.reservewiseText:Hide() end
+    elseif frame and frame.rollID == rollID then
       if not frame.reservewiseText then
         frame.reservewiseText = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         frame.reservewiseText:SetPoint("RIGHT", frame, "LEFT", -6, 0)
@@ -698,6 +776,7 @@ function R.OnStartRoll(rollID)
       frame.reservewiseText:Show()
     end
   end
+  if #holders == 0 then return end
   say(R.LootLine(link))
 end
 
@@ -731,14 +810,87 @@ function R.SetPaused(p)
   say(p and "paused on this character. /sr on to resume." or "on again for this character.")
 end
 
+-- 0.1.6: saved sessions are rebuilt from checked fields; anything malformed is dropped, not trusted.
+local function str(v, max) if type(v) == "string" and v ~= "" then return v:sub(1, max or 200) end end
+local function cleanItem(it)
+  if type(it) ~= "table" then return nil end
+  local name = str(it.name)
+  if not name then return nil end
+  local id = tonumber(it.id)
+  if id and (id < 1 or id ~= math.floor(id)) then id = nil end
+  local link = str(it.link, 400)
+  return { key = id and tostring(id) or R.Norm(name), id = id, name = name, link = link }
+end
+function R.SanitizeSession(s)
+  if type(s) ~= "table" then return nil end
+  local raid, owner = str(s.raid, 100), str(s.owner, 60)
+  if not raid or not owner then return nil end
+  local limit = tonumber(s.limit)
+  limit = limit and math.max(1, math.min(5, math.floor(limit))) or 1
+  local out = { owner = owner, raid = raid, limit = limit, locked = s.locked == true, open = s.open ~= false,
+    started = tonumber(s.started) or 0, reserves = {}, won = {}, log = {} }
+  local count = 0
+  if type(s.reserves) == "table" then
+    for player, list in pairs(s.reserves) do
+      if str(player, 60) and type(list) == "table" then
+        local clean = {}
+        for _, it in ipairs(list) do
+          local c = cleanItem(it)
+          if c and count < R.MAX_ENTRIES then clean[#clean + 1] = c; count = count + 1 end
+        end
+        if #clean > 0 then out.reserves[player] = clean end
+      end
+    end
+  end
+  if type(s.won) == "table" then
+    for _, w in ipairs(s.won) do
+      if type(w) == "table" and str(w.player, 60) and str(w.item) and #out.won < R.MAX_ENTRIES then
+        out.won[#out.won + 1] = { player = w.player, item = w.item, id = tonumber(w.id), roll = tonumber(w.roll), t = tonumber(w.t) or 0 }
+      end
+    end
+  end
+  if type(s.log) == "table" then
+    for _, e in ipairs(s.log) do
+      if type(e) == "table" and str(e.text, 300) then out.log[#out.log + 1] = { t = tonumber(e.t) or 0, text = e.text } end
+    end
+    while #out.log > R.MAX_LOG do table.remove(out.log, 1) end
+  end
+  return out
+end
+
 function R.Init()
   if type(ReservewiseCharDB) ~= "table" then ReservewiseCharDB = {} end
   R.char = ReservewiseCharDB
-  ReservewiseDB = ReservewiseDB or {}
+  if R.char.paused ~= true then R.char.paused = nil end
+  if type(ReservewiseDB) ~= "table" then ReservewiseDB = {} end
   db = ReservewiseDB
-  db.seen = db.seen or {}
-  db.opts = db.opts or {}
-  for k, v in pairs(R.DEFAULTS) do if db.opts[k] == nil then db.opts[k] = v end end
+  -- 0.1.6: options, remembered links and sessions are checked and capped on load
+  local opts = type(db.opts) == "table" and db.opts or {}
+  db.opts = {
+    limit = math.max(1, math.min(5, math.floor(tonumber(opts.limit) or R.DEFAULTS.limit))),
+    rollTime = math.max(10, math.min(120, math.floor(tonumber(opts.rollTime) or R.DEFAULTS.rollTime))),
+  }
+  for k, v in pairs(R.DEFAULTS) do
+    if type(v) == "boolean" then
+      if type(opts[k]) == "boolean" then db.opts[k] = opts[k] else db.opts[k] = v end
+    end
+  end
+  local seen, raids = {}, 0
+  if type(db.seen) == "table" then
+    for raid, list in pairs(db.seen) do
+      if type(raid) == "string" and type(list) == "table" and raids < R.MAX_SEEN_RAIDS then
+        local clean, n = {}, 0
+        for key, link in pairs(list) do
+          if type(key) == "string" and type(link) == "string" and n < R.MAX_SEEN then clean[key] = link; n = n + 1 end
+        end
+        seen[raid] = clean; raids = raids + 1
+      end
+    end
+  end
+  db.seen = seen
+  db.session = R.SanitizeSession(db.session)
+  db.last = R.SanitizeSession(db.last)
+  if type(db.rollSeq) ~= "number" then db.rollSeq = 0 end
   -- A session survives a reload, but only for the character that started it.
   if db.session and db.session.owner ~= me() then db.session = nil end
   -- A session left open for more than 12 hours is last week's raid: keep it as the last session only.
@@ -753,7 +905,7 @@ end
 
 -- Slash ----------------------------------------------------------------------------------------------------------------------
 local HELP = {
-  "/sr - open the window",
+  "/sr (or /reservewise) - open the window",
   "/sr start <raid> [reserves per player] - open a session (ony, hyjal, barrow or any name)",
   "/sr announce - tell the raid how to reserve",
   "/sr lock | unlock - stop or allow new reserves",
@@ -838,6 +990,29 @@ function R.Slash(input)
   end
 end
 
+-- 0.1.6: /reservewise always; /sr only at login and only if no other addon already uses it.
+function R.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= R.Slash then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "RESERVEWISE" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
+function R.RegisterSlash(claim)
+  SLASH_RESERVEWISE1 = "/reservewise"
+  if claim and SLASH_RESERVEWISE2 == nil and not R.SlashTaken("/sr") then SLASH_RESERVEWISE2 = "/sr" end
+  SlashCmdList.RESERVEWISE = R.Slash
+end
+
 -- Events ------------------------------------------------------------------------------------------------------------------------
 local f = CreateFrame("Frame")
 R.eventFrame = f
@@ -850,11 +1025,14 @@ f:SetScript("OnEvent", function(_, event, ...)
     if ... == "Reservewise" then
       R.Init()
       if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(R.PREFIX) end
-      SLASH_RESERVEWISE1 = "/sr"; SLASH_RESERVEWISE2 = "/reservewise"
-      SlashCmdList.RESERVEWISE = R.Slash
+      R.RegisterSlash(false)
       if R.HookTooltip then R.HookTooltip() end
     end
-  elseif not db or R.Paused() then
+    return
+  end
+  -- 0.1.6: /sr is claimed at login, once every addon has loaded, and only if no other addon uses it
+  if event == "PLAYER_LOGIN" and db then R.RegisterSlash(true) end
+  if not db or R.Paused() then
     return
   elseif event == "CHAT_MSG_WHISPER" then
     R.OnWhisper(...)

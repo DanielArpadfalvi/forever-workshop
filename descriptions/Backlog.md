@@ -9,7 +9,7 @@
 - **Per character:** the last 50 are kept.
 
 ## Commands
-`/backlog` · `/backlog all` · `/backlog clear` · `/backlog notify on|off` · `/backlog help` (also `/missed`)
+`/backlog` · `/backlog all` · `/backlog clear` · `/backlog notify on|off` · `/backlog help` (also `/missed`, unless another addon already uses it)
 
 ## Notes
 - Backlog never answers or sends anything; whispers stay on your own computer.

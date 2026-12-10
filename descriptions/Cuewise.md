@@ -15,11 +15,13 @@ A Forever forum thread asked for a toggleable way to highlight quest items and g
 ## Commands
 `/cue` settings window · `/cue list` · `/cue watch <name>` · `/cue unwatch <name>` · `/cue speech` · `/cue sound` · `/cue plates` · `/cue mouseover` · `/cue progress` · `/cue gather` · `/cue size <20-80>` · `/cue marker <20-80>` · `/cue color yellow|cyan|white` · `/cue test`
 
+`/cuewise` always works and takes the same options; the short `/cue` is used only when no other addon already has it.
+
 ## Notes
 - Addons cannot draw on objects in the world, so herbs, ores and quest objects are cued when your cursor touches them; mobs get a nameplate marker.
 - Speech uses the game's text-to-speech voice. If your client has none, Cuewise uses text and sound only.
 - Everything happens on your own screen; Cuewise sends nothing to anyone.
-- Tested with 122 automated checks. Free and open source (MIT). Feedback from players who use it daily is very welcome.
+- Tested with 174 automated checks. Free and open source (MIT). Feedback from players who use it daily is very welcome.
 
 ## More from Forever Workshop
 Free addons for Forever: Questscribe · Logkeeper · Catchbook (fishing) · Spotwise (mark spots) and many more at forever-workshop.pages.dev

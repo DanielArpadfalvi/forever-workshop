@@ -16,12 +16,14 @@ Guild raids on Forever start on December 9 with Onyxia's Lair, Hyjal Summit and 
 ## Commands
 `/attend` window · `/attend start [name]` · `/attend end` · `/attend bench <name>` · `/attend unbench <name>` · `/attend raids` · `/attend show <#>` · `/attend stats [raid]` · `/attend export [raid]` · `/attend delete <#>` · `/attend credit <%>` · `/attend late <min>` · `/attend weeks <n>` · `/attend auto` · `/attend whisper` · `/attend benchcounts`
 
+`/attendwise` always works and takes the same options; the short `/attend` is used only when no other addon already has it.
+
 ## Notes
 - Only the recorder needs the addon. Everything stays in your saved variables.
 - Attendwise writes to chat only to answer `bench` whispers while it records.
 - A night that lasted a single snapshot (zoning in and out by mistake) is not kept.
 - A reload or disconnect in the middle of a raid continues the same night.
-- Tested with 143 automated checks. Free and open source (MIT).
+- Tested with 184 automated checks. Free and open source (MIT).
 
 ## More from Forever Workshop
 Free addons for Forever: Reservewise (soft reserves) · Prepwise (consumable check) · Doorcheck · Muster (raid builder) · Rollbook and many more at forever-workshop.pages.dev

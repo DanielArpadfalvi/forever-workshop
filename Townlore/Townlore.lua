@@ -4,7 +4,8 @@
 -- /town repair then names the nearest one in your zone with a direction, and pins it on the map if the game allows.
 Townlore = {}
 local T_ = Townlore
-T_.VERSION = "0.1.2"
+T_.VERSION = "0.1.3"
+T_.MAX_PLACES = 1000   -- 0.1.3: stored places are capped; the least recently used go first
 T_.SAME_SPOT = 1.5   -- map percent: two objects closer than this are the same mailbox
 
 T_.KINDS = {
@@ -53,6 +54,7 @@ function T_.Learn(kind, name)
   end
   local p = { kind = kind, name = name, map = map, zone = zone, sub = GetSubZoneText and GetSubZoneText() or nil, x = x, y = y, used = time() }
   list[#list + 1] = p
+  T_.Trim(list)
   return p
 end
 
@@ -147,7 +149,7 @@ function T_.Summary()
 end
 
 local function help()
-  print_("/town  what is known nearby  ·  /town repair | bank | flight | mail | ah | inn | stable | trainer | prof | vendor  ·  /town pin on|off  ·  /town forget")
+  print_("/town  what is known nearby  ·  /town repair | bank | flight | mail | ah | inn | stable | trainer | prof | vendor  ·  /town pin on|off  ·  /town forget  ·  /townlore works too")
 end
 
 function T_.Slash(msg)
@@ -180,11 +182,59 @@ function T_.OnEvent(_, e)
   end
 end
 
+-- 0.1.3: drop the least recently used places beyond the cap.
+function T_.Trim(list)
+  if #list <= T_.MAX_PLACES then return end
+  local oldest, at = nil, nil
+  while #list > T_.MAX_PLACES do
+    oldest, at = nil, nil
+    for i, p in ipairs(list) do if not oldest or (p.used or 0) < oldest then oldest, at = p.used or 0, i end end
+    table.remove(list, at)
+  end
+end
+
+-- 0.1.3: saved places are rebuilt from checked fields; a malformed one is dropped instead of breaking /town.
+local function cleanPlace(p)
+  if type(p) ~= "table" or not T_.KINDS[p.kind] then return nil end
+  local map, x, y = tonumber(p.map), tonumber(p.x), tonumber(p.y)
+  if not map or not x or not y or x ~= x or y ~= y or x < 0 or x > 100 or y < 0 or y > 100 then return nil end
+  local function s(v) if type(v) == "string" and v ~= "" then return v:sub(1, 100) end end
+  return { kind = p.kind, name = s(p.name), map = map, zone = s(p.zone) or "?", sub = s(p.sub), x = x, y = y, used = tonumber(p.used) or 0 }
+end
+T_.CleanPlace = cleanPlace
+
+-- 0.1.3: /townlore always; /town only if no other addon already uses it.
+function T_.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= T_.Slash then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "TOWNLORE" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function T_.Init()
-  TownloreDB = TownloreDB or {}
-  for k, v in pairs(defaults) do if TownloreDB[k] == nil then TownloreDB[k] = (type(v) == "table") and {} or v end end
+  if type(TownloreDB) ~= "table" then TownloreDB = {} end
+  local places = {}
+  if type(TownloreDB.places) == "table" then
+    for _, p in ipairs(TownloreDB.places) do
+      local c = cleanPlace(p)
+      if c then places[#places + 1] = c end
+    end
+  end
+  T_.Trim(places)
+  TownloreDB.places = places
+  if type(TownloreDB.pin) ~= "boolean" then TownloreDB.pin = defaults.pin end
   T_.db = TownloreDB
-  SLASH_TOWNLORE1 = "/town"; SLASH_TOWNLORE2 = "/townlore"
+  SLASH_TOWNLORE1 = "/townlore"
+  if SLASH_TOWNLORE2 == nil and not T_.SlashTaken("/town") then SLASH_TOWNLORE2 = "/town" end
   SlashCmdList.TOWNLORE = T_.Slash
 end
 

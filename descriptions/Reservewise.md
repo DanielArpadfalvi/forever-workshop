@@ -19,13 +19,13 @@ Soft reserves usually live on a website, in a spreadsheet and in the raid leader
 - **Export:** the reserves and the awarded items as plain text to copy.
 
 ## Commands
-`/sr` window · `/sr start <raid> [n]` · `/sr announce` · `/sr lock` · `/sr unlock` · `/sr add <player> <item>` · `/sr remove <player> [item]` · `/sr list` · `/sr missing` · `/sr roll <item>` · `/sr cancel` · `/sr import` · `/sr export` · `/sr end` · `/sr whisper` · `/sr tooltip`
+`/sr` window · `/sr start <raid> [n]` · `/sr announce` · `/sr lock` · `/sr unlock` · `/sr add <player> <item>` · `/sr remove <player> [item]` · `/sr list` · `/sr missing` · `/sr roll <item>` · `/sr cancel` · `/sr import` · `/sr export` · `/sr end` · `/sr whisper` · `/sr tooltip` · `/sr off|on` (`/reservewise` always works; `/sr` is used only if no other addon has it)
 
 ## Notes
-- Reservewise only talks while you run a session: it answers whispers that start with `sr`, and posts to raid chat when you announce or roll. Raiders without a session never send anything.
+- Reservewise only talks while you run a session: it answers whispers that start with `sr`, and posts to raid chat when you announce or roll. Raiders without a session never post in chat. Nothing is posted while the game locks chat during an encounter; you see the line yourself instead. In instance groups it uses instance chat.
 - Only the raid leader's or an assistant's list is accepted by other players' addons.
 - Works with any loot method; Reservewise does not hand out loot itself.
-- Tested with 279 automated checks. Free and open source (MIT).
+- Tested with 384 automated checks. Free and open source (MIT).
 
 ## More from Forever Workshop
 Free addons for Forever: Fairroll (loot rules) · Rollbook (loot history) · Muster (raid builder) · Weekwise (raid lockouts) and many more at forever-workshop.pages.dev

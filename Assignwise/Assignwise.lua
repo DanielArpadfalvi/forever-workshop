@@ -15,7 +15,7 @@ local function hasSecret(...)
   return false
 end
 local A = _G.Assignwise
-A.VERSION = "0.1.4"
+A.VERSION = "0.1.5"
 
 local db
 local state = { incoming = {}, acks = {}, sentId = nil, sentTo = {}, queue = {}, pumping = false, lastAnswer = {}, wasInGroup = false, myIds = {} }
@@ -112,6 +112,23 @@ end
 function A.GroupKind()
   if IsInRaid and IsInRaid() then return "RAID" end
   if IsInGroup and IsInGroup() then return "PARTY" end
+end
+
+-- Chat is locked during some encounters on the 12.x client: nothing can be sent then.
+function A.Lockdown()
+  local f = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  if not f then return false end
+  local ok, v = pcall(f)
+  return ok and v == true
+end
+
+-- The group's own channel: INSTANCE_CHAT in an instance group (dungeon finder, battleground), else RAID or PARTY.
+function A.Channel()
+  local kind = A.GroupKind()
+  if not kind then return nil end
+  local inst, home = LE_PARTY_CATEGORY_INSTANCE, LE_PARTY_CATEGORY_HOME
+  if inst and home and IsInGroup and IsInGroup(inst) and not IsInGroup(home) then return "INSTANCE_CHAT" end
+  return kind
 end
 
 -- { {name, key, class, group, online, lead} }, yourself included.
@@ -244,14 +261,22 @@ end
 
 local function rawSend(msg, kind, target)
   local f = api(C_ChatInfo, "SendAddonMessage")
-  if f and kind then f(A.PREFIX, msg, kind, target) end
+  if not f or not kind or A.Lockdown() then return false end
+  local ok, res = pcall(f, A.PREFIX, msg, kind, target)
+  return ok and (res == nil or res == true or res == 0)
+end
+
+-- Chat lines (posts, whispers): never while chat is locked, and an error never stops the queue.
+local function chatSend(msg, kind, lang, target)
+  if A.Lockdown() then return false end
+  return (pcall(SendChatMessage, msg, kind, lang, target))
 end
 
 -- Addon messages are throttled by the client: a few at once, then about one a second.
 local function pump()
   local item = table.remove(state.queue, 1)
   if not item then state.pumping = false return end
-  item.fn(unpack(item.args, 1, item.n))
+  pcall(item.fn, unpack(item.args, 1, item.n))   -- one failed send must not stop the queue for good
   if C_Timer and C_Timer.After then
     C_Timer.After(item.gap or 0.3, pump)   -- keeps the gap even when the next message is queued later
   else
@@ -292,7 +317,8 @@ function A.Send(name)
   if not A.IsLead() then say("Only the leader or an assistant can send assignments.") return false end
   -- the client limits addon messages in combat: send between pulls
   if InCombatLockdown and InCombatLockdown() then say("In combat: send the plan between pulls.") return false end
-  local id = sendPlan(name, text, kind)
+  if A.Lockdown() then say("Chat is locked during this encounter: send the plan after it.") return false end
+  local id = sendPlan(name, text, A.Channel())
   state.sentId, state.acks, state.sentAt, state.sentName = id, {}, now(), name
   state.acks[key(UnitName("player"))] = true
   -- Kept in the saved variables so a /reload does not forget what was sent and who has it.
@@ -309,10 +335,12 @@ function A.Post(name)
   local text = name and db.plans[name]
   local kind = A.GroupKind()
   if not text or not kind then say(kind and "Nothing to post." or "You are not in a group.") return 0 end
+  if A.Lockdown() then say("Chat is locked during this encounter: post the plan after it.") return 0 end
+  local chan = A.Channel()
   local n = 0
   for _, l in ipairs(A.Parse(text).lines) do
     if l.kind ~= "open" then
-      A.Enqueue(SendChatMessage, 0.35, l.raw:sub(1, 250), kind)
+      A.Enqueue(chatSend, 0.35, l.raw:sub(1, 250), chan)
       n = n + 1
     end
   end
@@ -324,6 +352,7 @@ function A.WhisperMissing(name)
   name = name or state.sentName or db.active
   local text = name and db.plans[name]
   if not text then return 0 end
+  if A.Lockdown() then return 0 end
   local plan = A.Parse(text)
   local n = 0
   for _, r in ipairs(A.Roster()) do
@@ -332,7 +361,7 @@ function A.WhisperMissing(name)
       for _, e in ipairs(A.LinesFor(plan, r)) do if e.line.kind == "assign" then mine[#mine + 1] = A.LineText(e) end end
       if #mine > 0 then
         local msg = "[Assignwise] Your job: " .. table.concat(mine, " | ")
-        A.Enqueue(SendChatMessage, 0.35, msg:sub(1, 250), "WHISPER", nil, r.name)
+        A.Enqueue(chatSend, 0.35, msg:sub(1, 250), "WHISPER", nil, r.name)
         n = n + 1
       end
     end
@@ -372,8 +401,22 @@ function A.Receive(name, text, from, id)
   return mine
 end
 
+-- Is this sender in your group right now?
+function A.InGroup(sender)
+  local k = key(sender)
+  for _, r in ipairs(A.Roster()) do if r.key == k then return true end end
+  return false
+end
+
+-- Addon messages are untrusted: group channels (answers and acks by whisper), bounded length,
+-- and only from players in your group.
+local CHANNELS = { RAID = true, PARTY = true, INSTANCE_CHAT = true, WHISPER = true }
+local GROUP_CHANNELS = { RAID = true, PARTY = true, INSTANCE_CHAT = true }
+A.MAX_CHUNKS = 40
+
 function A.OnAddonMessage(prefix, msg, channel, sender)
-  if prefix ~= A.PREFIX or type(msg) ~= "string" then return end
+  if prefix ~= A.PREFIX or type(msg) ~= "string" or type(sender) ~= "string" or #msg > 255 then return end
+  if not CHANNELS[channel] then return end
   local from = shortName(sender)
   local me = key(UnitName("player"))
   local typ = msg:sub(1, 1)
@@ -381,7 +424,7 @@ function A.OnAddonMessage(prefix, msg, channel, sender)
   if typ == "H" then
     if key(from) == me then return end
     local id, total, name = msg:match("^H:(%w+):(%d+):(.*)$")
-    if not id or not A.Trusted(from) then return end
+    if not id or tonumber(total) < 1 or tonumber(total) > A.MAX_CHUNKS or not A.Trusted(from) then return end
     state.incoming[from] = { id = id, total = tonumber(total), name = name ~= "" and name or "Plan", parts = {}, got = 0, at = now() }
   elseif typ == "C" then
     if key(from) == me then return end
@@ -399,10 +442,11 @@ function A.OnAddonMessage(prefix, msg, channel, sender)
     end
   elseif typ == "A" then
     local id = msg:match("^A:(%w+)$")
-    if id and state.myIds[id] then state.acks[key(from)] = true; A.Changed("ack") end
+    if id and state.myIds[id] and A.InGroup(from) then state.acks[key(from)] = true; A.Changed("ack") end
   elseif typ == "Q" then
     -- someone joined and asks for the current plan: the one who sent it answers, at most every 10 s per person
     if key(from) == me or not state.sentName or not A.IsLead() then return end
+    if not GROUP_CHANNELS[channel] or not A.InGroup(from) then return end
     if state.lastAnswer[from] and now() - state.lastAnswer[from] < 10 then return end
     state.lastAnswer[from] = now()
     local text = db.plans[state.sentName]
@@ -472,15 +516,53 @@ local listeners = {}
 function A.OnChange(fn) listeners[#listeners + 1] = fn end
 function A.Changed(what) for _, fn in ipairs(listeners) do fn(what) end end
 
+A.MAX_PLANS = 200
+A.MAX_TEXT = 8000
+
+-- Saved variables come back as a fresh, checked table: a broken entry is dropped instead of erroring later.
+function A.Sanitize(src)
+  if type(src) ~= "table" then src = {} end
+  local out = { plans = {} }
+  for k, v in pairs(A.DEFAULTS) do if type(src[k]) == type(v) then out[k] = src[k] else out[k] = v end end
+  if type(src.quiet) == "boolean" then out.quiet = src.quiet end
+  local n = 0
+  if type(src.plans) == "table" then
+    for name, text in pairs(src.plans) do
+      if n >= A.MAX_PLANS then break end
+      if type(name) == "string" and name ~= "" and #name <= 40 and type(text) == "string" then
+        out.plans[name] = text:sub(1, A.MAX_TEXT); n = n + 1
+      end
+    end
+  end
+  if type(src.active) == "string" and out.plans[src.active] then out.active = src.active end
+  local r = src.received
+  if type(r) == "table" and type(r.text) == "string" and type(r.name) == "string" then
+    out.received = { name = r.name:sub(1, 40), text = r.text:sub(1, A.MAX_TEXT),
+      from = type(r.from) == "string" and r.from or nil, id = type(r.id) == "string" and r.id or nil,
+      at = type(r.at) == "number" and r.at or 0 }
+  end
+  local sent = src.sent
+  if type(sent) == "table" and type(sent.id) == "string" and type(sent.name) == "string" and out.plans[sent.name] then
+    local acks = {}
+    if type(sent.acks) == "table" then
+      local c = 0
+      for k, v in pairs(sent.acks) do
+        if c >= 80 then break end
+        if type(k) == "string" and v == true then acks[k] = true; c = c + 1 end
+      end
+    end
+    out.sent = { id = sent.id, name = sent.name, acks = acks }
+  end
+  return out
+end
+
 function A.Init()
-  AssignwiseDB = AssignwiseDB or {}
+  AssignwiseDB = A.Sanitize(AssignwiseDB)
   db = AssignwiseDB
-  db.plans = db.plans or {}
-  for k, v in pairs(A.DEFAULTS) do if db[k] == nil then db[k] = v end end
+  if type(AssignwiseCharDB) ~= "table" then AssignwiseCharDB = {} end
   A.db = db
   local sent = db.sent
   if type(sent) == "table" and sent.id and sent.name and db.plans[sent.name] then
-    sent.acks = sent.acks or {}
     state.sentId, state.sentName, state.acks = sent.id, sent.name, sent.acks
     state.myIds[sent.id] = true
   else
@@ -546,6 +628,23 @@ function A.Slash(input)
   end
 end
 
+-- Is a slash command free (not used by the game or another addon)?
+function A.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= A.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "ASSIGNWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or isSecret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 -- Events ------------------------------------------------------------------------------------------------------------------
 local f = CreateFrame("Frame")
 A.eventFrame = f
@@ -560,7 +659,7 @@ function A.OnRoster()
   local inGroup = A.GroupKind() ~= nil
   if inGroup and not state.wasInGroup then
     -- just joined: ask whoever sent the current plan
-    if not A.IsPaused() then rawSend("Q", A.GroupKind()) end
+    if not A.IsPaused() then rawSend("Q", A.Channel()) end
   elseif not inGroup and state.wasInGroup then
     -- Only a real leave clears the plan: right after login the group may not be known yet.
     A.ClearGroupPlan()
@@ -574,14 +673,16 @@ f:SetScript("OnEvent", function(_, event, ...)
   if event == "ADDON_LOADED" then
     if ... == "Assignwise" then
       A.Init()
-      SLASH_ASSIGNWISE1 = "/assign"; SLASH_ASSIGNWISE2 = "/assignwise"
+      -- /assignwise always; the short /assign only when nothing else uses it.
+      SLASH_ASSIGNWISE1 = "/assignwise"
+      if A.SlashFree("/assign") then SLASH_ASSIGNWISE2 = "/assign" end
       SlashCmdList.ASSIGNWISE = A.Slash
     end
   elseif not db then
     return
   elseif event == "PLAYER_LOGIN" then
     state.wasInGroup = A.GroupKind() ~= nil
-    if state.wasInGroup and not db.received and not A.IsPaused() then rawSend("Q", A.GroupKind()) end
+    if state.wasInGroup and not db.received and not A.IsPaused() then rawSend("Q", A.Channel()) end
     -- Not in a group a while after login: the plan from the last group is over.
     if not state.wasInGroup and C_Timer and C_Timer.After then
       C_Timer.After(A.LOGIN_GRACE, function() if not A.GroupKind() then A.ClearGroupPlan(); A.Changed("roster") end end)

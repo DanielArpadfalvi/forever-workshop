@@ -10,7 +10,7 @@
 - **A hint, on request:** if a quarter or more of your time goes to resting, it says so when you ask.
 
 ## Commands
-`/breather` · `/breather history` · `/breather reset` · `/breather help` (also `/rest`)
+`/breather` · `/breather history` · `/breather reset` · `/breather help` (also `/rest`, unless another addon already uses it)
 
 ## Notes
 - AFK time, loading screens and dead or ghost time are not counted as rest.

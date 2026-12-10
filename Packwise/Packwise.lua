@@ -4,11 +4,10 @@
 -- Tooltips then say "Pulls usually 2 (1-3)". Learned from your own fights, account-wide. Turn on enemy nameplates.
 Packwise = {}
 local P = Packwise
-P.VERSION = "0.1.3"
+P.VERSION = "0.1.4"
 P.WINDOW = 4          -- seconds after the pull that count
 P.MAX_SIZES = 12
 
-local defaults = { tooltip = true, mobs = {} }
 local pull            -- { name, t, seen = { guid = true } }
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffe08080Packwise|r " .. msg) end
@@ -190,9 +189,46 @@ function P.OnEvent(_, e)
   end
 end
 
+-- Saved data from an older version or a hand-edited file: keep only well-formed entries (a broken entry would
+-- otherwise raise an error at the end of every fight with that creature).
+function P.Sanitize(db)
+  local out = { tooltip = true, mobs = {} }
+  if type(db) ~= "table" then return out end
+  if db.tooltip == false then out.tooltip = false end
+  if type(db.mobs) == "table" then
+    for name, m in pairs(db.mobs) do
+      if type(name) == "string" and name ~= "" and type(m) == "table" and type(m.sizes) == "table" then
+        local sizes = {}
+        for _, v in ipairs(m.sizes) do
+          if type(v) == "number" and v == v and v >= 1 and v <= 40 then sizes[#sizes + 1] = math.floor(v) end
+        end
+        while #sizes > P.MAX_SIZES do table.remove(sizes, 1) end
+        if #sizes > 0 then out.mobs[name] = { sizes = sizes, zone = type(m.zone) == "string" and m.zone or nil } end
+      end
+    end
+  end
+  return out
+end
+
+-- "/pack" only when no other addon uses it; "/packwise" always.
+function P.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.PACKWISE then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "PACKWISE" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function P.Init()
-  PackwiseDB = PackwiseDB or {}
-  for k, v in pairs(defaults) do if PackwiseDB[k] == nil then PackwiseDB[k] = (type(v) == "table") and {} or v end end
+  PackwiseDB = P.Sanitize(PackwiseDB)
   P.db = PackwiseDB
   if type(PackwiseCharDB) ~= "table" then PackwiseCharDB = {} end
   -- the Forever client (12.x) has no OnTooltipSetUnit; it uses TooltipDataProcessor
@@ -201,8 +237,9 @@ function P.Init()
   elseif GameTooltip and GameTooltip.HookScript then
     pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetUnit", P.TooltipUnit)
   end
-  SLASH_PACKWISE1 = "/pack"; SLASH_PACKWISE2 = "/packwise"
   SlashCmdList.PACKWISE = P.Slash
+  SLASH_PACKWISE1 = "/packwise"
+  if not P.SlashTaken("/pack") then SLASH_PACKWISE2 = "/pack" end
 end
 
 P.frame = CreateFrame("Frame")

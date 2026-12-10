@@ -10,7 +10,9 @@
 - **Account-wide:** every character's travels add to the same map of times.
 
 ## Commands
-`/path <place>` · `/path places` · `/path forget` · `/path help` (also `/pathwise`)
+`/path <place>` · `/path places` · `/path forget` · `/path help`
+
+`/pathwise` always works; `/path` is used only if no other addon has it.
 
 ## Notes
 - Routes only use stretches you have travelled; the more you explore, the more it knows.

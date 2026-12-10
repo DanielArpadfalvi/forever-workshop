@@ -10,7 +10,9 @@
 - **Recent pulls count:** the last 12 pulls of each creature are kept, so changed camps update themselves.
 
 ## Commands
-`/pack` · `/pack <creature>` · `/pack tooltip on|off` · `/pack forget` · `/pack help` (also `/packwise`)
+`/pack` · `/pack <creature>` · `/pack tooltip on|off` · `/pack forget` · `/pack off|on` (pause on this character) · `/pack help`
+
+`/packwise` always works; `/pack` is used only if no other addon has it.
 
 ## Notes
 - Turn on enemy nameplates (V) so Packwise can see the adds.

@@ -9,7 +9,7 @@
 - **Your call:** Logkeeper never abandons a quest; it only tells you.
 
 ## Commands
-`/qlog` · `/qlog notify on|off` · `/qlog help` (also `/logkeeper`)
+`/qlog` · `/qlog notify on|off` · `/qlog help` (also `/logkeeper`, which always works if another addon already uses `/qlog`)
 
 ## Notes
 - "Gray" uses the game's usual rule: quests far enough below your level give little or no experience.

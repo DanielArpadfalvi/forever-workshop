@@ -2,7 +2,7 @@
 ## Title: Edgewise
 ## Notes: Is your weapon skill behind? One line out of combat when the weapon you hold is 15+ points behind, and /edge for all skills.
 ## Author: Forever Workshop
-## Version: 0.1.4
+## Version: 0.1.5
 ## SavedVariables: EdgewiseDB
 ## SavedVariablesPerCharacter: EdgewiseCharDB
 ## X-License: MIT

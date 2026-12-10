@@ -3,9 +3,10 @@
 -- tells you, out of combat, which quests just went gray. /qlog shows how full the log is, the gray quests, the ones
 -- ready to turn in and the group quests. It warns once when the log is nearly full. It never abandons anything.
 -- Forever client (12.x engine): these functions moved into C_ namespaces; the old globals are used where they still exist.
+-- Returns the shown entries and the game's own quest count (the second value also counts quests under collapsed headers).
 local GetNumQuestLogEntries = GetNumQuestLogEntries or function()
   if not (C_QuestLog and C_QuestLog.GetNumQuestLogEntries) then return 0 end
-  return (C_QuestLog.GetNumQuestLogEntries())
+  return C_QuestLog.GetNumQuestLogEntries()
 end
 local GetQuestLogTitle = GetQuestLogTitle or function(i)
   local q = C_QuestLog and C_QuestLog.GetInfo and C_QuestLog.GetInfo(i)
@@ -21,10 +22,11 @@ local function hasSecret(...)
 end
 Logkeeper = {}
 local L = Logkeeper
-L.VERSION = "0.1.4"
+L.VERSION = "0.1.5"
 
 local defaults = { notify = true }
 local known = {}        -- quests already gray when last checked
+L.cmd = "/qlog"
 local pending = false
 local fullWarned = false
 
@@ -38,7 +40,9 @@ L.IsPaused = paused
 function L.GrayLevel(level)
   if level <= 5 then return 0 end
   if level <= 39 then return level - 5 - math.floor(level / 10) end
-  return level - 1 - math.floor(level / 5)
+  if level <= 59 then return level - 1 - math.floor(level / 5) end
+  return level - 9   -- 60 and up: 51 at level 60
+
 end
 
 function L.MaxQuests()
@@ -51,10 +55,13 @@ function L.MaxQuests()
   return cap
 end
 
--- Read the quest log: list of { title, level, zone, complete, group, id }.
+-- Read the quest log: list of { title, level, zone, complete, group, id }, then the number of quests in the log.
+-- The count is the game's own (as in the quest log frame): quests under a collapsed header are not listed
+-- but still count.
 function L.Quests()
   local out, zone = {}, nil
-  local n = GetNumQuestLogEntries()
+  local n, numQuests = GetNumQuestLogEntries()
+  n = tonumber(n) or 0
   for i = 1, n do
     local title, level, suggestedGroup, isHeader, _, isComplete, _, questID = GetQuestLogTitle(i)
     if isHeader then zone = title
@@ -63,7 +70,9 @@ function L.Quests()
         group = (tonumber(suggestedGroup) or 0) > 1, id = questID or title }
     end
   end
-  return out
+  local count = #out
+  if type(numQuests) == "number" and not (issecretvalue and issecretvalue(numQuests)) and numQuests >= 0 then count = numQuests end
+  return out, count
 end
 
 function L.Gray(quests, level)
@@ -85,41 +94,45 @@ function L.Check(level)
   if #new > 0 and L.db.notify and not paused() then
     local names = {}
     for _, q in ipairs(new) do names[#names + 1] = string.format("[%d] %s", q.level, q.title) end
-    print_(string.format("%d quest%s turned gray: %s. /qlog for more.", #new, #new == 1 and "" or "s", table.concat(names, ", ")))
+    print_(string.format("%d quest%s turned gray: %s. %s for more.", #new, #new == 1 and "" or "s", table.concat(names, ", "), L.cmd))
   end
   return new
 end
 
 -- Warn once when the log is nearly full; reset when there is room again.
 function L.CheckFull()
-  local count, max = #L.Quests(), L.MaxQuests()
+  local _, count = L.Quests()
+  local max = L.MaxQuests()
   if count < max - 2 then fullWarned = false; return false end
   if fullWarned or not L.db.notify or paused() then return false end
   if InCombatLockdown and InCombatLockdown() then return false end
   fullWarned = true
-  local gray = L.Gray(L.Quests())
+  local gray = L.Gray((L.Quests()))
   print_(string.format("Quest log %d/%d%s.", count, max, #gray > 0 and string.format(", %d gray quest%s you could drop", #gray, #gray == 1 and "" or "s") or ""))
   return true
 end
 
 local function help()
-  print_("/qlog  log overview  ·  /qlog notify on|off  gray and full-log messages")
-  print_("/qlog off | on  pause or resume Logkeeper on this character")
+  local c = L.cmd
+  print_(c .. "  log overview  ·  " .. c .. " notify on|off  gray and full-log messages")
+  print_(c .. " off | on  pause or resume Logkeeper on this character")
 end
 
 function L.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
   if cmd == "off" or cmd == "pause" then
     LogkeeperCharDB.paused = true; pending = false
-    print_("paused on this character. /qlog on to resume.")
+    print_("paused on this character. " .. L.cmd .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then
     LogkeeperCharDB.paused = nil; print_("on again.")
-  elseif cmd == "" and paused() then print_("paused – /qlog on to resume")
+  elseif cmd == "" and paused() then print_("paused – " .. L.cmd .. " on to resume")
   elseif cmd == "help" then help()
   elseif cmd == "notify" then L.db.notify = arg ~= "off"; print_("Messages " .. (L.db.notify and "on" or "off"))
   elseif cmd == "" then
-    local quests = L.Quests()
-    print_(string.format("Quest log %d/%d.", #quests, L.MaxQuests()))
+    local quests, count = L.Quests()
+    local hidden = count - #quests
+    print_(string.format("Quest log %d/%d.%s", count, L.MaxQuests(), hidden > 0
+      and string.format(" %d quest%s under collapsed headers %s not listed.", hidden, hidden == 1 and "" or "s", hidden == 1 and "is" or "are") or ""))
     local gray, done, group = L.Gray(quests), {}, {}
     for _, q in ipairs(quests) do
       if q.complete then done[#done + 1] = q end
@@ -150,13 +163,35 @@ function L.OnEvent(_, e, arg1)
   end
 end
 
+-- Is a slash command already used by the game or another addon?
+function L.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "LOGKEEPER" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function L.Init()
-  LogkeeperDB = LogkeeperDB or {}
-  for k, v in pairs(defaults) do if LogkeeperDB[k] == nil then LogkeeperDB[k] = (type(v) == "table") and {} or v end end
+  -- saved data from an older or damaged file: keep only what is valid
+  if type(LogkeeperDB) ~= "table" then LogkeeperDB = {} end
+  if type(LogkeeperDB.notify) ~= "boolean" then LogkeeperDB.notify = defaults.notify end
   L.db = LogkeeperDB
-  LogkeeperCharDB = LogkeeperCharDB or {}
+  if type(LogkeeperCharDB) ~= "table" then LogkeeperCharDB = {} end
+  LogkeeperCharDB.paused = LogkeeperCharDB.paused == true or nil
   L.Seed()
-  SLASH_LOGKEEPER1 = "/qlog"; SLASH_LOGKEEPER2 = "/logkeeper"
+  -- the long form always; the short /qlog only if nothing else has it
+  SLASH_LOGKEEPER1 = "/logkeeper"
+  if SLASH_LOGKEEPER2 == "/qlog" or not L.SlashTaken("/qlog") then SLASH_LOGKEEPER2 = "/qlog" end
+  L.cmd = SLASH_LOGKEEPER2 == "/qlog" and "/qlog" or "/logkeeper"
   SlashCmdList.LOGKEEPER = L.Slash
 end
 

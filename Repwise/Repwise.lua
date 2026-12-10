@@ -18,7 +18,9 @@ local GetFactionInfo = GetFactionInfo or function(i)
 end
 Repwise = {}
 local R = Repwise
-R.VERSION = "0.1.5"
+R.VERSION = "0.1.6"
+R.MAX_SOURCES = 200   -- per faction in the saved data; the least seen go first
+R.cmd = "/rep"
 R.CLOSE_GRACE = 2     -- seconds after the reward window closes that a gain still counts as from it
 R.QUEST_WINDOW = 3    -- seconds after a turn-in that a gain counts as from the quest
 R.KILL_WINDOW = 10    -- seconds after a kill that a gain counts as from that creature
@@ -170,7 +172,10 @@ function R.Show(faction)
   end
 end
 
-local function help() print_("/rep  factions you gained with  ·  /rep <faction>  what gives it and how many more  ·  /rep forget") end
+local function help()
+  local c = R.cmd
+  print_(c .. "  factions you gained with  ·  " .. c .. " <faction>  what gives it and how many more  ·  " .. c .. " forget")
+end
 
 function R.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
@@ -227,11 +232,70 @@ function R.OnEvent(_, e, a1)
   end
 end
 
+local function finite(v) return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge end
+local KINDS = { quest = true, kill = true, other = true }
+
+-- Saved data from an older or damaged file: a fresh table with only valid entries, each faction capped.
+function R.Sanitize(db)
+  local out = { factions = {}, ids = {} }
+  if type(db) ~= "table" then return out end
+  if type(db.factions) == "table" then
+    for fname, f in pairs(db.factions) do
+      if type(fname) == "string" and fname ~= "" and type(f) == "table" and type(f.sources) == "table" then
+        local list = {}
+        for _, src in pairs(f.sources) do
+          if type(src) == "table" and KINDS[src.kind] and type(src.name) == "string" and finite(src.count) and src.count >= 1
+            and finite(src.total) and src.total > 0 then
+            list[#list + 1] = { kind = src.kind, name = src.name, count = math.floor(src.count), total = src.total,
+              last = finite(src.last) and src.last or nil }
+          end
+        end
+        if #list > 0 then
+          table.sort(list, function(a, b) if a.count ~= b.count then return a.count > b.count end return a.name < b.name end)
+          local nf = { sources = {}, total = 0 }
+          for i, src in ipairs(list) do
+            if i > R.MAX_SOURCES then break end
+            nf.sources[src.kind .. ":" .. src.name] = src
+          end
+          nf.total = (finite(f.total) and f.total > 0) and f.total or 0
+          if nf.total == 0 then for _, src in ipairs(list) do nf.total = nf.total + src.total end end
+          out.factions[fname] = nf
+        end
+      end
+    end
+  end
+  if type(db.ids) == "table" then
+    for name, id in pairs(db.ids) do
+      if type(name) == "string" and finite(id) and id > 0 then out.ids[name] = math.floor(id) end
+    end
+  end
+  return out
+end
+
+-- Is a slash command already used by the game or another addon?
+function R.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "REPWISE" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function R.Init()
-  RepwiseDB = RepwiseDB or {}
-  for k, v in pairs(defaults) do if RepwiseDB[k] == nil then RepwiseDB[k] = (type(v) == "table") and {} or v end end
+  RepwiseDB = R.Sanitize(RepwiseDB)
   R.db = RepwiseDB
-  SLASH_REPWISE1 = "/rep"; SLASH_REPWISE2 = "/repwise"
+  -- the long form always; the short /rep only if nothing else has it
+  SLASH_REPWISE1 = "/repwise"
+  if SLASH_REPWISE2 == "/rep" or not R.SlashTaken("/rep") then SLASH_REPWISE2 = "/rep" end
+  R.cmd = SLASH_REPWISE2 == "/rep" and "/rep" or "/repwise"
   SlashCmdList.REPWISE = R.Slash
 end
 

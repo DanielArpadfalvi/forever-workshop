@@ -4,7 +4,7 @@
 -- where you are and estimates the time. Learned from your own travel, account-wide.
 Pathwise = {}
 local P = Pathwise
-P.VERSION = "0.1.2"
+P.VERSION = "0.1.3"
 P.MIN_SECS, P.MAX_SECS = 3, 900
 P.MAX_SPEED = 40        -- yards per second; faster than this was a teleport
 P.MOUNT_FACTOR = 1.6    -- mounted is this much faster when only the other mode is known
@@ -13,7 +13,6 @@ P.MIN_SPEED = 1.5       -- yards per second; slower than this in a straight line
 P.FAST_FORMS = { [1] = true, [3] = true, [4] = true, [16] = true, [27] = true, [29] = true }
 P.FAST_AURAS = { 5118, 13159 }   -- Aspect of the Cheetah, Aspect of the Pack
 
-local defaults = { edges = {}, places = {} }
 local cur              -- { place, t, x, y, inst, mode, mixed }
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff80c0e0Pathwise|r " .. msg) end
@@ -207,12 +206,64 @@ function P.OnEvent(_, e, unit)
   end
 end
 
+-- Saved data from an older version or a hand-edited file: keep only well-formed entries (a broken one would raise an
+-- error on every /path and on arriving in that place).
+local function leg(m)
+  if type(m) ~= "table" or type(m.n) ~= "number" or type(m.sum) ~= "number" then return nil end
+  if m.n < 1 or m.n ~= m.n or m.sum ~= m.sum or m.sum <= 0 or m.n > 1e6 then return nil end
+  local out = { n = math.floor(m.n), sum = m.sum }
+  if type(m.best) == "number" and m.best == m.best and m.best > 0 then out.best = m.best end
+  return out
+end
+function P.Sanitize(db)
+  local out = { edges = {}, places = {} }
+  if type(db) ~= "table" then return out end
+  if type(db.places) == "table" then
+    for place, zone in pairs(db.places) do
+      if type(place) == "string" and type(zone) == "string" then out.places[place] = zone end
+    end
+  end
+  if type(db.edges) == "table" then
+    for from, list in pairs(db.edges) do
+      if type(from) == "string" and type(list) == "table" then
+        for to, e in pairs(list) do
+          if type(to) == "string" and type(e) == "table" then
+            local foot, mount = leg(e.foot), leg(e.mount)
+            if foot or mount then
+              out.edges[from] = out.edges[from] or {}
+              out.edges[from][to] = { foot = foot, mount = mount }
+            end
+          end
+        end
+      end
+    end
+  end
+  return out
+end
+
+-- "/path" only when no other addon uses it; "/pathwise" always.
+function P.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.PATHWISE then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "PATHWISE" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function P.Init()
-  PathwiseDB = PathwiseDB or {}
-  for k, v in pairs(defaults) do if PathwiseDB[k] == nil then PathwiseDB[k] = (type(v) == "table") and {} or v end end
+  PathwiseDB = P.Sanitize(PathwiseDB)
   P.db = PathwiseDB
-  SLASH_PATHWISE1 = "/path"; SLASH_PATHWISE2 = "/pathwise"
   SlashCmdList.PATHWISE = P.Slash
+  SLASH_PATHWISE1 = "/pathwise"
+  if not P.SlashTaken("/path") then SLASH_PATHWISE2 = "/path" end
 end
 
 P.frame = CreateFrame("Frame")

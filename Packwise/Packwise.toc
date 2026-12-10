@@ -2,7 +2,7 @@
 ## Title: Packwise
 ## Notes: How many come along when you pull this one? Learns pull sizes from your own fights and shows them on tooltips.
 ## Author: Forever Workshop
-## Version: 0.1.3
+## Version: 0.1.4
 ## SavedVariables: PackwiseDB
 ## SavedVariablesPerCharacter: PackwiseCharDB
 ## X-License: MIT

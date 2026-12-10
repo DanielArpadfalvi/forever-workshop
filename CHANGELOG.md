@@ -2,6 +2,33 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Logkeeper 0.1.5 (2026-12-10)
+- The quest count now matches the game's, including quests under collapsed headers, so the nearly-full warning fires on time.
+- Quests turn gray at the correct level at 60, and /qlog steps aside if another addon already uses it (/logkeeper always works).
+
+## Update: Repwise 0.1.6 (2026-12-10)
+- Damaged or oversized saved data is cleaned at login instead of causing errors or "nan" estimates.
+- /rep is only taken if no other addon uses it (/repwise always works).
+
+## Update: Breather 0.1.3 (2026-12-10)
+- The average rest after each fight now includes fights with no rest at all, so it is no longer overstated.
+- Damaged saved data no longer breaks login or /breather history, and /rest is only taken if no other addon uses it.
+
+## Update: Packwise 0.1.4 (2026-12-10)
+- Broken or old saved data is now cleaned on load instead of causing an error after a fight.
+- /pack is only taken if no other addon uses it; /packwise always works.
+
+## Update: Edgewise 0.1.5 (2026-12-10)
+- A collapsed section in the skill panel is now explained instead of being shown as "no weapon skills".
+- Saved data is cleaned on load, and /edge is only taken if no other addon uses it (/edgewise always works).
+
+## Update: Pathwise 0.1.3 (2026-12-10)
+- Broken or old saved routes are now cleaned on load instead of causing errors on /path.
+- /path is only taken if no other addon uses it; /pathwise always works.
+
+## Update: Wayfarer Pack 1.13.2 (2026-12-10)
+- Includes Logkeeper 0.1.5, Repwise 0.1.6, Breather 0.1.3, Packwise 0.1.4, Edgewise 0.1.5, Pathwise 0.1.3: see their notes above.
+
 ## Update: Questscribe 0.2.4 (2026-12-10)
 - No chat line at login while a chain is recording; the window shows it.
 - Saved data is checked and capped on load, so a damaged file cannot break the export. /scribe is used only if free (/questscribe always works).

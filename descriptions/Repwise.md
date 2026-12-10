@@ -11,11 +11,11 @@
 - **No shipped values:** reputation guides list values from the original game; Repwise learns the real gains on Forever.
 
 ## Commands
-`/rep` · `/rep <faction>` · `/rep forget` · `/rep help` (also `/repwise`)
+`/rep` · `/rep <faction>` · `/rep forget` · `/rep help` (also `/repwise`; if another addon already uses `/rep`, use `/repwise`)
 
 ## Notes
 - Gains with no quest or kill just before them are counted as "Other" and are not used for estimates.
-- Repeatable quests and kills that stop giving reputation at a standing will stop showing up on their own.
+- Sources keep what they gave in the past: a one-time quest, or a kill that stopped giving reputation at your standing, still shows until you type `/rep forget`.
 - No personal data is collected and nothing is sent anywhere. Free and open source (MIT).
 
 ## More from Forever Workshop

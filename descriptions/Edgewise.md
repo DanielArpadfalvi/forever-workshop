@@ -9,7 +9,9 @@
 - **Every language:** skill names come from the game itself.
 
 ## Commands
-`/edge` · `/edge warn on|off` · `/edge help` (also `/edgewise`)
+`/edge` · `/edge warn on|off` · `/edge off|on` (pause on this character) · `/edge help`
+
+`/edgewise` always works; `/edge` is used only if no other addon has it.
 
 ## Notes
 - **Forever client:** since 0.1.2 Edgewise reads the skill list through C_SkillInfo, so it works there.

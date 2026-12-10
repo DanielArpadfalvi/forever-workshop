@@ -14,7 +14,7 @@ local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 local GetSpellInfo = GetSpellInfo or function(id) if id and C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end end
 Edgewise = {}
 local E = Edgewise
-E.VERSION = "0.1.4"
+E.VERSION = "0.1.5"
 E.GAP = 15
 
 -- Weapon item subclass -> spell ID of the matching weapon skill (the spell name equals the skill name in any language).
@@ -22,7 +22,6 @@ E.SUBCLASS = { [0] = 196, [1] = 197, [2] = 264, [3] = 266, [4] = 198, [5] = 199,
   [10] = 227, [13] = 15590, [15] = 1180, [16] = 2567, [18] = 5011, [19] = 5009 }
 E.SLOTS = { 16, 17, 18 }
 
-local defaults = { warn = true, warned = {} }
 local start = {}       -- skill name -> rank at login
 local startTime
 local warned = {}      -- per character, saved (a /reload does not repeat the warnings)
@@ -61,14 +60,16 @@ function E.SkillFor(spellName, skills)
 end
 
 -- Weapon skills the character has: name -> { rank, max }.
+-- Also says whether a section of the skill panel is collapsed: its rows are then hidden, not missing.
 function E.Skills()
-  local out = {}
-  if not (GetNumSkillLines and GetSkillLineInfo) then return out end   -- this client has no skill-line list
+  local out, collapsed = {}, false
+  if not (GetNumSkillLines and GetSkillLineInfo) then return out, false end   -- this client has no skill-line list
   for i = 1, GetNumSkillLines() do
-    local name, isHeader, _, rank, _, _, max = GetSkillLineInfo(i)
+    local name, isHeader, isExpanded, rank, _, _, max = GetSkillLineInfo(i)
+    if isHeader and not isExpanded then collapsed = true end
     if not isHeader and type(name) == "string" and E.IsWeaponSkill(name) then out[name] = { rank = rank or 0, max = max or 0 } end
   end
-  return out
+  return out, collapsed
 end
 
 -- Skill names of the weapons you hold.
@@ -118,12 +119,17 @@ function E.Slash(msg)
   elseif cmd == "on" or cmd == "resume" then EdgewiseCharDB.paused = nil; print_("on.")
   elseif cmd == "" and E.Paused() then print_("paused – /edge on to resume (/edge list shows your skills)")
   elseif cmd == "" or cmd == "list" then
-    local skills = E.Skills()
+    local skills, collapsed = E.Skills()
     local held = {}
     for _, n in ipairs(E.Equipped(skills)) do held[n] = true end
     local list = {}
     for name, s in pairs(skills) do list[#list + 1] = { name = name, rank = s.rank, max = s.max } end
-    if #list == 0 then print_(GetNumSkillLines and "No weapon skills found." or "This client gives addons no skill list, so Edgewise has nothing to track."); return end
+    if #list == 0 then
+      if not GetNumSkillLines then print_("This client gives addons no skill list, so Edgewise has nothing to track.")
+      elseif collapsed then print_("A section of your skill panel is collapsed, so Edgewise cannot see your weapon skills. Expand Weapon Skills in the skill panel and try again.")
+      else print_("No weapon skills found.") end
+      return
+    end
     table.sort(list, function(a, b) if (a.max - a.rank) ~= (b.max - b.rank) then return (a.max - a.rank) > (b.max - b.rank) end return a.name < b.name end)
     local mins = startTime and (GetTime() - startTime) / 60 or 0
     print_("Weapon skills, furthest behind first:")
@@ -137,6 +143,7 @@ function E.Slash(msg)
       end
       print_(string.format("   %s%s%s %d/%d|r%s", held[e.name] and "> " or "", col, e.name, e.rank, e.max, rate))
     end
+    if collapsed then print_("   (a section of your skill panel is collapsed: expand it to see every weapon skill)") end
   else help() end
 end
 
@@ -149,9 +156,42 @@ function E.OnEvent(_, e, a1)
   end
 end
 
+-- Saved data from an older version or a hand-edited file: keep only well-formed entries.
+function E.Sanitize(db)
+  local out = { warn = true, warned = {} }
+  if type(db) ~= "table" then return out end
+  if db.warn == false then out.warn = false end
+  if type(db.warned) == "table" then
+    for key, list in pairs(db.warned) do
+      if type(key) == "string" and type(list) == "table" then
+        local w = {}
+        for name, v in pairs(list) do if type(name) == "string" and v == true then w[name] = true end end
+        out.warned[key] = w
+      end
+    end
+  end
+  return out
+end
+
+-- "/edge" only when no other addon uses it; "/edgewise" always.
+function E.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.EDGEWISE then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "EDGEWISE" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function E.Init()
-  EdgewiseDB = EdgewiseDB or {}
-  for k, v in pairs(defaults) do if EdgewiseDB[k] == nil then EdgewiseDB[k] = (type(v) == "table") and {} or v end end
+  EdgewiseDB = E.Sanitize(EdgewiseDB)
   E.db = EdgewiseDB
   if type(EdgewiseCharDB) ~= "table" then EdgewiseCharDB = {} end
   local key = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
@@ -159,8 +199,9 @@ function E.Init()
   warned = E.db.warned[key]
   for name, s in pairs(E.Skills()) do start[name] = s.rank end
   startTime = GetTime()
-  SLASH_EDGEWISE1 = "/edge"; SLASH_EDGEWISE2 = "/edgewise"
   SlashCmdList.EDGEWISE = E.Slash
+  SLASH_EDGEWISE1 = "/edgewise"
+  if not E.SlashTaken("/edge") then SLASH_EDGEWISE2 = "/edge" end
 end
 
 E.frame = CreateFrame("Frame")

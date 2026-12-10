@@ -4,14 +4,13 @@
 -- sessions for comparison. Nothing is printed unless you ask. Per character.
 Breather = {}
 local B = Breather
-B.VERSION = "0.1.2"
+B.VERSION = "0.1.3"
 B.FULL = 0.95          -- above this share of health and mana counts as full
 B.MAX_STEP = 5         -- longer gaps between ticks (loading, lag) are not counted
 B.MAX_HISTORY = 10
 B.MIN_SAVE = 300       -- sessions shorter than this are not kept
 B.RESUME = 600         -- a /reload or a relog within 10 minutes goes on with the same session
 
-local defaults = { chars = {} }
 local session          -- { fight, recover, other, fights, recovers, level, start }
 local afterFight       -- recovery seconds since the last fight ended, or nil
 
@@ -72,7 +71,8 @@ end
 
 function B.FightStart()
   if not session then return end
-  if afterFight and afterFight > 0 then
+  -- every fight-to-fight gap counts, also one with no rest at all: the average is per fight
+  if afterFight then
     session.recovers = session.recovers + 1
     session.recoverAfter = session.recoverAfter + afterFight
   end
@@ -108,7 +108,7 @@ function B.Save()
   return true
 end
 
-local function help() print_("/breather  this session  ·  /breather history  your last sessions  ·  /breather reset  start a new session") end
+local function help() print_("/breather  this session  ·  /breather history  your last sessions  ·  /breather reset  start a new session  (also /rest if free)") end
 
 function B.Slash(msg)
   local cmd = (msg or ""):match("^%s*(.-)%s*$"):lower()
@@ -146,9 +146,60 @@ function B.OnEvent(_, e, ...)
   end
 end
 
+local function num(v) return type(v) == "number" and v == v and v >= 0 and v < math.huge end
+local FIELDS = { "fight", "recover", "other", "fights", "recovers", "recoverAfter" }
+-- One session from the saved data, or nil when it is damaged.
+local function cleanSession(src, keepCurrent)
+  if type(src) ~= "table" or not num(src.start) then return nil end
+  local out = { start = src.start, level = num(src.level) and math.floor(src.level) or nil }
+  for _, k in ipairs(FIELDS) do
+    if src[k] ~= nil and not num(src[k]) then return nil end
+    out[k] = src[k] or 0
+  end
+  if keepCurrent then out.seen = num(src.seen) and src.seen or nil; out.saved = src.saved == true or nil end
+  return out
+end
+
+-- Saved data from an older or damaged file: a fresh table with only valid entries, history capped.
+function B.Sanitize(db)
+  local out = { chars = {} }
+  if type(db) ~= "table" or type(db.chars) ~= "table" then return out end
+  for key, c in pairs(db.chars) do
+    if type(key) == "string" and type(c) == "table" then
+      local nc = { history = {} }
+      if type(c.history) == "table" then
+        for _, h in ipairs(c.history) do
+          local cs = cleanSession(h)
+          if cs then nc.history[#nc.history + 1] = cs end
+        end
+        while #nc.history > B.MAX_HISTORY do table.remove(nc.history, 1) end
+      end
+      nc.current = cleanSession(c.current, true)
+      out.chars[key] = nc
+    end
+  end
+  return out
+end
+
+-- Is a slash command already used by the game or another addon?
+function B.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "BREATHER" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function B.Init()
-  BreatherDB = BreatherDB or {}
-  for k, v in pairs(defaults) do if BreatherDB[k] == nil then BreatherDB[k] = (type(v) == "table") and {} or v end end
+  BreatherDB = B.Sanitize(BreatherDB)
   B.db = BreatherDB
   local key = (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
   B.db.chars[key] = B.db.chars[key] or { history = {} }
@@ -164,7 +215,9 @@ function B.Init()
     local last = GetTime()
     C_Timer.NewTicker(1, function() local now = GetTime(); B.Tick(now - last); last = now end)
   end
-  SLASH_BREATHER1 = "/breather"; SLASH_BREATHER2 = "/rest"
+  -- the long form always; the short /rest only if nothing else has it
+  SLASH_BREATHER1 = "/breather"
+  if SLASH_BREATHER2 == "/rest" or not B.SlashTaken("/rest") then SLASH_BREATHER2 = "/rest" end
   SlashCmdList.BREATHER = B.Slash
 end
 

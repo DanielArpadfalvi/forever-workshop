@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Pullwise 0.1.0 (2026-12-10)
+- **Pullwise** (`/pull`): learns from your own clean solo fights how much health and mana each creature costs your character, and gives a Ready / Usually fine / Rest first verdict for your target out of combat, on a card, a tooltip line and in a window. Not enough data below three fights; a creature that has killed you is never plain Ready. Read only. Joins the Wayfarer pack (1.12.0).
+
 ## New: Snagwise 0.1.0 (2026-12-10)
 - **Snagwise** (`/snag`): 34 known WoW: Forever bugs as of December 9, each with its forum threads, dates and a label (Blizzard known issue, quoted support answer, still reported after a hotfix, or player reports only), matched to your character. One quiet line before you walk into one, live checks for home server latency and the warrior login stance, your own marks across characters, and bug report notes without your name. Read only. Joins the Wayfarer pack (1.11.0).
 

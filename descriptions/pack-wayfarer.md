@@ -32,6 +32,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Creditward**
 - **Fixbook**
 - **Snagwise**
+- **Pullwise**
 
 ## Ding Diary: the story of every level
 
@@ -223,6 +224,23 @@ Commands: - `/snag` opens or closes the window (`/snagwise` always works, `/snag
 - `/snag reset` lets every line come again on this character.
 - `/snag off | on` pauses or resumes Snagwise on this character.
 - `/snag status`, `/snag help`.
+
+## Pullwise: can you take this pull, or should you rest first?
+
+**Since the December 1 update, outdoor world creatures deal 20% more damage, and a typical leveling character has about 25% more health. Rather than guess what that means for your character, Pullwise learns from your own solo fights what each creature costs you, and tells you before the next pull whether you have enough.**
+
+Commands: - `/pull` (or `/pullwise`): the window. `/pull status`
+- `/pull check`: your current target in chat
+- `/pull who <creature>`, `/pull forget <creature>`
+- `/pull margin <0-50>`: health and mana points to keep spare on top of the cost (default 10)
+- `/pull card | tooltip on|off`: the target card and the tooltip line
+- `/pull hint on|off`: a line after a fight when you are left short for that creature (off by default)
+- `/pull test`: a sample card
+- `/pull clear`: forget every fight on this character (type it twice to confirm)
+- `/pull off | on`: pause or resume on this character
+- `/pull help`
+
+If another addon (for example a boss mod's pull timer) already uses `/pull`, Pullwise leaves it alone and answers to `/pullwise` only.
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

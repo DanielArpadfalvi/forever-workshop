@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Pullwise
+## Notes: Can you take this pull, or rest first? Learns from your own solo fights how much health and mana each creature costs you, and shows it for your target out of combat: Ready, Usually fine or Rest first.
+## Author: Forever Workshop
+## Version: 0.1.0
+## SavedVariables: PullwiseDB
+## SavedVariablesPerCharacter: PullwiseCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/pullwise
+
+Pullwise.lua
+PullwiseUI.lua

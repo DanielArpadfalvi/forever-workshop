@@ -320,6 +320,23 @@ const ADDONS = [
     faq: [["Does everyone need it?", "No. The leader alone gets the projection. Raiders with Pacekeeper also see the break countdown."], ["How accurate is the projection?", "It assumes the remaining bosses take as long as the ones you killed, so treat it as a guide, especially after the first boss."], ["Does it post in chat?", "Only the Break button, /pace break and /pace post."]],
   },
   {
+    slug: "phasebook", name: "Phasebook", color: "#c79bff", tag: "For raiders",
+    short: "Boss timers you build yourself: mark a mechanic with a key during the pull, and from the third pull Phasebook shows when it comes next.",
+    title: "Phasebook – learn boss timers from your own pulls | WoW: Forever",
+    lead: "Forever's raids opened with brand-new bosses, and boss mods have no timers for them. Raids rebuild each fight by hand in a shared note after every wipe. Phasebook turns that note into timers: press a key when a mechanic happens, and after a few pulls it knows when it comes first and how often it repeats.",
+    why: "Boss-mod timers need encounter data that Forever's new bosses do not have. Phasebook ships no boss data at all: it only times what you and your raid mark, and always says how many pulls a timer is based on.",
+    features: [
+      ["Mark with a key", "Up to 8 bindable mark keys and a small button bar, each with your own label per boss, like Roots or Adds. A mark stores the seconds since the pull started."],
+      ["Learned timings", "For every label: when it first comes and how often it repeats, as a median with the spread and the number of pulls. Fewer than 3 pulls says not enough data yet."],
+      ["Timer bars", "From the next pull, plain bars count down to each learned mechanic, with the spread shown, like Roots ~45s ±6. Marking again re-syncs that bar."],
+      ["Pulls and notes", "Every pull with kill or wipe, length and date, plus a note per boss for your raid's plan."],
+      ["Share with the raid", "The leader or an assistant can send a boss's timeline to the group out of combat. Nobody's data changes until they click Accept."],
+      ["Text export", "Copy a boss's timeline as a text string and import it elsewhere, for a Discord post or another character."],
+    ],
+    commands: [["/phasebook", "Open the window (also /phase if free)"], ["/phasebook mark 1", "Mark slot 1 (for macros)"], ["/phasebook label 1 Roots", "Name a mark slot for this boss"], ["/phasebook share", "Share this boss with the group"], ["/phasebook export", "Copy this boss as text"], ["/phasebook import", "Paste a shared timeline"]],
+    faq: [["Does it read the combat log?", "No. Combat values are hidden on Forever, and Phasebook never reads the combat log, health, casts or auras. It only times your own key presses from the start of the pull."], ["How accurate are the timers?", "As good as the marks. The median keeps one late press from spoiling the rest, and every bar shows its spread. Random-timed mechanics will show a wide spread."], ["Does everyone need it?", "No. One player can mark and share. Raiders without it see nothing."], ["Does it post in chat?", "Never. Shares travel as hidden addon messages."]],
+  },
+  {
     slug: "doorcheck", name: "Doorcheck", color: "#f0743a", tag: "For raid leaders",
     short: "Who in the group can enter tonight's raid: Drakefire Amulet in the bags for Onyxia, level 60, repairs and bag space, and a reminder when your amulet is in the bank.",
     title: "Doorcheck – Drakefire Amulet and raid entry check for your group | WoW: Forever",
@@ -1676,7 +1693,7 @@ function addonPage(a) {
 // Homepage grouping: readers browse by what they want to do; the featured list is the most-downloaded addons.
 const GROUPS = [
   { id: "g-allinone", title: "All-in-one", slugs: ["everwise"] },
-  { id: "g-groups", title: "Groups & raids", slugs: ["escortcheck", "rollcall", "questmates", "muster", "pacekeeper", "doorcheck", "keyward", "watchers-ledger", "slotwatch", "stonewise", "rezwise", "guildwise", "goodcompany", "talkkeys", "pugbook", "rollbook", "fairroll", "reservewise", "prepwise", "attendwise", "assignwise", "lootward", "gapwise", "benchwise", "stackwise", "deedbook", "passwise", "hailwise", "pitchwise", "depthwise", "closewise", "heraldwise"] },
+  { id: "g-groups", title: "Groups & raids", slugs: ["escortcheck", "rollcall", "questmates", "muster", "pacekeeper", "phasebook", "doorcheck", "keyward", "watchers-ledger", "slotwatch", "stonewise", "rezwise", "guildwise", "goodcompany", "talkkeys", "pugbook", "rollbook", "fairroll", "reservewise", "prepwise", "attendwise", "assignwise", "lootward", "gapwise", "benchwise", "stackwise", "deedbook", "passwise", "hailwise", "pitchwise", "depthwise", "closewise", "heraldwise"] },
   { id: "g-leveling", title: "Leveling & questing", slugs: ["hearthglow", "trainwise", "secondwind", "dingdiary", "packwise", "breather", "roomwise", "logkeeper", "edgewise", "rewardwise", "pointwise", "rankwise", "zonewise", "campwise", "alarmwise", "questscribe", "hearthbook", "runlog", "backlog", "altwise", "boonwise", "selfcheck", "pathwise", "weekwise", "cuewise", "rewindbook", "claimward", "levelward", "tallywise", "trainward", "rulewise", "pagewise", "grantwise", "creditward", "fixbook", "snagwise", "pullwise"] },
   { id: "g-gear", title: "Gear & professions", slugs: ["halftier", "clownsuit", "gearwise", "ilvlwise", "wearwise", "coatwise", "recipepocket", "cooldowner", "skillcap", "craftlore", "haul", "catchbook", "petwise", "shardwise", "setward", "mogward", "batchwise", "resistwise", "stowwise", "scrollwise", "oomwise", "relicwise", "fitwise"] },
   { id: "g-economy", title: "Economy & inventory", slugs: ["cratewise", "vendorwise", "lootlore", "rarelore", "townlore", "repwise", "grindwise", "dustbag", "supplywise", "goldflow", "stashbook", "tradebook", "mailroom", "mailclock", "restock", "flightbook", "patchbook", "coinward", "oddsbook", "realwise", "craftward", "skinwise", "carrybook", "loadward"] },

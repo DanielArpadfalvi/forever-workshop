@@ -1,0 +1,26 @@
+<Bindings>
+  <Binding name="PHASEBOOK_MARK1" header="PHASEBOOK" category="ADDONS">
+    if Phasebook and Phasebook.Mark then Phasebook.Mark(1) end
+  </Binding>
+  <Binding name="PHASEBOOK_MARK2" category="ADDONS">
+    if Phasebook and Phasebook.Mark then Phasebook.Mark(2) end
+  </Binding>
+  <Binding name="PHASEBOOK_MARK3" category="ADDONS">
+    if Phasebook and Phasebook.Mark then Phasebook.Mark(3) end
+  </Binding>
+  <Binding name="PHASEBOOK_MARK4" category="ADDONS">
+    if Phasebook and Phasebook.Mark then Phasebook.Mark(4) end
+  </Binding>
+  <Binding name="PHASEBOOK_MARK5" category="ADDONS">
+    if Phasebook and Phasebook.Mark then Phasebook.Mark(5) end
+  </Binding>
+  <Binding name="PHASEBOOK_MARK6" category="ADDONS">
+    if Phasebook and Phasebook.Mark then Phasebook.Mark(6) end
+  </Binding>
+  <Binding name="PHASEBOOK_MARK7" category="ADDONS">
+    if Phasebook and Phasebook.Mark then Phasebook.Mark(7) end
+  </Binding>
+  <Binding name="PHASEBOOK_MARK8" category="ADDONS">
+    if Phasebook and Phasebook.Mark then Phasebook.Mark(8) end
+  </Binding>
+</Bindings>

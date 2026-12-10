@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Phasebook 0.1.0 (2026-12-10)
+- New addon. Mark boss mechanics with a key during raid pulls; from the third pull it shows when each one comes and how often it repeats (median, spread and pull count), as timer bars.
+- The leader can share a boss's timeline with the raid (nobody's data changes until they click Accept), or copy it as text. No boss data is shipped, and it never reads the combat log or posts in chat.
+
+## Update: Party Pack 1.13.0 (2026-12-10)
+- New member: Phasebook 0.1.0, boss timers learned from your own raid pulls.
+
 ## Update: Closewise 0.1.1 (2026-12-10)
 - The 10, 5, 2 and 1 minute warnings now play even when the server's own "Shutdown in 10:00" line arrives a moment before them, and the 2-minute reminder no longer says "1 min".
 - A dungeon visit cut by a shutdown no longer counts toward your usual time when another character logged in first. The log now reads "back 12 min later".

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="78%"><stop offset="0" stop-color="#2a1d45"/><stop offset="1" stop-color="#0b0814"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3ead6"/><stop offset="1" stop-color="#d9c9a6"/></linearGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b48cff"/><stop offset="1" stop-color="#6a3fd0"/></linearGradient>
+    <linearGradient id="hot" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9a6a"/><stop offset="1" stop-color="#d0452a"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- book cover -->
+  <path d="M40 112 Q120 92 200 118 Q280 92 360 112 L360 318 Q280 298 200 324 Q120 298 40 318 Z" fill="#3b2566" stroke="url(#gold)" stroke-width="10" stroke-linejoin="round"/>
+  <!-- pages -->
+  <path d="M56 120 Q128 104 196 128 L196 306 Q128 284 56 302 Z" fill="url(#page)"/>
+  <path d="M344 120 Q272 104 204 128 L204 306 Q272 284 344 302 Z" fill="url(#page)"/>
+  <line x1="200" y1="124" x2="200" y2="318" stroke="#7a5a2a" stroke-width="4"/>
+  <!-- left page: handwritten notes -->
+  <g stroke="#7d6a52" stroke-width="7" stroke-linecap="round" opacity=".75">
+    <line x1="80" y1="156" x2="170" y2="162"/>
+    <line x1="80" y1="186" x2="150" y2="190"/>
+    <line x1="80" y1="216" x2="172" y2="220"/>
+    <line x1="80" y1="246" x2="140" y2="249"/>
+  </g>
+  <!-- right page: timer bars -->
+  <rect x="222" y="148" width="104" height="24" rx="6" fill="#d7cbb0"/>
+  <rect x="222" y="148" width="92" height="24" rx="6" fill="url(#hot)"/>
+  <rect x="222" y="188" width="104" height="24" rx="6" fill="#d7cbb0"/>
+  <rect x="222" y="188" width="62" height="24" rx="6" fill="url(#bar)"/>
+  <rect x="222" y="228" width="104" height="24" rx="6" fill="#d7cbb0"/>
+  <rect x="222" y="228" width="34" height="24" rx="6" fill="url(#bar)"/>
+  <!-- the mark: a gold tick across the bars -->
+  <line x1="300" y1="136" x2="300" y2="268" stroke="#e0a020" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 12"/>
+  <!-- bookmark ribbon -->
+  <path d="M276 98 L276 150 L290 138 L304 150 L304 98 Z" fill="#c0392b" stroke="url(#gold)" stroke-width="4" stroke-linejoin="round"/>
+  <!-- stopwatch -->
+  <circle cx="200" cy="350" r="30" fill="#1a1230" stroke="url(#gold)" stroke-width="8"/>
+  <rect x="192" y="308" width="16" height="12" rx="3" fill="url(#gold)"/>
+  <path d="M200 350 L200 330" stroke="#f4d58a" stroke-width="6" stroke-linecap="round"/>
+  <path d="M200 350 L214 358" stroke="#b48cff" stroke-width="6" stroke-linecap="round"/>
+</svg>

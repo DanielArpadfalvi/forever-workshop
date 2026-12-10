@@ -11,7 +11,7 @@ local function hasSecret(...)
 end
 local M = {}
 _G.Muster = M
-M.VERSION = "0.1.4"
+M.VERSION = "0.1.5"
 M.PREFIX = "MUSTER"
 M.AMULET_ID = 16309 -- Drakefire Amulet
 M.AMULET_NAME = "Drakefire Amulet"
@@ -70,20 +70,60 @@ end
 local function api(ns, name) return (ns and ns[name]) or _G[name] end
 local function Invite(name) local f = api(C_PartyInfo, "InviteUnit"); if f then f(name) end end
 local function ToRaid() local f = api(C_PartyInfo, "ConvertToRaid"); if f then f() end end
-local function Send(text, kind, target, chan)
-  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
-  f(text, kind, nil, target or chan)
-end
-local function SendAddon(msg, kind, target)
-  local f = api(C_ChatInfo, "SendAddonMessage")
-  if f then f(M.PREFIX, msg, kind, target) end
-end
 local function ItemCount(id)
   local f = (C_Item and C_Item.GetItemCount) or GetItemCount
   return f and (f(id) or 0) or 0
 end
 local function InGroup() return IsInGroup and IsInGroup() end
 local function InRaid() return IsInRaid and IsInRaid() end
+
+-- Chat is locked during some encounters on the 12.x client: nothing can be sent then.
+local function Lockdown()
+  local f = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  if not f then return false end
+  local ok, v = pcall(f)
+  return ok and v == true
+end
+M.Lockdown = Lockdown
+
+-- The group's own channel: INSTANCE_CHAT in an instance group (dungeon finder, battleground), else RAID or PARTY.
+local function GroupChannel()
+  if not InGroup() then return nil end
+  local inst, home = LE_PARTY_CATEGORY_INSTANCE, LE_PARTY_CATEGORY_HOME
+  if inst and home and IsInGroup(inst) and not IsInGroup(home) then return "INSTANCE_CHAT" end
+  return InRaid() and "RAID" or "PARTY"
+end
+M.GroupChannel = GroupChannel
+
+-- true when the message went out
+local function Send(text, kind, target, chan)
+  if Lockdown() then return false end
+  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+  if not f then return false end
+  return (pcall(f, text, kind, nil, target or chan))
+end
+local function SendAddon(msg, kind, target)
+  if not kind or Lockdown() then return false end
+  local f = api(C_ChatInfo, "SendAddonMessage")
+  if not f then return false end
+  local ok, res = pcall(f, M.PREFIX, msg, kind, target)
+  if not ok then return false end
+  -- newer clients answer with an Enum.SendAddonMessageResult (Success = 0), older ones with true/false or nothing
+  if type(res) == "number" then
+    local success = (Enum and Enum.SendAddonMessageResult and Enum.SendAddonMessageResult.Success) or 0
+    return res == success
+  end
+  return res ~= false
+end
+
+-- Cut a chat line to the 255-byte limit without splitting a UTF-8 letter (accented names, a Hungarian ad text).
+local function cut(text, max)
+  max = max or 255
+  if #text <= max then return text end
+  local t = text:sub(1, max - 3):gsub("[\192-\255][\128-\191]*$", ""):gsub("|+$", "")
+  return t .. "..."
+end
+M.Cut = cut
 local function CanInvite()
   if not InGroup() then return true end
   return UnitIsGroupLeader("player") or (InRaid() and UnitIsGroupAssistant and UnitIsGroupAssistant("player")) or false
@@ -212,9 +252,61 @@ function M.SetSession(s) attach(s) end
 
 -- After /reload or a disconnect the saved session comes back. GetTime() keeps counting across a reload;
 -- if the computer restarted, it starts again near zero, so the stored stamps are moved along with it.
+local STATUSES = { new = true, asked = true, invited = true, offered = true, waitlist = true, joined = true, left = true,
+  expired = true, declined = true, busy = true, removed = true, blocked = true }
+local STAMPS = { "ts", "invitedAt", "offeredAt", "joinedAt", "leftAt" }
+local function finite(v) return type(v) == "number" and v == v and v > -math.huge and v < math.huge end
+
+-- A saved session comes back as a fresh, checked table: broken members are dropped, the order matches the members.
+function M.CleanSession(s)
+  if type(s) ~= "table" or type(s.members) ~= "table" or type(s.order) ~= "table" then return nil end
+  local out = { raid = M.RAIDS[s.raid] and s.raid or "hyjal", recruiting = s.recruiting == true, members = {}, order = {},
+    asked = {}, amuletAsked = {} }
+  for _, k in ipairs({ "started", "wall", "posted", "lastGT", "lastWall", "amuAskedAt" }) do
+    if finite(s[k]) then out[k] = s[k] end
+  end
+  out.started = out.started or now()
+  local n = 0
+  for name, m in pairs(s.members) do
+    if n >= 400 then break end
+    if type(name) == "string" and name ~= "" and #name <= 64 and type(m) == "table" and STATUSES[m.status] then
+      local c = { name = name, status = m.status }
+      for _, k in ipairs(STAMPS) do if finite(m[k]) then c[k] = m[k] end end
+      c.ts = c.ts or out.started
+      if M.ROLE_LABEL[m.role] then c.role = m.role end
+      if type(m.class) == "string" and #m.class <= 20 then c.class = m.class end
+      if finite(m.level) then c.level = m.level end
+      if finite(m.group) then c.group = m.group end
+      if finite(m.index) then c.index = m.index end
+      if type(m.unit) == "string" and #m.unit <= 12 then c.unit = m.unit end
+      for _, k in ipairs({ "online", "isMe", "manual" }) do if type(m[k]) == "boolean" then c[k] = m[k] end end
+      if type(m.amulet) == "boolean" then c.amulet = m.amulet end
+      if m.amuletSource == "whisper" or m.amuletSource == "addon" then c.amuletSource = m.amuletSource end
+      if m.addon == true or (type(m.addon) == "string" and #m.addon <= 16) then c.addon = m.addon end
+      out.members[name] = c; n = n + 1
+    end
+  end
+  local inOrder = {}
+  for _, name in ipairs(s.order) do
+    if type(name) == "string" and out.members[name] and not inOrder[name] then inOrder[name] = true; out.order[#out.order + 1] = name end
+  end
+  local rest = {}
+  for name in pairs(out.members) do if not inOrder[name] then rest[#rest + 1] = name end end
+  table.sort(rest)
+  for _, name in ipairs(rest) do out.order[#out.order + 1] = name end
+  for _, k in ipairs({ "asked", "amuletAsked" }) do
+    if type(s[k]) == "table" then
+      for name, v in pairs(s[k]) do
+        if out.members[name] and ((k == "asked" and finite(v)) or (k == "amuletAsked" and v == true)) then out[k][name] = v end
+      end
+    end
+  end
+  return out
+end
+
 function M.Restore()
-  local s = db and db.session
-  if type(s) ~= "table" or type(s.members) ~= "table" or type(s.order) ~= "table" then
+  local s = db and M.CleanSession(db.session)
+  if not s then
     if db then db.session = nil end
     return nil
   end
@@ -227,9 +319,9 @@ function M.Restore()
   local shift = 0
   if s.lastGT and now() < s.lastGT then shift = now() - s.lastGT end
   if shift ~= 0 then
-    for _, k in ipairs({ "started", "posted" }) do if s[k] then s[k] = s[k] + shift end end
+    for _, k in ipairs({ "started", "posted", "amuAskedAt" }) do if s[k] then s[k] = s[k] + shift end end
     for _, m in pairs(s.members) do
-      for _, k in ipairs({ "ts", "invitedAt", "offeredAt", "joinedAt", "leftAt" }) do if m[k] then m[k] = m[k] + shift end end
+      for _, k in ipairs(STAMPS) do if m[k] then m[k] = m[k] + shift end end
     end
     for k, v in pairs(s.asked or {}) do s.asked[k] = v + shift end
   end
@@ -296,8 +388,7 @@ local function whisper(name, text, force)
   local t = lastReply[name]
   if t and now() - t < (force and 1 or M.REPLY_GAP) then return false end
   lastReply[name] = now()
-  Send("[Muster] " .. text, "WHISPER", name)
-  return true
+  return Send(cut("[Muster] " .. text), "WHISPER", name)
 end
 
 local function hasWord(text, ...)
@@ -470,6 +561,8 @@ function M.ScanRoster()
   for _, u in ipairs(units()) do
     local raw = GetUnitName and GetUnitName(u.unit, true) or UnitName(u.unit)
     if raw ~= nil and issecretvalue and issecretvalue(raw) then raw = nil; unreadable = true end
+    -- a roster slot whose name is still loading ("Unknown") is somebody: not a new player, and nobody left
+    if raw == nil or raw == "" or raw == (UNKNOWNOBJECT or "Unknown") or raw == "Unknown" then raw = nil; unreadable = true end
     local name = M.Norm(raw)
     if name then
       present[name] = u
@@ -558,8 +651,7 @@ function M.AdText()
   if db.adExtra and db.adExtra ~= "" then text = text .. " " .. db.adExtra end
   local kw = db.keywords[1] or "inv"
   text = text .. (" Whisper '%s' + your role."):format(kw)
-  if #text > 255 then text = text:sub(1, 252) .. "..." end
-  return text
+  return cut(text)
 end
 
 -- Must be called from a click: public channels need a hardware event.
@@ -571,7 +663,8 @@ function M.PostAd()
     say(("you're not in a channel called '%s'. Join it, or set another with /muster channel <name or number>."):format(chan))
     return false
   end
-  Send(M.AdText(), "CHANNEL", nil, id)
+  if Lockdown() then say("chat is locked right now (boss fight); press Post LFM again after it."); return false end
+  if not Send(M.AdText(), "CHANNEL", nil, id) then say("the LFM line could not be posted."); return false end
   if session then session.posted = now() end
   M.Changed()
   return true
@@ -591,10 +684,11 @@ function M.AnnounceComp()
       text = text .. " No amulet confirmed: " .. table.concat(shown, ", ") .. (#without > 8 and (" +" .. (#without - 8)) or "") .. "."
     end
   end
-  if #text > 255 then text = text:sub(1, 252) .. "..." end
+  text = cut(text)
   -- only to the group: outside a group the line stays in your own chat (it can name players)
   if not InGroup() then say(text); return text end
-  Send(text, InRaid() and "RAID" or "PARTY")
+  if Lockdown() then say("chat is locked right now (boss fight); press Announce comp again after it."); return text end
+  if not Send(text, GroupChannel()) then say("the comp line could not be sent.") end
   return text
 end
 
@@ -622,7 +716,9 @@ function M.CheckAmulets()
   end
   local me = session.members[M.Norm(UnitName("player"))]
   if me then me.amulet = bagsHaveAmulet(); me.addon = M.VERSION end
-  SendAddon("AMU?", InRaid() and "RAID" or "PARTY")
+  local ch = GroupChannel()
+  -- answers are only taken for a short while after we asked
+  if ch and SendAddon("AMU?", ch) then session.amuAskedAt = now() end
   M.Changed()
 end
 
@@ -650,19 +746,43 @@ function M.AmuletMissing()
   return list
 end
 
+-- Is this (normalized) name in my party or raid right now?
+function M.InMyGroup(name)
+  if not name or not InGroup() then return false end
+  for _, u in ipairs(units()) do
+    local raw = GetUnitName and GetUnitName(u.unit, true) or UnitName(u.unit)
+    if raw ~= nil and not (issecretvalue and issecretvalue(raw)) and M.Norm(raw) == name then return true end
+  end
+  return false
+end
+
+local GROUP_CHANNELS = { RAID = true, PARTY = true, INSTANCE_CHAT = true }
+local answered = {}      -- [name] = GetTime() we last answered an AMU? from them
+M.ANSWER_GAP = 10        -- one answer per asker per this many seconds
+M.ANSWER_WINDOW = 120    -- AMU: answers are taken this long after our own AMU?
+
+-- Addon messages are untrusted: only group members, only on group channels (answers come back by whisper,
+-- but only from players in the group, and only after we asked).
 function M.OnAddonMessage(prefix, msg, channel, sender)
-  if prefix ~= M.PREFIX then return end
+  if prefix ~= M.PREFIX or type(msg) ~= "string" or type(sender) ~= "string" or #msg > 40 then return end
   local name = M.Norm(sender)
+  if not name or name == M.Norm(UnitName("player")) then return end
   if msg == "AMU?" then
-    if name ~= M.Norm(UnitName("player")) then
-      SendAddon(("AMU:%d:%s"):format(bagsHaveAmulet() and 1 or 0, M.VERSION), "WHISPER", sender)
-    end
+    if paused() or not GROUP_CHANNELS[channel] or not M.InMyGroup(name) then return end
+    local t = answered[name]
+    if t and now() - t < M.ANSWER_GAP then return end
+    answered[name] = now()
+    SendAddon(("AMU:%d:%s"):format(bagsHaveAmulet() and 1 or 0, M.VERSION), "WHISPER", sender)
     return
   end
-  local has, ver = msg:match("^AMU:(%d):?(.*)$")
-  if has and session then
-    local m = session.members[name]
-    if m then m.amulet = has == "1"; m.amuletSource = "addon"; m.addon = ver ~= "" and ver or true; M.Changed() end
+  if not session or not (channel == "WHISPER" or GROUP_CHANNELS[channel]) then return end
+  if not session.amuAskedAt or now() - session.amuAskedAt > M.ANSWER_WINDOW or now() < session.amuAskedAt then return end
+  local has, ver = msg:match("^AMU:([01]):?([%w%.%-]*)$")
+  if not has then return end
+  local m = session.members[name]
+  if m and m.status == "joined" and M.InMyGroup(name) then
+    m.amulet = has == "1"; m.amuletSource = "addon"; m.addon = ver ~= "" and ver:sub(1, 16) or true
+    M.Changed()
   end
 end
 
@@ -759,6 +879,7 @@ function M.Finish()
   end
   table.insert(db.history, 1, { raid = session.raid, at = time(), names = names })
   while #db.history > 30 do table.remove(db.history) end
+  M.PruneSeen(db.seen)
   attach(nil)
   M.Changed()
   return #names
@@ -818,6 +939,88 @@ function M.Add(name, role)
   M.Changed()
 end
 
+-- Saved settings --------------------------------------------------------------------------------
+M.MAX_SEEN = 1000
+M.MAX_BLOCKED = 500
+M.MAX_KEYWORDS = 20
+
+-- Keep the most recent players only.
+function M.PruneSeen(seen)
+  local list = {}
+  for name, v in pairs(seen) do list[#list + 1] = { name = name, last = v.last or 0 } end
+  if #list <= M.MAX_SEEN then return seen end
+  table.sort(list, function(a, b) if a.last ~= b.last then return a.last > b.last end return a.name < b.name end)
+  for i = M.MAX_SEEN + 1, #list do seen[list[i].name] = nil end
+  return seen
+end
+
+local function str(v, max) if type(v) == "string" and #v <= max then return v end end
+
+function M.Sanitize(d)
+  if type(d) ~= "table" then d = {} end
+  local out = {}
+  out.raid = M.RAIDS[d.raid] and d.raid or DEFAULTS.raid
+  for _, k in ipairs({ "autoInvite", "autoReply", "roleOnly" }) do
+    if type(d[k]) == "boolean" then out[k] = d[k] else out[k] = DEFAULTS[k] end
+  end
+  out.quiet = d.quiet == true or nil
+  out.channel = (str(d.channel, 50) and d.channel ~= "") and d.channel or DEFAULTS.channel
+  out.adExtra = str(d.adExtra, 200) or ""
+  if type(d.keywords) == "table" then
+    out.keywords = {}
+    for _, k in ipairs(d.keywords) do
+      if #out.keywords >= M.MAX_KEYWORDS then break end
+      if type(k) == "string" and k ~= "" and #k <= 24 and not k:find("%s") then out.keywords[#out.keywords + 1] = k:lower() end
+    end
+  else
+    out.keywords = copy(DEFAULTS.keywords)
+  end
+  local c = type(d.custom) == "table" and d.custom or {}
+  local function cnt(v) return (finite(v) and v >= 0 and v <= 40) and math.floor(v) or nil end
+  local t, h, p = cnt(c.tank), cnt(c.heal), cnt(c.dps)
+  if t and h and p and t + h + p >= 1 and t + h + p <= 40 then
+    out.custom = { tank = t, heal = h, dps = p, size = t + h + p, name = (str(c.name, 40) and c.name ~= "") and c.name or DEFAULTS.custom.name }
+  else
+    out.custom = copy(DEFAULTS.custom)
+  end
+  out.blocked = {}
+  local nb = 0
+  if type(d.blocked) == "table" then
+    for name, note in pairs(d.blocked) do
+      if nb >= M.MAX_BLOCKED then break end
+      if type(name) == "string" and name ~= "" and #name <= 64 then
+        out.blocked[name] = (type(note) == "string" and note:sub(1, 100)) or ""; nb = nb + 1
+      end
+    end
+  end
+  out.seen = {}
+  if type(d.seen) == "table" then
+    for name, v in pairs(d.seen) do
+      if type(name) == "string" and name ~= "" and #name <= 64 and type(v) == "table" and finite(v.n) and v.n >= 1 then
+        out.seen[name] = { n = math.floor(v.n), last = finite(v.last) and v.last or nil,
+          role = M.ROLE_LABEL[v.role] and v.role or nil, class = str(v.class, 20) }
+      end
+    end
+    M.PruneSeen(out.seen)
+  end
+  out.history = {}
+  if type(d.history) == "table" then
+    for _, e in ipairs(d.history) do
+      if #out.history >= 30 then break end
+      if type(e) == "table" and type(e.raid) == "string" and finite(e.at) then
+        local names = {}
+        if type(e.names) == "table" then
+          for _, nm in ipairs(e.names) do if #names < 40 and type(nm) == "string" and #nm <= 64 then names[#names + 1] = nm end end
+        end
+        out.history[#out.history + 1] = { raid = e.raid, at = e.at, names = names }
+      end
+    end
+  end
+  out.window = type(d.window) == "table" and d.window or {}
+  out.session = d.session -- checked by M.Restore
+  return out
+end
+
 -- Change notification -----------------------------------------------------------------------
 function M.Changed()
   if session then session.lastGT = now(); session.lastWall = time() end
@@ -837,11 +1040,11 @@ f:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
   if hasSecret(a1, a2, a3, a4) then return end
   if event == "ADDON_LOADED" then
     if a1 ~= "Muster" then return end
-    MusterDB = MusterDB or {}
-    for k, v in pairs(DEFAULTS) do if MusterDB[k] == nil then MusterDB[k] = copy(v) end end
+    MusterDB = M.Sanitize(MusterDB)
     db = MusterDB
     M.db = db
-    MusterCharDB = MusterCharDB or {}
+    if type(MusterCharDB) ~= "table" then MusterCharDB = {} end
+    if MusterCharDB.paused ~= true then MusterCharDB.paused = nil end
     local reg = api(C_ChatInfo, "RegisterAddonMessagePrefix")
     if reg then reg(M.PREFIX) end
     -- the blocked list used to keep names as typed ("bob"); whispers arrive as "Bob"
@@ -949,7 +1152,9 @@ SlashCmdList.MUSTER = function(input)
     if rest == "" then say("channel: " .. tostring(db.channel)) else db.channel = rest; say("LFM channel set to " .. rest .. ".") end
   elseif cmd == "keyword" then
     local op, word = rest:match("^(%a+)%s+(%S+)")
-    if op == "add" then table.insert(db.keywords, word:lower())
+    if op == "add" and #db.keywords >= M.MAX_KEYWORDS then say(("at most %d keywords; remove one first."):format(M.MAX_KEYWORDS))
+    elseif op == "add" and #word > 24 then say("keywords are at most 24 letters.")
+    elseif op == "add" then table.insert(db.keywords, word:lower())
     elseif op == "remove" then for i = #db.keywords, 1, -1 do if db.keywords[i] == word:lower() then table.remove(db.keywords, i) end end end
     say("keywords: " .. table.concat(db.keywords, ", "))
   elseif cmd == "auto" then

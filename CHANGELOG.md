@@ -2,6 +2,30 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Alarmwise 0.1.4 (2026-12-10)
+- The short /timer and /alarm commands are used only when no other addon has them; /alarmwise always works.
+- The centre-screen alarm text uses the current client's raid-warning display, and broken saved timers no longer cause errors.
+
+## Update: Wearwise 0.1.4 (2026-12-10)
+- An unknown repair cost or unreadable durability is no longer shown as 0c or "full durability", and a broken item is reported as broken.
+- /wear is used only when free (/wearwise always works), and damaged saved data is repaired on load.
+
+## Update: Muster 0.1.5 (2026-12-10)
+- The Onyxia amulet check accepts answers only from players in your group, right after you ask, and uses instance chat in instance groups.
+- Chat sends no longer error during boss-fight chat lockdown, players whose names are still loading are no longer treated as having left, and LFM lines are cut cleanly.
+
+## Update: Savewise 0.1.4 (2026-12-10)
+- /savewise always works; /goal is used only when no other addon already has it.
+- If your money cannot be read, Savewise says so instead of guessing, and damaged saved data no longer causes errors.
+
+## Update: Stashbook 0.1.4 (2026-12-10)
+- A bag or bank read that fails part-way no longer deletes the counts you already had, and searches no longer say "nobody" holds an item when an alt's bank has not been seen.
+- /stashbook always works; /stash is used only when no other addon already has it.
+
+## Update: Postcards 0.1.5 (2026-12-10)
+- The album no longer runs past the bottom of its window when many postcards have captions.
+- Damaged saved data is cleaned up on load instead of causing errors.
+
 ## Update: Restock 0.1.5 (2026-12-10)
 - /restock buy makes at most 60 purchases at a time, and a target above 10000 is refused, so a typo cannot empty your purse.
 - A damaged saved shopping list is repaired on login instead of breaking every vendor visit.

@@ -8,7 +8,7 @@
 - **Bank remembered:** your bank is counted each time you open it, so it is known on every other character.
 
 ## Commands
-`/stash <item>` · `/stash tooltip on|off` · `/stash forget <Name>` (also `/stashbook`)
+`/stash <item>` · `/stash tooltip on|off` · `/stash forget <Name>` · `/stash off|on` (`/stashbook` always works; the short `/stash` only when no other addon uses it)
 
 ## Notes
 - Each character shows up after you log in with it once; its bank after you open it once.

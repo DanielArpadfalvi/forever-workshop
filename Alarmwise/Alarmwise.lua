@@ -4,8 +4,9 @@
 -- screen. In combat the alarm waits until the fight is over. Timers survive a reload or logout.
 Alarmwise = {}
 local A = Alarmwise
-A.VERSION = "0.1.3"
+A.VERSION = "0.1.4"
 A.MAX = 10
+A.CMD = "/alarmwise" -- the short /timer (or /alarm) when no other addon or the game uses it
 
 -- due: alarms waiting for the fight to end; saved, so a /reload or logout in combat does not lose them
 local defaults = { timers = {}, sound = true, due = {}, screen = true }
@@ -52,7 +53,7 @@ end
 A.Left = left
 
 function A.Add(secs, text)
-  if #A.db.timers >= A.MAX then print_("Ten timers already; /timer cancel <n> first."); return nil end
+  if #A.db.timers >= A.MAX then print_("Ten timers already; " .. A.CMD .. " cancel <n> first."); return nil end
   local t = { at = time() + secs, text = (text and text ~= "") and text or "Timer" }
   A.db.timers[#A.db.timers + 1] = t
   table.sort(A.db.timers, function(a, b) return a.at < b.at end)
@@ -77,8 +78,15 @@ function A.Ring()
   for _, t in ipairs(due) do
     local late = time() - t.at
     print_(string.format("|cffffd040%s|r%s", t.text, late > 60 and string.format(" (due %s ago)", left(late)) or ""))
-    if A.db.screen ~= false and RaidNotice_AddMessage and RaidWarningFrame then
-      RaidNotice_AddMessage(RaidWarningFrame, t.text, ChatTypeInfo and ChatTypeInfo.RAID_WARNING or { r = 1, g = 0.8, b = 0.2 })
+    if A.db.screen ~= false then
+      local color = ChatTypeInfo and ChatTypeInfo.RAID_WARNING or { r = 1, g = 0.8, b = 0.2 }
+      -- 12.x: RaidWarningUtil.AddMessage; RaidNotice_AddMessage is only a deprecated fallback there
+      local util = rawget(_G, "RaidWarningUtil")
+      if type(util) == "table" and type(util.AddMessage) == "function" then
+        pcall(util.AddMessage, t.text, color)
+      elseif RaidNotice_AddMessage and RaidWarningFrame then
+        pcall(RaidNotice_AddMessage, RaidWarningFrame, t.text, color)
+      end
     end
   end
   if A.db.sound and PlaySound then PlaySound((SOUNDKIT and SOUNDKIT.RAID_WARNING) or 8959) end
@@ -87,8 +95,9 @@ function A.Ring()
 end
 
 local function help()
-  print_("/timer 7m text  ·  /timer 1h30m text  ·  /timer at 20:30 text  ·  /timer (list)  ·  /timer cancel <n>  ·  /timer clear")
-  print_("/timer off|on pauses alarms on this character (they wait until you turn it back on)  ·  /timer sound on|off  ·  /timer screen on|off (centre-screen text)")
+  local c = A.CMD
+  print_((c .. " 7m text  ·  " .. c .. " 1h30m text  ·  " .. c .. " at 20:30 text  ·  " .. c .. " (list)  ·  " .. c .. " cancel <n>  ·  " .. c .. " clear"))
+  print_((c .. " off|on pauses alarms on this character (they wait until you turn it back on)  ·  " .. c .. " sound on|off  ·  " .. c .. " screen on|off (centre-screen text)"))
 end
 
 -- Paused per character: alarms are held (not lost) and ring after /timer on.
@@ -98,7 +107,7 @@ function A.SetPaused(p)
   AlarmwiseCharDB = AlarmwiseCharDB or {}
   AlarmwiseCharDB.paused = p and true or nil
   if A.frame then A.frame:SetScript("OnUpdate", (not p) and A.OnUpdate or nil) end
-  if p then print_("paused on this character; alarms wait until /timer on.")
+  if p then print_("paused on this character; alarms wait until " .. A.CMD .. " on.")
   else print_("on.") end
   if not p and A.db then A.Check() end
 end
@@ -111,9 +120,9 @@ function A.Slash(msg)
   elseif lc == "off" or lc == "pause" then A.SetPaused(true)
   elseif lc == "on" or lc == "resume" then A.SetPaused(false)
   elseif lc == "screen" then A.db.screen = arg:lower() ~= "off"; print_("Screen message " .. (A.db.screen and "on" or "off"))
-  elseif lc == "" and A.IsPaused() then print_("paused – /timer on to resume")
+  elseif lc == "" and A.IsPaused() then print_("paused – " .. A.CMD .. " on to resume")
   elseif lc == "" or lc == "list" then
-    if #A.db.timers == 0 then print_("No timers. Try /timer 7m rare respawn."); return end
+    if #A.db.timers == 0 then print_("No timers. Try " .. A.CMD .. " 7m rare respawn."); return end
     for i, t in ipairs(A.db.timers) do print_(string.format("%d. %s  in %s (at %s)", i, t.text, left(t.at - time()), date("%H:%M", t.at))) end
   elseif lc == "cancel" then
     local i = tonumber(arg)
@@ -152,14 +161,59 @@ function A.OnUpdate(_, dt)
   if #A.db.timers > 0 then A.Check() end
 end
 
+-- Is a slash command free (not used by the game or another addon)?
+function A.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= A.Slash then return false end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "ALARMWISE" and type(key) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+-- Saved timers come back as a fresh, checked list: a broken entry is dropped instead of erroring every second.
+local function cleanList(list, cap)
+  local out = {}
+  if type(list) ~= "table" then return out end
+  for _, t in ipairs(list) do
+    if #out >= cap then break end
+    if type(t) == "table" and type(t.at) == "number" and t.at == t.at and t.at < math.huge and t.at > -math.huge then
+      local text = type(t.text) == "string" and t.text ~= "" and t.text:sub(1, 200) or "Timer"
+      out[#out + 1] = { at = t.at, text = text }
+    end
+  end
+  table.sort(out, function(a, b) return a.at < b.at end)
+  return out
+end
+A.CleanList = cleanList
+
 function A.Init()
-  AlarmwiseDB = AlarmwiseDB or {}
-  for k, v in pairs(defaults) do if AlarmwiseDB[k] == nil then AlarmwiseDB[k] = (type(v) == "table") and {} or v end end
+  if type(AlarmwiseDB) ~= "table" then AlarmwiseDB = {} end
+  for k, v in pairs(defaults) do if type(AlarmwiseDB[k]) ~= type(v) then AlarmwiseDB[k] = (type(v) == "table") and {} or v end end
+  AlarmwiseDB.timers = cleanList(AlarmwiseDB.timers, A.MAX)
+  AlarmwiseDB.due = cleanList(AlarmwiseDB.due, A.MAX)
   A.db = AlarmwiseDB
   A.frame:RegisterEvent("PLAYER_REGEN_ENABLED")
-  AlarmwiseCharDB = AlarmwiseCharDB or {}
+  if type(AlarmwiseCharDB) ~= "table" then AlarmwiseCharDB = {} end
   if not A.IsPaused() then A.frame:SetScript("OnUpdate", A.OnUpdate) end
-  SLASH_ALARMWISE1 = "/timer"; SLASH_ALARMWISE2 = "/alarm"; SLASH_ALARMWISE3 = "/alarmwise"
+  -- /alarmwise always; the short /timer and /alarm only when nothing else uses them
+  SLASH_ALARMWISE1 = "/alarmwise"
+  A.CMD = "/alarmwise"
+  local n = 1
+  for _, short in ipairs({ "/timer", "/alarm" }) do
+    if A.SlashFree(short) then
+      n = n + 1; _G["SLASH_ALARMWISE" .. n] = short
+      if A.CMD == "/alarmwise" then A.CMD = short end
+    end
+  end
+  for i = n + 1, 3 do _G["SLASH_ALARMWISE" .. i] = nil end
   SlashCmdList.ALARMWISE = A.Slash
   if #A.db.due > 0 then A.Ring() end
 end

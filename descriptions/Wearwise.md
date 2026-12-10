@@ -8,7 +8,9 @@
 - **Time left:** from how fast your gear wears while you play, Wearwise estimates how much play time is left before something breaks (after half an hour of tracking).
 
 ## Commands
-`/wear` · `/wear warn on|off` · `/wear help` (also `/wearwise`)
+`/wear` · `/wear warn on|off` · `/wear off|on` (pause on this character) · `/wear help`
+
+`/wearwise` always works; the short `/wear` is used only when no other addon has it.
 
 ## Notes
 - Repairs do not count as wear; long breaks are not counted as play time.

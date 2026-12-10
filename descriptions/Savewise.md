@@ -8,7 +8,7 @@
 - **Reached:** one line, out of combat, when your money reaches the goal.
 
 ## Commands
-`/goal <amount> [name]` · `/goal` · `/goal clear` (also `/savewise`)
+`/goal <amount> [name]` · `/goal` · `/goal clear` · `/goal off|on` (`/savewise` always works; the short `/goal` only when no other addon uses it)
 
 ## Notes
 - The rate counts what you earn and spend while you play; long breaks and money changes while logged out are left out.

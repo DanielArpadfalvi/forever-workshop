@@ -3,13 +3,24 @@
 -- play, roughly how many hours of play are left. One line when you reach it, out of combat. Per character.
 Savewise = {}
 local S = Savewise
-S.VERSION = "0.1.3"
+S.VERSION = "0.1.4"
 S.MIN_TRACK = 1800     -- seconds of play before an estimate
 S.MAX_GAP = 600        -- longer gaps between money changes are not counted as play
+S.MAX_GOAL = 99999999999   -- copper: 9,999,999g 99s 99c, the most a character can hold
+S.cmd = "/savewise"    -- the short /goal only when nothing else uses it
 
-local defaults = { chars = {} }
+-- Your money, or nil while it cannot be read (a hidden or missing value is unknown, not zero).
+function S.ReadMoney()
+  local ok, m = pcall(GetMoney)
+  if not ok or type(m) ~= "number" or (issecretvalue and issecretvalue(m)) or m ~= m or m < 0 then return nil end
+  return m
+end
 
-local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffffe080Savewise|r " .. msg) end
+
+local function print_(msg)
+  if S.cmd ~= "/goal" then msg = msg:gsub("/goal%f[%W]", S.cmd) end
+  DEFAULT_CHAT_FRAME:AddMessage("|cffffe080Savewise|r " .. msg)
+end
 S.print = print_
 
 function S.Money(c)
@@ -46,7 +57,7 @@ function S.Parse(text)
   local total, found = 0, false
   for n, unit in text:gmatch("(%d+)%s*([gsc]?)") do
     found = true
-    n = tonumber(n)
+    n = tonumber(n) + 0.0   -- a float: large amounts must not wrap in 32-bit integer test interpreters
     if unit == "s" then total = total + n * 100 elseif unit == "c" then total = total + n else total = total + n * 10000 end
   end
   return found and total or nil
@@ -60,8 +71,10 @@ end
 
 function S.Track(now)
   now = now or GetTime()
-  local c, money = S.char, GetMoney()
+  local c, money = S.char, S.ReadMoney()
   if not c then return end
+  -- money that cannot be read is skipped: the next readable change is counted from the last known amount
+  if not money then return end
   -- time away from the keyboard is not play time
   if UnitIsAFK and UnitIsAFK("player") then c.lastT = nil end
   if c.lastT and now - c.lastT <= S.MAX_GAP then c.played = c.played + (now - c.lastT) end
@@ -89,9 +102,10 @@ function S.Flush()
 end
 
 function S.Status()
-  local c, money = S.char, GetMoney()
+  local c, money = S.char, S.ReadMoney()
   local g = c.goal
   if not g then return nil end
+  if not money then return string.format("%s: %s. Your money cannot be read right now; try again in a moment.", g.name, S.Money(g.amount)) end
   local pct = math.min(100, math.floor(money * 100 / g.amount))
   local left = g.amount - money
   if left <= 0 then return string.format("%s: %s of %s, done.", g.name, S.Money(money), S.Money(g.amount)) end
@@ -120,12 +134,13 @@ function S.Slash(msg)
   else
     local amountText, name = S.Split(text)
     local amount = amountText ~= "" and S.Parse(amountText) or nil
-    if not amount or amount <= 0 then help(); return end
+    if not amount or amount <= 0 or amount > S.MAX_GOAL then help(); return end
     -- after a reached goal (usually bought: a big one-off spend) the earnings rate starts over for the new goal;
     -- changing a goal you are still saving for keeps it
     if S.char.reached then S.char.played, S.char.gained = 0, 0 end
     S.char.goal = { amount = amount, name = (name ~= "" and name) or "Goal" }
-    S.char.reached = GetMoney() >= amount
+    local money = S.ReadMoney()
+    S.char.reached = money ~= nil and money >= amount
     S.char.pending = nil
     print_(S.Status())
   end
@@ -138,16 +153,65 @@ function S.OnEvent(_, e)
   end
 end
 
+local function num(v, lo, hi)
+  if type(v) ~= "number" or v ~= v or v < lo or v > hi then return nil end
+  return v
+end
+
+-- A fresh, checked copy of the saved data: anything damaged or of the wrong type is dropped, not trusted.
+function S.Sanitize(src)
+  local out = { chars = {} }
+  if type(src) ~= "table" or type(src.chars) ~= "table" then return out end
+  for k, c in pairs(src.chars) do
+    if type(k) == "string" and type(c) == "table" then
+      local n = {
+        played = num(c.played, 0, 1e9) or 0,
+        gained = num(c.gained, -1e13, 1e13) or 0,
+        reached = c.reached == true or nil,
+        pending = c.pending == true or nil,
+        paused = c.paused == true or nil,
+      }
+      local g = c.goal
+      if type(g) == "table" and num(g.amount, 1, S.MAX_GOAL) then
+        n.goal = { amount = math.floor(g.amount), name = (type(g.name) == "string" and g.name ~= "") and g.name:sub(1, 100) or "Goal" }
+      else
+        n.reached, n.pending = nil, nil
+      end
+      out.chars[k] = n
+    end
+  end
+  return out
+end
+
+-- Is a slash command already used by the game or another addon?
+function S.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil then return true end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "SAVEWISE" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function S.Init()
-  SavewiseDB = SavewiseDB or {}
-  for k, v in pairs(defaults) do if SavewiseDB[k] == nil then SavewiseDB[k] = (type(v) == "table") and {} or v end end
+  SavewiseDB = S.Sanitize(SavewiseDB)
   S.db = SavewiseDB
   local key = (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
   S.db.chars[key] = S.db.chars[key] or { played = 0, gained = 0 }
   S.char = S.db.chars[key]
-  S.char.lastT, S.char.lastMoney = GetTime(), GetMoney()     -- money changes while logged out are not counted
+  S.char.lastT, S.char.lastMoney = GetTime(), S.ReadMoney()     -- money changes while logged out are not counted
   if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(60, function() S.Track() end) end
-  SLASH_SAVEWISE1 = "/goal"; SLASH_SAVEWISE2 = "/savewise"
+  -- "/savewise" always; the short "/goal" only if no other addon (or the game) already uses it
+  SLASH_SAVEWISE1 = "/savewise"
+  if SLASH_SAVEWISE2 == nil and not S.SlashTaken("/goal") then SLASH_SAVEWISE2 = "/goal" end
+  S.cmd = (SLASH_SAVEWISE2 == "/goal") and "/goal" or "/savewise"
   SlashCmdList.SAVEWISE = S.Slash
   S.Flush()
 end

@@ -4,7 +4,7 @@
 -- nothing is sent.
 Stashbook = {}
 local S = Stashbook
-S.VERSION = "0.1.3"
+S.VERSION = "0.1.4"
 -- Bag numbers. The 12.x client names them in Enum.BagIndex (and has a reagent bag and bank tabs); older clients
 -- use 0-4 for bags and -1 plus 5-10 for the bank.
 function S.BagLists()
@@ -33,11 +33,14 @@ function S.BagLists()
   return bags, bank
 end
 
-local defaults = { chars = {}, names = {}, tooltip = true }
 local key, realm
 local bankOpen = false
 
-local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffe0b060Stashbook|r " .. msg) end
+S.cmd = "/stashbook"   -- the short /stash only when nothing else uses it
+local function print_(msg)
+  if S.cmd ~= "/stash" then msg = msg:gsub("/stash%f[%W]", S.cmd) end
+  DEFAULT_CHAT_FRAME:AddMessage("|cffe0b060Stashbook|r " .. msg)
+end
 S.print = print_
 
 local function numSlots(bag)
@@ -45,31 +48,38 @@ local function numSlots(bag)
   return GetContainerNumSlots and GetContainerNumSlots(bag) or 0
 end
 local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
+-- id, count, link of a slot; nil for an empty slot; false when the slot cannot be read (hidden or broken values)
 local function slotItem(bag, slot)
   if C_Container and C_Container.GetContainerItemInfo then
-    local info = C_Container.GetContainerItemInfo(bag, slot)
-    if info and not secret(info.itemID) then
-      local count, link = info.stackCount, info.hyperlink
-      if secret(count) then count = 1 end
-      if secret(link) then link = nil end
-      return info.itemID, count, link
-    end
-    return nil
+    local ok, info = pcall(C_Container.GetContainerItemInfo, bag, slot)
+    if not ok then return false end
+    if info == nil then return nil end
+    if type(info) ~= "table" then return false end
+    local id, count, link = info.itemID, info.stackCount, info.hyperlink
+    if secret(id) or secret(count) or type(id) ~= "number" then return false end
+    if secret(link) or type(link) ~= "string" then link = nil end
+    return id, (type(count) == "number" and count > 0) and count or 1, link
   end
   if not GetContainerItemInfo then return nil end
-  local _, count, _, _, _, _, link, _, _, id = GetContainerItemInfo(bag, slot)
-  return id, count, link
+  local ok, _, count, _, _, _, _, link, _, _, id = pcall(GetContainerItemInfo, bag, slot)
+  if not ok or secret(id) or secret(count) then return false end
+  if id == nil then return nil end
+  if secret(link) or type(link) ~= "string" then link = nil end
+  return id, (type(count) == "number" and count > 0) and count or 1, link
 end
 
--- item counts, and the number of slots seen (0: the bags could not be read yet)
+-- item counts and the number of slots seen (0: the bags could not be read yet), or nil when any bag or slot
+-- could not be read: a partial count must not replace a full one
 local function scan(bags)
   local out, slots = {}, 0
   for _, bag in ipairs(bags) do
-    local n = numSlots(bag)
-    n = (type(n) == "number" and not secret(n)) and n or 0
+    local okn, n = pcall(numSlots, bag)
+    if not okn or secret(n) then return nil, 0 end
+    n = (type(n) == "number") and n or 0
     slots = slots + n
     for slot = 1, n do
       local id, count, link = slotItem(bag, slot)
+      if id == false then return nil, 0 end
       if id then
         out[id] = (out[id] or 0) + (count or 1)
         local name = link and link:match("%[(.-)%]")
@@ -85,7 +95,7 @@ function S.ScanBags()
   if not S.char then return nil end
   local bags = S.BagLists()
   local out, slots = scan(bags)
-  if slots > 0 then S.char.bags = out end
+  if out and slots > 0 then S.char.bags = out end
   return S.char.bags
 end
 function S.ScanBank()
@@ -93,7 +103,7 @@ function S.ScanBank()
   if bankOpen then
     local _, bank = S.BagLists()
     local out, slots = scan(bank)
-    if slots > 0 then S.char.bank = out; S.char.bankSeen = time() end
+    if out and slots > 0 then S.char.bank = out; S.char.bankSeen = time() end
   end
   return S.char.bank
 end
@@ -181,7 +191,7 @@ function S.Slash(msg)
         if #S.Holders(iid) > 0 then found[#found + 1] = iid end
       end
     end
-    if #found == 0 then print_("Nobody holds \"" .. q .. "\"."); return end
+    if #found == 0 then print_("\"" .. q .. "\" is not in any bags or bank Stashbook has seen (a bank counts once you open it on that character)."); return end
     table.sort(found, function(a, b) return S.db.names[a] < S.db.names[b] end)
     for i, iid in ipairs(found) do
       if i > 8 then print_(string.format("   ...and %d more; type more of the name.", #found - 8)); break end
@@ -202,11 +212,58 @@ function S.OnEvent(_, e)
   end
 end
 
+local function counts(t)
+  local out = {}
+  if type(t) ~= "table" then return out end
+  for id, n in pairs(t) do
+    if type(id) == "number" and id > 0 and type(n) == "number" and n == n and n > 0 and n < 1e9 then out[id] = math.floor(n) end
+  end
+  return out
+end
+
+-- A fresh, checked copy of the saved data: anything damaged or of the wrong type is dropped, not trusted.
+function S.Sanitize(src)
+  local out = { chars = {}, names = {}, tooltip = true }
+  if type(src) ~= "table" then return out end
+  if src.tooltip == false then out.tooltip = false end
+  if type(src.names) == "table" then
+    for id, name in pairs(src.names) do
+      if type(id) == "number" and type(name) == "string" and name ~= "" then out.names[id] = name:sub(1, 120) end
+    end
+  end
+  if type(src.chars) == "table" then
+    for k, c in pairs(src.chars) do
+      if type(k) == "string" and type(c) == "table" and type(c.name) == "string" and type(c.realm) == "string" then
+        out.chars[k] = { name = c.name, realm = c.realm, class = type(c.class) == "string" and c.class or nil,
+          bags = counts(c.bags), bank = counts(c.bank), bankSeen = type(c.bankSeen) == "number" and c.bankSeen or nil }
+      end
+    end
+  end
+  return out
+end
+
+-- Is a slash command already used by the game or another addon?
+function S.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil then return true end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "STASHBOOK" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function S.Init()
-  StashbookDB = StashbookDB or {}
-  for k, v in pairs(defaults) do if StashbookDB[k] == nil then StashbookDB[k] = (type(v) == "table") and {} or v end end
+  StashbookDB = S.Sanitize(StashbookDB)
   S.db = StashbookDB
-  StashbookCharDB = StashbookCharDB or {}
+  if type(StashbookCharDB) ~= "table" then StashbookCharDB = {} end
+  StashbookCharDB = { paused = StashbookCharDB.paused == true or nil }
   S.charDB = StashbookCharDB   -- S.char is this character's bag counts in StashbookDB
   realm = GetRealmName and GetRealmName() or "?"
   key = (UnitName("player") or "?") .. "-" .. realm
@@ -222,7 +279,10 @@ function S.Init()
       if tip and tip.HookScript then pcall(tip.HookScript, tip, "OnTooltipSetItem", onTooltip) end
     end
   end
-  SLASH_STASHBOOK1 = "/stash"; SLASH_STASHBOOK2 = "/stashbook"
+  -- "/stashbook" always; the short "/stash" only if no other addon (or the game) already uses it
+  SLASH_STASHBOOK1 = "/stashbook"
+  if SLASH_STASHBOOK2 == nil and not S.SlashTaken("/stash") then SLASH_STASHBOOK2 = "/stash" end
+  S.cmd = (SLASH_STASHBOOK2 == "/stash") and "/stash" or "/stashbook"
   SlashCmdList.STASHBOOK = S.Slash
 end
 

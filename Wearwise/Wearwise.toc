@@ -2,7 +2,7 @@
 ## Title: Wearwise
 ## Notes: How long until your gear breaks? Durability warnings out of combat, the repair cost, and play time left at your wear rate.
 ## Author: Forever Workshop
-## Version: 0.1.3
+## Version: 0.1.4
 ## SavedVariables: WearwiseDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/wearwise

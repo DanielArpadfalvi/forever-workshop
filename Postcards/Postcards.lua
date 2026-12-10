@@ -4,8 +4,9 @@
 
 local PC = {}
 _G.Postcards = PC
-PC.VERSION = "0.1.4"
+PC.VERSION = "0.1.5"
 local MAX_ALBUM = 200
+PC.ALBUM_ROWS = 20   -- text rows that fit in the album window
 
 local DEFAULTS = { prompt = true, style = "parchment", sound = true, visited = {}, album = {} }
 
@@ -226,6 +227,32 @@ function PC.OnZone()
   if db.prompt and not (InCombatLockdown and InCombatLockdown()) then PC.Suggest(zone) end
 end
 
+-- A fresh, checked copy of the saved data: damaged entries are dropped, the album is capped.
+function PC.Sanitize(src)
+  local out = {}
+  for k, v in pairs(DEFAULTS) do out[k] = (type(v) == "table") and {} or v end
+  if type(src) ~= "table" then return out end
+  if type(src.prompt) == "boolean" then out.prompt = src.prompt end
+  if type(src.sound) == "boolean" then out.sound = src.sound end
+  if type(src.style) == "string" and PC.STYLES[src.style] then out.style = src.style end
+  if type(src.visited) == "table" then
+    for zone, t in pairs(src.visited) do
+      if type(zone) == "string" and zone ~= "" and type(t) == "number" then out.visited[zone] = t end
+    end
+  end
+  if type(src.album) == "table" then
+    for _, c in ipairs(src.album) do
+      if #out.album >= MAX_ALBUM then break end
+      if type(c) == "table" and type(c.zone) == "string" and type(c.ts) == "number" then
+        out.album[#out.album + 1] = { zone = c.zone, sub = (type(c.sub) == "string") and c.sub or "",
+          caption = (type(c.caption) == "string") and PC.Caption(c.caption) or "",
+          ts = c.ts, level = (type(c.level) == "number" and c.level == c.level) and math.floor(c.level) or 0 }
+      end
+    end
+  end
+  return out
+end
+
 -- Album ------------------------------------------------------------------------------------------
 local album
 function PC.ShowAlbum()
@@ -249,14 +276,19 @@ function PC.ShowAlbum()
   local n = 0
   for _ in pairs(db.visited) do n = n + 1 end
   album.title:SetText(("Your postcards: %d sent, %d places visited"):format(#db.album, n))
-  local lines = {}
-  for i = 1, math.min(18, #db.album) do
+  -- the window holds about PC.ALBUM_ROWS text rows: a postcard with a caption takes two (a long caption three),
+  -- so show as many as fit instead of letting the list run out of the bottom of the window
+  local lines, rows, shown = {}, 0, 0
+  for i = 1, #db.album do
     local c = db.album[i]
+    local need = 1 + ((c.caption ~= "") and ((#c.caption > 60) and 2 or 1) or 0)
+    if rows + need > PC.ALBUM_ROWS - ((i < #db.album) and 1 or 0) then break end
+    rows, shown = rows + need, i
     local where = c.sub ~= "" and (c.sub .. ", " .. c.zone) or c.zone
     lines[#lines + 1] = ("|cfff0c060%s|r  %s  |cff999999lvl %d|r%s"):format(date("%Y-%m-%d", c.ts), where, c.level,
       c.caption ~= "" and ("\n      \"" .. c.caption .. "\"") or "")
   end
-  if #db.album > 18 then lines[#lines + 1] = ("|cff999999and %d older postcards|r"):format(#db.album - 18) end
+  if #db.album > shown then lines[#lines + 1] = ("|cff999999and %d older postcards|r"):format(#db.album - shown) end
   if #lines == 0 then lines[1] = "No postcards yet. Type /postcard somewhere beautiful." end
   album.body:SetText(table.concat(lines, "\n"))
   album:Show()
@@ -274,10 +306,10 @@ ev:RegisterEvent("PLAYER_REGEN_DISABLED")
 ev:SetScript("OnEvent", function(_, event, arg1, arg2)
   if event == "ADDON_LOADED" then
     if arg1 ~= "Postcards" then return end
-    PostcardsDB = PostcardsDB or {}
+    PostcardsDB = PC.Sanitize(PostcardsDB)
     db = PostcardsDB
-    for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = (type(v) == "table") and {} or v end end
     if type(PostcardsCharDB) ~= "table" then PostcardsCharDB = {} end
+    PostcardsCharDB = { paused = PostcardsCharDB.paused == true or nil }
     return
   end
   if not db then return end

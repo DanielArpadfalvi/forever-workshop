@@ -9,7 +9,9 @@
 - In combat the alarm waits until the fight is over. Timers survive a reload or logout. Up to ten at once.
 
 ## Commands
-`/timer <time> <text>` · `/timer at HH:MM <text>` · `/timer` (list) · `/timer cancel <n>` · `/timer clear` · `/timer sound on|off` (also `/alarm`)
+`/timer <time> <text>` · `/timer at HH:MM <text>` · `/timer` (list) · `/timer cancel <n>` · `/timer clear` · `/timer sound on|off` · `/timer screen on|off` · `/timer off|on` (pause on this character)
+
+`/alarmwise` always works; the short `/timer` and `/alarm` are used only when no other addon has them.
 
 ## Notes
 - Free and open source (MIT).

@@ -4,7 +4,7 @@
 -- play, roughly how much play time is left before something breaks. Per character; nothing is sent.
 Wearwise = {}
 local W = Wearwise
-W.VERSION = "0.1.3"
+W.VERSION = "0.1.4"
 W.LEVELS = { 30, 10 }
 W.MIN_TRACK = 1800      -- seconds of play before a time estimate is shown
 
@@ -23,24 +23,27 @@ local function num(v) if type(v) == "number" and not (issecretvalue and issecret
 function W.RepairCost(slot)
   if C_TooltipInfo and C_TooltipInfo.GetInventoryItem then
     local ok, data = pcall(C_TooltipInfo.GetInventoryItem, "player", slot)
-    if ok and type(data) == "table" then return num(data.repairCost) or 0 end
-    return 0
+    -- nil = unknown (no data yet, or an error): never shown as a free repair
+    if ok and type(data) == "table" then return num(data.repairCost) end
+    return nil
   end
   if not scanTip then
-    if not CreateFrame then return 0 end
+    if not CreateFrame then return nil end
     scanTip = CreateFrame("GameTooltip", "WearwiseScanTooltip", nil, "GameTooltipTemplate")
     if scanTip.SetOwner then scanTip:SetOwner(UIParent, "ANCHOR_NONE") end
   end
-  if not scanTip.SetInventoryItem then return 0 end
-  local _, _, cost = scanTip:SetInventoryItem("player", slot)
-  return num(cost) or 0
+  if not scanTip.SetInventoryItem then return nil end
+  local ok, _, _, cost = pcall(scanTip.SetInventoryItem, scanTip, "player", slot)
+  return ok and num(cost) or nil
 end
 
--- Durability of each equipped item: slot -> { id, pct }, and the lowest percentage. No tooltips: cheap.
+-- Durability of each equipped item: slot -> { id, pct }, the lowest percentage, and how many slots could not be
+-- read (hidden values). No tooltips: cheap.
 function W.Slots()
-  local out, lowest = {}, 100
+  local out, lowest, unknown = {}, 100, 0
   for _, slot in ipairs(SLOTS) do
     local cur, max = GetInventoryItemDurability(slot)
+    if (cur ~= nil and not num(cur)) or (max ~= nil and not num(max)) then unknown = unknown + 1 end
     cur, max = num(cur), num(max)
     if cur and max and max > 0 then
       local pct = cur * 100 / max
@@ -48,18 +51,18 @@ function W.Slots()
       out[slot] = { id = GetInventoryItemID and GetInventoryItemID("player", slot), pct = pct }
     end
   end
-  return out, lowest
+  return out, lowest, unknown
 end
 
--- Worn items: { slot, link, pct, cost }, most worn first; and the lowest percentage.
+-- Worn items: { slot, link, pct, cost (nil = unknown) }, most worn first; the lowest percentage; unreadable slots.
 function W.Items()
-  local slots, lowest = W.Slots()
+  local slots, lowest, unknown = W.Slots()
   local out = {}
   for slot, e in pairs(slots) do
     if e.pct < 100 then out[#out + 1] = { slot = slot, link = GetInventoryItemLink("player", slot), pct = e.pct, cost = W.RepairCost(slot) } end
   end
   table.sort(out, function(a, b) return a.pct < b.pct end)
-  return out, lowest
+  return out, lowest, unknown
 end
 
 -- Track wear per play time. Only the same item losing durability counts: repairs and gear swaps do not.
@@ -121,28 +124,40 @@ function W.Money(c)
 end
 
 local function help()
-  print_("/wear  worn items, repair cost and time left  ·  /wear warn on|off")
-  print_("/wear off  pauses warnings on this character (wear is still tracked quietly)  ·  /wear on  resumes")
+  local c = W.CMD or "/wearwise"
+  print_(c .. "  worn items, repair cost and time left  ·  " .. c .. " warn on|off")
+  print_(c .. " off  pauses warnings on this character (wear is still tracked quietly)  ·  " .. c .. " on  resumes")
 end
 
 function W.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
   if cmd == "help" then help()
-  elseif cmd == "off" or cmd == "pause" then W.char.paused = true; print_("Paused on this character. /wear on to resume.")
+  elseif cmd == "off" or cmd == "pause" then W.char.paused = true; print_("Paused on this character. " .. (W.CMD or "/wearwise") .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then W.char.paused = nil; print_("Resumed.")
   elseif cmd == "warn" then W.db.warn = arg ~= "off"; print_("Warnings " .. (W.db.warn and "on" or "off"))
   elseif cmd == "" then
-    if W.Paused() then print_("paused – /wear on to resume") end
-    local items, lowest = W.Items()
-    if #items == 0 then print_("All your gear is at full durability."); return end
-    local cost = 0
-    for _, e in ipairs(items) do cost = cost + e.cost end
-    local hours = W.HoursLeft(lowest)
-    local est = hours and string.format(", about %s of play until something breaks", hours >= 1 and string.format("%.1f h", hours) or (math.floor(hours * 60) .. " min")) or ""
-    print_(string.format("Lowest %d%%, repair about %s%s.", math.floor(lowest), W.Money(cost), est))
+    if W.Paused() then print_("paused – " .. (W.CMD or "/wearwise") .. " on to resume") end
+    local items, lowest, unknown = W.Items()
+    if #items == 0 then
+      if unknown > 0 then print_("Can't read your durability right now; try again out of combat.")
+      else print_("All your gear is at full durability.") end
+      return
+    end
+    local cost, costUnknown = 0, false
+    for _, e in ipairs(items) do if e.cost then cost = cost + e.cost else costUnknown = true end end
+    local repair
+    if costUnknown then repair = cost > 0 and ("at least " .. W.Money(cost)) or "cost unknown" else repair = "about " .. W.Money(cost) end
+    local est = ""
+    if lowest <= 0 then est = ", something is already broken"
+    else
+      local hours = W.HoursLeft(lowest)
+      est = hours and string.format(", about %s of play until something breaks", hours >= 1 and string.format("%.1f h", hours) or (math.max(1, math.floor(hours * 60)) .. " min")) or ""
+    end
+    print_(string.format("Lowest %d%%, repair %s%s.", math.floor(lowest), repair, est))
+    if unknown > 0 then print_(string.format("   %d item%s could not be read right now.", unknown, unknown == 1 and "" or "s")) end
     for i, e in ipairs(items) do
       if i > 6 then break end
-      print_(string.format("   %d%%  %s%s", math.floor(e.pct), e.link or ("slot " .. e.slot), e.cost > 0 and ("  " .. W.Money(e.cost)) or ""))
+      print_(string.format("   %d%%  %s%s", math.floor(e.pct), e.link or ("slot " .. e.slot), (e.cost or 0) > 0 and ("  " .. W.Money(e.cost)) or ""))
     end
   else help() end
 end
@@ -157,19 +172,45 @@ function W.OnEvent(_, e)
   end
 end
 
+-- Is a slash command free (not used by the game or another addon)?
+function W.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= W.Slash then return false end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "WEARWISE" and type(key) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+local function goodNum(v) return type(v) == "number" and v == v and v >= 0 and v < math.huge end
+
 function W.Init()
-  WearwiseDB = WearwiseDB or {}
-  for k, v in pairs(defaults) do if WearwiseDB[k] == nil then WearwiseDB[k] = (type(v) == "table") and {} or v end end
+  if type(WearwiseDB) ~= "table" then WearwiseDB = {} end
+  for k, v in pairs(defaults) do if type(WearwiseDB[k]) ~= type(v) then WearwiseDB[k] = (type(v) == "table") and {} or v end end
   W.db = WearwiseDB
   local key = (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
-  W.db.chars[key] = W.db.chars[key] or { played = 0, worn = 0 }
+  if type(W.db.chars[key]) ~= "table" then W.db.chars[key] = { played = 0, worn = 0 } end
   W.char = W.db.chars[key]
-  W.char.played, W.char.worn = tonumber(W.char.played) or 0, tonumber(W.char.worn) or 0
-  if type(W.char.warned) ~= "table" then W.char.warned = {} end
+  W.char.played = goodNum(tonumber(W.char.played)) and tonumber(W.char.played) or 0
+  W.char.worn = goodNum(tonumber(W.char.worn)) and tonumber(W.char.worn) or 0
+  if W.char.paused ~= true then W.char.paused = nil end
+  -- a fresh warned table: only the two warning levels, as true
+  local w = {}
+  if type(W.char.warned) == "table" then for _, lvl in ipairs(W.LEVELS) do if W.char.warned[lvl] == true then w[lvl] = true end end end
+  W.char.warned = w
   warned = W.char.warned
   W.Track()
   if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(60, function() W.Track() end) end
-  SLASH_WEARWISE1 = "/wear"; SLASH_WEARWISE2 = "/wearwise"
+  -- /wearwise always; the short /wear only when nothing else uses it
+  SLASH_WEARWISE1 = "/wearwise"
+  if W.SlashFree("/wear") then SLASH_WEARWISE2 = "/wear"; W.CMD = "/wear" else SLASH_WEARWISE2 = nil; W.CMD = "/wearwise" end
   SlashCmdList.WEARWISE = W.Slash
 end
 

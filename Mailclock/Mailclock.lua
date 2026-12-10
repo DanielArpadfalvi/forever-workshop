@@ -4,10 +4,9 @@
 -- within 3 days. /mailclock lists every character's mailbox. Account-wide, nothing is sent.
 Mailclock = {}
 local M = Mailclock
-M.VERSION = "0.1.3"
+M.VERSION = "0.1.4"
 M.SOON = 3 * 86400
 
-local defaults = { chars = {}, login = true }
 local key
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffa0c8ffMailclock|r " .. msg) end
@@ -29,11 +28,13 @@ function M.Scan(now)
   for i = 1, n do
     local ok, _, _, _, _, money, cod, daysLeft, hasItem = pcall(GetInboxHeaderInfo, i)
     daysLeft = ok and num(daysLeft)
-    if daysLeft then
-      local items = 0
-      if hasItem and not (issecretvalue and issecretvalue(hasItem)) then items = tonumber(hasItem) or 1 end
-      mail[#mail + 1] = { exp = now + math.floor(daysLeft * 86400), items = items, money = num(money) or 0, cod = num(cod) or 0 }
-    end
+    -- a letter that cannot be read (error, hidden value, not loaded yet) makes the whole read partial:
+    -- keep what is already known instead of storing a mailbox with letters missing or gold shown as none
+    if not daysLeft then return M.char.mail or {} end
+    local secretItem = hasItem ~= nil and issecretvalue and issecretvalue(hasItem)
+    if secretItem or (money ~= nil and not num(money)) or (cod ~= nil and not num(cod)) then return M.char.mail or {} end
+    local items = hasItem and (tonumber(hasItem) or 1) or 0
+    mail[#mail + 1] = { exp = now + math.floor(daysLeft * 86400), items = items, money = num(money) or 0, cod = num(cod) or 0 }
   end
   table.sort(mail, function(a, b) return a.exp < b.exp end)
   -- the mailbox shows at most 50 letters; the rest wait on the server and their expiry is not known yet
@@ -99,7 +100,8 @@ function M.LoginNote(now)
   if not M.db.login or paused() then return 0 end
   local soon = M.Soon(now)
   for _, e in ipairs(soon) do
-    print_(string.format("|cffffd060%s|r has mail with %s expiring in %s.", e.key == key and "You" or e.key, what(e.s), span(e.s.first - now)))
+    print_(string.format("|cffffd060%s|r %s mail with %s expiring in %s.", e.key == key and "You" or e.key, e.key == key and "have" or "has",
+      what(e.s), span(e.s.first - now)))
   end
   return #soon
 end
@@ -169,14 +171,64 @@ function M.OnEvent(_, e, initial, reloading)
   end
 end
 
+-- Saved data is rebuilt from known fields only: a damaged record or letter is dropped instead of breaking the
+-- login note or /mailclock.
+local function cnum(v, lo, hi) v = tonumber(v); if not v or v ~= v or v < lo or v > hi then return nil end return v end
+function M.Sanitize(db)
+  local out = { chars = {}, login = true }
+  if type(db) ~= "table" then return out end
+  if db.login == false then out.login = false end
+  if type(db.chars) == "table" then
+    local n = 0
+    for k, c in pairs(db.chars) do
+      if n >= 200 then break end
+      if type(k) == "string" and k ~= "" and type(c) == "table" then
+        local r = { mail = {}, checked = cnum(c.checked, 0, 4e9), more = math.floor(cnum(c.more, 0, 1e6) or 0) }
+        if c.paused == true then r.paused = true end
+        if type(c.mail) == "table" then
+          for _, m in ipairs(c.mail) do
+            if #r.mail >= 100 then break end
+            local exp = type(m) == "table" and cnum(m.exp, 0, 4e9)
+            if exp then
+              r.mail[#r.mail + 1] = { exp = exp, items = math.floor(cnum(m.items, 0, 100) or 0),
+                money = math.floor(cnum(m.money, 0, 1e12) or 0), cod = math.floor(cnum(m.cod, 0, 1e12) or 0) }
+            end
+          end
+          table.sort(r.mail, function(a, b) return a.exp < b.exp end)
+        end
+        out.chars[k] = r; n = n + 1
+      end
+    end
+  end
+  return out
+end
+
+-- Is a slash command already used by the game or another addon?
+function M.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= M.Slash then return true end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "MAILCLOCK" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function M.Init()
-  MailclockDB = MailclockDB or {}
-  for k, v in pairs(defaults) do if MailclockDB[k] == nil then MailclockDB[k] = (type(v) == "table") and {} or v end end
+  MailclockDB = M.Sanitize(MailclockDB)
   M.db = MailclockDB
   key = (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
   M.db.chars[key] = M.db.chars[key] or { mail = {} }
   M.char = M.db.chars[key]
-  SLASH_MAILCLOCK1 = "/mailclock"; SLASH_MAILCLOCK2 = "/mclock"
+  -- the long form always; the short /mclock only if nothing else uses it
+  SLASH_MAILCLOCK1 = "/mailclock"
+  if not M.SlashTaken("/mclock") then SLASH_MAILCLOCK2 = "/mclock" end
   SlashCmdList.MAILCLOCK = M.Slash
 end
 

@@ -2,7 +2,7 @@
 ## Title: Snagwise
 ## Notes: Known snags of WoW: Forever, before they bite. A dated, sourced list of the bugs players keep running into, one quiet line when one concerns where you are or what you do, live checks (far-away home server, warrior stance), your own marks across alts and bug report notes.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: SnagwiseDB
 ## SavedVariablesPerCharacter: SnagwiseCharDB
 ## X-License: MIT

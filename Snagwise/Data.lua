@@ -118,11 +118,7 @@ F.ENTRIES = {
     text = "The Ancient Sword cannot be looted again, item restoration does not list the blade, and GMs could not help.",
     wa = "Never destroy the blade.", waSrc = "players",
     who = { quests = { "Eluvi'ana" }, items = { "Ancient Skyborne Blade" } } },
-  { id = "vorsha", cat = "quest", title = "\"Vorsha the Lasher\" is listed as switched off",
-    src = "blizzard", last = "2026-11-05", n = 1, threads = { 2402363 },
-    text = "Blizzard's known issues (Nov 5) say this Ashenvale quest is disabled until a crash is fixed. A Nov 6 hotfix "
-      .. "resolved an issue with the quest, so it may be back; the list was not updated since.",
-    who = { faction = "Horde", zones = { "Ashenvale" }, quests = { "Vorsha the Lasher" } } },
+  -- "Vorsha the Lasher" is not listed: Blizzard struck it through on the Known Issues thread (resolved).
 
   -- Classes --------------------------------------------------------------------------------------------------------------
   { id = "ghost_wolf_ww", cat = "class", title = "Shaman: Ghost Wolf cancels Water Walking",

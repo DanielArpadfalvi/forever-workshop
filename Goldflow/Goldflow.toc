@@ -2,7 +2,7 @@
 ## Title: Goldflow
 ## Notes: Where does your money come from, and where does it go? Loot, quests, vendors, repairs, training and flights per session and per day.
 ## Author: Forever Workshop
-## Version: 0.1.2
+## Version: 0.1.3
 ## SavedVariables: GoldflowDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/goldflow

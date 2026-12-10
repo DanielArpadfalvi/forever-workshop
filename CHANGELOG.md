@@ -2,6 +2,35 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Snagwise 0.1.1 (2026-12-10)
+- Removed "Vorsha the Lasher": Blizzard marked it resolved on the Known Issues thread.
+- When another addon owns /snag, every hint now names /snagwise.
+
+## Update: Pullwise 0.1.1 (2026-12-10)
+- When a boss mod owns /pull, every hint and the window now name /pullwise, so they no longer start a pull timer.
+
+## Update: Goldflow 0.1.3 (2026-12-10)
+- Damaged saved data no longer breaks /gf.
+- /gf is only claimed when no other addon uses it; /goldflow always works.
+
+## Update: Tradebook 0.1.4 (2026-12-10)
+- A damaged trade log no longer breaks /trades; it is cleaned at login.
+- /trades is only used when no other addon has it; /tradebook always works.
+
+## Update: Mailclock 0.1.4 (2026-12-10)
+- The login note now says "You have mail"; a letter that cannot be read no longer erases a remembered mailbox.
+- Damaged saved data is cleaned at login; /mclock is only used when no other addon has it.
+
+## Update: Roomwise 0.1.4 (2026-12-10)
+- Damaged settings no longer cause errors on every bag change; they reset to defaults at login.
+- /room is only used when no other addon has it; /roomwise always works.
+
+## Update: Wayfarer Pack 1.13.5 (2026-12-10)
+- Includes Snagwise 0.1.1, Pullwise 0.1.1: see their notes above.
+
+## Update: Ledger Pack 1.6.2 (2026-12-10)
+- Includes Goldflow 0.1.3, Tradebook 0.1.4, Mailclock 0.1.4, Roomwise 0.1.4: see their notes above.
+
 ## Update: Trainward 0.1.1 (2026-12-10)
 - Hiding the interface with Alt+Z no longer dismisses a train alert; the card is still there when the UI comes back.
 - The description now says correctly that creatures targeting you are only noticed before a fight, never during it.

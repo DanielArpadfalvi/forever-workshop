@@ -6,7 +6,7 @@
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Roomwise = {}
 local R = Roomwise
-R.VERSION = "0.1.3"
+R.VERSION = "0.1.4"
 R.SHOW = 6
 
 local defaults = { warnAt = 3, keep = {} }
@@ -177,14 +177,52 @@ function R.OnEvent(_, e)
   end
 end
 
+-- Saved settings are rebuilt from known fields only: a damaged value falls back to the default instead of
+-- breaking every bag update.
+function R.Sanitize(db)
+  local out = { warnAt = defaults.warnAt, keep = {} }
+  if type(db) ~= "table" then return out end
+  local w = tonumber(db.warnAt)
+  if w and w == w and w >= 0 and w <= 200 then out.warnAt = math.floor(w) end
+  if type(db.keep) == "table" then
+    local n = 0
+    for id, name in pairs(db.keep) do
+      if n >= 500 then break end
+      id = tonumber(id)
+      if id and id > 0 and id == math.floor(id) and name then
+        out.keep[id] = (type(name) == "string" and name ~= "") and name or ("Item " .. id); n = n + 1
+      end
+    end
+  end
+  return out
+end
+
+-- Is a slash command already used by the game or another addon?
+function R.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= R.Slash then return true end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "ROOMWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function R.Init()
-  RoomwiseDB = RoomwiseDB or {}
-  for k, v in pairs(defaults) do if RoomwiseDB[k] == nil then RoomwiseDB[k] = (type(v) == "table") and {} or v end end
+  RoomwiseDB = R.Sanitize(RoomwiseDB)
   R.db = RoomwiseDB
-  RoomwiseCharDB = RoomwiseCharDB or {}
+  if type(RoomwiseCharDB) ~= "table" then RoomwiseCharDB = {} end
   R.char = RoomwiseCharDB
   warned = R.Space() <= R.db.warnAt   -- no warning right at login for bags that were already full
-  SLASH_ROOMWISE1 = "/room"; SLASH_ROOMWISE2 = "/roomwise"
+  -- the long form always; the short /room only if nothing else uses it
+  SLASH_ROOMWISE1 = "/roomwise"
+  if not R.SlashTaken("/room") then SLASH_ROOMWISE2 = "/room" end
   SlashCmdList.ROOMWISE = R.Slash
 end
 

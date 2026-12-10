@@ -4,14 +4,13 @@
 -- Per character; nothing is sent.
 Goldflow = {}
 local G = Goldflow
-G.VERSION = "0.1.2"
+G.VERSION = "0.1.3"
 G.LABELS = { loot = "Loot", quest = "Quests", vendor = "Vendor", repair = "Repairs", trainer = "Training", flight = "Flights",
   mail = "Mail", auction = "Auction house", trade = "Trade", other = "Other" }
 
 G.GRACE = 2              -- seconds after a window closes in which a money change still belongs to it
 G.RESUME = 600           -- a /reload or relog within 10 minutes goes on with the same session
 
-local defaults = { chars = {} }
 local open = {}           -- context -> true while a window is open
 local recent = {}         -- context -> GetTime() of a short-lived cause (quest, loot, repair)
 local session, lastMoney     -- session: { start = time(), seen = time(), src = { ... } } (saved per character)
@@ -151,15 +150,55 @@ function G.MailMoney(index)
   if ok and kind == "seller" then recent.ahMail = GetTime() end
 end
 
+-- A saved per-source table, rebuilt: only known sources with finite, non-negative copper sums survive.
+local function cleanSrc(t)
+  local out = {}
+  if type(t) ~= "table" then return out end
+  for src, e in pairs(t) do
+    if type(src) == "string" and G.LABELS[src] and type(e) == "table" then
+      local inc, o = tonumber(e.inc), tonumber(e.out)
+      if inc and o and inc == inc and o == o and inc >= 0 and o >= 0 and inc < 1e13 and o < 1e13 then
+        out[src] = { inc = inc, out = o }
+      end
+    end
+  end
+  return out
+end
+G.CleanSrc = cleanSrc
+
+function G.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "GOLDFLOW" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function G.Init()
-  GoldflowDB = GoldflowDB or {}
-  for k, v in pairs(defaults) do if GoldflowDB[k] == nil then GoldflowDB[k] = (type(v) == "table") and {} or v end end
+  if type(GoldflowDB) ~= "table" then GoldflowDB = {} end
+  if type(GoldflowDB.chars) ~= "table" then GoldflowDB.chars = {} end
   G.db = GoldflowDB
   local key = (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
-  G.db.chars[key] = G.db.chars[key] or { today = {} }
-  G.char = G.db.chars[key]
-  local s = G.char.session
-  if type(s) == "table" and type(s.src) == "table" and type(s.start) == "number" and time() - (s.seen or 0) <= G.RESUME then
+  local c = G.db.chars[key]
+  if type(c) ~= "table" then c = {} end
+  local s = c.session
+  local char = { day = type(c.day) == "string" and c.day or nil, today = cleanSrc(c.today) }
+  if type(s) == "table" and type(s.src) == "table" and type(s.start) == "number" and type(s.seen) == "number"
+      and time() - s.seen <= G.RESUME and s.start <= s.seen then
+    char.session = { start = s.start, seen = s.seen, src = cleanSrc(s.src) }
+  end
+  G.db.chars[key] = char
+  G.char = char
+  s = char.session
+  if s then
     session = s
   else
     G.NewSession()
@@ -168,8 +207,12 @@ function G.Init()
   if hooksecurefunc and RepairAllItems then hooksecurefunc("RepairAllItems", G.MarkRepair) end
   if hooksecurefunc and TakeInboxMoney then hooksecurefunc("TakeInboxMoney", G.MailMoney) end
   if hooksecurefunc and AutoLootMailItem then hooksecurefunc("AutoLootMailItem", G.MailMoney) end
-  SLASH_GOLDFLOW1 = "/gf"; SLASH_GOLDFLOW2 = "/goldflow"
-  SlashCmdList.GOLDFLOW = G.Slash
+  if not SlashCmdList.GOLDFLOW then
+    -- the long form always; the short /gf only when no other addon already uses it
+    SLASH_GOLDFLOW1 = "/goldflow"
+    if not G.SlashTaken("/gf") then SLASH_GOLDFLOW2 = "/gf" end
+    SlashCmdList.GOLDFLOW = G.Slash
+  end
 end
 
 G.frame = CreateFrame("Frame")

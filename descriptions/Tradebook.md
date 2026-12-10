@@ -8,7 +8,9 @@
 - **History:** `/trades` shows your last five, `/trades <name>` the trades with one player. The last 200 are kept.
 
 ## Commands
-`/trades` · `/trades <name>` · `/trades notify on|off` · `/trades clear` (also `/tradebook`)
+`/trades` · `/trades <name>` · `/trades notify on|off` · `/trades clear` · `/trades off|on` (pause the notes on one character)
+
+`/tradebook` always works; the short `/trades` is used only when no other addon has it.
 
 ## Notes
 - Nothing is sent to anyone; the log stays on your computer. Free and open source (MIT).

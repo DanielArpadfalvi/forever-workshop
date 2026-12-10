@@ -79,7 +79,7 @@ function W.ShowCard(c, sample)
   card.title:SetText(sample and "Pullwise: sample card" or "Pullwise")
   local text = W.CardColored(c)
   if sample then text = text .. "\n" .. GREY .. "Only a sample. /pull card off hides the real one.|r" end
-  card.text:SetText(text)
+  card.text:SetText(W.CmdText(text))
   fit(card, card.text, 60, 34)
   if not card:IsShown() then card:Show() end
 end
@@ -139,7 +139,7 @@ function W.WindowText(sortBy)
   end
   out[#out + 1] = ""
   out[#out + 1] = GREY .. "Health and mana are read before and after each fight, never during it. Your gear, buffs and luck change the next fight; these are your past fights, not a promise.|r"
-  return table.concat(out, "\n")
+  return W.CmdText(table.concat(out, "\n"))
 end
 
 function W.RedrawWindow()

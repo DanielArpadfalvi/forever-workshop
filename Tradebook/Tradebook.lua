@@ -4,10 +4,9 @@
 -- Useful when someone asks "did I already pay you?". Nothing is sent to anyone.
 Tradebook = {}
 local B = Tradebook
-B.VERSION = "0.1.3"
+B.VERSION = "0.1.4"
 B.KEEP = 200
 
-local defaults = { notify = true, log = {} }
 local snap            -- current trade snapshot
 local accepted        -- the snapshot taken when the first side pressed Trade (dropped when the game takes the accept back)
 local stale = false   -- the game took the accepts back since the offer was frozen
@@ -171,16 +170,64 @@ function B.OnEvent(_, e, a, b)
   end
 end
 
+-- Saved entries are rebuilt from known fields only: a damaged entry is dropped instead of breaking /trades.
+local function cleanItems(list)
+  local out = {}
+  if type(list) ~= "table" then return out end
+  for _, it in ipairs(list) do
+    if #out >= 6 then break end
+    if type(it) == "table" and type(it.name) == "string" and it.name ~= "" then
+      local c = tonumber(it.count) or 1
+      out[#out + 1] = { name = it.name, count = (c >= 1 and c < 1e6) and math.floor(c) or 1 }
+    end
+  end
+  return out
+end
+local function cleanMoney(v) v = tonumber(v) or 0; if v ~= v or v < 0 or v > 1e12 then return 0 end return math.floor(v) end
+
+function B.Sanitize(db)
+  local out = { notify = true, log = {} }
+  if type(db) ~= "table" then return out end
+  if db.notify == false then out.notify = false end
+  if type(db.log) == "table" then
+    for _, e in ipairs(db.log) do
+      if #out.log >= B.KEEP then break end
+      if type(e) == "table" and type(e.who) == "string" and e.who ~= "" then
+        out.log[#out.log + 1] = { who = e.who, t = tonumber(e.t) or 0, gave = cleanItems(e.gave), got = cleanItems(e.got),
+          gaveMoney = cleanMoney(e.gaveMoney), gotMoney = cleanMoney(e.gotMoney) }
+      end
+    end
+  end
+  return out
+end
+
+-- Is a slash command already used by the game or another addon?
+function B.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= B.Slash then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "TRADEBOOK" and type(key) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function B.Init()
-  TradebookDB = TradebookDB or {}
-  for k, v in pairs(defaults) do if TradebookDB[k] == nil then TradebookDB[k] = (type(v) == "table") and {} or v end end
+  TradebookDB = B.Sanitize(TradebookDB)
   B.db = TradebookDB
-  if type(B.db.log) ~= "table" then B.db.log = {} end
   if type(TradebookCharDB) ~= "table" then TradebookCharDB = {} end
   B.char = TradebookCharDB
   for _, ev in ipairs({ "TRADE_SHOW", "TRADE_PLAYER_ITEM_CHANGED", "TRADE_TARGET_ITEM_CHANGED", "TRADE_MONEY_CHANGED",
                         "TRADE_ACCEPT_UPDATE", "TRADE_CLOSED", "UI_INFO_MESSAGE", "PLAYER_REGEN_ENABLED" }) do B.frame:RegisterEvent(ev) end
-  SLASH_TRADEBOOK1 = "/trades"; SLASH_TRADEBOOK2 = "/tradebook"
+  -- the long form always; the short /trades only if nothing else uses it
+  SLASH_TRADEBOOK1 = "/tradebook"
+  if not B.SlashTaken("/trades") then SLASH_TRADEBOOK2 = "/trades" end
   SlashCmdList.TRADEBOOK = B.Slash
 end
 

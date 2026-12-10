@@ -39,7 +39,7 @@ end
 local function render()
   if not win or not win:IsShown() then return end
   local text, counts, _, ctx = F.ViewText(current)
-  win.text:SetText(text)
+  win.text:SetText(F.CmdText(text))
   local h = (win.text.GetStringHeight and tonumber(win.text:GetStringHeight())) or 400
   win.child:SetHeight(math.max(100, h + 10))
   win.title:SetText("Snagwise " .. F.VERSION .. ": " .. F.VIEW_TITLES[current])
@@ -50,7 +50,7 @@ local function render()
     b:SetText(view == current and ("> " .. label) or label)
   end
   if ctx and counts then F.SaveSummary(ctx, counts) end
-  win.drawn = text
+  win.drawn = F.CmdText(text)
 end
 F.Render = render
 

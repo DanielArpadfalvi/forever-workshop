@@ -15,7 +15,7 @@
 -- Read-only: no chat or addon messages, no item or cursor use, no protected calls, no chat hooks. Unknown stays unknown.
 Snagwise = Snagwise or {}
 local F = Snagwise
-F.VERSION = "0.1.0"
+F.VERSION = "0.1.1"
 F.CAP = 60                   -- Forever's level cap, even when the client says more
 F.STALE_DAYS = 14            -- after this many days the list says newer snags and fixes are missing
 F.SETTLE = 3                 -- seconds after a loading screen before the zone is read
@@ -65,7 +65,14 @@ F.session = session
 local function clockNow() return num(call(G("GetTime"))) or 0 end
 local function now() return num(call(G("GetServerTime"))) or num(call(G("time"))) or 0 end
 F.clockNow, F.now = clockNow, now
-local function say(msg) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff70c0a0Snagwise:|r " .. msg) end end
+-- The command this character answers to: /snag only when Snagwise claimed it.
+F.cmd = "/snagwise"
+function F.CmdText(s)
+  s = tostring(s or "")
+  if F.cmd ~= "/snag" then s = s:gsub("/snag%f[%W]", F.cmd) end
+  return s
+end
+local function say(msg) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff70c0a0Snagwise:|r " .. F.CmdText(msg)) end end
 F.say = say
 local function after(sec, fn) if C_Timer and C_Timer.After then C_Timer.After(sec, fn); return true end return false end
 local function plural(n, word, many) return n .. " " .. (n == 1 and word or (many or (word .. "s"))) end
@@ -1528,6 +1535,7 @@ end
 function F.RegisterSlash(claim)
   SLASH_SNAGWISE1 = "/snagwise"
   if claim and SLASH_SNAGWISE2 == nil and not F.SlashTaken("/snag") then SLASH_SNAGWISE2 = "/snag" end
+  F.cmd = (SLASH_SNAGWISE2 == "/snag") and "/snag" or "/snagwise"
   SlashCmdList.SNAGWISE = F.Slash
 end
 

@@ -11,7 +11,7 @@
 -- the first one after it), so nothing secret is needed. Per character, because the cost depends on class and gear.
 Pullwise = {}
 local W = Pullwise
-W.VERSION = "0.1.0"
+W.VERSION = "0.1.1"
 W.MAX_MOBS = 300         -- creatures remembered per character (the most recently fought are kept)
 W.MAX_FIGHTS = 20        -- fights kept per creature (the newest)
 W.MAX_STR = 60           -- longest saved string (bytes)
@@ -68,7 +68,14 @@ W.session = session
 local function clockNow() return num(call(api("GetTime"))) or 0 end
 local function now() return num(call(api("time"))) or 0 end
 W.clockNow, W.now = clockNow, now
-local function say(msg) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff8fc0e0Pullwise:|r " .. msg) end end
+-- The command this character answers to: /pull only when Pullwise claimed it (a boss mod's /pull is a pull timer).
+W.cmd = "/pullwise"
+function W.CmdText(s)
+  s = tostring(s or "")
+  if W.cmd ~= "/pull" then s = s:gsub("/pull%f[%W]", W.cmd) end
+  return s
+end
+local function say(msg) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff8fc0e0Pullwise:|r " .. W.CmdText(msg)) end end
 W.say = say
 local function after(sec, fn) if C_Timer and C_Timer.After then C_Timer.After(sec, fn) end end
 local function plural(n, word, many) return n .. " " .. (n == 1 and word or (many or (word .. "s"))) end
@@ -978,6 +985,7 @@ end
 function W.RegisterSlash(claim)
   SLASH_PULLWISE1 = "/pullwise"
   if claim and SLASH_PULLWISE2 == nil and not W.SlashTaken("/pull") then SLASH_PULLWISE2 = "/pull" end
+  W.cmd = (SLASH_PULLWISE2 == "/pull") and "/pull" or "/pullwise"
   SlashCmdList.PULLWISE = W.Slash
 end
 

@@ -2,7 +2,7 @@
 ## Title: Roomwise
 ## Notes: Bags full? Warns out of combat when space runs low and lists the stacks worth the least, so you know what to drop.
 ## Author: Forever Workshop
-## Version: 0.1.3
+## Version: 0.1.4
 ## SavedVariables: RoomwiseDB
 ## SavedVariablesPerCharacter: RoomwiseCharDB
 ## X-License: MIT

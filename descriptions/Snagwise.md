@@ -4,7 +4,7 @@
 
 ## What it does
 
-Snagwise carries 34 known snags as of December 9, 2026. Each snag says what happens, what players say helps, and how sure it is:
+Snagwise carries 33 known snags as of December 9, 2026. Each snag says what happens, what players say helps, and how sure it is:
 
 - **Blizzard known issue**: listed in Blizzard's own Known Issues thread.
 - **Confirmed by Customer Support, players say**: players quote a support reply that confirms it.

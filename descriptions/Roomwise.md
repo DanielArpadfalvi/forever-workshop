@@ -9,7 +9,9 @@
 - **Your keep list:** `/room keep <item>` hides an item from the list for good.
 
 ## Commands
-`/room` · `/room warn <n|off>` · `/room keep <item>` · `/room unkeep <item>` · `/room help` (also `/roomwise`)
+`/room` · `/room warn <n|off>` · `/room keep <item>` · `/room unkeep <item>` · `/room off|on` · `/room help`
+
+`/roomwise` always works; the short `/room` is used only when no other addon has it.
 
 ## Notes
 - Roomwise never deletes or sells anything: it only tells you.

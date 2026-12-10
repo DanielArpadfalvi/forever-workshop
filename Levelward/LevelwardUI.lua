@@ -186,12 +186,13 @@ end
 -- Main window -----------------------------------------------------------------------------------------------------------------------
 local VERDICT = { ok = GREEN .. "safe|r", margin = YELLOW .. "margin|r", ding = RED .. "past the cap|r", unknown = GREY .. "XP unknown|r", free = "" }
 
--- A bar of the room: "[#########-----]" relative to the level's XP.
+-- A bar of the room: "[#########-----]" relative to the level's XP. "|" is the escape character of game text, so each
+-- bar is written "||".
 function L.RoomBar(s, width)
   width = width or 30
   if not (s.active and s.max and s.max > 0 and s.reason == "at") then return "" end
   local used = math.max(0, math.min(width, math.floor((s.xp or 0) / s.max * width + 0.5)))
-  return GREY .. "[" .. "|r" .. YELLOW .. string.rep("|", used) .. "|r" .. GREEN .. string.rep("|", width - used) .. "|r" .. GREY .. "]|r"
+  return GREY .. "[" .. "|r" .. YELLOW .. string.rep("||", used) .. "|r" .. GREEN .. string.rep("||", width - used) .. "|r" .. GREY .. "]|r"
 end
 
 function L.MainText()

@@ -14,11 +14,11 @@ WoW: Forever players keep losing quest rewards to a dialog bug. "For the Horde!"
 - **`/claim check`:** quests in your log that offer a choice, those ready to turn in, and those whose rewards are still loading.
 
 ## Commands
-`/claim` window (quests in your log and receipts) · `/claim check` · `/claim last [n]` · `/claim ticket [n]` · `/claim test` · `/claim status` · `/claim block on|off` · `/claim auto on|off` · `/claim sound on|off` · `/claim learn on|off` · `/claim forget <questID>` · `/claim off` / `/claim on` · `/claim clear` · `/claim help`
+`/claim` window (quests in your log and receipts) · `/claim check` · `/claim last [n]` · `/claim ticket [n]` · `/claim test` · `/claim status` · `/claim block on|off` · `/claim auto on|off` · `/claim sound on|off` · `/claim learn on|off` · `/claim forget <questID>` · `/claim off` / `/claim on` · `/claim clear` · `/claim help` (also `/claimward`)
 
 ## Good to know
 - Claimward never picks a reward and never clicks Complete for you. It only covers the button with its own frame; nothing protected is touched.
-- Quiet: nothing in chat at login. In combat no panel opens and nothing is covered: you get one chat line instead. The panel has a close X, closes with Esc, and stays closed until something changes. `/claim auto off` swaps it for one chat line, `/claim block off` warns without covering the button, `/claim sound off` mutes it, and `/claim off` pauses it on this character.
+- Quiet: nothing in chat at login. In combat no panel opens and nothing new is covered: you get one chat line instead. The panel has a close X, closes with Esc, and stays closed until something changes. `/claim auto off` swaps it for one chat line, `/claim block off` warns without covering the button, `/claim sound off` mutes it, and `/claim off` pauses it on this character.
 - Rewards can differ by class, so a list seen only by a character of another class is a yellow note, never a block.
 - If Blizzard changes a quest's rewards on purpose, `/claim forget <questID>` (or Complete anyway) gets you past it.
 - Auto-turn-in addons can complete a quest before anyone sees the window. Claimward notes that in the receipt, but it cannot stop them.

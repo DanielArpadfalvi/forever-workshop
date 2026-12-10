@@ -3,30 +3,53 @@
 -- shows when it is ready, and at an innkeeper it tells you if you are already bound there. Account-wide; nothing is sent.
 Hearthbook = {}
 local H = Hearthbook
-H.VERSION = "0.1.3"
+H.VERSION = "0.1.4"
 H.HEARTHSTONE = 6948
-
-local defaults = { chars = {} }
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffffc070Hearthbook|r " .. msg) end
 H.print = print_
 
 function H.Key() return (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?") end
 local function me()
-  local c = H.db.chars[H.Key()] or {}
-  H.db.chars[H.Key()] = c
+  local c = H.db.chars[H.Key()]
+  if type(c) ~= "table" then c = {}; H.db.chars[H.Key()] = c end
   return c
+end
+
+local function isSecret(v) return issecretvalue ~= nil and issecretvalue(v) == true end
+
+-- Saved data comes back as a fresh, checked table: a damaged entry is dropped instead of breaking /hs.
+H.MAX_CHARS = 200
+function H.Clean(db)
+  local out = { chars = {} }
+  local n = 0
+  if type(db) == "table" and type(db.chars) == "table" then
+    for key, c in pairs(db.chars) do
+      if n >= H.MAX_CHARS then break end
+      if type(key) == "string" and key ~= "" and type(c) == "table" then
+        local e = {}
+        if type(c.bind) == "string" and c.bind ~= "" then e.bind = c.bind:sub(1, 100) end
+        if type(c.readyAt) == "number" and c.readyAt == c.readyAt and c.readyAt < math.huge and c.readyAt > -math.huge then e.readyAt = c.readyAt end
+        if type(c.class) == "string" then e.class = c.class:sub(1, 20) end
+        if c.paused == true then e.paused = true end
+        out.chars[key] = e; n = n + 1
+      end
+    end
+  end
+  return out
 end
 
 -- Paused on this character (/hs off): no tooltip line, no innkeeper line; binds and cooldowns are still noted quietly.
 function H.IsPaused() return H.db ~= nil and me().paused == true end
 
--- Seconds until the hearthstone is ready (0 if ready).
+-- Seconds until the hearthstone is ready (0 if ready), or nil when the client does not say (no answer, or a
+-- secret value in combat): unknown is not "ready".
 function H.Cooldown()
-  local start, duration
-  if C_Container and C_Container.GetItemCooldown then start, duration = C_Container.GetItemCooldown(H.HEARTHSTONE)
-  elseif GetItemCooldown then start, duration = GetItemCooldown(H.HEARTHSTONE) end
-  if not start or start == 0 or not duration or duration <= 1.5 then return 0 end
+  local f = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
+  if type(f) ~= "function" then return nil end
+  local ok, start, duration = pcall(f, H.HEARTHSTONE)
+  if not ok or isSecret(start) or isSecret(duration) or type(start) ~= "number" or type(duration) ~= "number" then return nil end
+  if start == 0 or duration <= 1.5 then return 0 end
   return math.max(0, start + duration - GetTime())
 end
 
@@ -34,7 +57,8 @@ function H.Update()
   local c = me()
   local bind = GetBindLocation and GetBindLocation()
   if bind and bind ~= "" then c.bind = bind end
-  c.readyAt = time() + math.floor(H.Cooldown() + 0.5)
+  local left = H.Cooldown()
+  if left then c.readyAt = time() + math.floor(left + 0.5) end   -- unknown: keep what was known
   local _, class = UnitClass("player")
   c.class = class or c.class
   return c
@@ -54,12 +78,16 @@ function H.TooltipItem(tt)
   local _, link = tt:GetItem()
   if not link or not link:find("item:" .. H.HEARTHSTONE .. ":") then return end
   local left = H.Cooldown()
+  if not left then return end
   tt:AddLine(left > 0 and ("Hearthbook: ready in " .. H.Left(left)) or "Hearthbook: ready", 1, 0.75, 0.44)
 end
 
+-- A line that names the command: /hs, or /hearthbook when /hs belongs to something else.
+local function say(msg) print_((msg:gsub("/hs", H.CMD or "/hearthbook"))) end
+
 local function help()
-  print_("/hs  every character's bind and cooldown  ·  /hs forget <character>")
-  print_("/hs off  pauses Hearthbook on this character (binds are still noted quietly)  ·  /hs on  resumes it")
+  say("/hs  every character's bind and cooldown  ·  /hs forget <character>")
+  say("/hs off  pauses Hearthbook on this character (binds are still noted quietly)  ·  /hs on  resumes it")
 end
 
 function H.Slash(msg)
@@ -67,10 +95,10 @@ function H.Slash(msg)
   local cmd, arg = text:match("^(%S*)%s*(.-)$")
   cmd = cmd:lower()
   if cmd == "off" or cmd == "pause" then
-    me().paused = true; print_("Paused on this character. /hs on to resume.")
+    me().paused = true; say("Paused on this character. /hs on to resume.")
   elseif cmd == "on" or cmd == "resume" then
     me().paused = nil; print_("On again for this character.")
-  elseif cmd == "" and H.IsPaused() then print_("paused – /hs on to resume (/hs list still lists your characters)")
+  elseif cmd == "" and H.IsPaused() then say("paused – /hs on to resume (/hs list still lists your characters)")
   elseif cmd == "help" then help()
   elseif cmd == "forget" then
     -- "Bob-RealmA" exactly, or "bob" when only one realm has a Bob
@@ -88,8 +116,9 @@ function H.Slash(msg)
     for key, c in pairs(H.db.chars) do list[#list + 1] = { key = key, c = c } end
     table.sort(list, function(a, b) if (a.key == mine) ~= (b.key == mine) then return a.key == mine end return a.key < b.key end)
     for _, e in ipairs(list) do
-      local left = (e.c.readyAt or 0) - now
-      print_(string.format("   %s%s|r: %s, %s%s|r", e.key == mine and "|cffffffff" or "", short(e.key), e.c.bind or "?", left > 0 and "|cffffd060" or "|cff40ff40", H.Left(left)))
+      local left = e.c.readyAt and (e.c.readyAt - now)
+      local when = left and ((left > 0 and "|cffffd060" or "|cff40ff40") .. H.Left(left)) or "|cff909090cooldown unknown"
+      print_(string.format("   %s%s|r: %s, %s|r", e.key == mine and "|cffffffff" or "", short(e.key), e.c.bind or "?", when))
     end
   else help() end
 end
@@ -109,9 +138,25 @@ function H.OnEvent(_, e, a1)
   end
 end
 
+-- Is a slash command free (not used by the game or another addon)?
+function H.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= H.Slash then return false end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "HEARTHBOOK" and type(key) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" or isSecret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function H.Init()
-  HearthbookDB = HearthbookDB or {}
-  for k, v in pairs(defaults) do if HearthbookDB[k] == nil then HearthbookDB[k] = (type(v) == "table") and {} or v end end
+  HearthbookDB = H.Clean(HearthbookDB)
   H.db = HearthbookDB
   H.Update()
   -- the Forever client (12.x) has no OnTooltipSetItem; it uses TooltipDataProcessor
@@ -120,7 +165,10 @@ function H.Init()
   elseif GameTooltip and GameTooltip.HookScript then
     pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetItem", H.TooltipItem)
   end
-  SLASH_HEARTHBOOK1 = "/hs"; SLASH_HEARTHBOOK2 = "/hearthbook"
+  -- /hearthbook always; the short /hs only when nothing else uses it
+  SLASH_HEARTHBOOK1 = "/hearthbook"; SLASH_HEARTHBOOK2 = nil
+  H.CMD = "/hearthbook"
+  if H.SlashFree("/hs") then SLASH_HEARTHBOOK2 = "/hs"; H.CMD = "/hs" end
   SlashCmdList.HEARTHBOOK = H.Slash
 end
 

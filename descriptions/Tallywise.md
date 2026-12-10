@@ -13,7 +13,7 @@ Two quests that both ask for 10 of the same item both show 10/10 with only 10 in
 - **`/tally mute <item>`:** silence an item you collect on purpose.
 
 ## Commands
-`/tally` window · `/tally list` · `/tally status` · `/tally if <quest name or ID>` · `/tally mute <item>` · `/tally unmute <item>` · `/tally mutes` · `/tally alert on|off` · `/tally panel on|off` · `/tally tooltip on|off` · `/tally all on|off` · `/tally sound on|off` · `/tally test` · `/tally off` / `/tally on` · `/tally help`
+`/tally` window · `/tally list` · `/tally status` · `/tally if <quest name or ID>` · `/tally mute <item>` · `/tally unmute <item>` · `/tally mutes` · `/tally alert on|off` · `/tally panel on|off` · `/tally tooltip on|off` · `/tally all on|off` · `/tally sound on|off` · `/tally test` · `/tally off` / `/tally on` · `/tally help` (also `/tallywise`)
 
 ## Good to know
 - Read-only: Tallywise reads your quest log, the quest window and your bag counts. It never clicks, moves, deletes or sends anything, and it touches no protected function.

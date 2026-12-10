@@ -11,7 +11,7 @@
 -- Out-of-combat quest and XP APIs only: no combat log, nothing sent, nothing automated.
 Levelward = {}
 local L = Levelward
-L.VERSION = "0.1.1"
+L.VERSION = "0.1.2"
 L.MAX_LOG = 40            -- XP gains kept per character
 L.MATCH_WAIT = 2          -- seconds an XP change waits for the message that explains it
 L.CONFIRM_WINDOW = 5      -- seconds the "click again" of Turn in anyway stays armed
@@ -463,12 +463,16 @@ end
 function L.OnLevelUp(newLevel)
   newLevel = num(newLevel)
   if not me then return end
-  after(0.5, function()
+  local levelAt = now()
+  -- an XP change no message explains is only recorded after MATCH_WAIT (as battleground or other): wait for it, so the
+  -- line names the gain that gave the level and not an older one
+  after(L.MATCH_WAIT + 0.5, function()
     L.LearnLevelXP()
     L.SaveAlt()
     local cap = me.cap
     if cap and newLevel and newLevel > cap and not L.XPDisabled() then
       local last = me.log[1]
+      if last and (num(last.t) or 0) < levelAt - 5 then last = nil end   -- from before this level: not the cause
       me.broken = { t = now(), level = newLevel, cap = cap, src = last and last.src, what = last and last.what, xp = last and last.xp }
       local line = string.format("you reached level %d (cap %d).", newLevel, cap)
       if last then line = line .. string.format(" Last XP: %s %s(%s).", L.SourceName(last.src), last.what and ("'" .. last.what .. "' ") or "", L.Num(last.xp)) end
@@ -781,7 +785,13 @@ function L.Init()
   db.xpTable = type(db.xpTable) == "table" and db.xpTable or {}
   for k, v in pairs(db.xpTable) do if type(k) ~= "number" or type(v) ~= "number" or v <= 0 then db.xpTable[k] = nil end end
   db.chars = type(db.chars) == "table" and db.chars or {}
-  for k, v in pairs(db.chars) do if type(k) ~= "string" or type(v) ~= "table" then db.chars[k] = nil end end
+  for k, v in pairs(db.chars) do
+    if type(k) ~= "string" or type(v) ~= "table" then db.chars[k] = nil
+    else
+      db.chars[k] = { name = str(v.name), realm = str(v.realm), class = str(v.class), level = num(v.level), cap = num(v.cap),
+        room = num(v.room), reason = str(v.reason), t = num(v.t), broken = v.broken == true or nil }
+    end
+  end
   LevelwardCharDB = type(LevelwardCharDB) == "table" and LevelwardCharDB or {}
   me = LevelwardCharDB
   if type(me.cap) ~= "number" or me.cap < 1 then me.cap = nil else me.cap = math.floor(me.cap) end
@@ -789,7 +799,10 @@ function L.Init()
   me.log = type(me.log) == "table" and me.log or {}
   for i = #me.log, 1, -1 do
     local e = me.log[i]
-    if type(e) ~= "table" or type(e.xp) ~= "number" then table.remove(me.log, i) end
+    if type(e) ~= "table" or not num(e.xp) then table.remove(me.log, i)
+    else
+      me.log[i] = { t = num(e.t), src = SRC[e.src] and e.src or "other", xp = e.xp, what = str(e.what), lvl = num(e.lvl) }
+    end
   end
   while #me.log > L.MAX_LOG do table.remove(me.log) end
   me.questXP = type(me.questXP) == "table" and me.questXP or {}
@@ -799,8 +812,13 @@ function L.Init()
   end
   if nq > 300 then me.questXP = {} end   -- abandoned quests pile up; the log reads them again
   me.told = type(me.told) == "table" and me.told or {}
-  if type(me.lastKill) ~= "table" or type(me.lastKill.xp) ~= "number" then me.lastKill = nil end
-  if type(me.broken) ~= "table" then me.broken = nil end
+  if type(me.lastKill) ~= "table" or not num(me.lastKill.xp) then me.lastKill = nil
+  else me.lastKill = { name = str(me.lastKill.name), xp = me.lastKill.xp, lvl = num(me.lastKill.lvl) } end
+  if type(me.broken) ~= "table" then me.broken = nil
+  else
+    local b = me.broken
+    me.broken = { t = num(b.t), level = num(b.level), cap = num(b.cap), src = SRC[b.src] and b.src or nil, what = str(b.what), xp = num(b.xp) }
+  end
   if type(me.bgXP) ~= "number" then me.bgXP = nil end
   if type(me.saves) ~= "number" then me.saves = 0 end
   L.db, L.me = db, me
@@ -912,6 +930,29 @@ function L.Slash(input)
   end
 end
 
+-- "/lvw" only if no other addon uses it; "/levelward" always.
+function L.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "LEVELWARD" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
+function L.RegisterSlash(claim)
+  SLASH_LEVELWARD1 = "/levelward"
+  if claim and SLASH_LEVELWARD2 == nil and not L.SlashTaken("/lvw") then SLASH_LEVELWARD2 = "/lvw" end
+  SlashCmdList.LEVELWARD = L.Slash
+end
+
 -- Event frame ------------------------------------------------------------------------------------------------------------------------
 local f = CreateFrame("Frame")
 L.eventFrame = f
@@ -927,13 +968,13 @@ function L.OnEvent(_, event, ...)
     local name = ...
     if isSecret(name) or name ~= "Levelward" then return end
     L.Init()
-    SLASH_LEVELWARD1 = "/lvw"; SLASH_LEVELWARD2 = "/levelward"
-    SlashCmdList.LEVELWARD = L.Slash
+    L.RegisterSlash()
     return
   end
   if not me then return end
   if event == "PLAYER_LOGIN" then
     session.combat = InCombatLockdown and InCombatLockdown() and true or false
+    L.RegisterSlash(true)   -- every addon is loaded now: claim /lvw if it is still free
     L.Snapshot()
     L.LearnLevelXP()
     L.SaveAlt()

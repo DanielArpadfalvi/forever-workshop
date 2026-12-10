@@ -9,7 +9,7 @@
 -- Read-only: quest log, quest window and bag counts out of combat. Nothing is sent, moved, clicked or automated.
 Tallywise = {}
 local W = Tallywise
-W.VERSION = "0.1.0"
+W.VERSION = "0.1.1"
 W.MAX_LOG = 200          -- quest log rows read at most
 W.MAX_OBJ = 12           -- objectives per quest
 W.MAX_REQ = 12           -- required items per turn-in window
@@ -891,6 +891,29 @@ function W.Slash(input)
   end
 end
 
+-- "/tally" only if no other addon uses it; "/tallywise" always.
+function W.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "TALLYWISE" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
+function W.RegisterSlash(claim)
+  SLASH_TALLYWISE1 = "/tallywise"
+  if claim and SLASH_TALLYWISE2 == nil and not W.SlashTaken("/tally") then SLASH_TALLYWISE2 = "/tally" end
+  SlashCmdList.TALLYWISE = W.Slash
+end
+
 -- Event frame ------------------------------------------------------------------------------------------------------------
 local f = CreateFrame("Frame")
 W.eventFrame = f
@@ -905,13 +928,13 @@ function W.OnEvent(_, event, ...)
     local name = ...
     if isSecret(name) or name ~= "Tallywise" then return end
     W.Init()
-    SLASH_TALLYWISE1 = "/tally"; SLASH_TALLYWISE2 = "/tallywise"
-    SlashCmdList.TALLYWISE = W.Slash
+    W.RegisterSlash()
     if W.InitUI then W.InitUI() end
     return
   end
   if not me then return end
   if event == "PLAYER_LOGIN" then
+    W.RegisterSlash(true)   -- every addon is loaded now: claim /tally if it is still free
     session.loginAt = clockNow()
     session.combat = InCombatLockdown and InCombatLockdown() and true or false
     -- the first read is a silent baseline: nothing is said at login

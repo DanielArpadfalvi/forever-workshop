@@ -2,6 +2,32 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Hearthbook 0.1.4 (2026-12-10)
+- An unknown hearthstone cooldown now shows as unknown instead of "ready", and damaged saved data no longer breaks /hs.
+- /hs is only claimed when no other addon uses it (/hearthbook always works).
+
+## Update: Spotwise 0.1.5 (2026-12-10)
+- /spot party now uses instance chat in dungeon-finder groups and handles chat lockdown and "|" or accented notes safely; /spot lists spots truly nearest first by yards.
+- Damaged saved spots are skipped, and /spot is only claimed when free (/spotwise always works).
+
+## Update: Rewindbook 0.1.1 (2026-12-10)
+- A /reload during combat or right after a loading screen no longer causes a false "missing" report, and putting a bag on is no longer counted as a loss.
+- Damaged saved data is repaired instead of silently stopping the addon, and /rewind is only claimed when free (/rewindbook always works).
+
+## Update: Claimward 0.1.1 (2026-12-10)
+- A fight no longer removes the Complete cover or wrongly says blocking is off, and a bag count the game cannot read is never reported as a missing reward.
+- /claimward always works; /claim is only taken if no other addon uses it. Damaged saved receipts are cleaned at login.
+
+## Update: Levelward 0.1.2 (2026-12-10)
+- The "you passed your cap" line now names the XP that really gave the level (battleground XP included), and the room bar in the window draws correctly.
+- /levelward always works; /lvw is only taken if no other addon uses it. Damaged saved entries are cleaned at login.
+
+## Update: Tallywise 0.1.1 (2026-12-10)
+- /tallywise always works; /tally is only taken if no other addon uses it.
+
+## Update: Wayfarer Pack 1.13.3 (2026-12-10)
+- Includes Hearthbook 0.1.4, Spotwise 0.1.5, Rewindbook 0.1.1, Claimward 0.1.1, Levelward 0.1.2, Tallywise 0.1.1: see their notes above.
+
 ## Update: Logkeeper 0.1.5 (2026-12-10)
 - The quest count now matches the game's, including quests under collapsed headers, so the nearly-full warning fires on time.
 - Quests turn gray at the correct level at 60, and /qlog steps aside if another addon already uses it (/logkeeper always works).

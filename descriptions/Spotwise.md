@@ -5,10 +5,12 @@
 ## What it does
 - **Coordinates:** your map coordinates under the minimap, always up to date.
 - **Saved spots:** `/spot add <note>` saves where you stand; `/spot` lists the spots in your zone, nearest first, with distance in yards and compass direction.
-- **Share on command:** `/spot party <n>` posts one spot to your group (or `/spot say <n>`), only when you type it.
+- **Share on command:** `/spot party <n>` posts one spot to your group chat (party, raid or instance), only when you type it. It never posts to /say or public channels.
 
 ## Commands
-`/spot` · `/spot add <note>` · `/spot del <n>` · `/spot all` · `/spot party <n>` · `/spot say <n>` · `/spot coords on|off`
+`/spot` · `/spot add <note>` · `/spot del <n>` · `/spot all` · `/spot party <n>` · `/spot hide` / `/spot show` (coordinates) · `/spot off` / `/spot on` (pause on this character) · `/spot help`
+
+`/spotwise` always works; the short `/spot` is used only when no other addon has it.
 
 ## Notes
 - Instances have no coordinates, so nothing is shown there.

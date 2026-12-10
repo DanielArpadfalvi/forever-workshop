@@ -2,7 +2,7 @@
 ## Title: Rewindbook
 ## Notes: A witness for server rollbacks: keeps a short journal of your loot, gold, skills and quests, notices at login when the server undid your progress (your played time went back), and lists exactly what is missing for a support ticket. Sends nothing.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: RewindbookDB
 ## SavedVariablesPerCharacter: RewindbookCharDB
 ## X-License: MIT

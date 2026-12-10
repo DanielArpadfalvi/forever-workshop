@@ -9,7 +9,9 @@
 - **At the innkeeper:** if you are already bound to that inn, one line tells you before you confirm.
 
 ## Commands
-`/hs` · `/hs forget <character>` · `/hs help` (also `/hearthbook`)
+`/hs` · `/hs forget <character>` · `/hs off` / `/hs on` (pause on this character) · `/hs help`
+
+`/hearthbook` always works; the short `/hs` is used only when no other addon has it.
 
 ## Notes
 - Each character is added the first time you log in with Hearthbook enabled.

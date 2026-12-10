@@ -41,7 +41,7 @@ function R.JournalText(limit)
     elseif (e.k == "item" or e.k == "money") and e.n and e.n < 0 then color = TAN end
     out[#out + 1] = color .. R.EntryLine(e) .. "|r"
   end
-  if #j > limit then out[#out + 1] = GREY .. string.format("and %d older line%s (/rewind last 50)", #j - limit, (#j - limit) == 1 and "" or "s") .. "|r" end
+  if #j > limit then out[#out + 1] = GREY .. string.format("and %d older line%s (%s last 50)", #j - limit, (#j - limit) == 1 and "" or "s", R.CMD or "/rewind") .. "|r" end
   return table.concat(out, "\n")
 end
 
@@ -199,7 +199,7 @@ function R.CardText(r)
     out[#out + 1] = GREY .. string.format("%d journal line%s from the lost minutes are in the report.", #r.events, #r.events == 1 and "" or "s") .. "|r"
   end
   out[#out + 1] = ""
-  out[#out + 1] = GREY .. "Rewindbook restores nothing; the report is for a support ticket. /rewind auto off: a chat line instead.|r"
+  out[#out + 1] = GREY .. "Rewindbook restores nothing; the report is for a support ticket. " .. (R.CMD or "/rewind") .. " auto off: a chat line instead.|r"
   return table.concat(out, "\n")
 end
 

@@ -9,25 +9,33 @@ local function SendChatMessage(...)
 end
 Spotwise = {}
 local S = Spotwise
-S.VERSION = "0.1.4"
+S.VERSION = "0.1.5"
 S.DIRS = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
 
 local defaults = { spots = {}, coords = true }
 local label, close
 
+S.MAX_SPOTS = 500
+
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff70e0b0Spotwise|r " .. msg) end
 S.print = print_
+-- A line that names the command: /spot, or /spotwise when /spot belongs to something else.
+local function say(msg) print_((msg:gsub("/spot", S.CMD or "/spotwise"))) end
+
+local function isSecret(v) return issecretvalue ~= nil and issecretvalue(v) == true end
+local function finite(v) return type(v) == "number" and not isSecret(v) and v == v and v < math.huge and v > -math.huge end
 
 -- mapID, x, y (0-1) of the player, or nil.
 function S.Where()
   if not (C_Map and C_Map.GetBestMapForUnit) then return nil end
   local map = C_Map.GetBestMapForUnit("player")
-  if not map then return nil end
+  if not finite(map) then return nil end
   local pos = C_Map.GetPlayerMapPosition(map, "player")
-  if not pos then return nil end
+  if not pos or isSecret(pos) then return nil end
   local x, y
   if pos.GetXY then x, y = pos:GetXY() else x, y = pos.x, pos.y end
-  if not x or (x == 0 and y == 0) then return nil end
+  -- a hidden (secret) or missing position is "no coordinates", never an error four times a second
+  if not finite(x) or not finite(y) or (x == 0 and y == 0) then return nil end
   return map, x, y
 end
 
@@ -48,18 +56,18 @@ end
 function S.Bearing(map, x1, y1, x2, y2)
   local ax, ay = world(map, x1, y1)
   local bx, by = world(map, x2, y2)
-  local dist
-  if ax and bx then dist = string.format("%d yd", math.floor(math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2) + 0.5))
-  else dist = string.format("%.1f map units", math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2) * 100) end
+  local dist, far
+  if ax and bx then far = math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2); dist = string.format("%d yd", math.floor(far + 0.5))
+  else far = math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2) * 100; dist = string.format("%.1f map units", far) end
   local dx, dy = x2 - x1, y2 - y1          -- map y grows southwards
-  if math.abs(dx) < 1e-4 and math.abs(dy) < 1e-4 then return "here", "" end
+  if math.abs(dx) < 1e-4 and math.abs(dy) < 1e-4 then return "here", "", 0 end
   local atan2 = math.atan2 or math.atan                 -- Lua 5.1 (WoW) has atan2
   local east, north = dx, -dy
   -- World positions do not depend on the map's shape (world x points north, world y points west).
   if ax and bx and (bx ~= ax or by ~= ay) then east, north = -(by - ay), bx - ax end
   local angle = math.deg(atan2(east, north)) % 360      -- 0 = north, clockwise
   local dir = S.DIRS[math.floor((angle + 22.5) / 45) % 8 + 1]
-  return dist, dir
+  return dist, dir, far
 end
 
 function S.Format(x, y) return string.format("%.1f, %.1f", x * 100, y * 100) end
@@ -67,6 +75,7 @@ function S.Format(x, y) return string.format("%.1f, %.1f", x * 100, y * 100) end
 function S.Add(note)
   local map, x, y = S.Where()
   if not map then print_("No coordinates here (instances have none)."); return nil end
+  if #S.db.spots >= S.MAX_SPOTS then say("You have " .. S.MAX_SPOTS .. " spots saved, the most Spotwise keeps. /spot del <n> makes room."); return nil end
   local spot = { map = map, x = x, y = y, note = (note ~= "" and note) or "Spot", t = time() }
   S.db.spots[#S.db.spots + 1] = spot
   print_(string.format("Saved #%d \"%s\" at %s %s.", #S.db.spots, spot.note, S.MapName(map), S.Format(x, y)))
@@ -80,8 +89,9 @@ function S.Here()
   local out = {}
   for n, s in ipairs(S.db.spots) do
     if s.map == map then
-      local dist, dir = S.Bearing(map, x, y, s.x, s.y)
-      out[#out + 1] = { n = n, spot = s, dist = dist, dir = dir, d2 = (s.x - x) ^ 2 + (s.y - y) ^ 2 }
+      -- nearest first by the distance shown (yards), not by map units: zone maps are not square
+      local dist, dir, far = S.Bearing(map, x, y, s.x, s.y)
+      out[#out + 1] = { n = n, spot = s, dist = dist, dir = dir, d2 = far or ((s.x - x) ^ 2 + (s.y - y) ^ 2) }
     end
   end
   table.sort(out, function(a, b) return a.d2 < b.d2 end)
@@ -114,12 +124,61 @@ end
 function S.SetCoords(on)
   S.db.coords = on
   S.Update()
-  print_(on and "Coordinates on." or "Coordinates hidden. /spot show brings them back.")
+  say(on and "Coordinates on." or "Coordinates hidden. /spot show brings them back.")
 end
 
 local function help()
-  print_("/spot  spots here  ·  /spot add <note>  ·  /spot del <n>  ·  /spot all  ·  /spot party <n>  ·  /spot hide|show  coordinates")
-  print_("/spot off  pause on this character  ·  /spot on  resume")
+  say("/spot  spots here  ·  /spot add <note>  ·  /spot del <n>  ·  /spot all  ·  /spot party <n>  ·  /spot hide|show  coordinates")
+  say("/spot off  pause on this character  ·  /spot on  resume")
+end
+
+-- Saved spots come back as a fresh, checked list: a damaged entry is dropped instead of breaking /spot.
+function S.Clean(list)
+  local out = {}
+  if type(list) ~= "table" then return out end
+  for _, s in ipairs(list) do
+    if #out >= S.MAX_SPOTS then break end
+    if type(s) == "table" and finite(s.map) and finite(s.x) and finite(s.y) then
+      local note = (type(s.note) == "string" and s.note ~= "") and s.note:sub(1, 200) or "Spot"
+      out[#out + 1] = { map = s.map, x = s.x, y = s.y, note = note, t = finite(s.t) and s.t or nil }
+    end
+  end
+  return out
+end
+
+-- Cut a string to at most n bytes without splitting a UTF-8 character.
+function S.Cut(text, n)
+  if #text <= n then return text end
+  text = text:sub(1, n)
+  local i = #text
+  while i > 0 and text:byte(i) >= 0x80 and text:byte(i) < 0xC0 do i = i - 1 end
+  if i > 0 and text:byte(i) >= 0xC0 then
+    local b = text:byte(i)
+    local need = (b >= 0xF0 and 4) or (b >= 0xE0 and 3) or 2
+    if #text - i + 1 < need then text = text:sub(1, i - 1) end
+  end
+  return text
+end
+
+-- The group's chat: instance chat in a dungeon-finder group, raid, or party.
+function S.GroupChannel()
+  if not (IsInGroup and IsInGroup()) then return nil end
+  local inst, home = LE_PARTY_CATEGORY_INSTANCE, LE_PARTY_CATEGORY_HOME
+  if inst and home and IsInGroup(inst) and not IsInGroup(home) then return "INSTANCE_CHAT" end
+  return (IsInRaid and IsInRaid()) and "RAID" or "PARTY"
+end
+
+-- The group line for one spot, within the 255-byte chat limit; "|" is doubled so the client takes it as text.
+function S.PartyLine(s)
+  local tail = string.format(": %s %s", S.MapName(s.map), S.Format(s.x, s.y))
+  local note = s.note:gsub("|", "||")
+  if #note + #tail > 255 then
+    note = S.Cut(note, math.max(0, 252 - #tail))
+    local pipes = #(note:match("|*$"))
+    if pipes % 2 == 1 then note = note:sub(1, -2) end   -- never leave half of a doubled "|"
+    note = note .. "..."
+  end
+  return note .. tail
 end
 
 function S.Slash(msg)
@@ -127,9 +186,9 @@ function S.Slash(msg)
   local cmd, rest = text:match("^(%S*)%s*(.-)$")
   cmd = cmd:lower()
   if cmd == "help" then help()
-  elseif cmd == "off" or cmd == "pause" then S.char.paused = true; S.Update(); print_("Paused on this character. /spot on to resume.")
+  elseif cmd == "off" or cmd == "pause" then S.char.paused = true; S.Update(); say("Paused on this character. /spot on to resume.")
   elseif cmd == "on" or cmd == "resume" then S.char.paused = nil; S.Update(); print_("On again.")
-  elseif cmd == "" and S.Paused() then print_("Paused – /spot on to resume.")
+  elseif cmd == "" and S.Paused() then say("Paused – /spot on to resume.")
   elseif cmd == "add" then S.Add(rest)
   elseif cmd == "coords" then S.SetCoords(rest:lower() ~= "off")
   elseif cmd == "hide" or cmd == "show" then S.SetCoords(cmd == "show")
@@ -142,19 +201,20 @@ function S.Slash(msg)
     local s = n and S.db.spots[n]
     if not s then print_("No spot #" .. rest .. "."); return end
     -- group chat only (a note may hold someone's name); the line is kept within the 255-character chat limit
-    local channel = (IsInRaid and IsInRaid()) and "RAID" or "PARTY"
-    if not (IsInGroup and IsInGroup()) then print_("You are not in a group."); return end
-    local tail = string.format(": %s %s", S.MapName(s.map), S.Format(s.x, s.y))
-    local note = s.note
-    if #note + #tail > 255 then note = note:sub(1, math.max(0, 252 - #tail)) .. "..." end
-    SendChatMessage(note .. tail, channel)
+    local channel = S.GroupChannel()
+    if not channel then print_("You are not in a group."); return end
+    if C_ChatInfo and C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown() == true then
+      print_("Chat is locked right now (combat in an instance). Try again in a moment."); return
+    end
+    local sent = pcall(SendChatMessage, S.PartyLine(s), channel)
+    if not sent then print_("The game did not take the message. Try again in a moment.") end
   elseif cmd == "all" then
-    if #S.db.spots == 0 then print_("No spots saved. /spot add <note> saves where you stand."); return end
+    if #S.db.spots == 0 then say("No spots saved. /spot add <note> saves where you stand."); return end
     for n, s in ipairs(S.db.spots) do print_(string.format("   #%d %s: %s %s", n, s.note, S.MapName(s.map), S.Format(s.x, s.y))) end
   elseif cmd == "" then
     local list, map = S.Here()
     if not list then print_("No coordinates here."); return end
-    if #list == 0 then print_("No spots saved in " .. S.MapName(map) .. ". /spot add <note> saves where you stand."); return end
+    if #list == 0 then say("No spots saved in " .. S.MapName(map) .. ". /spot add <note> saves where you stand."); return end
     for _, e in ipairs(list) do
       print_(string.format("   #%d %s: %s %s  |cffffffff%s|r", e.n, e.spot.note, e.dist, e.dir, S.Format(e.spot.x, e.spot.y)))
     end
@@ -165,11 +225,29 @@ function S.OnEvent(_, e)
   if e == "PLAYER_LOGIN" then S.Init() end
 end
 
+-- Is a slash command free (not used by the game or another addon)?
+function S.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= S.Slash then return false end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "SPOTWISE" and type(key) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" or isSecret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function S.Init()
-  SpotwiseDB = SpotwiseDB or {}
-  for k, v in pairs(defaults) do if SpotwiseDB[k] == nil then SpotwiseDB[k] = (type(v) == "table") and {} or v end end
+  if type(SpotwiseDB) ~= "table" then SpotwiseDB = {} end
+  for k, v in pairs(defaults) do if type(SpotwiseDB[k]) ~= type(v) then SpotwiseDB[k] = (type(v) == "table") and {} or v end end
+  SpotwiseDB.spots = S.Clean(SpotwiseDB.spots)
   S.db = SpotwiseDB
-  SpotwiseCharDB = SpotwiseCharDB or {}
+  if type(SpotwiseCharDB) ~= "table" then SpotwiseCharDB = {} end
   S.char = SpotwiseCharDB
   if Minimap and Minimap.CreateFontString then
     label = Minimap:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -184,7 +262,7 @@ function S.Init()
     close:SetScript("OnEnter", function(self)
       self:SetAlpha(1)
       GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-      GameTooltip:AddLine("Hide the coordinates (/spot show brings them back)")
+      GameTooltip:AddLine((("Hide the coordinates (/spot show brings them back)"):gsub("/spot", S.CMD or "/spotwise")))
       GameTooltip:Show()
     end)
     close:SetScript("OnLeave", function(self) self:SetAlpha(0.4); GameTooltip:Hide() end)
@@ -192,7 +270,10 @@ function S.Init()
     S.close = close
   end
   S.Update()
-  SLASH_SPOTWISE1 = "/spot"; SLASH_SPOTWISE2 = "/spotwise"
+  -- /spotwise always; the short /spot only when nothing else uses it
+  SLASH_SPOTWISE1 = "/spotwise"; SLASH_SPOTWISE2 = nil
+  S.CMD = "/spotwise"
+  if S.SlashFree("/spot") then SLASH_SPOTWISE2 = "/spot"; S.CMD = "/spot" end
   SlashCmdList.SPOTWISE = S.Slash
 end
 

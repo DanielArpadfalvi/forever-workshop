@@ -11,7 +11,7 @@
 -- Out-of-combat quest, item and money APIs only: no combat log, nothing sent, nothing automated.
 Claimward = {}
 local C = Claimward
-C.VERSION = "0.1.0"
+C.VERSION = "0.1.1"
 C.MAX_RECEIPTS = 60
 C.EXPECT_DAYS = 90        -- a remembered quest that never came back is forgotten after this many days
 C.LOAD_WAIT = 10          -- seconds to wait for "Retrieving item information" before calling a reward unloaded
@@ -100,14 +100,14 @@ function C.RequestItem(id)
   elseif GetItemInfo then call(GetItemInfo, id) end
 end
 
--- Items of one kind in your bags (not the bank).
+-- Items of one kind in your bags (not the bank). nil when the client cannot say (unknown is not zero).
 function C.CountItem(id)
   id = num(id)
-  if not id then return 0 end
+  if not id then return nil end
   local n
   if C_Item and C_Item.GetItemCount then n = num(call(C_Item.GetItemCount, id)) end
   if not n and GetItemCount then n = num(call(GetItemCount, id)) end
-  return n or 0
+  return n
 end
 
 local function money() return num(call(GetMoney)) end
@@ -416,7 +416,8 @@ function C.Blocks(state) return state == "missing" or state == "loading" or stat
 -- The turn-in window ----------------------------------------------------------------------------------------------------
 local function snapshotCounts(cur)
   local counts = {}
-  local function add(list) for _, e in ipairs(list or {}) do if e.id and not counts[e.id] then counts[e.id] = C.CountItem(e.id) end end end
+  -- false: the count could not be read (it is read again later, and never taken as 0)
+  local function add(list) for _, e in ipairs(list or {}) do if e.id and not counts[e.id] then counts[e.id] = C.CountItem(e.id) or false end end end
   add(cur.choices); add(cur.rewards)
   if cur.exp then add(cur.exp.choices); add(cur.exp.rewards) end
   return counts
@@ -477,7 +478,7 @@ function C.Decide(cur, first)
   local problem = C.Blocks(state)
   if C.Paused() then cur.blocked = false; return end
   if inCombat() then
-    cur.blocked = false
+    -- nothing new is covered or shown in combat; a cover that was already there stays (judged again after the fight)
     if first and problem then say(C.ChatLine(cur)) end
     return
   end
@@ -519,7 +520,7 @@ function C.Recheck(cur)
   C.Evaluate(cur)
   if cur.qid and cur.v.state ~= "missing" and #cur.choices > 0 then C.Learn(cur.qid, cur.title, cur.choices) end
   for _, list in ipairs({ cur.choices, cur.rewards }) do
-    for _, e in ipairs(list) do if e.id and not cur.before[e.id] then cur.before[e.id] = C.CountItem(e.id) end end
+    for _, e in ipairs(list) do if e.id and not cur.before[e.id] then cur.before[e.id] = C.CountItem(e.id) or false end end
   end
   if cur.v.state ~= before or C.Blocks(cur.v.state) then C.Decide(cur, false) end
   if cur.v.state == "loading" then C.ScheduleRecheck(cur) end
@@ -612,23 +613,35 @@ function C.Finish(cur)
     override = cur.override or nil, whileBlocked = cur.whileBlocked, unseen = cur.unseen, flags = {},
   }
   -- what arrived
-  local got = {}
+  local got, unknown = {}, {}
   if cur.before and not cur.unseen then
     for id, was in pairs(cur.before) do
-      local d = C.CountItem(id) - was
-      if d > 0 then got[#got + 1] = { id = id, n = d, name = C.ItemName(id) } end
+      local c = num(was) and C.CountItem(id)
+      if c then
+        local d = c - was
+        if d > 0 then got[#got + 1] = { id = id, n = d, name = C.ItemName(id) } end
+      else
+        unknown[id] = true   -- the count could not be read before or after: that is not "nothing arrived"
+      end
     end
     table.sort(got, function(a, b) return a.id < b.id end)
   end
   r.received = got
   local function gotId(id) for _, g in ipairs(got) do if g.id == id then return g.n end end return 0 end
+  local function known(id) return cur.before ~= nil and cur.before[id] ~= nil and not unknown[id] end
   if not cur.unseen then
     -- the item you picked (or the only one) should be in the bags now
-    local choiceIds, anyChoice = 0, false
-    for _, e in ipairs(cur.choices or {}) do if e.id then choiceIds = choiceIds + 1; if gotId(e.id) > 0 then anyChoice = true end end end
-    if choiceIds > 0 and not anyChoice then r.flags[#r.flags + 1] = "nochoice" end
+    local choiceIds, anyChoice, anyUnknown = 0, false, false
+    for _, e in ipairs(cur.choices or {}) do
+      if e.id then
+        choiceIds = choiceIds + 1
+        if gotId(e.id) > 0 then anyChoice = true end
+        if not known(e.id) then anyUnknown = true end
+      end
+    end
+    if choiceIds > 0 and not anyChoice and not anyUnknown then r.flags[#r.flags + 1] = "nochoice" end
     for _, e in ipairs(cur.rewards or {}) do
-      if e.id and gotId(e.id) < (e.n or 1) then
+      if e.id and known(e.id) and gotId(e.id) < (e.n or 1) then
         r.notReceived = r.notReceived or {}
         r.notReceived[#r.notReceived + 1] = slim(e)
       end
@@ -961,6 +974,27 @@ local function validList(l)
   return out
 end
 
+-- A saved receipt rebuilt from checked fields (nil when it is not a receipt).
+local FLAGS = { missing = true, unloaded = true, nochoice = true, reward = true, money = true, unseen = true }
+function C.CleanReceipt(r)
+  if type(r) ~= "table" or type(r.flags) ~= "table" then return nil end
+  local function list(l) if type(l) == "table" then return validList(l) end end
+  local c = {
+    t = num(r.t), qid = num(r.qid), title = str(r.title), npc = str(r.npc), zone = str(r.zone), tries = num(r.tries),
+    char = str(r.char), state = str(r.state) or "none", expected = list(r.expected), expectedRewards = list(r.expectedRewards),
+    shown = list(r.shown), shownRewards = list(r.shownRewards), missing = list(r.missing), notReceived = list(r.notReceived),
+    received = list(r.received) or {}, moneyGot = num(r.moneyGot), moneyExpected = num(r.moneyExpected),
+    override = r.override == true or nil, whileBlocked = r.whileBlocked == true or nil, unseen = r.unseen == true or nil,
+    problem = r.problem == true or nil, flags = {},
+  }
+  for _, f in ipairs(r.flags) do if FLAGS[f] then c.flags[#c.flags + 1] = f end end
+  if type(r.sources) == "table" then
+    c.sources = {}
+    for _, s in ipairs(r.sources) do if type(s) == "string" then c.sources[#c.sources + 1] = s end end
+  end
+  return c
+end
+
 function C.Init()
   ClaimwardDB = type(ClaimwardDB) == "table" and ClaimwardDB or {}
   db = ClaimwardDB
@@ -984,12 +1018,19 @@ function C.Init()
     if type(qid) ~= "number" or type(e) ~= "table" then me.expect[qid] = nil
     else e.choices, e.rewards = validList(e.choices), validList(e.rewards) end
   end
-  me.receipts = type(me.receipts) == "table" and me.receipts or {}
-  for i = #me.receipts, 1, -1 do
-    local r = me.receipts[i]
-    if type(r) ~= "table" or type(r.flags) ~= "table" then table.remove(me.receipts, i) end
+  local oldReceipts = type(me.receipts) == "table" and me.receipts or {}
+  me.receipts = {}
+  for _, r in ipairs(oldReceipts) do
+    local clean = C.CleanReceipt(r)
+    if clean and #me.receipts < C.MAX_RECEIPTS then me.receipts[#me.receipts + 1] = clean end
   end
-  while #me.receipts > C.MAX_RECEIPTS do table.remove(me.receipts) end
+  for _, k in pairs(db.known) do if type(k.title) ~= "string" then k.title = nil end end
+  for _, e in pairs(me.expect) do
+    if type(e.title) ~= "string" then e.title = nil end
+    if type(e.money) ~= "number" then e.money = nil end
+    if type(e.srcs) ~= "table" then e.srcs = nil end
+    if type(e.src) ~= "string" then e.src = nil end
+  end
   C.Prune()
   C.db, C.me = db, me
 end
@@ -1011,6 +1052,9 @@ function C.OnCombat(on)
     if C.HideForCombat then C.HideForCombat() end
   else
     if session.scanDirty then C.ScheduleScan() end
+    -- a turn-in window still open after the fight: judge it again (cover and panel follow the current state)
+    local cur = session.cur
+    if cur and not cur.turned and not cur.closed and cur.v then C.Decide(cur, false) end
     if session.pendingSay then local m = session.pendingSay; session.pendingSay = nil; if not C.Paused() then say(m) end end
   end
 end
@@ -1101,6 +1145,29 @@ function C.CheckCommand()
   if shown == 0 then say(#rows > 0 and "no quest in your log offers a reward choice." or "your quest log is empty.") end
 end
 
+-- "/claim" only if no other addon uses it; "/claimward" always.
+function C.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "CLAIMWARD" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
+function C.RegisterSlash(claim)
+  SLASH_CLAIMWARD1 = "/claimward"
+  if claim and SLASH_CLAIMWARD2 == nil and not C.SlashTaken("/claim") then SLASH_CLAIMWARD2 = "/claim" end
+  SlashCmdList.CLAIMWARD = C.Slash
+end
+
 -- Event frame -----------------------------------------------------------------------------------------------------------
 local f = CreateFrame("Frame")
 C.eventFrame = f
@@ -1115,13 +1182,13 @@ function C.OnEvent(_, event, ...)
     local name = ...
     if isSecret(name) or name ~= "Claimward" then return end
     C.Init()
-    SLASH_CLAIMWARD1 = "/claim"; SLASH_CLAIMWARD2 = "/claimward"
-    SlashCmdList.CLAIMWARD = C.Slash
+    C.RegisterSlash()
     return
   end
   if not me then return end
   if event == "PLAYER_LOGIN" then
     session.combat = InCombatLockdown and InCombatLockdown() and true or false
+    C.RegisterSlash(true)   -- every addon is loaded now: claim /claim if it is still free
     after(5, C.ScanLog)
   elseif event == "PLAYER_REGEN_DISABLED" then C.OnCombat(true)
   elseif event == "PLAYER_REGEN_ENABLED" then C.OnCombat(false)

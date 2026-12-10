@@ -17,6 +17,8 @@ WoW: Forever players keep reporting rollbacks: a disconnect that undoes a few mi
 ## Commands
 `/rewind` window (journal and reports) · `/rewind report` · `/rewind last [n]` · `/rewind status` · `/rewind test` · `/rewind auto on|off` · `/rewind sound on|off` · `/rewind names on|off` · `/rewind off` / `/rewind on` · `/rewind clear` · `/rewind help`
 
+`/rewindbook` always works; the short `/rewind` is used only when no other addon has it.
+
 ## Good to know
 - Rewindbook restores nothing and contacts no one: the report is for you and your ticket. It sends nothing and posts nothing.
 - Quiet: nothing in chat at login unless a rollback was found. Its own played-time requests do not print "Total time played" in chat. The card never opens in combat, closes with its X or Esc, `/rewind auto off` swaps it for one chat line, and `/rewind off` pauses it on this character (the journal still runs quietly).

@@ -8,7 +8,7 @@
 -- Built only on bag, money, experience, skill, quest and chat events out of combat: no combat log.
 Rewindbook = {}
 local R = Rewindbook
-R.VERSION = "0.1.0"
+R.VERSION = "0.1.1"
 R.MAX_JOURNAL = 500
 R.MAX_REPORTS = 20
 R.JOURNAL_DAYS = 7
@@ -42,7 +42,11 @@ local session = { ctx = {}, linger = {}, combat = false, dirty = false, checked 
 R.session = session
 
 local function now() return (time and time()) or 0 end
-local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff9fd0a0Rewindbook:|r " .. msg) end
+-- Lines that name /rewind say /rewindbook instead when /rewind belongs to another addon.
+local function say(msg)
+  if R.CMD and R.CMD ~= "/rewind" then msg = msg:gsub("/rewind", R.CMD):gsub(R.CMD .. "book", R.CMD) end
+  DEFAULT_CHAT_FRAME:AddMessage("|cff9fd0a0Rewindbook:|r " .. msg)
+end
 R.say = say
 function R.Paused() return me ~= nil and me.paused == true end
 local function inCombat()
@@ -191,12 +195,33 @@ function R.ScanEquipped(out, links)
   return out
 end
 
+-- The bags themselves, sitting in the bag slots, count as carried too: putting a bag on is not a loss.
+function R.ScanBagSlots(bags, out, links)
+  out = out or {}
+  local toInv = (C_Container and C_Container.ContainerIDToInventoryID) or _G.ContainerIDToInventoryID
+  for _, bag in ipairs(bags) do
+    if bag > 0 then
+      local inv = num(call(toInv, bag))
+      local id = inv and num(call(GetInventoryItemID, "player", inv))
+      if id then
+        out[id] = (out[id] or 0) + 1
+        if links then
+          local link = str(call(GetInventoryItemLink, "player", inv))
+          if link then links[id] = link end
+        end
+      end
+    end
+  end
+  return out
+end
+
 -- Bags plus equipped items. Returns nil when the bags cannot be read yet.
 function R.ScanCarried(links)
   local bags = R.BagLists()
   local out, slots = R.ScanBags(bags, links)
   if slots == 0 then return nil end
   R.ScanEquipped(out, links)
+  R.ScanBagSlots(bags, out, links)
   return out
 end
 
@@ -506,9 +531,9 @@ end
 function R.Live() return session.live end
 
 -- Bags changed: diff the carried counts (and the bank when it is open), turn moves between bags and bank into one line.
-function R.OnBags()
+function R.OnBags(force)
   if not session.live then return end
-  if inCombat() or session.hold then session.dirty = true; return end
+  if not force and (inCombat() or session.hold) then session.dirty = true; return end
   session.dirty = false
   local links = session.live.links
   local carried = R.ScanCarried(links)
@@ -662,6 +687,96 @@ end
 -- A saved snapshot must look like one (older or damaged files are ignored).
 function R.ValidSnap(s)
   return type(s) == "table" and type(s.carried) == "table" and type(s.t) == "number"
+end
+
+-- Saved data comes back fresh and checked: a damaged value is dropped instead of silently stopping the login check
+-- (every event runs inside pcall, so one bad number would otherwise turn the addon off without a word).
+local function fin(v) return type(v) == "number" and v == v and v < math.huge and v > -math.huge and v or nil end
+R.fin = fin
+local function cleanCounts(t)
+  if type(t) ~= "table" then return nil end
+  local out = {}
+  for id, n in pairs(t) do
+    if fin(id) and fin(n) and n > 0 then out[id] = math.floor(n) end
+  end
+  return out
+end
+
+function R.CleanSnap(s)
+  if not R.ValidSnap(s) or not fin(s.t) then return nil end
+  local out = { t = s.t, carried = cleanCounts(s.carried), links = {} }
+  if type(s.links) == "table" then
+    for id, l in pairs(s.links) do if fin(id) and type(l) == "string" then out.links[id] = l end end
+  end
+  out.money, out.xp, out.level, out.p = fin(s.money), fin(s.xp), fin(s.level), fin(s.p)
+  if type(s.skills) == "table" then
+    out.skills = {}
+    for name, rank in pairs(s.skills) do if type(name) == "string" and fin(rank) then out.skills[name] = rank end end
+  end
+  out.bank = cleanCounts(s.bank)
+  out.bankT = out.bank and fin(s.bankT) or nil
+  return out
+end
+
+-- Journal entries: the numbers each kind does arithmetic or %d formatting on must be numbers.
+local NUMERIC = { item = { "id", "n" }, move = { "id", "n" }, money = { "n" }, xp = { "n" }, level = { "from", "to" },
+  skill = { "from", "to" }, quest = { "id" } }
+local TEXT = { "ctx", "link", "to", "name", "title", "with", "from", "at" }
+function R.CleanEntry(e)
+  if type(e) ~= "table" or not fin(e.t) or type(e.k) ~= "string" then return nil end
+  local out = { t = e.t, k = e.k, p = fin(e.p), undone = (e.undone == true) or nil }
+  for _, f in ipairs(NUMERIC[e.k] or {}) do
+    if not fin(e[f]) then return nil end
+    out[f] = e[f]
+  end
+  for _, f in ipairs(TEXT) do
+    if out[f] == nil and type(e[f]) == "string" then out[f] = e[f]:sub(1, 300) end
+  end
+  if e.k == "learn" then out.spell, out.skill, out.recipe = fin(e.spell), (e.skill == true) or nil, (e.recipe == true) or nil end
+  if e.k == "quest" or e.k == "learn" then out.id = out.id or fin(e.id) end
+  return out
+end
+
+local function cleanList(list, each, cap)
+  local out = {}
+  if type(list) ~= "table" then return out end
+  for _, v in ipairs(list) do
+    local c = each(v)
+    if c then out[#out + 1] = c end
+  end
+  while cap and #out > cap do table.remove(out, 1) end
+  return out
+end
+
+local function cleanItem(it)
+  if type(it) ~= "table" or not fin(it.id) or not fin(it.n) then return nil end
+  return { id = it.id, n = it.n, link = type(it.link) == "string" and it.link or nil }
+end
+
+function R.CleanReport(r)
+  if type(r) ~= "table" or type(r.lost) ~= "table" or type(r.came) ~= "table" or type(r.kind) ~= "string" then return nil end
+  local L = r.lost
+  local out = { kind = r.kind, t = fin(r.t), from = fin(r.from), back = fin(r.back), pFrom = fin(r.pFrom), pTo = fin(r.pTo),
+    online = (r.online == true) or nil, hasLoss = (r.hasLoss == true) or nil, stale = (r.stale == true) or nil,
+    char = type(r.char) == "string" and r.char or nil, links = {} }
+  if type(r.links) == "table" then
+    for id, l in pairs(r.links) do if fin(id) and type(l) == "string" then out.links[id] = l end end
+  end
+  out.lost = { items = cleanList(L.items, cleanItem), money = fin(L.money), xp = fin(L.xp),
+    skills = cleanList(L.skills, function(x)
+      if type(x) == "table" and type(x.name) == "string" and fin(x.from) and fin(x.to) then return { name = x.name, from = x.from, to = x.to } end
+    end),
+    spells = cleanList(L.spells, function(x)
+      if type(x) == "table" then return { name = type(x.name) == "string" and x.name or nil, spell = fin(x.spell) } end
+    end),
+    quests = cleanList(L.quests, function(x)
+      if type(x) == "table" and fin(x.id) then return { id = x.id, title = type(x.title) == "string" and x.title or nil } end
+    end) }
+  if type(L.level) == "table" and fin(L.level.from) and fin(L.level.to) then out.lost.level = { from = L.level.from, to = L.level.to } end
+  out.came = { items = cleanList(r.came.items, cleanItem), money = fin(r.came.money) }
+  out.events = cleanList(r.events, R.CleanEntry, R.MAX_JOURNAL)
+  if out.kind == "rollback" and not out.back then out.back = 0 end
+  return out
 end
 
 -- Compare: the snapshot from your last logout against what the server gave you now -------------------------------------
@@ -948,8 +1063,10 @@ end
 
 function R.OnLogout()
   if not session.live then return end   -- the login check never ran: the old snapshot stays
-  if not inCombat() then R.OnBags() end
-  R.OnMoney(); R.OnXP()
+  -- The snapshot must be the state right now, even after a /reload in combat or during a played-time check:
+  -- a stale snapshot would make the next login report the potions you drank as missing.
+  session.hold = nil
+  R.OnBags(true); R.OnMoney(); R.OnXP(); R.OnSkills()
   session.live.t = now()
   session.live.p = R.PlayedNow()
   R.Note({ k = "logout" })
@@ -1000,27 +1117,16 @@ function R.Init()
   RewindbookDB = type(RewindbookDB) == "table" and RewindbookDB or {}
   db = RewindbookDB
   db.opts = type(db.opts) == "table" and db.opts or {}
-  for k, v in pairs(R.DEFAULTS) do if db.opts[k] == nil then db.opts[k] = v end end
   RewindbookCharDB = type(RewindbookCharDB) == "table" and RewindbookCharDB or {}
   me = RewindbookCharDB
-  me.journal = type(me.journal) == "table" and me.journal or {}
-  me.reports = type(me.reports) == "table" and me.reports or {}
-  for i = #me.journal, 1, -1 do
-    local e = me.journal[i]
-    if type(e) ~= "table" or type(e.t) ~= "number" or type(e.k) ~= "string" then table.remove(me.journal, i) end
-  end
-  for i = #me.reports, 1, -1 do
-    local r = me.reports[i]
-    if type(r) ~= "table" or type(r.lost) ~= "table" or type(r.lost.items) ~= "table" or type(r.came) ~= "table" then table.remove(me.reports, i)
-    else
-      r.events = type(r.events) == "table" and r.events or {}
-      for _, k in ipairs({ "skills", "spells", "quests" }) do r.lost[k] = type(r.lost[k]) == "table" and r.lost[k] or {} end
-      r.came.items = type(r.came.items) == "table" and r.came.items or {}
-    end
-  end
+  me.paused = (me.paused == true) or nil
+  me.journal = cleanList(me.journal, R.CleanEntry, R.MAX_JOURNAL)
+  me.reports = cleanList(me.reports, R.CleanReport)
   while #me.reports > R.MAX_REPORTS do table.remove(me.reports) end
+  me.snap = R.CleanSnap(me.snap)
+  for k, v in pairs(R.DEFAULTS) do if type(db.opts[k]) ~= "boolean" then db.opts[k] = v end end
   R.Prune()
-  session.prev = R.ValidSnap(me.snap) and me.snap or nil
+  session.prev = me.snap
   R.db, R.me = db, me
   R.BuildPatterns()
 end
@@ -1092,6 +1198,23 @@ function R.Slash(input)
   end
 end
 
+-- Is a slash command free (not used by the game or another addon)?
+function R.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= R.Slash then return false end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "REWINDBOOK" and type(key) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" or isSecret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 -- Event frame -------------------------------------------------------------------------------------------------------------
 local f = CreateFrame("Frame")
 R.eventFrame = f
@@ -1119,7 +1242,10 @@ function R.OnEvent(_, event, ...)
     local name = ...
     if isSecret(name) or name ~= "Rewindbook" then return end
     R.Init()
-    SLASH_REWINDBOOK1 = "/rewind"; SLASH_REWINDBOOK2 = "/rewindbook"
+    -- /rewindbook always; the short /rewind only when nothing else uses it
+    SLASH_REWINDBOOK1 = "/rewindbook"; SLASH_REWINDBOOK2 = nil
+    R.CMD = "/rewindbook"
+    if R.SlashFree("/rewind") then SLASH_REWINDBOOK2 = "/rewind"; R.CMD = "/rewind" end
     SlashCmdList.REWINDBOOK = R.Slash
     if hooksecurefunc and SendMail and not R.hooked then R.hooked = true; pcall(hooksecurefunc, "SendMail", function(to) pcall(R.OnSendMail, to) end) end
     return

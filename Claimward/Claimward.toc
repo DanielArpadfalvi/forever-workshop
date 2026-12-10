@@ -2,7 +2,7 @@
 ## Title: Claimward
 ## Notes: Guards your quest reward choice: remembers each quest's rewards, covers the Complete button when the turn-in window is missing some (or still loading), checks that the item and gold arrived, and keeps a receipt for a support ticket.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: ClaimwardDB
 ## SavedVariablesPerCharacter: ClaimwardCharDB
 ## X-License: MIT

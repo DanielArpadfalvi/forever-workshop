@@ -9,7 +9,7 @@
 -- Everything is read out of combat; nothing is cast or used for you.
 Ankhwise = {}
 local A = Ankhwise
-A.VERSION = "0.1.0"
+A.VERSION = "0.1.1"
 A.PREFIX = "Ankhwise"
 A.ANKH = 17030
 A.REINC = 20608
@@ -300,12 +300,25 @@ function A.Flush()
 end
 
 -- Group sharing ----------------------------------------------------------------------------------------------------------
+-- INSTANCE_CHAT in an instance-only group (battleground, dungeon finder), else RAID or PARTY.
 local function channel()
-  if call(IsInRaid) then return "RAID" end
-  if call(IsInGroup) then return "PARTY" end
-  return nil
+  local kind
+  if call(IsInRaid) then kind = "RAID" elseif call(IsInGroup) then kind = "PARTY" else return nil end
+  local i = call(IsInGroup, LE_PARTY_CATEGORY_INSTANCE or 2)
+  local h = call(IsInGroup, LE_PARTY_CATEGORY_HOME or 1)
+  if i == true and h == false then return "INSTANCE_CHAT" end
+  return kind
 end
 A.Channel = channel
+A.GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
+
+-- Chat is locked during some encounters on the 12.x client: nothing can be sent then.
+function A.Lockdown()
+  local f = api(C_ChatInfo, "InChatMessagingLockdown")
+  if type(f) ~= "function" then return false end
+  local okk, v = pcall(f)
+  return okk and v == true
+end
 
 -- S:1:<ready 0|1>:<seconds left>:<ankhs or ->:<kit ok 0|1>:<reincarnation known 0|1>
 function A.Payload(kit)
@@ -352,10 +365,13 @@ end
 
 function A.OnAddonMessage(prefix, msg, ch, sender)
   if secret(prefix) or prefix ~= A.PREFIX or type(msg) ~= "string" or secret(msg) then return end
+  if secret(ch) or not A.GROUP_CHANNELS[ch] then return end   -- no whispers: only the group's own channel
   local from = shortName(sender)
   if not from then return end
   local me = shortName(call(UnitName, "player"))
   if from == me then return end
+  local members = A.Roster()
+  if not members or not members[from] then return end      -- current group members only
   if msg == "Q" then
     if A.shaman and not A.IsPaused() and A.db.share and GetTime() - lastAnswer >= A.ANSWER_GAP then
       lastAnswer = GetTime()
@@ -459,9 +475,10 @@ function A.Tell()
   if not line then say("No shaman status to tell yet: /ankh ask first."); return false end
   local ch = channel()
   if not ch then say(line); return false end
+  if A.Lockdown() then say("chat is locked right now (boss fight); try again after it."); return false end
   local f = api(C_ChatInfo, "SendChatMessage")
-  if f then pcall(f, line, ch) end
-  return true
+  if not f then return false end
+  return pcall(f, line, ch) and true or false
 end
 
 -- Merchant ---------------------------------------------------------------------------------------------------------------
@@ -487,13 +504,18 @@ function A.ToBuy()
   return math.max(0, A.db.ankhs - have)
 end
 
--- Only ever called from the card's button (a click).
+-- Only ever called from the card's button (a click). The Ankh's place in the list is looked up again at the click
+-- (a merchant filter change moves items), and one click buys at most one stack.
 function A.BuyAnkhs()
+  if not A.merchantIndex then return 0 end
+  A.merchantIndex = A.MerchantAnkh()
   local n = A.ToBuy()
   if n <= 0 or inCombat() then return 0 end
-  local f = BuyMerchantItem or api(C_MerchantFrame, "BuyItem")
-  if not f then return 0 end
-  pcall(f, A.merchantIndex, n)
+  local stack = num(call(GetMerchantItemMaxStack, A.merchantIndex))
+  if stack and stack >= 1 then n = math.min(n, stack) end
+  local f = BuyMerchantItem
+  if type(f) ~= "function" then return 0 end
+  if not pcall(f, A.merchantIndex, n) then return 0 end
   return n
 end
 
@@ -583,10 +605,51 @@ function A.Slash(msg)
 end
 
 -- Events -----------------------------------------------------------------------------------------------------------------
+-- Is a slash command free (not used by the game or another addon)?
+function A.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= A.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "ANKHWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or secret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+-- Saved data is checked on load into fresh tables: wrong types and out-of-range values go back to the defaults.
+function A.Sanitize(db, cdb)
+  db = type(db) == "table" and db or {}
+  cdb = type(cdb) == "table" and cdb or {}
+  local d = {}
+  for k, v in pairs(DEFAULTS) do
+    if type(db[k]) == type(v) then d[k] = db[k] else d[k] = v end
+  end
+  if d.ankhs ~= d.ankhs or d.ankhs < 0 or d.ankhs > 20 or d.ankhs ~= math.floor(d.ankhs) then d.ankhs = DEFAULTS.ankhs end
+  local p = db.pos
+  if type(p) == "table" and type(p[1]) == "string" and #p[1] <= 20 and (p[2] == nil or type(p[2]) == "number") and (p[3] == nil or type(p[3]) == "number") then
+    d.pos = { p[1], p[2], p[3] }
+  end
+  local c = {}
+  if cdb.paused == true then c.paused = true end
+  local function n(v) return type(v) == "number" and v == v and v > 0 and v < 1e10 end
+  if n(cdb.reincReady) then c.reincReady = cdb.reincReady end
+  if n(cdb.reincCd) and cdb.reincCd >= 60 and cdb.reincCd <= 7200 then c.reincCd = cdb.reincCd end
+  if type(cdb.closedSig) == "string" and #cdb.closedSig <= 500 then c.closedSig = cdb.closedSig end
+  if type(cdb.had) == "table" then
+    c.had = {}
+    for _, key in ipairs(A.ELEMENTS) do if cdb.had[key] == true then c.had[key] = true end end
+  end
+  return d, c
+end
+
 function A.Init()
-  AnkhwiseDB = AnkhwiseDB or {}
-  for k, v in pairs(DEFAULTS) do if AnkhwiseDB[k] == nil then AnkhwiseDB[k] = v end end
-  AnkhwiseCharDB = AnkhwiseCharDB or {}
+  AnkhwiseDB, AnkhwiseCharDB = A.Sanitize(AnkhwiseDB, AnkhwiseCharDB)
   A.db, A.char = AnkhwiseDB, AnkhwiseCharDB
   local _, class = call(UnitClass, "player")
   A.shaman = class == "SHAMAN"
@@ -594,7 +657,9 @@ function A.Init()
   if A.char.reincReady and A.char.reincReady <= time() then A.char.reincReady = nil end
   local reg = api(C_ChatInfo, "RegisterAddonMessagePrefix")
   if reg then pcall(reg, A.PREFIX) end
-  SLASH_ANKHWISE1 = "/ankh"; SLASH_ANKHWISE2 = "/ankhwise"
+  -- /ankhwise always; the short /ankh only when nothing else uses it.
+  SLASH_ANKHWISE1 = "/ankhwise"
+  if A.SlashFree("/ankh") then SLASH_ANKHWISE2 = "/ankh" end
   SlashCmdList.ANKHWISE = A.Slash
   if not A.ticker and C_Timer and C_Timer.NewTicker then A.ticker = C_Timer.NewTicker(5, A.Tick) end
   A.ready = true

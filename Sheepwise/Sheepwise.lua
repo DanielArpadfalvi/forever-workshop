@@ -8,11 +8,10 @@
 
 local S = {}
 _G.Sheepwise = S
-S.VERSION = "0.1.1"
+S.VERSION = "0.1.2"
 S.PREFIX = "Sheepwise"
 
 local DEFAULTS = { tooltip = true, auto = true, world = false, icon = 5, zones = {} }
-local CHAR_DEFAULTS = { paused = nil }
 S.MAX_ZONE_MOBS = 300
 
 local db, cdb
@@ -57,14 +56,27 @@ local function knowsSpell(id)
   return false
 end
 
+-- Chat is locked during some encounters on the 12.x client: nothing can be sent then.
+function S.Lockdown()
+  local f = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  if not f then return false end
+  local ok, v = pcall(f)
+  return ok and v == true
+end
+
+-- Both senders return true when the message went out (a failing call or a refused send is false).
 local function sendChat(msg, kind)
-  if C_ChatInfo and C_ChatInfo.SendChatMessage then return C_ChatInfo.SendChatMessage(msg, kind) end
-  if SendChatMessage then return SendChatMessage(msg, kind) end
+  local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+  if not f then return false end
+  return pcall(f, msg, kind) and true or false
 end
 
 local function sendAddon(msg, kind)
-  if C_ChatInfo and C_ChatInfo.SendAddonMessage then return C_ChatInfo.SendAddonMessage(S.PREFIX, msg, kind) end
-  if SendAddonMessage then return SendAddonMessage(S.PREFIX, msg, kind) end
+  local f = (C_ChatInfo and C_ChatInfo.SendAddonMessage) or SendAddonMessage
+  if not f then return false end
+  local ok, r = pcall(f, S.PREFIX, msg, kind)
+  if not ok then return false end
+  return r == nil or r == true or r == 0   -- 0 = Enum.SendAddonMessageResult.Success on the 12.x client
 end
 
 function S.PlayerClass()
@@ -128,11 +140,19 @@ S.SHEEPABLE = {
   Humanoide = true, Bestia = true, ["Alimaña"] = true,  -- esES / itIT / ptBR
   ["Гуманоид"] = true, ["Животное"] = true, ["Существо"] = true, -- ruRU
 }
+-- Client languages whose sheepable type names are all in the list above. In any other language an unrecognised
+-- type is unknown, not "no".
+S.LOCALES = { enUS = true, enGB = true, deDE = true, frFR = true, esES = true, esMX = true, ruRU = true }
+function S.LocaleCovered()
+  local l = GetLocale and str(call(GetLocale))
+  return l == nil or S.LOCALES[l] == true
+end
 -- Verdict from a creature type alone: "Y" can be sheeped, "N" cannot, "?" type unknown.
 function S.TypeVerdict(ctype)
   ctype = str(ctype)
   if not ctype then return "?" end
   if S.SHEEPABLE[ctype] then return "Y" end
+  if not S.LocaleCovered() then return "?" end
   return "N"
 end
 
@@ -388,10 +408,16 @@ function S.ArmMark(btn, down)
   return okm
 end
 
+-- INSTANCE_CHAT in an instance-only group (battleground, dungeon finder), else RAID or PARTY.
 local function groupChannel()
-  if IsInRaid and IsInRaid() then return "RAID" end
-  if IsInGroup and IsInGroup() then return "PARTY" end
+  local kind
+  if IsInRaid and IsInRaid() then kind = "RAID" elseif IsInGroup and IsInGroup() then kind = "PARTY" else return nil end
+  local i = call(IsInGroup, LE_PARTY_CATEGORY_INSTANCE or 2)
+  local h = call(IsInGroup, LE_PARTY_CATEGORY_HOME or 1)
+  if i == true and h == false then return "INSTANCE_CHAT" end
+  return kind
 end
+S.GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 S.GroupChannel = groupChannel
 
 -- "Sheeping {moon}: <mob>" to the party or raid.
@@ -405,8 +431,8 @@ end
 function S.Tell()
   local ch = groupChannel()
   if not ch then say("you're not in a group."); return false end
-  sendChat(S.TellLine(), ch)
-  return true
+  if S.Lockdown() then say("chat is locked right now (boss fight); try again after it."); return false end
+  return sendChat(S.TellLine(), ch)
 end
 
 -- Sharing the sheet with Sheepwise users in the group (addon messages, one per mob) ------------------------------
@@ -428,22 +454,41 @@ function S.DecodeMob(msg)
     boss = parts[7] == "1" or nil, elite = parts[8] == "1" or nil }
 end
 
+-- The client lets an addon send about 10 messages at once and then about one a second; the rest of a sheet goes
+-- out one per second. Returns the number of mobs queued.
 S.SHARE_MAX = 40
+S.SHARE_BURST = 8
+local shareToken = 0
 function S.Share(zone)
   if not db then return 0 end
   local ch = groupChannel()
   if not ch then say("you're not in a group."); return 0 end
+  if S.Lockdown() then say("chat is locked right now (boss fight); try again after it."); return 0 end
   zone = zone or S.Where()
   local z = zone and S.Zone(zone)
   if not z then say("nothing noted for " .. tostring(zone) .. " yet."); return 0 end
-  local n = 0
+  local msgs = {}
   for _, r in ipairs(S.Rows(zone)) do
-    if n >= S.SHARE_MAX then break end
-    sendAddon(S.EncodeMob(zone, r.name, r.m), ch)
-    n = n + 1
+    if #msgs >= S.SHARE_MAX then break end
+    msgs[#msgs + 1] = S.EncodeMob(zone, r.name, r.m)
   end
-  say(("shared %d mobs of %s with the group's Sheepwise users."):format(n, zone))
-  return n
+  shareToken = shareToken + 1
+  local token = shareToken
+  local later = C_Timer and C_Timer.After
+  for i, m in ipairs(msgs) do
+    if i <= S.SHARE_BURST or not later then
+      sendAddon(m, ch)
+    else
+      later(i - S.SHARE_BURST, function()
+        if token ~= shareToken or groupChannel() ~= ch or S.Lockdown() then return end
+        sendAddon(m, ch)
+      end)
+    end
+  end
+  local rest = (later and #msgs > S.SHARE_BURST) and (#msgs - S.SHARE_BURST) or 0
+  say(("sending %d mobs of %s to the group's Sheepwise users%s."):format(#msgs, zone,
+    rest > 0 and (" (the last %d over %d seconds)"):format(rest, rest) or ""))
+  return #msgs
 end
 
 -- Is this sender in my group (and not me)?
@@ -460,12 +505,15 @@ end
 S.InMyGroup = inMyGroup
 
 -- Merges a shared mob: fills what you don't know; never overrides your own notes or sightings.
+S.MAX_ZONES = 200
 function S.OnAddonMessage(prefix, msg, channel, sender)
   if not db or paused() then return nil end
   if str(prefix) ~= S.PREFIX then return nil end
+  if not S.GROUP_CHANNELS[str(channel) or ""] then return nil end   -- no whispers: only the group's own channel
   if not inMyGroup(sender) then return nil end
   local d = S.DecodeMob(msg)
   if not d then return nil end
+  if not db.zones[d.zone] and countMobs(db.zones) >= S.MAX_ZONES then return nil end
   local z = S.Zone(d.zone, true)
   local m = z[d.name]
   if not m then
@@ -529,17 +577,54 @@ ev:RegisterEvent("CHAT_MSG_ADDON")
 ev:RegisterEvent("PLAYER_REGEN_DISABLED")
 ev:RegisterEvent("PLAYER_REGEN_ENABLED")
 
-function S.Init()
-  SheepwiseDB = type(SheepwiseDB) == "table" and SheepwiseDB or {}
-  SheepwiseCharDB = type(SheepwiseCharDB) == "table" and SheepwiseCharDB or {}
-  db, cdb = SheepwiseDB, SheepwiseCharDB
-  for k, v in pairs(DEFAULTS) do
-    if db[k] == nil then db[k] = (type(v) == "table") and {} or v end
+-- Saved sheets are checked on load into fresh tables: bad entries are dropped, sizes are capped.
+local function cleanMob(m)
+  if type(m) ~= "table" then return nil end
+  local function n(v) if type(v) == "number" and v == v and v > -1e9 and v < 1e10 then return v end end
+  local out = { seen = math.max(0, math.floor(n(m.seen) or 0)), poly = math.max(0, math.floor(n(m.poly) or 0)) }
+  if m.v == "Y" or m.v == "N" or m.v == "?" then out.v = m.v end
+  if type(m.t) == "string" and #m.t <= 80 then out.t = m.t end
+  if m.ov == "immune" or m.ov == "ok" then out.ov = m.ov end
+  out.lo, out.hi, out.last = n(m.lo), n(m.hi), n(m.last)
+  for _, k in ipairs({ "boss", "elite", "shared", "noted" }) do if m[k] == true then out[k] = true end end
+  return out
+end
+function S.Sanitize(sdb, scdb)
+  sdb = type(sdb) == "table" and sdb or {}
+  scdb = type(scdb) == "table" and scdb or {}
+  local d = { zones = {} }
+  for _, k in ipairs({ "tooltip", "auto", "world" }) do
+    if type(sdb[k]) == "boolean" then d[k] = sdb[k] else d[k] = DEFAULTS[k] end
   end
-  if type(db.zones) ~= "table" then db.zones = {} end
-  if type(db.icon) ~= "number" or db.icon < 1 or db.icon > 8 then db.icon = 5 end
-  for k, v in pairs(CHAR_DEFAULTS) do if cdb[k] == nil then cdb[k] = v end end
+  local icon = sdb.icon
+  d.icon = (type(icon) == "number" and icon >= 1 and icon <= 8 and icon == math.floor(icon)) and icon or 5
+  local zones = 0
+  if type(sdb.zones) == "table" then
+    for zname, z in pairs(sdb.zones) do
+      if zones >= S.MAX_ZONES then break end
+      if type(zname) == "string" and #zname <= 80 and type(z) == "table" then
+        local nz, count = {}, 0
+        for name, m in pairs(z) do
+          if count >= S.MAX_ZONE_MOBS then break end
+          local cm = type(name) == "string" and #name <= 80 and cleanMob(m)
+          if cm then nz[name] = cm; count = count + 1 end
+        end
+        d.zones[zname] = nz
+        zones = zones + 1
+      end
+    end
+  end
+  return d, { paused = scdb.paused == true or nil }
+end
+
+function S.Init()
+  SheepwiseDB, SheepwiseCharDB = S.Sanitize(SheepwiseDB, SheepwiseCharDB)
+  db, cdb = SheepwiseDB, SheepwiseCharDB
   S.db, S.cdb = db, cdb
+  -- /sheepwise always; the short /sheep only when nothing else uses it.
+  SLASH_SHEEPWISE1 = "/sheepwise"
+  if S.SlashFree("/sheep") then SLASH_SHEEPWISE2 = "/sheep" else SLASH_SHEEPWISE2 = nil end
+  SlashCmdList.SHEEPWISE = S.Slash
   if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then call(C_ChatInfo.RegisterAddonMessagePrefix, S.PREFIX)
   elseif RegisterAddonMessagePrefix then call(RegisterAddonMessagePrefix, S.PREFIX) end
 end
@@ -580,9 +665,24 @@ local function targetName()
   return info and info.name, info
 end
 
-SLASH_SHEEPWISE1 = "/sheep"
-SLASH_SHEEPWISE2 = "/sheepwise"
-SlashCmdList.SHEEPWISE = function(input)
+-- Is a slash command free (not used by the game or another addon)?
+function S.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= S.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "SHEEPWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or secret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+function S.Slash(input)
   if not db then return end
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = (cmd or ""):lower()

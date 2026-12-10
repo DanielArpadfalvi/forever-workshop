@@ -33,7 +33,8 @@ function H.CreateUI()
   if pos then ui:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4]) else ui:SetPoint("CENTER", UIParent, "CENTER", 260, 80) end
   tinsert(UISpecialFrames, "HeelwiseFrame")
   ui:Hide()
-  ui:SetScript("OnHide", function()
+  ui:SetScript("OnHide", function(f)
+    if f:IsShown() then return end   -- Alt+Z hid the whole interface: not a close by hand
     if not hiding then H.ClosedByHand() end
     autoShown = false
   end)

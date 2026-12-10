@@ -2,7 +2,7 @@
 ## Title: Aurawise
 ## Notes: Paladin duty sheet for groups: which paladin runs which aura in each subgroup, who keeps which Judgement up, who saves Divine Intervention and Lay on Hands for whom, shared by addon message and posted on a click.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: AurawiseDB
 ## SavedVariablesPerCharacter: AurawiseCharDB
 ## X-License: MIT

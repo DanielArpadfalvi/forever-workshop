@@ -56,7 +56,7 @@ function A.BuildCard()
 
   card.buy = button(card, "Buy Ankhs", 150, function()
     local n = A.BuyAnkhs()
-    if n > 0 then A.say(string.format("bought %d Ankh%s.", n, n == 1 and "" or "s")) end
+    if n > 0 then A.say(string.format("buying %d Ankh%s.", n, n == 1 and "" or "s")) end
     if C_Timer and C_Timer.After then C_Timer.After(0.5, A.Refresh) else A.Refresh() end
   end)
   card.buy:SetPoint("BOTTOMLEFT", 12, 40)
@@ -67,6 +67,7 @@ function A.BuildCard()
 
   -- closed by the player (X or Esc) after opening on its own: remember, so the same problems do not reopen it
   card:SetScript("OnHide", function()
+    if card:IsShown() then return end   -- the whole interface was hidden (Alt+Z): not a close
     if card.auto and not card.closingByAddon then A.OnClosedByUser(card.sig) end
     card.auto, card.closingByAddon = nil, nil
     A.cardReason = nil

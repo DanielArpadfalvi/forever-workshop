@@ -12,7 +12,9 @@
 - **At the ready check:** the window opens if your groups have gaps. After a fight, one line only if a buff is actually gone (deaths, dispels), not for timers running down.
 
 ## Commands
-`/prayer` (window) · `/prayer status` · `/prayer split` · `/prayer take fort|spirit|shadow|all 1-4` · `/prayer take auto` · `/prayer tell` (posts the split to party/raid) · `/prayer fort|spirit|shadow on|off` · `/prayer mine|all` · `/prayer hours 1-8` · `/prayer soon 1-30` · `/prayer prayat 2-5` · `/prayer warn on|off` · `/prayer auto on|off` · `/prayer sound on|off` · `/prayer off|on` · `/prayer help` (also `/prayerwise`)
+`/prayer` (window) · `/prayer status` · `/prayer split` · `/prayer take fort|spirit|shadow|all 1-4` · `/prayer take auto` · `/prayer tell` (posts the split to party/raid) · `/prayer fort|spirit|shadow on|off` · `/prayer mine|all` · `/prayer hours 1-8` · `/prayer soon 1-30` · `/prayer prayat 2-5` · `/prayer warn on|off` · `/prayer auto on|off` · `/prayer sound on|off` · `/prayer off|on` · `/prayer help`
+
+`/prayerwise` always works and takes the same options; the short `/prayer` is used only when no other addon already has it.
 
 ## Good to know
 - Nothing happens in combat: the window closes when a fight starts and never opens during one. Nothing is cast or bought for you.

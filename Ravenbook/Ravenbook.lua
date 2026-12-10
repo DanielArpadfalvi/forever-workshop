@@ -6,7 +6,7 @@
 -- how many Heavy Junkboxes an hour of picking brings. Never uses the combat log; nothing shows in combat.
 Ravenbook = {}
 local R = Ravenbook
-R.VERSION = "0.1.0"
+R.VERSION = "0.1.1"
 
 R.FACTION_ID = 349
 R.FACTION_NAME = "Ravenholdt"
@@ -38,7 +38,7 @@ R.ACTIVE_GAP = 120     -- picks closer than this count as continuous picking tim
 R.FIRST_PICK = 20      -- picking time credited to a pick after a break
 R.MAX_MOBS = 150
 
-local defaults = { alert = true, sound = false, tip = true, gain = {}, cap = {}, chars = {}, bands = {}, mobs = {} }
+local defaults = { alert = true, sound = false, tip = true, cap = {}, chars = {}, bands = {}, mobs = {} }
 local cdb                 -- RavenbookCharDB
 local session = { start = nil, picks = 0, boxes = {}, active = 0, last = nil, rep = 0 }
 local pending             -- last Pick Pocket cast waiting for its loot
@@ -60,6 +60,8 @@ R.IsSecret = secret
 local function num(v) if type(v) == "number" and not secret(v) then return v end end
 local function str(v) if type(v) == "string" and not secret(v) and v ~= "" then return v end end
 local function inCombat() return InCombatLockdown and InCombatLockdown() and true or false end
+local function plural(n, one, many) return n .. " " .. (n == 1 and one or many) end
+R.Plural = plural
 
 function R.IsPaused() return cdb and cdb.paused == true or false end
 
@@ -115,8 +117,10 @@ function R.ReadRep()
   return nil
 end
 
-function R.Gain(kind) return (R.db and num(R.db.gain[kind])) or R.DEFAULT_GAIN[kind] end
-function R.GainLearned(kind) return R.db and num(R.db.gain[kind]) ~= nil end
+-- What one turn-in gives is learned per character: racial bonuses (Diplomacy) differ between your characters.
+local function gains() return (cdb and type(cdb.gain) == "table") and cdb.gain or {} end
+function R.Gain(kind) return num(gains()[kind]) or R.DEFAULT_GAIN[kind] end
+function R.GainLearned(kind) return num(gains()[kind]) ~= nil end
 function R.CapIndex(kind) return (R.db and num(R.db.cap[kind])) or R.DEFAULT_CAP[kind] end
 function R.CapLearned(kind) return R.db and num(R.db.cap[kind]) ~= nil end
 function R.CapValue(kind)
@@ -383,7 +387,8 @@ function R.SettleTurnin()
   cdb.turnins[t.kind] = (cdb.turnins[t.kind] or 0) + 1
   if delta > 0 then
     local per = math.floor(delta / (t.kind == "emblem" and t.units or 1) + 0.5)
-    if per > 0 and per ~= num(R.db.gain[t.kind]) then R.db.gain[t.kind] = per end
+    cdb.gain = type(cdb.gain) == "table" and cdb.gain or {}
+    if per > 0 and per <= 5000 and per ~= num(cdb.gain[t.kind]) then cdb.gain[t.kind] = per end
     lastValue = now
   else
     local idx = R.StandingOf(now)
@@ -477,7 +482,7 @@ function R.PickLines()
   if s.picks > 0 then
     local parts = {}
     for _, b in ipairs(R.BOXES) do if (s.boxes[b.key] or 0) > 0 then parts[#parts + 1] = s.boxes[b.key] .. " " .. b.key end end
-    out[#out + 1] = string.format("This session: %d picks in %s of picking; boxes: %s.", s.picks, R.Hours(s.active / 3600),
+    out[#out + 1] = string.format("This session: %s in %s of picking; boxes: %s.", plural(s.picks, "pick", "picks"), R.Hours(s.active / 3600),
       #parts > 0 and table.concat(parts, ", ") or "none")
   else
     out[#out + 1] = "No Pick Pocket this session yet."
@@ -493,7 +498,7 @@ function R.PickLines()
       local r = R.Rate(b, bx.key)
       if r > 0 then parts[#parts + 1] = string.format("%s %.0f", bx.key, r * 100) end
     end
-    out[#out + 1] = string.format("  level %s: %d picks, %s", k, b.tries, #parts > 0 and table.concat(parts, ", ") or "no boxes")
+    out[#out + 1] = string.format("  level %s: %s, %s", k, plural(b.tries, "pick", "picks"), #parts > 0 and table.concat(parts, ", ") or "no boxes")
   end
   local best = R.BestMobs(5)
   if #best > 0 then
@@ -529,7 +534,8 @@ function R.AltLines()
   for _, k in ipairs(keys) do
     local e = R.db.chars[k]
     local st = e.value and R.STANDING[R.StandingOf(e.value)] or "?"
-    out[#out + 1] = string.format("%s: %s, %d emblems, %d Heavy Junkboxes", k, st, e.emblems or 0, e.heavy or 0)
+    out[#out + 1] = string.format("%s: %s, %s, %s", k, st, plural(e.emblems or 0, "emblem", "emblems"),
+      plural(e.heavy or 0, "Heavy Junkbox", "Heavy Junkboxes"))
   end
   return out
 end
@@ -542,11 +548,14 @@ function R.TooltipLines(id)
     local c = R.Counts()
     local held = c.heavy + c.heavyBank
     local _, p = R.PlanLines()
-    out[#out + 1] = string.format("Ravenholdt: 5 = +%s rep. You hold %d (%d turn-ins).", R.Gain("junk"), held, math.floor(held / 5))
+    local turns = math.floor(held / 5)
+    out[#out + 1] = string.format("Ravenholdt: 5 = +%s%s rep. You hold %d (%s).", R.Gain("junk"), R.GainLearned("junk") and "" or "?", held,
+      plural(turns, "turn-in", "turn-ins"))
     out[#out + 1] = p.exalted and string.format("Enough for Exalted; %d spare.", p.spare) or string.format("%s more needed for Exalted.", commas(p.boxesMore))
   elseif id == R.EMBLEM then
     local c = R.Counts()
-    out[#out + 1] = string.format("Ravenholdt: 1 = +%s rep until %s. You hold %d.", R.Gain("emblem"), R.STANDING[R.CapIndex("emblem")], c.emblems + c.emblemsBank)
+    out[#out + 1] = string.format("Ravenholdt: 1 = +%s%s rep until %s%s. You hold %d.", R.Gain("emblem"), R.GainLearned("emblem") and "" or "?",
+      R.STANDING[R.CapIndex("emblem")], R.CapLearned("emblem") and "" or "?", c.emblems + c.emblemsBank)
   elseif R.BOX_BY_ID[id] then
     out[#out + 1] = "Ravenholdt takes Heavy Junkboxes only. Lockpicking " .. R.BOX_BY_ID[id].lock .. "."
   end
@@ -608,7 +617,8 @@ function R.Slash(msg)
   elseif cmd == "gain" then
     local k, n = arg:match("^(%S+)%s+(%d+)$")
     if KIND[k] and tonumber(n) and tonumber(n) > 0 then
-      R.db.gain[KIND[k]] = tonumber(n); say(string.format("%s turn-in: %d reputation.", KIND[k] == "emblem" and "Emblem" or "Junkbox", tonumber(n)))
+      cdb.gain = type(cdb.gain) == "table" and cdb.gain or {}
+      cdb.gain[KIND[k]] = tonumber(n); say(string.format("%s turn-in: %d reputation.", KIND[k] == "emblem" and "Emblem" or "Junkbox", tonumber(n)))
     else say("Use /raven gain emblem 100  or  /raven gain box 50") end
   elseif cmd == "cap" then
     local k, s = arg:match("^(%S+)%s+(%S+)$")
@@ -627,16 +637,94 @@ function R.Slash(msg)
 end
 
 -- Events --------------------------------------------------------------------------------------------------------
-function R.Init()
-  RavenbookDB = type(RavenbookDB) == "table" and RavenbookDB or {}
-  for k, v in pairs(defaults) do
-    if RavenbookDB[k] == nil then RavenbookDB[k] = type(v) == "table" and {} or v end
+local function count(v, hi) v = num(v); if v and v == v and v >= 0 then return math.min(v, hi) end end
+
+local function cleanBucket(b)
+  if type(b) ~= "table" then return nil end
+  local out = { tries = math.floor(count(b.tries, 1e7) or 0), boxes = {}, money = count(b.money, 1e9) or 0,
+    level = count(b.level, 100), ctype = str(b.ctype) }
+  if type(b.boxes) == "table" then
+    for _, bx in ipairs(R.BOXES) do out.boxes[bx.key] = count(b.boxes[bx.key], 1e7) end
   end
+  return out
+end
+
+-- Saved data from disk: known keys, plain values, bounded sizes (always fresh tables).
+function R.Sanitize()
+  local db = type(RavenbookDB) == "table" and RavenbookDB or {}
+  for k, v in pairs(defaults) do
+    if type(db[k]) ~= type(v) then db[k] = type(v) == "table" and {} or v end
+  end
+  local cap = {}
+  for _, kind in ipairs({ "emblem", "junk" }) do
+    local i = num(db.cap[kind])
+    if i and i >= 1 and i <= 8 and i == math.floor(i) then cap[kind] = i end
+  end
+  db.cap = cap
+  local chars = {}
+  for k, e in pairs(db.chars) do
+    if type(k) == "string" and #k <= 80 and type(e) == "table" then
+      local v = num(e.value)
+      if v and not (v >= -42000 and v <= 42999) then v = nil end
+      chars[k] = { class = str(e.class), value = v,
+        emblems = count(e.emblems, 1e6) or 0, heavy = count(e.heavy, 1e6) or 0, t = num(e.t) or 0 }
+    end
+  end
+  db.chars = chars
+  local bands = {}
+  for k, b in pairs(db.bands) do
+    if type(k) == "string" and (k == "??" or k:match("^%d+%-%d+$")) then bands[k] = cleanBucket(b) end
+  end
+  db.bands = bands
+  local mobs, n = {}, 0
+  for k, m in pairs(db.mobs) do
+    if type(k) == "string" and #k <= 80 and n < R.MAX_MOBS then mobs[k] = cleanBucket(m); n = n + 1 end
+  end
+  db.mobs = mobs
+  db.gain = nil        -- 0.1.0 kept gains account-wide; they are per character now and relearned on the next turn-in
+  RavenbookDB = db
+  local c = type(RavenbookCharDB) == "table" and RavenbookCharDB or {}
+  if c.paused ~= true then c.paused = nil end
+  local g = {}
+  if type(c.gain) == "table" then
+    for _, kind in ipairs({ "emblem", "junk" }) do local v = count(c.gain[kind], 5000); if v and v > 0 then g[kind] = v end end
+  end
+  c.gain = g
+  c.picks, c.active = count(c.picks, 1e7) or 0, count(c.active, 1e9) or 0
+  local bx = {}
+  if type(c.boxes) == "table" then for _, b in ipairs(R.BOXES) do bx[b.key] = count(c.boxes[b.key], 1e7) end end
+  c.boxes = bx
+  local ti = {}
+  if type(c.turnins) == "table" then for _, kind in ipairs({ "emblem", "junk" }) do ti[kind] = count(c.turnins[kind], 1e6) end end
+  c.turnins = ti
+  RavenbookCharDB = c
+end
+
+-- Is a slash command free (not used by the game or another addon)?
+function R.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= R.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "RAVENBOOK" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or secret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+function R.Init()
+  R.Sanitize()
   R.db = RavenbookDB
-  RavenbookCharDB = type(RavenbookCharDB) == "table" and RavenbookCharDB or {}
   cdb = RavenbookCharDB
   lastValue = R.ReadRep()
-  SLASH_RAVENBOOK1, SLASH_RAVENBOOK2 = "/raven", "/ravenbook"
+  -- /ravenbook always; the short /raven only when nothing else uses it.
+  SLASH_RAVENBOOK1 = "/ravenbook"
+  if R.SlashFree("/raven") then SLASH_RAVENBOOK2 = "/raven" else SLASH_RAVENBOOK2 = nil end
   SlashCmdList.RAVENBOOK = R.Slash
   if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tip, data)
@@ -658,7 +746,7 @@ function R.OnEvent(_, e, a1, a2, a3)
     pcall(R.Snapshot)
   elseif R.IsPaused() then return
   elseif e == "UNIT_SPELLCAST_SUCCEEDED" then
-    if str(a1) == "player" and num(a3) == R.PICK_POCKET then R.OnPick(now(), targetInfo()) end
+    if str(a1) == "player" and num(a3) == R.PICK_POCKET then R.OnPick(now(), targetInfo()) else return end
   elseif e == "CHAT_MSG_LOOT" then
     if str(a1) then R.OnLoot(a1, now()) end
   elseif e == "QUEST_COMPLETE" then R.BeforeTurnin()

@@ -12,7 +12,9 @@
 - **Counts your sheeps:** your own Polymorph casts (any rank, Pig or Turtle) are counted per mob.
 
 ## Commands
-`/sheep` (open or close the sheet) · `/sheep status` · `/sheep check` · `/sheep mark` · `/sheep tell` · `/sheep share` · `/sheep immune | ok | clear` · `/sheep icon <1-8 or name>` · `/sheep tooltip on|off` · `/sheep auto on|off` · `/sheep world on|off` (also note outdoor mobs) · `/sheep forget here | forget all confirm` · `/sheep off | on` (pause on this character) · `/sheep help` (also `/sheepwise`)
+`/sheep` (open or close the sheet) · `/sheep status` · `/sheep check` · `/sheep mark` · `/sheep tell` · `/sheep share` · `/sheep immune | ok | clear` · `/sheep icon <1-8 or name>` · `/sheep tooltip on|off` · `/sheep auto on|off` · `/sheep world on|off` (also note outdoor mobs) · `/sheep forget here | forget all confirm` · `/sheep off | on` (pause on this character) · `/sheep help`
+
+`/sheepwise` always works and takes the same options; the short `/sheep` is used only when no other addon already has it.
 
 ## Good to know
 - Reads a mob's name, level, classification and creature type, only out of combat. In combat it does nothing but count your own Polymorph casts.

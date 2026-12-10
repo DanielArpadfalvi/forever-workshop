@@ -7,14 +7,16 @@
 -- The checklist window lives in HeelwiseUI.lua.
 Heelwise = {}
 local H = Heelwise
-H.VERSION = "0.1.0"
+H.VERSION = "0.1.1"
 H.SLOTS = 10                    -- pet action bar
 H.QUIET = 10                    -- seconds after login / reload: remember what is wrong, say nothing
 H.ENTER_DELAY = 4               -- after a loading screen the pet comes back a moment later
 H.CALL_PET = 883
 H.GROWL_IDS = { [2649] = true, [14916] = true, [14917] = true, [14918] = true, [14919] = true, [14920] = true, [14921] = true }
 H.DAZE_IDS = { [13159] = "Aspect of the Pack", [5118] = "Aspect of the Cheetah" }
-H.STANCES = { PET_MODE_AGGRESSIVE = "aggressive", PET_MODE_DEFENSIVE = "defensive", PET_MODE_PASSIVE = "passive", PET_MODE_ASSIST = "assist" }
+H.CHEETAH = 5118                -- dazes only the hunter; the Pack dazes the whole party
+H.STANCES = { PET_MODE_AGGRESSIVE = "aggressive", PET_MODE_DEFENSIVE = "defensive", PET_MODE_PASSIVE = "passive", PET_MODE_ASSIST = "assist",
+  PET_MODE_DEFENSIVEASSIST = "defensive" }
 H.STANCE_NAME = { aggressive = "Aggressive", defensive = "Defensive", passive = "Passive", assist = "Assist" }
 H.GROWL = "@growl"              -- Growl's key in a setup, whatever the client calls it
 
@@ -155,10 +157,10 @@ function H.DazeAspect()
       name, sid = r[1], r[10]
       if name == nil then break end
     else break end
-    if sid and H.DAZE_IDS[sid] then return name or H.DAZE_IDS[sid] end
+    if sid and H.DAZE_IDS[sid] then return name or H.DAZE_IDS[sid], sid end
     if name then
       for id, fallback in pairs(H.DAZE_IDS) do
-        if name == (spellName(id) or fallback) then return name end
+        if name == (spellName(id) or fallback) then return name, id end
       end
     end
   end
@@ -261,10 +263,11 @@ function H.Evaluate(ctx, pet, strong)
   end
   if ctx.kind == "group" then
     if H.db and H.db.aspect then
-      local a = H.DazeAspect()
+      local a, aid = H.DazeAspect()
       if a then
+        local who = aid == H.CHEETAH and "you are dazed when hit" or "everyone near you in the group is dazed when hit"
         out[#out + 1] = { key = "aspect:" .. a, row = "aspect", value = a,
-          text = ("|cffff6060%s|r is on: everyone in the group is dazed when hit. Switch to Hawk before the pull."):format(a) }
+          text = ("|cffff6060%s|r is on: %s. Switch to Hawk before the pull."):format(a, who) }
       end
     end
     if strong and H.db and H.db.pet and pet and knowsCallPet() and not call(IsMounted) and not call(UnitOnTaxi, "player")
@@ -479,15 +482,69 @@ function H.OnEvent(_, e, a1, a2)
   end
 end
 
+-- A saved setup from disk: only known stances and plain ability keys survive (fresh table).
+function H.SanitizeProfile(p)
+  if type(p) ~= "table" then return nil end
+  local out = { auto = {}, names = {} }
+  if type(p.stance) == "string" and H.STANCE_NAME[p.stance] then out.stance = p.stance end
+  if type(p.avoid) == "table" then
+    for st, v in pairs(p.avoid) do
+      if H.STANCE_NAME[st] and v == true then out.avoid = out.avoid or {}; out.avoid[st] = true end
+    end
+  end
+  local n = 0
+  if type(p.auto) == "table" then
+    for k, v in pairs(p.auto) do
+      if type(k) == "string" and #k <= 64 and type(v) == "boolean" and n < 20 then
+        out.auto[k] = v; n = n + 1
+        local nm = type(p.names) == "table" and p.names[k]
+        if type(nm) == "string" and #nm <= 64 then out.names[k] = nm end
+      end
+    end
+  end
+  return out
+end
+
+function H.Sanitize()
+  HeelwiseDB = type(HeelwiseDB) == "table" and HeelwiseDB or {}
+  for k, v in pairs(defaults) do if type(HeelwiseDB[k]) ~= type(v) then HeelwiseDB[k] = v end end
+  if HeelwiseDB.where ~= "instance" and HeelwiseDB.where ~= "everywhere" then HeelwiseDB.where = "instance" end
+  local pos = HeelwiseDB.pos
+  if pos ~= nil and not (type(pos) == "table" and type(pos[1]) == "string" and type(pos[2]) == "string"
+      and type(pos[3]) == "number" and type(pos[4]) == "number" and math.abs(pos[3]) < 5000 and math.abs(pos[4]) < 5000) then
+    HeelwiseDB.pos = nil
+  end
+  HeelwiseCharDB = type(HeelwiseCharDB) == "table" and HeelwiseCharDB or {}
+  if HeelwiseCharDB.paused ~= true then HeelwiseCharDB.paused = nil end
+  local old = type(HeelwiseCharDB.profiles) == "table" and HeelwiseCharDB.profiles or {}
+  HeelwiseCharDB.profiles = { solo = H.SanitizeProfile(old.solo), group = H.SanitizeProfile(old.group) }
+end
+
+-- Is a slash command free (not used by the game or another addon)?
+function H.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= H.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "HEELWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or secret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function H.Init()
-  HeelwiseDB = HeelwiseDB or {}
-  for k, v in pairs(defaults) do if HeelwiseDB[k] == nil then HeelwiseDB[k] = v end end
-  HeelwiseCharDB = HeelwiseCharDB or {}
-  HeelwiseCharDB.profiles = HeelwiseCharDB.profiles or {}
+  H.Sanitize()
   H.db = HeelwiseDB
   local _, class = call(UnitClass, "player")
   H.isHunter = class == "HUNTER"
-  SLASH_HEELWISE1 = "/heel"; SLASH_HEELWISE2 = "/heelwise"
+  -- /heelwise always; the short /heel only when nothing else uses it.
+  SLASH_HEELWISE1 = "/heelwise"
+  if H.SlashFree("/heel") then SLASH_HEELWISE2 = "/heel" else SLASH_HEELWISE2 = nil end
   SlashCmdList.HEELWISE = H.Slash
   if not H.isHunter then return end
   for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE", "READY_CHECK", "UNIT_PET", "PET_BAR_UPDATE",

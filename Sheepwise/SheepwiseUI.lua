@@ -77,6 +77,7 @@ local function build()
   if UISpecialFrames then table.insert(UISpecialFrames, "SheepwiseFrame") end
   -- closing an auto-opened sheet keeps it closed for that place this session
   ui:SetScript("OnHide", function()
+    if ui:IsShown() then return end   -- the whole interface was hidden (Alt+Z): not a close
     if ui.zone and ui.auto then S.closedFor[ui.zone] = true end
     S.ReleaseMark()
   end)

@@ -12,7 +12,7 @@
 - **Your part:** when a plan arrives you get one line with your duty, and out of combat a short note if you run a different aura than planned (not while mounted, at most every 10 minutes).
 
 ## Commands
-`/aw` (the sheet) · `/aw fill` · `/aw clear` · `/aw set <paladin> <aura>` · `/aw judge <paladin> <wisdom|crusader|light|justice|none>` · `/aw di <paladin> <target>` · `/aw loh <paladin> <target>` · `/aw profile raid|caster|fire|frost|shadow` · `/aw dicount 1|2` · `/aw check` · `/aw me` · `/aw send` · `/aw post` · `/aw whisper` · `/aw remind on|off` · `/aw sound on|off` · `/aw auto on|off` · `/aw off|on` · `/aw help` (also `/aurawise`)
+`/aw` (the sheet) · `/aw fill` · `/aw clear` · `/aw set <paladin> <aura>` · `/aw judge <paladin> <wisdom|crusader|light|justice|none>` · `/aw di <paladin> <target>` · `/aw loh <paladin> <target>` · `/aw profile raid|caster|fire|frost|shadow` · `/aw dicount 1|2` · `/aw check` · `/aw me` · `/aw send` · `/aw post` · `/aw whisper` · `/aw remind on|off` · `/aw sound on|off` · `/aw auto on|off` · `/aw off|on` · `/aw help` (`/aurawise` always works; `/aw` only when no other addon uses it)
 
 ## Good to know
 - Blessings are not part of it: use your blessing addon for those.

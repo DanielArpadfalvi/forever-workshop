@@ -15,7 +15,7 @@ local function plain(v) if v == nil or (issecretvalue and issecretvalue(v)) then
 
 Aurawise = {}
 local A = Aurawise
-A.VERSION = "0.1.0"
+A.VERSION = "0.1.1"
 A.PREFIX = "Aurawise"
 A.SYMBOL_OF_DIVINITY = 17033
 A.DI_IDS = { 19752 }
@@ -24,6 +24,9 @@ A.STALE_PLAN = 6 * 3600     -- a saved plan older than this is from an earlier r
 A.REMIND_GAP = 600          -- the same "you run the wrong aura" note at most every 10 minutes
 A.STATUS_GAP = 10           -- status broadcasts at most this often
 A.REOPEN_GAP = 900          -- a window you closed is not opened again by a new plan for 15 minutes
+A.QUIET = 10                -- seconds after login / reload / a loading screen: no aura notes
+A.QUERY_GAP = 3             -- answers to "who has Aurawise?" at most this often
+A.BURST = 8                 -- addon messages sent at once; the rest follow one a second (client throttle)
 
 A.AURAS = {
   { key = "dev",    name = "Devotion Aura",          short = "Devotion",      ids = { 465, 10290, 643, 10291, 1032, 10292, 10293 } },
@@ -62,7 +65,8 @@ A.info = {}        -- [name] = status from that paladin's Aurawise (addon messag
 local incoming = {} -- [sender] = plan being received
 local queue = {}
 local lastRemind = {}
-local lastStatus, lastAuraCheck = -100, -100
+local lastStatus, lastAuraCheck, lastQuery = -100, -100, -100
+local quietUntil = 0
 A.closedAt = nil
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cfff4d27aAurawise|r " .. msg) end
@@ -401,7 +405,7 @@ function A.AutoPlan(roster, old, profileKey, current, diCount)
     local best
     for _, m in ipairs(roster) do
       local r = A.REZ_ORDER[m.class or ""]
-      if r and m.name ~= c.p.name and not targeted[m.name] and not plan.di[m.name] and m.online then
+      if r and not targeted[c.p.name] and m.name ~= c.p.name and not targeted[m.name] and not plan.di[m.name] and m.online then
         if not best or r < best.r or (r == best.r and m.name < best.m.name) then best = { m = m, r = r } end
       end
     end
@@ -583,17 +587,38 @@ function A.Fill()
 end
 
 -- Addon messages -----------------------------------------------------------------------------
+-- INSTANCE_CHAT in an instance-only group (battleground), else RAID or PARTY.
 local function groupChannel()
-  if IsInRaid and IsInRaid() then return "RAID" end
-  if IsInGroup and IsInGroup() then return "PARTY" end
+  local kind
+  if IsInRaid and IsInRaid() then kind = "RAID" elseif IsInGroup and IsInGroup() then kind = "PARTY" else return nil end
+  local inst, home = LE_PARTY_CATEGORY_INSTANCE, LE_PARTY_CATEGORY_HOME
+  if inst and home and IsInGroup then
+    local ok1, i = pcall(IsInGroup, inst)
+    local ok2, h = pcall(IsInGroup, home)
+    if ok1 and ok2 and i == true and h == false then return "INSTANCE_CHAT" end
+  end
+  return kind
+end
+A.GroupChannel = groupChannel
+A.GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
+
+-- Chat is locked during some encounters on the 12.x client.
+function A.Lockdown()
+  local f = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  if not f then return false end
+  local ok, v = pcall(f)
+  return ok and v == true
 end
 local function SendAddon(msg, kind, target)
   local f = api(C_ChatInfo, "SendAddonMessage")
   if f and kind then pcall(f, A.PREFIX, msg, kind, target) end
 end
+-- true when the line went out (never during chat lockdown, never an error)
 local function SendChat(text, kind, target)
+  if A.Lockdown() then return false end
   local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
-  if f then f(text, kind, nil, target) end
+  if not f then return false end
+  return (pcall(f, text, kind, nil, target))
 end
 local function keys(set)
   local t = {}
@@ -652,17 +677,22 @@ function A.SendPlan(target)
   if not ch then say("You are not in a group."); return 0 end
   if not A.CanSend(roster) then say("Only the leader, an assistant or a paladin can send the plan."); return 0 end
   local msgs = A.PlanMessages(A.Plan(), roster)
-  for _, m in ipairs(msgs) do SendAddon(m, target and "WHISPER" or ch, target) end
+  -- the client drops addon messages past a short burst: the rest go out one a second
+  for i, m in ipairs(msgs) do
+    if i <= A.BURST or not (C_Timer and C_Timer.After) then SendAddon(m, target and "WHISPER" or ch, target)
+    else C_Timer.After((i - A.BURST) * 1.1, function() SendAddon(m, target and "WHISPER" or ch, target) end) end
+  end
   return #msgs
 end
 
 -- Paladins without Aurawise get their duty by whisper (on a click).
 function A.WhisperDuties()
+  if A.Lockdown() then say("chat is locked right now; try again after the fight."); return 0 end
   local roster, plan, n = A.Roster(), A.Plan(), 0
   for _, p in ipairs(A.Paladins(roster)) do
-    if p.name ~= A.Me() and not A.info[p.name] then
+    if p.name ~= A.Me() and not A.info[p.name] and p.online then
       local d = A.Duty(plan, p.name)
-      if d then SendChat("Paladin plan for you: " .. d .. ".", "WHISPER", p.name); n = n + 1 end
+      if d and SendChat("Paladin plan for you: " .. d .. ".", "WHISPER", p.name) then n = n + 1 end
     end
   end
   return n
@@ -671,9 +701,11 @@ end
 function A.Post()
   local ch = groupChannel()
   if not ch then say("You are not in a group."); return 0 end
+  if A.Lockdown() then say("chat is locked right now; try again after the fight."); return -1 end
   local lines = A.PostLines(A.Plan(), A.Roster())
-  for _, l in ipairs(lines) do SendChat(l, ch) end
-  return #lines
+  local n = 0
+  for _, l in ipairs(lines) do if SendChat(l, ch) then n = n + 1 end end
+  return n
 end
 
 local function trusted(roster, name)
@@ -716,24 +748,27 @@ function A.ApplyIncoming(sender, rec)
 end
 
 function A.OnAddonMessage(prefix, msg, channel, sender)
-  if prefix ~= A.PREFIX or type(msg) ~= "string" then return end
+  if prefix ~= A.PREFIX or type(msg) ~= "string" or #msg > 255 then return end
+  if not A.GROUP_CHANNELS[channel] then return end   -- group channels only, never whispers
   local name = A.Norm(sender)
   if not name then return end
   local me = A.Me()
+  if name == me then return end
+  local roster = A.Roster()
+  if not A.Find(roster, name) then return end         -- only members of your group
   local f = {}
-  for part in (msg .. ";"):gmatch("([^;]*);") do f[#f + 1] = part end
+  for part in (msg .. ";"):gmatch("([^;]*);") do f[#f + 1] = part; if #f > 12 then break end end
   local kind = f[1]
   if kind == "Q" then
-    if name ~= me then A.Broadcast(true) end
+    if now() - lastQuery >= A.QUERY_GAP then lastQuery = now(); A.Broadcast(true) end
     return
   end
-  if name == me then return end
   if kind == "H" then
-    local function num(v) return tonumber(v) end
+    local function num(v, hi) v = tonumber(v); if v and v == v and v >= 0 then return math.min(v, hi) end end
     A.info[name] = {
       addon = f[2], auras = f[3] ~= "?" and set(f[3]) or nil, judges = f[4] ~= "?" and set(f[4]) or nil,
       di = (f[5] or ""):find("d") ~= nil, loh = (f[5] or ""):find("l") ~= nil,
-      symbols = num(f[6]), diLeft = num(f[7]), lohLeft = num(f[8]),
+      symbols = num(f[6], 999), diLeft = num(f[7], 7200), lohLeft = num(f[8], 7200),
       current = A.AURA[f[9] or ""] and f[9] or nil, at = now(),
     }
     A.Changed()
@@ -741,7 +776,7 @@ function A.OnAddonMessage(prefix, msg, channel, sender)
   end
   if A.Paused() then return end
   if kind == "PB" then
-    if not trusted(A.Roster(), name) then return end
+    if not trusted(roster, name) then return end
     incoming[name] = { id = f[2], profile = f[3], rows = {} }
   elseif kind == "PA" then
     local rec = incoming[name]
@@ -760,6 +795,8 @@ function A.CheckSelf(force)
   if A.Paused() or not A.db or not A.db.remind or not A.IsPaladin() then return nil end
   if inCombat() or not A.InGroup() then return nil end
   if IsMounted and plain(IsMounted()) then return nil end
+  if now() < quietUntil then return nil end
+  if UnitIsDeadOrGhost then local ok, d = pcall(UnitIsDeadOrGhost, "player"); if ok and plain(d) then return nil end end
   if not force and now() - lastAuraCheck < 2 then return nil end
   lastAuraCheck = now()
   local me = A.Me()
@@ -921,20 +958,63 @@ function A.OnRoster()
   A.Changed()
 end
 
+-- Saved plan from disk: only known keys and plain names survive (a damaged file never breaks the sheet).
+function A.SanitizePlan(p)
+  if type(p) ~= "table" then return nil end
+  local out = A.NewPlan(A.PROFILES[p.profile] and p.profile or "raid")
+  out.at = type(p.at) == "number" and p.at or nil
+  out.by = type(p.by) == "string" and p.by:sub(1, 64) or nil
+  local function names(src, dst, valid)
+    if type(src) ~= "table" then return end
+    local n = 0
+    for k, v in pairs(src) do
+      if type(k) == "string" and #k <= 64 and type(v) == "string" and n < 60 and (not valid or valid[v]) and (valid or #v <= 64) then
+        dst[k] = v; n = n + 1
+      end
+    end
+  end
+  names(p.aura, out.aura, A.AURA); names(p.judge, out.judge, A.JUDGE)
+  names(p.di, out.di); names(p.loh, out.loh)
+  return out
+end
+
+-- Is a slash command free (not used by the game or another addon)?
+function A.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= A.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "AURAWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function A.Init()
-  AurawiseDB = AurawiseDB or {}
-  for k, v in pairs(DEFAULTS) do if AurawiseDB[k] == nil then AurawiseDB[k] = v end end
+  AurawiseDB = type(AurawiseDB) == "table" and AurawiseDB or {}
+  for k, v in pairs(DEFAULTS) do if type(AurawiseDB[k]) ~= type(v) then AurawiseDB[k] = v end end
   if not A.PROFILES[AurawiseDB.profile] then AurawiseDB.profile = "raid" end
+  if AurawiseDB.diCount ~= 1 and AurawiseDB.diCount ~= 2 then AurawiseDB.diCount = 1 end
   A.db = AurawiseDB
-  AurawiseCharDB = AurawiseCharDB or {}
+  AurawiseCharDB = type(AurawiseCharDB) == "table" and AurawiseCharDB or {}
   A.char = AurawiseCharDB
+  if A.char.paused ~= true then A.char.paused = nil end
+  A.char.plan = A.SanitizePlan(A.char.plan)
   if A.char.plan and A.char.plan.at and time() - A.char.plan.at > A.STALE_PLAN then A.char.plan = nil end
+  quietUntil = now() + A.QUIET
   local reg = api(C_ChatInfo, "RegisterAddonMessagePrefix")
   if reg then pcall(reg, A.PREFIX) end
   for _, ev in ipairs({ "GROUP_ROSTER_UPDATE", "CHAT_MSG_ADDON", "UNIT_AURA", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD" }) do
     A.frame:RegisterEvent(ev)
   end
-  SLASH_AURAWISE1 = "/aw"; SLASH_AURAWISE2 = "/aurawise"
+  -- /aurawise always; the short /aw only when nothing else uses it.
+  SLASH_AURAWISE1 = "/aurawise"
+  if A.SlashFree("/aw") then SLASH_AURAWISE2 = "/aw" else SLASH_AURAWISE2 = nil end
   SlashCmdList.AURAWISE = A.Slash
   wasInGroup = A.InGroup()
 end
@@ -944,7 +1024,8 @@ function A.OnEvent(_, e, a1, a2, a3, a4)
   if e == "PLAYER_LOGIN" then A.Init()
   elseif not A.db then return
   elseif e == "CHAT_MSG_ADDON" then A.OnAddonMessage(a1, a2, a3, a4)
-  elseif e == "GROUP_ROSTER_UPDATE" or e == "PLAYER_ENTERING_WORLD" then A.OnRoster()
+  elseif e == "GROUP_ROSTER_UPDATE" then A.OnRoster()
+  elseif e == "PLAYER_ENTERING_WORLD" then quietUntil = now() + A.QUIET; A.OnRoster()
   elseif e == "UNIT_AURA" then
     if a1 == "player" then A.CheckSelf() end
   elseif e == "PLAYER_REGEN_ENABLED" then

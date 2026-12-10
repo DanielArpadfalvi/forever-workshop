@@ -2,6 +2,33 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Aurawise 0.1.1 (2026-12-10)
+- Big raids now receive the whole paladin plan, and posts use instance chat in battlegrounds.
+- Addon messages only count from your own group, and there are no aura notes at login or while dead; /aw is only taken when free.
+
+## Update: Heelwise 0.1.1 (2026-12-10)
+- The Cheetah warning now says correctly that only you get dazed.
+- Alt+Z no longer stops the window from opening, and damaged saved settings no longer cause errors; /heel is only taken when free.
+
+## Update: Ravenbook 0.1.1 (2026-12-10)
+- What a turn-in gives is now learned per character, so racial bonuses no longer carry over to your alts.
+- Tooltips mark guessed numbers with "?", singular wording is fixed, and /raven is only taken when free.
+
+## Update: Prayerwise 0.1.1 (2026-12-10)
+- Priest splits now work in battleground and dungeon-finder groups, and only group members can join the split.
+- "Tell split" waits out chat lockdown, players with hidden buffs no longer count as uncovered, and /prayer is only used if it is free.
+
+## Update: Ankhwise 0.1.1 (2026-12-10)
+- Shaman status sharing now works in battleground and dungeon-finder groups and ignores whispers and strangers.
+- The Ankh button always buys the Ankh even if the vendor list changes, Alt+Z no longer dismisses the card, and "Tell group" waits out chat lockdown.
+
+## Update: Sheepwise 0.1.2 (2026-12-10)
+- Tell and Share no longer error during boss-fight chat lockdown, Share sends big sheets over a few seconds so nothing is dropped, and both work in battleground and dungeon-finder groups.
+- Alt+Z no longer closes the sheet or removes the Mark button, and unknown creature types on other clients show "?" instead of "no".
+
+## Update: Class Kit 2.10.2 (2026-12-10)
+- Includes Aurawise 0.1.1, Heelwise 0.1.1, Ravenbook 0.1.1, Prayerwise 0.1.1, Ankhwise 0.1.1, Sheepwise 0.1.2: see their notes above.
+
 ## Update: Coatwise 0.2.3 (2026-12-10)
 - /coat now says "1 charge", and damaged settings no longer cause errors.
 - /coat is used only if no other addon has it; /coatwise always works.

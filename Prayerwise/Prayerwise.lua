@@ -14,7 +14,7 @@ local function plain(v) if v == nil or secret(v) then return nil end return v en
 
 Prayerwise = {}
 local P = Prayerwise
-P.VERSION = "0.1.0"
+P.VERSION = "0.1.1"
 P.PREFIX = "PRAYERWISE"
 P.HOLY_CANDLE, P.SACRED_CANDLE = 17028, 17029
 P.CANDLE_NAME = { [17028] = "Holy Candle", [17029] = "Sacred Candle" }
@@ -60,17 +60,9 @@ local DEFAULTS = {
   sound = false,
   scope = "mine",   -- window: "mine" (your groups) or "all"
 }
-local CHAR_DEFAULTS = { claims = {}, lastRound = {} }
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffd8c8ffPrayerwise|r " .. msg) end
 P.say = say
-
-local function copy(t)
-  if type(t) ~= "table" then return t end
-  local c = {}
-  for k, v in pairs(t) do c[k] = copy(v) end
-  return c
-end
 
 -- API wrappers (the Forever client moved several of these into C_ namespaces) ------------------------------------
 local function api(ns, name) return (ns and ns[name]) or _G[name] end
@@ -273,7 +265,8 @@ function P.Scan(t)
           local st, left, tier = P.ScanUnit(m.unit, fam, t, myCaps()[fam.key].tier)
           m.state[fam.key] = { state = st, left = left, tier = tier }
           local c = r.cover[fam.key]
-          c.need = c.need + 1
+          -- a hidden buff is unknown: it counts neither as covered nor as missing
+          if st ~= "unknown" then c.need = c.need + 1 end
           if st ~= "missing" and st ~= "unknown" then c.have = c.have + 1 end
         end
       end
@@ -469,10 +462,25 @@ end
 -- Addon messages ----------------------------------------------------------------------------------------------------
 -- H;version;caps;holy;sacred;fortClaims;spiritClaims;shadowClaims   (claims "1.2.3" or "-" for auto)
 -- Q  asks everyone for an H.   B  "I paused": drop me from the split.
+-- INSTANCE_CHAT in an instance-only group (battleground, dungeon finder), else RAID or PARTY.
 local function channel()
-  if IsInRaid and IsInRaid() then return "RAID" end
-  if IsInGroup and IsInGroup() then return "PARTY" end
-  return nil
+  local kind
+  if IsInRaid and IsInRaid() then kind = "RAID" elseif IsInGroup and IsInGroup() then kind = "PARTY" else return nil end
+  local inst, home = LE_PARTY_CATEGORY_INSTANCE or 2, LE_PARTY_CATEGORY_HOME or 1
+  local okI, i = pcall(IsInGroup, inst)
+  local okH, h = pcall(IsInGroup, home)
+  if okI and okH and i == true and h == false then return "INSTANCE_CHAT" end
+  return kind
+end
+P.Channel = channel
+P.GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
+
+-- Chat is locked during some encounters on the 12.x client: nothing can be sent then.
+function P.Lockdown()
+  local f = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  if not f then return false end
+  local ok, v = pcall(f)
+  return ok and v == true
 end
 
 function P.SendAddon(msg)
@@ -523,10 +531,14 @@ function P.ParseHello(msg)
   return { ver = f[2], caps = (f[3] or ""):gsub("[^FSP]", ""), holy = tonumber(f[4]) or 0, sacred = tonumber(f[5]) or 0, claims = claims }
 end
 
-function P.OnAddonMessage(prefix, msg, _, sender)
-  if prefix ~= P.PREFIX or type(msg) ~= "string" then return end
+function P.OnAddonMessage(prefix, msg, ch, sender)
+  if prefix ~= P.PREFIX or type(msg) ~= "string" or #msg > 255 then return end
+  if not P.GROUP_CHANNELS[ch] then return end   -- no whispers: only the group's own channel
   local name = P.Norm(sender)
   if not name or name == P.Me() then return end
+  local member = false
+  for _, m in ipairs(P.Roster()) do if m.name == name then member = true; break end end
+  if not member then return end
   if msg == "Q" then P.SendHello(); return end
   if msg == "B" then P.peers[name] = nil; P.Changed(); return end
   local h = P.ParseHello(msg)
@@ -707,11 +719,13 @@ end
 function P.Tell()
   local ch = channel()
   if not ch then say("not in a group."); return 0 end
+  if P.Lockdown() then say("chat is locked right now (boss fight); try again after it."); return -1 end
   local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
   if not send then return 0 end
   local lines = P.SplitLines()
-  for _, l in ipairs(lines) do pcall(send, "Buffs - " .. l, ch) end
-  return #lines
+  local sent = 0
+  for _, l in ipairs(lines) do if pcall(send, "Buffs - " .. l, ch) then sent = sent + 1 end end
+  return sent
 end
 
 -- Slash -------------------------------------------------------------------------------------------------------------
@@ -821,16 +835,73 @@ function P.Changed()
 end
 
 -- Events ------------------------------------------------------------------------------------------------------------
+-- Is a slash command free (not used by the game or another addon)?
+function P.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= P.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "PRAYERWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or secret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+-- Saved settings are checked on load: wrong types and out-of-range numbers go back to the defaults.
+local function groupList(v)
+  if type(v) ~= "table" then return nil end
+  local seen, out = {}, {}
+  for _, g in ipairs(v) do
+    if type(g) == "number" and g >= 1 and g <= 8 and g == math.floor(g) and not seen[g] then seen[g] = true; out[#out + 1] = g end
+  end
+  table.sort(out)
+  return #out > 0 and out or nil
+end
+function P.Sanitize(db, cdb)
+  local d = {}
+  local function n(k, lo, hi)
+    local v = db[k]
+    if type(v) == "number" and v == v and v >= lo and v <= hi then d[k] = v else d[k] = DEFAULTS[k] end
+  end
+  n("soon", 60, 1800); n("prayAt", 2, 5); n("hours", 1, 8)
+  for _, k in ipairs({ "warn", "auto", "sound" }) do
+    if type(db[k]) == "boolean" then d[k] = db[k] else d[k] = DEFAULTS[k] end
+  end
+  d.scope = (db.scope == "all") and "all" or "mine"
+  d.track = {}
+  for k, v in pairs(DEFAULTS.track) do
+    local t = nil
+    if type(db.track) == "table" then t = db.track[k] end
+    if type(t) == "boolean" then d.track[k] = t else d.track[k] = v end
+  end
+  local c = { claims = {}, lastRound = {} }
+  if cdb.paused == true then c.paused = true end
+  if type(cdb.claims) == "table" then
+    for _, fam in ipairs(P.FAMILIES) do c.claims[fam.key] = groupList(cdb.claims[fam.key]) end
+  end
+  if type(cdb.lastRound) == "table" then
+    for _, id in ipairs({ P.HOLY_CANDLE, P.SACRED_CANDLE }) do
+      local v = cdb.lastRound[id]
+      if type(v) == "number" and v == v and v > 0 and v <= 100 then c.lastRound[id] = v end
+    end
+  end
+  return d, c
+end
+
 function P.Init()
-  PrayerwiseDB = PrayerwiseDB or {}
-  for k, v in pairs(DEFAULTS) do if PrayerwiseDB[k] == nil then PrayerwiseDB[k] = copy(v) end end
-  for k, v in pairs(DEFAULTS.track) do if PrayerwiseDB.track[k] == nil then PrayerwiseDB.track[k] = v end end
+  PrayerwiseDB, PrayerwiseCharDB = P.Sanitize(type(PrayerwiseDB) == "table" and PrayerwiseDB or {},
+    type(PrayerwiseCharDB) == "table" and PrayerwiseCharDB or {})
   P.db = PrayerwiseDB
-  PrayerwiseCharDB = PrayerwiseCharDB or {}
-  for k, v in pairs(CHAR_DEFAULTS) do if PrayerwiseCharDB[k] == nil then PrayerwiseCharDB[k] = copy(v) end end
   local reg = api(C_ChatInfo, "RegisterAddonMessagePrefix")
   if reg then pcall(reg, P.PREFIX) end
-  SLASH_PRAYERWISE1 = "/prayer"; SLASH_PRAYERWISE2 = "/prayerwise"
+  -- /prayerwise always; the short /prayer only when nothing else uses it.
+  SLASH_PRAYERWISE1 = "/prayerwise"
+  if P.SlashFree("/prayer") then SLASH_PRAYERWISE2 = "/prayer" end
   SlashCmdList.PRAYERWISE = P.Slash
   if C_Timer and C_Timer.NewTicker then
     C_Timer.NewTicker(1, function()

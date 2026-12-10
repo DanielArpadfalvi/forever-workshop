@@ -2,7 +2,7 @@
 ## Title: Dustbag
 ## Notes: What has been sitting in your bags untouched for days, with its vendor value. Sells only dusty grays, only when you ask.
 ## Author: Forever Workshop
-## Version: 0.1.2
+## Version: 0.1.3
 ## SavedVariables: DustbagDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/dustbag

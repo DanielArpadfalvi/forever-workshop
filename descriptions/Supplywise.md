@@ -5,12 +5,12 @@
 ## What it does
 - **Learns your rate:** when the count of an item in your bags goes down, that is use, unless a merchant, mailbox, bank, trade or auction window is open.
 - **Hours left:** `/supply` lists every supply you use, with your rate per hour of play and how long your stock lasts, shortest first.
-- **Warning:** out of combat, once per session, a line in your chat when something will run out within the hour.
+- **Warning:** out of combat, a line in your chat when something will run out within the hour; the same item is not warned about again for six hours.
 - **Real play time:** pauses longer than ten minutes do not count, so the rate is per hour of actually playing.
 - **Per character:** arrows for the hunter, powder for the mage; each character has its own numbers.
 
 ## Commands
-`/supply` · `/supply warn on|off` · `/supply forget <item|all>` · `/supply help` (also `/supplywise`)
+`/supply` · `/supply warn on|off` · `/supply forget <item|all>` · `/supply off|on` · `/supply help` (`/supplywise` always works; `/supply` is used only when no other addon has it)
 
 ## Notes
 - An item is listed after a couple of uses and 15 minutes of play since the first one.

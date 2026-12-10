@@ -7,11 +7,10 @@
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Lootlore = {}
 local L = Lootlore
-L.VERSION = "0.2.4"
+L.VERSION = "0.2.5"
+L.CMD = "/lootlore"
 L.BEST_MIN = 5   -- corpses needed before a creature is ranked by /ll best
 L.TOOLTIP_MAX = 3
-
-local defaults = { tooltip = true, mobs = {}, drops = {}, names = {} }
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffe0a060Lootlore|r " .. msg) end
 L.print = print_
@@ -75,6 +74,14 @@ function L.OnCast(unit, _, spellID)
   if gather then L.lastGather = GetTime() end
 end
 
+-- The money slot type: Enum.LootSlotType.Money on the 12.x client, the old LOOT_SLOT_MONEY global, else 2.
+function L.MoneySlot()
+  local e = Enum and Enum.LootSlotType
+  if type(e) == "table" and type(e.Money) == "number" then return e.Money end
+  if type(LOOT_SLOT_MONEY) == "number" then return LOOT_SLOT_MONEY end
+  return 2
+end
+
 function L.OnLoot()
   if IsFishingLoot and IsFishingLoot() then return 0 end
   if L.lastGather and GetTime() - L.lastGather <= L.GATHER_FOR then return 0 end
@@ -94,7 +101,7 @@ function L.OnLoot()
   for slot = 1, GetNumLootItems() do
     local link = GetLootSlotLink(slot)
     local id = itemId(link)
-    local isMoney = GetLootSlotType and LOOT_SLOT_MONEY and GetLootSlotType(slot) == LOOT_SLOT_MONEY
+    local isMoney = GetLootSlotType and GetLootSlotType(slot) == L.MoneySlot()
     local each = 0
     if id and GetItemInfo then each = select(11, GetItemInfo(link)) or 0 end
     local sources = { GetLootSourceInfo(slot) }
@@ -191,7 +198,7 @@ function L.TooltipLines(id)
 end
 
 function L.AddToTooltip(tt, id)
-  if paused() then return end
+  if paused() or type(id) ~= "number" or secret(id) then return end
   local lines = L.TooltipLines(id)
   if #lines == 0 then return end
   tt:AddLine("Dropped for you by:", 0.88, 0.63, 0.38)
@@ -240,7 +247,7 @@ function L.Forget(arg)
     print_("Forgot all drops.")
     return
   end
-  if arg == "" then print_("Forget what? /ll forget <creature>, or /ll forget all for everything."); return end
+  if arg == "" then print_("Forget what? " .. L.CMD .. " forget <creature>, or " .. L.CMD .. " forget all for everything."); return end
   local exact = {}
   for npc, n in pairs(L.db.names) do
     if L.db.mobs[npc] and n:lower() == arg then exact[#exact + 1] = npc end
@@ -269,23 +276,24 @@ function L.Forget(arg)
 end
 
 local function help()
-  print_("/ll <creature>  what it dropped for you  ·  /ll <item>  who dropped it  ·  /ll best [zone]  worth farming  ·  /ll stats  ·  /ll tooltip on|off  ·  /ll forget <creature>|all")
-  print_("/ll off | on  pause or resume the tooltip lines on this character (loot is still counted quietly)")
+  local c = L.CMD
+  print_(c .. " <creature>  what it dropped for you  ·  " .. c .. " <item>  who dropped it  ·  " .. c .. " best [zone]  worth farming  ·  " .. c .. " stats  ·  " .. c .. " tooltip on|off  ·  " .. c .. " forget <creature>|all")
+  print_(c .. " off | on  pause or resume the tooltip lines on this character (loot is still counted quietly)")
 end
 
 function L.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
   local cmd, arg = text:lower():match("^(%S*)%s*(.-)$")
-  if text == "" and paused() then print_("paused – /ll on to resume")
+  if text == "" and paused() then print_("paused – " .. L.CMD .. " on to resume")
   elseif cmd == "off" or cmd == "pause" then
-    LootloreCharDB.paused = true; print_("paused on this character. /ll on to resume.")
+    LootloreCharDB.paused = true; print_("paused on this character. " .. L.CMD .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then
     LootloreCharDB.paused = nil; print_("on again.")
   elseif text == "" or cmd == "help" then help()
   elseif cmd == "stats" then
     local nm, nl = 0, 0
     for _, m in pairs(L.db.mobs) do nm = nm + 1; nl = nl + m.loots end
-    print_(string.format("%d creature types, %d corpses looted.", nm, nl))
+    print_(string.format("%d creature type%s, %d corpse%s looted.", nm, nm == 1 and "" or "s", nl, nl == 1 and "" or "s"))
   elseif cmd == "best" then
     local zone = arg == "zone" and GetZoneText() or nil
     local list = L.Best(zone)
@@ -333,6 +341,8 @@ function L.Slash(msg)
 end
 
 local function hookTooltips()
+  if L.hooked then return end
+  L.hooked = true
   if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt, data)
       if tt == GameTooltip or tt == ItemRefTooltip then L.AddToTooltip(tt, data and data.id) end
@@ -354,19 +364,77 @@ function L.OnEvent(_, e, ...)
   end
 end
 
+local function num(v, lo, hi) return type(v) == "number" and v == v and v >= lo and v <= hi end
+local function str(v) return type(v) == "string" and v ~= "" and v:sub(1, 120) or nil end
+
+-- Sanitize the saved variables into fresh tables.
+function L.Clean(db)
+  local out = { tooltip = true, mobs = {}, drops = {}, names = {}, itemNames = {}, seen = {} }
+  if type(db) ~= "table" then return out end
+  if db.tooltip == false then out.tooltip = false end
+  if type(db.mobs) == "table" then
+    for npc, m in pairs(db.mobs) do
+      if num(npc, 1, 1e9) and type(m) == "table" and num(m.loots, 0, 1e9) then
+        out.mobs[npc] = { loots = math.floor(m.loots), copper = num(m.copper, 0, 1e13) and m.copper or nil,
+          value = num(m.value, 0, 1e13) and m.value or nil, zone = str(m.zone) }
+      end
+    end
+  end
+  if type(db.drops) == "table" then
+    for id, by in pairs(db.drops) do
+      if num(id, 1, 1e9) and type(by) == "table" then
+        local nb
+        for npc, n in pairs(by) do
+          -- a drop count never exceeds the corpses counted for that creature
+          local m = out.mobs[npc]
+          if m and num(n, 1, 1e9) then nb = nb or {}; nb[npc] = math.min(math.floor(n), m.loots) end
+        end
+        out.drops[id] = nb
+      end
+    end
+  end
+  if type(db.names) == "table" then
+    for npc, n in pairs(db.names) do if num(npc, 1, 1e9) and str(n) then out.names[npc] = str(n) end end
+  end
+  if type(db.itemNames) == "table" then
+    for id, n in pairs(db.itemNames) do if num(id, 1, 1e9) and str(n) then out.itemNames[id] = str(n) end end
+  end
+  if type(db.seen) == "table" then
+    for g, t in pairs(db.seen) do if type(g) == "string" and num(t, 0, 1e11) then out.seen[g] = t end end
+  end
+  return out
+end
+
+-- Is a slash command free (not used by the game or another addon)?
+function L.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= L.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "LOOTLORE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or secret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function L.Init()
-  LootloreDB = LootloreDB or {}
-  for k, v in pairs(defaults) do if LootloreDB[k] == nil then LootloreDB[k] = (type(v) == "table") and {} or v end end
+  LootloreDB = L.Clean(LootloreDB)
   L.db = LootloreDB
-  LootloreCharDB = LootloreCharDB or {}
-  L.db.itemNames = L.db.itemNames or {}
-  if type(L.db.seen) ~= "table" then L.db.seen = {} end
+  if type(LootloreCharDB) ~= "table" then LootloreCharDB = {} end
+  LootloreCharDB.paused = LootloreCharDB.paused == true or nil
   for g, t in pairs(seen) do L.db.seen[g] = t end
   seen = L.db.seen
   L.seen = seen
   L.PruneSeen()
   hookTooltips()
-  SLASH_LOOTLORE1 = "/ll"; SLASH_LOOTLORE2 = "/lootlore"
+  -- /lootlore always; the short /ll only when nothing else uses it
+  SLASH_LOOTLORE1 = "/lootlore"
+  if L.SlashFree("/ll") then SLASH_LOOTLORE2 = "/ll"; L.CMD = "/ll" else SLASH_LOOTLORE2 = nil; L.CMD = "/lootlore" end
   SlashCmdList.LOOTLORE = L.Slash
 end
 

@@ -10,7 +10,7 @@
 -- install it. Reputation and rank discounts (the whole merchant moving by 5-20%) are recognised and not reported.
 Patchbook = {}
 local P = Patchbook
-P.VERSION = "0.1.1"
+P.VERSION = "0.1.2"
 P.CONFIRM_SECS = 2        -- a new value must be read again at least this much later (or in a later session)
 P.PRICED = 20             -- copper: cheaper merchant items are left out of the discount test (rounding)
 P.JOURNAL_MAX = 500
@@ -19,7 +19,14 @@ P.CHAT_MAX = 3            -- chat lines per delivery, the rest is "+N more"
 
 local defaults = { alerts = true, auto = true, tooltip = true, sound = false }
 
-local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffe0b060Patchbook|r " .. msg) end
+P.CMD = "/pb"
+-- Messages say "/pb"; when another addon owns /pb, they say "/patchbook" instead.
+local function print_(msg)
+  if P.CMD ~= "/pb" then msg = msg:gsub("/pb", P.CMD) end
+  DEFAULT_CHAT_FRAME:AddMessage("|cffe0b060Patchbook|r " .. msg)
+end
+local function plural(n, word, many) return n .. " " .. (n == 1 and word or (many or (word .. "s"))) end
+P.plural = plural
 P.print = print_
 
 local function secret(...)
@@ -307,14 +314,20 @@ function P.ComparePrices(store, list, kind)
     rec.n, rec.q = it.n, it.q
     local isDisc = false
     if f and rec.v ~= nil and rec.v ~= it.v then
-      for _, c in ipairs(changes) do if c.rec == rec and set[c] then isDisc = true end end
+      -- items under P.PRICED take no part in finding the factor (rounding), but when a whole-merchant discount
+      -- was found, a cheap item that moved by the same factor moved with it
+      for _, c in ipairs(changes) do
+        if c.rec == rec and (set[c] or (discounted and c.o < P.PRICED and fits(c.o, c.v, f))) then isDisc = true end
+      end
     end
     if isDisc and discounted then
       rec.v, rec.pend = it.v, nil          -- your standing moved, not the price
     else
       local res, old = P.Observe(rec, "v", it.v)
       if res == "confirmed" then
-        added[#added + 1] = P.AddChange({ k = kind, id = it.id, n = it.n, o = old, v = it.v, q = it.q,
+        -- the stack size is "qty": "q" on a log entry means "queued for chat", and a stack size there sent
+        -- every merchant change (also the quiet "maybe a discount" ones) to chat
+        added[#added + 1] = P.AddChange({ k = kind, id = it.id, n = it.n, o = old, v = it.v, qty = it.q,
           npc = store.n, w = store.z, maybe = (isDisc and not discounted) or nil })
       end
     end
@@ -551,7 +564,7 @@ function P.Deliver(reason)
   for _, e in ipairs(list) do e.q = nil end
   if P.db.alerts then
     for i, e in ipairs(list) do
-      if i > P.CHAT_MAX then print_(string.format("+%d more changes: /pb", #list - P.CHAT_MAX)); break end
+      if i > P.CHAT_MAX then print_("+" .. plural(#list - P.CHAT_MAX, "more change", "more changes") .. ": /pb"); break end
       print_("changed: " .. P.Line(e))
     end
     if P.db.sound and PlaySound then pcall(PlaySound, (SOUNDKIT and SOUNDKIT.TELL_MESSAGE) or 3081) end
@@ -770,7 +783,8 @@ function P.Slash(msg)
     if P.ShowReport then P.ShowReport() end
   elseif cmd == "stats" then
     local it, m, t, r, j = P.Stats()
-    print_(string.format("%d items, %d merchants, %d trainers and %d recipes remembered; %d changes in the log.", it, m, t, r, j))
+    print_(string.format("%s, %s, %s and %s remembered; %s in the log.", plural(it, "item"), plural(m, "merchant"),
+      plural(t, "trainer"), plural(r, "recipe"), plural(j, "change")))
   elseif cmd == "alerts" or cmd == "auto" or cmd == "tooltip" or cmd == "sound" then
     P.db[cmd] = onoff(arg, P.db[cmd])
     if cmd == "auto" and P.db.auto then P.autoClosed = nil end
@@ -795,8 +809,56 @@ function P.Setup()
     if type(db[k]) ~= "table" then db[k] = {} end
   end
   local clean = {}
-  for _, e in ipairs(db.journal) do if type(e) == "table" and type(e.k) == "string" then clean[#clean + 1] = e end end
+  for _, e in ipairs(db.journal) do
+    local okv = type(e) == "table" and P.KIND_NAME[e.k] ~= nil
+    if okv and e.k == "recipe" then okv = type(e.o) == "string" and type(e.v) == "string"
+    elseif okv then okv = num(e.o) ~= nil and num(e.v) ~= nil end
+    if okv then
+      e.t = num(e.t) or 0
+      if type(e.n) ~= "string" then e.n = "?" end
+      for _, f in ipairs({ "npc", "w", "prof" }) do if e[f] ~= nil and type(e[f]) ~= "string" then e[f] = nil end end
+      for _, f in ipairs({ "id", "h", "loss", "qty", "no" }) do if e[f] ~= nil and num(e[f]) == nil then e[f] = nil end end
+      -- "q" is the chat queue flag; 0.1.1 also stored a merchant's stack size there
+      if e.q ~= nil and e.q ~= true then
+        if num(e.q) and e.qty == nil then e.qty = e.q end
+        e.q = (not e.maybe and (e.k == "buy" or e.k == "train")) or nil
+      end
+      clean[#clean + 1] = e
+    end
+  end
+  while #clean > P.JOURNAL_MAX do table.remove(clean, 1) end
   db.journal = clean
+  -- saved values the comparisons read must be what they expect, or a broken file would log false changes
+  for id, rec in pairs(db.items) do
+    if type(id) ~= "number" or type(rec) ~= "table" then db.items[id] = nil
+    else
+      for _, f in ipairs({ "p", "il", "rl" }) do if rec[f] ~= nil and num(rec[f]) == nil then rec[f] = nil end end
+      if rec.n ~= nil and type(rec.n) ~= "string" then rec.n = nil end
+      if rec.pend ~= nil and type(rec.pend) ~= "table" then rec.pend = nil end
+    end
+  end
+  for _, kind in ipairs({ "merch", "train" }) do
+    for key, store in pairs(db[kind]) do
+      if type(key) ~= "string" or type(store) ~= "table" then db[kind][key] = nil
+      else
+        if type(store.n) ~= "string" then store.n = "?" end
+        if store.z ~= nil and type(store.z) ~= "string" then store.z = nil end
+        if type(store.l) ~= "table" then store.l = {} end
+        for k, rec in pairs(store.l) do
+          if type(rec) ~= "table" or num(rec.v) == nil then store.l[k] = nil
+          elseif rec.pend ~= nil and type(rec.pend) ~= "table" then rec.pend = nil end
+        end
+      end
+    end
+  end
+  for key, rec in pairs(db.recipes) do
+    if type(key) ~= "string" or type(rec) ~= "table" or (rec.r ~= nil and type(rec.r) ~= "string") then db.recipes[key] = nil
+    elseif rec.pend ~= nil and type(rec.pend) ~= "table" then rec.pend = nil end
+  end
+  for id, v in pairs(db.watch) do
+    if type(id) ~= "number" then db.watch[id] = nil elseif type(v) ~= "string" then db.watch[id] = "item " .. id end
+  end
+  for id in pairs(db.ignore) do if type(id) ~= "number" then db.ignore[id] = nil end end
   if type(db.nextId) ~= "number" then db.nextId = 0 end
   for _, e in ipairs(db.journal) do if type(e.no) ~= "number" then db.nextId = db.nextId + 1; e.no = db.nextId end end
   if type(db.seenUpTo) ~= "number" then db.seenUpTo = db.nextId end
@@ -826,12 +888,31 @@ local function hookTooltips()
   end
 end
 
+-- Is a slash command free (not used by the game or another addon)?
+function P.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= P.Slash then return false end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "PATCHBOOK" and type(key) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" or secret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function P.Init()
   if P.ready then return end
   P.ready = true
   P.Setup()
   hookTooltips()
-  SLASH_PATCHBOOK1 = "/pb"; SLASH_PATCHBOOK2 = "/patchbook"
+  -- /patchbook always; the short /pb only when no other addon (or the game) uses it
+  SLASH_PATCHBOOK1 = "/patchbook"
+  if P.SlashFree("/pb") then SLASH_PATCHBOOK2 = "/pb"; P.CMD = "/pb" else SLASH_PATCHBOOK2 = nil; P.CMD = "/patchbook" end
   SlashCmdList.PATCHBOOK = P.Slash
   -- The item cache fills in after login: the first look at your bags is a few seconds later. Quiet either way.
   if C_Timer and C_Timer.After then C_Timer.After(5, function() P.RequestScan(); P.Recheck() end) end

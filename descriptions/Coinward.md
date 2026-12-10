@@ -14,7 +14,7 @@ WoW: Forever players are being suspended over gold they never asked for. A guild
 - **Gives a COD heads-up** when you reach your chosen number of COD mails in 24 hours (15 by default). The "20 a day" figure is what players report; Blizzard has not confirmed it.
 
 ## Commands
-`/cw` window (your record and trusted names) · `/cw mail` · `/cw report [days]` · `/cw last [n]` · `/cw trust <name>` · `/cw untrust <name>` · `/cw trusted` · `/cw note <text>` · `/cw trade <gold>` · `/cw cod <n>|off` · `/cw guild on|off` · `/cw friends on|off` · `/cw block on|off` · `/cw auto on|off` · `/cw sound on|off` · `/cw test` · `/cw status` · `/cw off` / `/cw on` · `/cw clear` · `/cw help` (also `/coinward`)
+`/cw` window (your record and trusted names) · `/cw mail` · `/cw report [days]` · `/cw last [n]` · `/cw trust <name>` · `/cw untrust <name>` · `/cw trusted` · `/cw note <text>` · `/cw trade <gold>` · `/cw cod <n>|off` · `/cw guild on|off` · `/cw friends on|off` · `/cw block on|off` · `/cw auto on|off` · `/cw sound on|off` · `/cw test` · `/cw status` · `/cw off` / `/cw on` · `/cw clear` · `/cw help` (`/coinward` works too; `/cw` is only taken if no other addon uses it)
 
 ## Good to know
 - Coinward never takes, returns or accepts anything on its own. Every action needs your click, and the risky ones need a second click. The covers are Coinward's own frames, so nothing protected is touched.

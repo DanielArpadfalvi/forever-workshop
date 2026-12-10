@@ -20,7 +20,7 @@ function P.LogText(filter)
   local out = {}
   local seen = P.db.seenUpTo or 0
   for i, e in ipairs(list) do
-    if i > P.SHOW_MAX then out[#out + 1] = GREY .. string.format("... %d older changes (/pb report has them all)", #list - P.SHOW_MAX) .. "|r"; break end
+    if i > P.SHOW_MAX then out[#out + 1] = GREY .. "... " .. P.plural(#list - P.SHOW_MAX, "older change") .. " (" .. P.CMD .. " report has them all)|r"; break end
     local tag = (KIND_COLOR[e.k] or "") .. (P.KIND_NAME[e.k] or e.k) .. "|r"
     local new = ((e.no or 0) > seen and P.Concerns(e)) and (GREEN .. " new|r") or ""
     local quiet = (not P.Concerns(e)) and (GREY .. "  (not yours)|r") or ""
@@ -32,7 +32,8 @@ end
 function P.Refresh()
   if not ui or not ui:IsShown() then return end
   local it, m, t, r, j = P.Stats()
-  ui.header:SetText(string.format("%d changes  ·  watching %d items, %d merchants, %d trainers, %d recipes", j, it, m, t, r))
+  ui.header:SetText(string.format("%s  ·  watching %s, %s, %s, %s", P.plural(j, "change"), P.plural(it, "item"),
+    P.plural(m, "merchant"), P.plural(t, "trainer"), P.plural(r, "recipe")))
   ui.detail:SetText(P.LogText(ui.filter))
   ui.child:SetHeight(math.max(1, (ui.detail.GetStringHeight and ui.detail:GetStringHeight() or 300) + 10))
   for key, b in pairs(ui.tabs) do if key == ui.filter then b:LockHighlight() else b:UnlockHighlight() end end
@@ -98,6 +99,8 @@ function P.BuildUI()
 
   ui:SetScript("OnShow", function() P.Refresh() end)
   ui:SetScript("OnHide", function()
+    -- Alt+Z hides UIParent (and this window with it): that is not the player closing the log
+    if UIParent and UIParent.IsShown and not UIParent:IsShown() then return end
     if ui.auto then P.autoClosed = true end   -- closed after it opened by itself: no more auto-opening this session
     ui.auto = nil
   end)

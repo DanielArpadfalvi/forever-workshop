@@ -14,7 +14,7 @@
 - **Report:** a Markdown table (date, kind, item, where, was, now, change) to copy for the forums, a guild post or a bug report. No player names in it.
 
 ## Commands
-`/pb` (the log) · `/pb recent [n]` · `/pb item <name|link>` · `/pb watch|unwatch <link|name>` · `/pb watches` · `/pb ignore|unignore <link|name>` · `/pb report` · `/pb stats` · `/pb alerts on|off` · `/pb auto on|off` · `/pb tooltip on|off` · `/pb sound on|off` · `/pb forget confirm` · `/pb off|on` · `/pb help` (also `/patchbook`)
+`/pb` (the log) · `/pb recent [n]` · `/pb item <name|link>` · `/pb watch|unwatch <link|name>` · `/pb watches` · `/pb ignore|unignore <link|name>` · `/pb report` · `/pb stats` · `/pb alerts on|off` · `/pb auto on|off` · `/pb tooltip on|off` · `/pb sound on|off` · `/pb forget confirm` · `/pb off|on` · `/pb help` (`/patchbook` works too; `/pb` is only taken if no other addon uses it)
 
 ## Good to know
 - It learns from the moment you install it; nothing is shipped. It cannot know what a price was before it first saw it, and "noticed" is the first time your client showed the new value, not the hour Blizzard changed it.

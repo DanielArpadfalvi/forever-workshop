@@ -12,7 +12,7 @@
 - **No shipped database:** drop rate sites come from the original game; Forever reworked items and loot. Lootlore only shows what you saw.
 
 ## Commands
-`/ll <creature or item>` · `/ll best [zone]` · `/ll stats` · `/ll tooltip on|off` · `/ll forget` · `/ll help` (also `/lootlore`)
+`/ll <creature or item>` · `/ll best [zone]` · `/ll stats` · `/ll tooltip on|off` · `/ll forget` · `/ll off|on` · `/ll help` (`/lootlore` always works; `/ll` is used only when no other addon has it)
 
 ## Notes
 - Creature names are learned when you target or mouse over them.

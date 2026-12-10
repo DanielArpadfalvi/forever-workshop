@@ -2,6 +2,33 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Dustbag 0.1.3 (2026-12-10)
+- /dusty sell now sells at most 12 stacks at a time, so everything stays in buyback. Items whose price is not loaded yet show "value unknown", and keep picks the exact item name.
+- Also fixes "1 days", hardens saved data, and leaves /dusty alone if another addon uses it (/dustbag always works).
+
+## Update: Supplywise 0.1.4 (2026-12-10)
+- Supply rates are more accurate; they used to read too high, up to double with only a few uses. /supply forget now picks the exact item name.
+- Also hardens saved data, ignores unreadable bag slots, and leaves /supply alone if another addon uses it (/supplywise always works).
+
+## Update: Lootlore 0.2.5 (2026-12-10)
+- Coins per corpse are counted again on the current client, so /ll best ranks by coins plus items.
+- Also hardens saved data, fixes "1 creature types", and leaves /ll alone if another addon uses it (/lootlore always works).
+
+## Update: Patchbook 0.1.2 (2026-12-10)
+- Reputation discounts no longer report cheap items (thread, arrows) as price changes, and "maybe a discount" lines stay out of chat.
+- /pb is only taken when it is free (/patchbook always works); fixed "1 changes" wording; broken saved data is repaired on load; Alt+Z no longer counts as closing the log.
+
+## Update: Coinward 0.1.2 (2026-12-10)
+- /cw is only taken when no other addon uses it (/coinward always works).
+- A damaged saved record no longer breaks the window, the trusted list or the report.
+
+## Update: Oddsbook 0.1.1 (2026-12-10)
+- Quest-item drop rates stay correct when you play an alt in between: the counts a character is still waiting on are no longer wiped.
+- More robust handling of saved quest-wait data.
+
+## Update: Ledger Pack 1.6.3 (2026-12-10)
+- Includes Dustbag 0.1.3, Supplywise 0.1.4, Lootlore 0.2.5, Patchbook 0.1.2, Coinward 0.1.2, Oddsbook 0.1.1: see their notes above.
+
 ## Update: Snagwise 0.1.1 (2026-12-10)
 - Removed "Vorsha the Lasher": Blizzard marked it resolved on the Known Issues thread.
 - When another addon owns /snag, every hint now names /snagwise.

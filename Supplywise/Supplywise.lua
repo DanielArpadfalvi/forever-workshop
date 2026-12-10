@@ -4,11 +4,12 @@
 -- Out of combat it warns you once per session when something will run out within the hour. Per character.
 Supplywise = {}
 local S = Supplywise
-S.VERSION = "0.1.3"
+S.VERSION = "0.1.4"
+S.CMD = "/supplywise"
 S.MIN_USES = 2        -- uses before an item is tracked
 S.GAP = 600           -- longer pauses between ticks are not play time
 S.WARN_HOURS = 1
-S.GRACE = 2           -- seconds after a window closes in which bag changes still belong to it
+S.GRACE = 3           -- seconds after a window closes in which bag changes still belong to it
 S.REWARN = 6 * 3600   -- a warning for the same item comes back after this long (also across /reload)
 
 local defaults = { warn = true, chars = {} }
@@ -37,28 +38,30 @@ end
 local function slotItem(bag, slot)
   if C_Container and C_Container.GetContainerItemInfo then
     local info = C_Container.GetContainerItemInfo(bag, slot)
-    if info and not secret(info.itemID) then
-      local count, link = info.stackCount, info.hyperlink
-      if secret(count) then count = 1 end
-      if secret(link) then link = nil end
-      return info.itemID, count, link
-    end
-    return nil
+    if not info then return nil end
+    if secret(info.itemID) or secret(info.stackCount) then return false end   -- unreadable, not empty
+    local link = info.hyperlink
+    if secret(link) then link = nil end
+    return info.itemID, info.stackCount, link
   end
   if not GetContainerItemInfo then return nil end
   local _, count, _, _, _, _, link, _, _, id = GetContainerItemInfo(bag, slot)
   return id, count, link
 end
 
+-- id -> count in the bags, id -> link, and true when some slot could not be read
 function S.Counts()
-  local out, links = {}, {}
+  local out, links, failed = {}, {}, false
   for bag = 0, 4 do
-    for slot = 1, numSlots(bag) or 0 do
+    local n = numSlots(bag) or 0
+    if secret(n) then n = 0; failed = true end
+    for slot = 1, n do
       local id, count, link = slotItem(bag, slot)
-      if id then out[id] = (out[id] or 0) + (count or 1); links[id] = links[id] or link end
+      if id == false then failed = true
+      elseif id then out[id] = (out[id] or 0) + (count or 1); links[id] = links[id] or link end
     end
   end
-  return out, links
+  return out, links, failed
 end
 
 function S.Busy() return next(busy) ~= nil or GetTime() < graceUntil end
@@ -92,13 +95,15 @@ function S.Scan()
   S.Tick()
   -- an item on the cursor (a split stack, an item being moved) is missing from the bags for a moment: wait until it is put down
   if CursorHasItem and CursorHasItem() then return last end
-  local counts, links = S.Counts()
+  local counts, links, failed = S.Counts()
+  -- a slot that could not be read is not a used-up item: skip the whole scan
+  if failed then return last end
   local first = next(last) == nil and not S.scanned
   S.scanned = true
   for id, n in pairs(counts) do
     local before = last[id]
     if not first and before and n < before and not S.Busy() and not S.IsGear(id) and used(id, before - n) then
-      local it = S.char.items[id] or { used = 0, uses = 0, since = S.char.played }
+      local it = S.char.items[id] or { used = 0, uses = 0, since = S.char.played, first = before - n }
       S.char.items[id] = it
       it.used, it.uses = it.used + (before - n), it.uses + 1
       it.name = links[id] and links[id]:match("%[(.-)%]") or it.name
@@ -106,7 +111,7 @@ function S.Scan()
   end
   for id, before in pairs(last) do
     if not counts[id] and not first and not S.Busy() and not S.IsGear(id) and used(id, before) then
-      local it = S.char.items[id] or { used = 0, uses = 0, since = S.char.played }
+      local it = S.char.items[id] or { used = 0, uses = 0, since = S.char.played, first = before }
       S.char.items[id] = it
       it.used, it.uses = it.used + before, it.uses + 1
     end
@@ -121,7 +126,9 @@ function S.Rate(id, have)
   if not it or it.uses < S.MIN_USES then return nil end
   local hours = (S.char.played - it.since) / 3600
   if hours < 0.25 then return nil end   -- at least 15 minutes of play
-  local rate = it.used / hours
+  -- the clock starts at the first use, so that use is not part of the rate (else 2 uses 15 min apart read as double)
+  local first = it.first or (it.used / it.uses)
+  local rate = math.max(0, it.used - first) / hours
   return rate, rate > 0 and (have or 0) / rate or math.huge
 end
 
@@ -160,8 +167,9 @@ function S.Warn()
 end
 
 local function help()
-  print_("/supply  how long your supplies last  ·  /supply warn on|off  ·  /supply forget <item|all>")
-  print_("/supply off  pauses warnings on this character (usage is still counted quietly)  ·  /supply on  resumes")
+  local c = S.CMD
+  print_(c .. "  how long your supplies last  ·  " .. c .. " warn on|off  ·  " .. c .. " forget <item|all>")
+  print_(c .. " off  pauses warnings on this character (usage is still counted quietly)  ·  " .. c .. " on  resumes")
 end
 
 -- Paused per character: no warnings; usage is still counted silently.
@@ -172,18 +180,32 @@ function S.Slash(msg)
   local cmd, arg = text:lower():match("^(%S*)%s*(.-)$")
   S.Scan()
   if cmd == "help" then help()
-  elseif cmd == "off" or cmd == "pause" then S.char.paused = true; print_("Paused on this character. /supply on to resume.")
+  elseif cmd == "off" or cmd == "pause" then S.char.paused = true; print_("Paused on this character. " .. S.CMD .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then S.char.paused = nil; print_("Resumed.")
   elseif cmd == "warn" then S.db.warn = arg ~= "off"; print_("Warnings " .. (S.db.warn and "on" or "off"))
   elseif cmd == "forget" then
-    if arg == "" then print_("Which item? /supply forget <item> or /supply forget all"); return end
+    if arg == "" then print_("Which item? " .. S.CMD .. " forget <item> or " .. S.CMD .. " forget all"); return end
     if arg == "all" then S.char.items = {}; print_("Forgot all supplies."); return end
+    -- an exact name first, else the only partial match; several partial matches ask which one
+    local partial = {}
     for id, it in pairs(S.char.items) do
-      if it.name and it.name:lower():find(arg, 1, true) then S.char.items[id] = nil; print_("Forgot " .. it.name .. "."); return end
+      local low = it.name and it.name:lower()
+      if low == arg then S.char.items[id] = nil; print_("Forgot " .. it.name .. "."); return end
+      if low and low:find(arg, 1, true) then partial[#partial + 1] = id end
+    end
+    if #partial == 1 then
+      local name = S.char.items[partial[1]].name
+      S.char.items[partial[1]] = nil; print_("Forgot " .. name .. "."); return
+    end
+    if #partial > 1 then
+      local names = {}
+      for _, id in ipairs(partial) do names[#names + 1] = S.char.items[id].name end
+      table.sort(names)
+      print_("Which one? " .. table.concat(names, ", ", 1, math.min(#names, 8))); return
     end
     print_("Not tracked: " .. arg)
   elseif cmd == "" then
-    if S.Paused() then print_("paused – /supply on to resume") end
+    if S.Paused() then print_("paused – " .. S.CMD .. " on to resume") end
     local list = S.Report()
     if #list == 0 then print_("Nothing tracked yet. Supplies show up after you have used them a couple of times."); return end
     print_(string.format("Supplies at your rate (%.1f h played since tracking):", S.char.played / 3600))
@@ -222,17 +244,63 @@ end
 -- After a window closes, take the bags as they are without counting the difference as use.
 function S.Resync() if not next(busy) then last = S.Counts() end end
 
+local function num(v, lo, hi) return type(v) == "number" and v == v and v >= lo and v <= hi end
+
+-- Sanitize the saved variables into fresh tables.
+function S.Clean(db)
+  local out = { warn = true, chars = {} }
+  if type(db) ~= "table" then return out end
+  if db.warn == false then out.warn = false end
+  if type(db.chars) ~= "table" then return out end
+  for key, c in pairs(db.chars) do
+    if type(key) == "string" and type(c) == "table" then
+      local nc = { items = {}, played = num(c.played, 0, 1e10) and c.played or 0, paused = c.paused == true or nil, warned = {} }
+      if type(c.warned) == "table" then
+        for id, t in pairs(c.warned) do if num(id, 1, 1e9) and num(t, 0, 1e11) then nc.warned[id] = t end end
+      end
+      if type(c.items) == "table" then
+        for id, it in pairs(c.items) do
+          if num(id, 1, 1e9) and type(it) == "table" and num(it.used, 0, 1e9) and num(it.uses, 0, 1e9) then
+            nc.items[id] = { used = it.used, uses = it.uses, since = num(it.since, 0, nc.played) and it.since or nc.played,
+              first = num(it.first, 0, 1e9) and it.first or nil, name = type(it.name) == "string" and it.name:sub(1, 100) or nil }
+          end
+        end
+      end
+      out.chars[key] = nc
+    end
+  end
+  return out
+end
+
+-- Is a slash command free (not used by the game or another addon)?
+function S.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= S.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "SUPPLYWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or secret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function S.Init()
-  SupplywiseDB = SupplywiseDB or {}
-  for k, v in pairs(defaults) do if SupplywiseDB[k] == nil then SupplywiseDB[k] = (type(v) == "table") and {} or v end end
+  SupplywiseDB = S.Clean(SupplywiseDB)
   S.db = SupplywiseDB
   local key = (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
   S.db.chars[key] = S.db.chars[key] or { items = {}, played = 0 }
   S.char = S.db.chars[key]
   S.lastTick = GetTime()
   S.Scan()
-  if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(60, function() S.Tick() end) end
-  SLASH_SUPPLYWISE1 = "/supply"; SLASH_SUPPLYWISE2 = "/supplywise"
+  if C_Timer and C_Timer.NewTicker and not S.ticker then S.ticker = C_Timer.NewTicker(60, function() S.Tick() end) end
+  -- /supplywise always; the short /supply only when nothing else uses it
+  SLASH_SUPPLYWISE1 = "/supplywise"
+  if S.SlashFree("/supply") then SLASH_SUPPLYWISE2 = "/supply"; S.CMD = "/supply" else SLASH_SUPPLYWISE2 = nil; S.CMD = "/supplywise" end
   SlashCmdList.SUPPLYWISE = S.Slash
 end
 

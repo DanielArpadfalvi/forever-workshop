@@ -11,7 +11,7 @@
 -- Out-of-combat mail and trade APIs only: nothing is sent or clicked for you, nothing protected is touched.
 Coinward = {}
 local C = Coinward
-C.VERSION = "0.1.1"
+C.VERSION = "0.1.2"
 C.MAX_LOG = 300
 C.CONFIRM_WINDOW = 5      -- seconds a first click on Return / Take / Accept anyway stays armed
 C.SEND_WAIT = 30          -- seconds a sent mail may wait for the server's "sent" answer
@@ -40,7 +40,12 @@ C.session = session
 
 local function now() return (time and time()) or 0 end
 local function clockNow() return (GetTime and num(GetTime())) or 0 end
-local function say(msg) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cffe0b060Coinward:|r " .. msg) end end
+C.CMD = "/cw"
+-- Messages say "/cw"; when another addon owns /cw, they say "/coinward" instead.
+local function say(msg)
+  if C.CMD ~= "/cw" then msg = msg:gsub("/cw", C.CMD) end
+  if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cffe0b060Coinward:|r " .. msg) end
+end
 C.say = say
 function C.Paused() return me ~= nil and me.paused == true end
 local function inCombat()
@@ -694,15 +699,34 @@ function C.Init()
   db = CoinwardDB
   db.opts = type(db.opts) == "table" and db.opts or {}
   for k, v in pairs(C.DEFAULTS) do if type(db.opts[k]) ~= type(v) then db.opts[k] = v end end
+  for _, k in ipairs({ "tradeMin", "codWarn" }) do
+    local v = num(db.opts[k])
+    db.opts[k] = (v and v >= 0 and v < 1e12) and math.floor(v) or C.DEFAULTS[k]
+  end
   db.trusted = type(db.trusted) == "table" and db.trusted or {}
-  for k, v in pairs(db.trusted) do if type(k) ~= "string" or type(v) ~= "table" then db.trusted[k] = nil end end
+  for k, v in pairs(db.trusted) do
+    if type(k) ~= "string" or type(v) ~= "table" then db.trusted[k] = nil
+    elseif type(v.name) ~= "string" then v.name = nil end
+  end
   db.chars = type(db.chars) == "table" and db.chars or {}
   CoinwardCharDB = type(CoinwardCharDB) == "table" and CoinwardCharDB or {}
   me = CoinwardCharDB
   me.log = type(me.log) == "table" and me.log or {}
   for i = #me.log, 1, -1 do
     local e = me.log[i]
-    if type(e) ~= "table" or type(e.t) ~= "number" or type(e.kind) ~= "string" then table.remove(me.log, i) end
+    if type(e) ~= "table" or type(e.t) ~= "number" or type(e.kind) ~= "string" then table.remove(me.log, i)
+    else
+      -- the record view joins these into text: a broken saved value must not break the window or the report
+      for _, f in ipairs({ "who", "subject", "note", "why", "how", "tkind" }) do if e[f] ~= nil and type(e[f]) ~= "string" then e[f] = nil end end
+      for _, f in ipairs({ "money", "gave", "after", "n" }) do if e[f] ~= nil and num(e[f]) == nil then e[f] = nil end end
+      for _, f in ipairs({ "gotItems", "gaveItems" }) do
+        if e[f] ~= nil then
+          local ok_ = type(e[f]) == "table"
+          if ok_ then for _, it in ipairs(e[f]) do if type(it) ~= "string" then ok_ = false end end end
+          if not ok_ then e[f] = nil end
+        end
+      end
+    end
   end
   while #me.log > C.MAX_LOG do table.remove(me.log) end
   me.seen = type(me.seen) == "table" and me.seen or {}
@@ -880,12 +904,31 @@ function C.InstallHooks()
   end
 end
 
+-- Is a slash command free (not used by the game or another addon)?
+function C.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= C.Slash then return false end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "COINWARD" and type(key) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" or isSecret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function C.OnEvent(_, event, ...)
   if event == "ADDON_LOADED" then
     local name = ...
     if isSecret(name) or name ~= "Coinward" then return end
     C.Init()
-    SLASH_COINWARD1 = "/cw"; SLASH_COINWARD2 = "/coinward"
+    -- /coinward always; the short /cw only when no other addon (or the game) uses it
+    SLASH_COINWARD1 = "/coinward"
+    if C.SlashFree("/cw") then SLASH_COINWARD2 = "/cw"; C.CMD = "/cw" else SLASH_COINWARD2 = nil; C.CMD = "/coinward" end
     SlashCmdList.COINWARD = C.Slash
     C.InstallHooks()
     return

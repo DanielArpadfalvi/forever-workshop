@@ -146,7 +146,7 @@ function C.UpdateReview()
   end
   for j = math.min(#list, C.MAX_ROWS) + 1, #review.rows do review.rows[j]:Hide(); review.rows[j].mail = nil end
   local more = #list > C.MAX_ROWS and (GREY .. "+" .. (#list - C.MAX_ROWS) .. " more after these are handled.|r\n") or ""
-  local cover = C.db.opts.block and "Open All is covered while these are here." or "Covers are off (/cw block on)."
+  local cover = C.db.opts.block and "Open All is covered while these are here." or ("Covers are off (" .. C.CMD .. " block on).")
   review.text:SetText(more .. GREY .. "Gold sent by someone who is not your character, friend or guild mate. If it came from a gold "
     .. "seller, taking it can put your account at risk. Return sends it back (two clicks). " .. cover .. "|r")
   local armed = C.Armed(review.sample and "openall-sample" or "openall")
@@ -357,7 +357,7 @@ function C.EntryView(e)
   if k == "arrived" then out[#out + 1] = GREY .. "Coinward saw this mail in your mailbox. Return it or trust the sender at the mailbox.|r"
   elseif k == "taken" then out[#out + 1] = YELLOW .. "You took this gold. If you don't know the sender, keep this record: it shows when and how.|r"
   elseif k == "returned" then out[#out + 1] = GREEN .. "Sent back to the sender.|r"
-  elseif k == "trade" and not e.why then out[#out + 1] = GREY .. "A trade with someone you don't know. A note (/cw note) says what it was for.|r" end
+  elseif k == "trade" and not e.why then out[#out + 1] = GREY .. "A trade with someone you don't know. A note (" .. C.CMD .. " note) says what it was for.|r" end
   return table.concat(out, "\n")
 end
 

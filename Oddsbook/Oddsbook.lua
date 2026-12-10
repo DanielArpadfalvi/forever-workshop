@@ -15,7 +15,7 @@
 -- Read-only: loot window reads, no item moving, no protected calls, no chat posts, nothing sent anywhere.
 Oddsbook = {}
 local O = Oddsbook
-O.VERSION = "0.1.0"
+O.VERSION = "0.1.1"
 O.MIN_N = 20            -- corpses needed on each side of a comparison
 O.MIN_K = 3             -- drops needed (both sides together) before anything is judged
 O.SESSION_GAP = 900     -- 15 quiet minutes on a source end its farming session
@@ -513,11 +513,27 @@ function O.Wanted()
   end
   return session.wanted, session.wantOk
 end
--- Names no quest needs any more lose their waiting counts.
+-- This character, for the waiting counts below ("Name-Realm").
+function O.Who()
+  if not session.who then
+    local n = str(call(UnitName, "player"))
+    if not n then return nil end
+    session.who = (n .. "-" .. (str(call(GetRealmName)) or "")):sub(1, 60)
+  end
+  return session.who
+end
+-- Names no quest needs any more lose their waiting counts. The records are account-wide but quest logs are not:
+-- a name one of your other characters still waits for keeps its counts until that character no longer needs it.
 function O.PrunePend()
   if not db or not session.wantOk then return end
+  local who = O.Who()
   for _, S in pairs(db.src) do
-    for nm in pairs(S.pend) do if not session.wanted[nm] then S.pend[nm] = nil end end
+    for nm, P in pairs(S.pend) do
+      if not session.wanted[nm] then
+        if type(P.w) == "table" and who then P.w[who] = nil end
+        if type(P.w) ~= "table" or next(P.w) == nil then S.pend[nm] = nil end
+      end
+    end
   end
 end
 
@@ -686,6 +702,8 @@ function O.Record(key, kind, items, quest, ctx)
           P.a[b] = (P.a[b] or 0) + 1
           P.t = P.t + 1
           P.s = P.s + 1
+          local who = O.Who()
+          if who then P.w = P.w or {}; P.w[who] = true end   -- which characters wait for it
         end
       end
     end
@@ -1231,6 +1249,12 @@ function O.CleanSource(S, today)
         local p = { d = {}, a = {}, t = cnum(P.t), s = cnum(P.s) }
         if type(P.d) == "table" then for d, c in pairs(P.d) do if type(d) == "number" then p.d[d] = cnum(c) end end end
         if type(P.a) == "table" then for b, c in pairs(P.a) do if type(b) == "number" and b >= 1 and b <= 5 then p.a[b] = cnum(c) end end end
+        if type(P.w) == "table" then
+          local nw = 0
+          for w, v in pairs(P.w) do
+            if nw < 50 and str(w) and #w <= 60 and v == true then p.w = p.w or {}; p.w[w] = true; nw = nw + 1 end
+          end
+        end
         out.pend[nm] = p
       end
     end

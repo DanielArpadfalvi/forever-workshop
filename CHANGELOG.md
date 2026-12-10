@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Snagwise 0.1.0 (2026-12-10)
+- **Snagwise** (`/snag`): 34 known WoW: Forever bugs as of December 9, each with its forum threads, dates and a label (Blizzard known issue, quoted support answer, still reported after a hotfix, or player reports only), matched to your character. One quiet line before you walk into one, live checks for home server latency and the warrior login stance, your own marks across characters, and bug report notes without your name. Read only. Joins the Wayfarer pack (1.11.0).
+
 ## New: Aimward 0.1.0 (2026-12-10)
 - **Aimward** (`/aim`): why a buff or heal with no target landed on an NPC. Checks the soft-target, interact and mouseover settings, names what changed them (from the call stack only) and what changed since you last played, logs real misfires out of combat, and fixes one setting or puts your own values back on a click, never in combat. Joins the Class Kit (2.9.0).
 

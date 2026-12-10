@@ -31,6 +31,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Grantwise**
 - **Creditward**
 - **Fixbook**
+- **Snagwise**
 
 ## Ding Diary: the story of every level
 
@@ -207,6 +208,21 @@ Commands: - `/fixes` (or `/fixbook`): open or close the window
 - `/fixes reset`: mark every entry new again (type it twice to confirm)
 - `/fixes off | on`: pause or resume on this character (no tooltip lines and no zone lines while paused)
 - `/fixes help`
+
+## Snagwise: which known WoW: Forever bugs are waiting for you?
+
+**Blizzard's "Known Issues" list for WoW: Forever was last updated on November 5. Since then, players keep walking into the same traps: a Stratholme gate that stays shut after the Baron, a quest item you must never destroy, a Stuck service that leaves you somewhere worse, and 50 gold paid for a second spec that stays locked. Snagwise is a dated, sourced list of these snags. It tells you about one quietly, before you walk into it.**
+
+Commands: - `/snag` opens or closes the window (`/snagwise` always works, `/snag` only if no other addon uses it).
+- `/snag you | here | recent | all | marked | alts` opens a list.
+- `/snag find <words>`, `/snag show <id>`, `/snag copy <id>`.
+- `/snag mark <id> hit|worked|clear|none` sets or removes your mark.
+- `/snag mute <id>` and `/snag unmute <id>` silence or restore one snag's line.
+- `/snag report [id]` opens the bug report notes, optionally linked to a snag.
+- `/snag notify on|off` switches the lines in chat, and `/snag tooltip on|off` the tooltip lines.
+- `/snag reset` lets every line come again on this character.
+- `/snag off | on` pauses or resumes Snagwise on this character.
+- `/snag status`, `/snag help`.
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

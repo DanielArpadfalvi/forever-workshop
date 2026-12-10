@@ -3,7 +3,7 @@
 **Wandered into Stranglethorn at level 22?** Zonewise tells you when a zone is too dangerous or gives little experience at your level, and lists the zones that fit.
 
 ## What it does
-- **Zone note:** one line, out of combat, when you enter a zone far above your level, or one that gives you little experience any more. Once per zone and session.
+- **Zone note:** one line, out of combat, when you enter a zone far above your level, or one that gives you little experience any more. At most once every two hours per zone, and never at login or /reload.
 - **Where to go:** `/zones` lists the outdoor zones for your level, leaving out the other faction's home zones, and says whether the zone you are in fits.
 - **Plan ahead:** `/zones 35` shows the zones for any level.
 

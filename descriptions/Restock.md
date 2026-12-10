@@ -5,7 +5,7 @@
 ## What it does
 - **Your list:** `/restock add Rough Arrow 400` (type the name or shift-click the item). Works for arrows, reagents, food, water, anything a vendor sells.
 - **At the vendor:** if this vendor sells something you are short of, one line says what and how much it costs.
-- **Buy on request:** `/restock buy` buys exactly what is missing. It never spends more than you have, and buys nothing on its own.
+- **Buy on request:** `/restock buy` buys exactly what is missing. It never spends more than you have, makes at most 60 purchases per command, and buys nothing on its own.
 - **Check:** `/restock list` shows what you carry against your targets.
 
 ## Commands

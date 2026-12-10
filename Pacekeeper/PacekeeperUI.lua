@@ -37,7 +37,7 @@ function P.Lines()
     if left then lines[#lines + 1] = string.format("|cffffd060Break: %s left, back at %s|r", P.span(left), P.clock(P.db.night.breakUntil)) end
     lines[#lines + 1] = " "
     for i, k in ipairs(P.db.night.kills) do
-      lines[#lines + 1] = string.format("%d. %s  |cff808080%s, %s%s|r", i, k.name, P.clock(k.t), k.dur and P.span(k.dur) or "?", k.wipes > 0 and (", " .. k.wipes .. " wipes") or "")
+      lines[#lines + 1] = string.format("%d. %s  |cff808080%s, %s%s|r", i, k.name, P.clock(k.t), k.dur and P.span(k.dur) or "?", k.wipes > 0 and (", " .. P.plural(k.wipes, "wipe")) or "")
     end
   end
   if #P.db.history > 0 then
@@ -45,7 +45,7 @@ function P.Lines()
     lines[#lines + 1] = "|cff8fd0ffLast nights|r"
     for i = 1, math.min(3, #P.db.history) do
       local h = P.db.history[i]
-      lines[#lines + 1] = string.format("%s %s  %d/%s, %d wipes, %s", date("%m-%d", h.start), h.raid, h.kills, h.total or "?", h.wipes, P.span(h.stop - h.start))
+      lines[#lines + 1] = string.format("%s %s  %d/%s, %s, %s", date("%m-%d", h.start), h.raid, h.kills, h.total or "?", P.plural(h.wipes, "wipe"), P.span(h.stop - h.start))
     end
   end
   return lines
@@ -97,7 +97,7 @@ function P.CreateUI()
     if InCombatLockdown() then return end
     if P.BreakLeft() then
       P.EndBreak()
-      if IsInGroup() and C_ChatInfo then C_ChatInfo.SendAddonMessage(P.PREFIX, "E", IsInRaid() and "RAID" or "PARTY") end
+      P.SendAddon("E")
     else
       P.AnnounceBreak(P.db.breakLen)
     end

@@ -4,7 +4,7 @@
 -- zones for your level, without the other faction's home zones. If Forever changed a range, /zones still gives a guide.
 Zonewise = {}
 local Z = Zonewise
-Z.VERSION = "0.1.2"
+Z.VERSION = "0.1.3"
 Z.MARGIN = 3
 Z.AGAIN = 2 * 3600   -- the same zone is mentioned again after this long (also across /reload and relog)
 
@@ -91,36 +91,51 @@ function Z.Slash(msg)
   elseif cmd == "" or tonumber(cmd) then
     if cmd == "" and Z.Paused() then print_("paused – /zones on to resume") end
     local level = tonumber(cmd) or UnitLevel("player")
+    if type(level) ~= "number" or level ~= level then print_("Your level is not known yet; try /zones <level>."); return end
+    level = math.max(1, math.min(60, math.floor(level)))
     local list = Z.For(level, UnitFactionGroup and UnitFactionGroup("player"))
     if #list == 0 then print_("No outdoor zone listed for level " .. level .. "."); return end
     local parts = {}
     for _, e in ipairs(list) do parts[#parts + 1] = string.format("%s (%d-%d)", e.name, e.min, e.max) end
     print_(string.format("Level %d: %s", level, table.concat(parts, ", ")))
     local here = GetRealZoneText()
-    local fit = here and Z.Fit(here, level)
+    if type(here) ~= "string" or (issecretvalue and issecretvalue(here)) then return end
+    local fit = Z.Fit(here, level)
     if fit then print_(string.format("   You are in %s (%s): %s.", here, range(Z.ZONES[here]), fit == "ok" and "a good fit" or (fit == "high" and "too high" or "too low"))) end
   else help() end
 end
 
-function Z.OnEvent(_, e)
+function Z.OnEvent(_, e, isLogin, isReload)
   if e == "PLAYER_LOGIN" then Z.Init()
   elseif not Z.db then return
+  elseif e == "PLAYER_ENTERING_WORLD" and (isLogin == true or isReload == true) then return -- quiet login and /reload
   elseif e == "ZONE_CHANGED_NEW_AREA" or e == "PLAYER_ENTERING_WORLD" then Z.Enter()
   elseif e == "PLAYER_REGEN_ENABLED" then if pending then Z.Enter() end
   end
 end
 
 function Z.Init()
-  ZonewiseDB = ZonewiseDB or {}
-  for k, v in pairs(defaults) do if ZonewiseDB[k] == nil then ZonewiseDB[k] = v end end
+  if type(ZonewiseDB) ~= "table" then ZonewiseDB = {} end
+  if type(ZonewiseDB.notify) ~= "boolean" then ZonewiseDB.notify = defaults.notify end
   Z.db = ZonewiseDB
   if type(Z.db.told) ~= "table" then Z.db.told = {} end
   if type(ZonewiseCharDB) ~= "table" then ZonewiseCharDB = {} end
+  if ZonewiseCharDB.paused ~= nil and ZonewiseCharDB.paused ~= true then ZonewiseCharDB.paused = nil end
   Z.char = ZonewiseCharDB
   local key = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
+  -- every character's list: only zone -> recent time; empty or broken lists are dropped
+  local now = time()
+  for k, list in pairs(Z.db.told) do
+    if type(k) ~= "string" or type(list) ~= "table" then Z.db.told[k] = nil
+    else
+      for zone, t in pairs(list) do
+        if type(zone) ~= "string" or type(t) ~= "number" or now - t >= Z.AGAIN or t > now then list[zone] = nil end
+      end
+      if next(list) == nil and k ~= key then Z.db.told[k] = nil end
+    end
+  end
   Z.db.told[key] = Z.db.told[key] or {}
   told = Z.db.told[key]
-  for zone, t in pairs(told) do if type(t) ~= "number" or time() - t >= Z.AGAIN then told[zone] = nil end end
   SLASH_ZONEWISE1 = "/zones"; SLASH_ZONEWISE2 = "/zonewise"
   SlashCmdList.ZONEWISE = Z.Slash
 end

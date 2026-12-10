@@ -9,13 +9,15 @@ end
 
 local GC = {}
 _G.GoodCompany = GC
-GC.VERSION = "0.1.5"
+GC.VERSION = "0.1.6"
 
 local PREFIX = "GoodCompany"
 local MIN_RUN = 8 * 60      -- seconds inside together before we offer the card
 local KEEP_RUN = 2 * 3600   -- a saved run older than this is not resumed after /reload
 local PARTY_FRESH = 15 * 60 -- the group as seen outside counts for a run started this soon after
 local MAX_LOG = 100
+local MATES_KEEP = 2 * 3600 -- kudos are accepted from the group of a run that ended this recently
+local RATE = 600            -- one kudos per person per kind every 10 minutes
 local DEFAULTS = { enabled = true, whisper = true, signature = true, sound = true,
   received = {}, given = {}, log = {}, lastFrom = {} }
 
@@ -103,6 +105,10 @@ local function finish()
   setRun(nil)
   if not finished then return end
   snapshotInto(finished.members)
+  -- remembered for a while, so their kudos still count after the group breaks up
+  local names = {}
+  for fn in pairs(finished.members) do names[fn] = true end
+  if db and next(names) then db.mates = { at = time(), names = names } end
   if time() - finished.start >= MIN_RUN and next(finished.members) then
     GC.ShowCard(finished)
   end
@@ -134,18 +140,28 @@ function GC.OnRoster()
 end
 
 -- Sending kudos -------------------------------------------------------------------------
+-- Returns true when the thank-you went out. During a chat lockdown (an encounter running) nothing is sent.
 function GC.Send(target, kindKey, place)
   local k = KIND[kindKey]
-  if not k or not target then return end
+  if not k or not target then return false end
+  local CI = C_ChatInfo
+  if CI and CI.InChatMessagingLockdown then
+    local okL, locked = pcall(CI.InChatMessagingLockdown)
+    if okL and locked == true then
+      say("chat is locked right now (an encounter is running); nothing was sent. Try again in a moment.")
+      return false
+    end
+  end
   if db.whisper then
     local line = k.line:format(place or "the dungeon")
     if db.signature then line = line .. " (Good Company)" end
-    SendChatMessage(line, "WHISPER", nil, target)
+    if not pcall(SendChatMessage, line, "WHISPER", nil, target) then say("the whisper could not be sent."); return false end
   end
-  if C_ChatInfo and C_ChatInfo.SendAddonMessage then
-    C_ChatInfo.SendAddonMessage(PREFIX, "K\t" .. kindKey .. "\t" .. (place or ""), "WHISPER", target)
+  if CI and CI.SendAddonMessage then
+    pcall(CI.SendAddonMessage, PREFIX, "K\t" .. kindKey .. "\t" .. (place or ""), "WHISPER", target)
   end
   db.given[kindKey] = (db.given[kindKey] or 0) + 1
+  return true
 end
 
 -- Receiving kudos ------------------------------------------------------------------------
@@ -181,14 +197,59 @@ local function showToast(text)
   toast:Show()
 end
 
+-- Place names arrive from other players: no escape codes, bounded length, cut on a UTF-8 boundary.
+local function cleanPlace(p)
+  if type(p) ~= "string" then return "" end
+  p = p:gsub("[%c|]", "")
+  if #p > 60 then
+    local cut = 60
+    while cut > 0 and p:byte(cut + 1) and p:byte(cut + 1) >= 128 and p:byte(cut + 1) < 192 do cut = cut - 1 end
+    p = p:sub(1, cut)
+  end
+  return p
+end
+GC.CleanPlace = cleanPlace
+
+-- "Name" for players of our realm, "Name-Realm" for others: the same key fullName() builds from a unit.
+local function normalize(sender)
+  local base, realm = sender:match("^([^-]+)%-(.+)$")
+  if not base then return sender end
+  local mine = GetNormalizedRealmName and GetNormalizedRealmName()
+  if mine == nil or secret(mine) or realm == mine then return base end
+  return sender
+end
+
+-- Kudos count only from someone in the group now, or in the group of a run that ended recently.
+function GC.IsMate(sender)
+  local key = normalize(sender)
+  for i = 1, 4 do
+    local unit = "party" .. i
+    if UnitExists(unit) and fullName(unit) == key then return true end
+  end
+  local m = db.mates
+  if type(m) == "table" and type(m.at) == "number" and time() - m.at <= MATES_KEEP and type(m.names) == "table"
+    and m.names[key] then return true end
+  if run and type(run.members) == "table" and run.members[key] then return true end
+  return false
+end
+
+local function pruneLastFrom(now)
+  for key, t in pairs(db.lastFrom) do
+    if type(t) ~= "number" or now - t >= RATE or now < t then db.lastFrom[key] = nil end
+  end
+end
+
 function GC.Receive(sender, kindKey, place)
   local k = KIND[kindKey]
   if not k then return false end
   local now = time()
   -- One kudos per person per kind every 10 minutes keeps the counts honest.
   local key = sender .. ":" .. kindKey
-  if db.lastFrom[key] and now - db.lastFrom[key] < 600 then return false end
+  if db.lastFrom[key] and now - db.lastFrom[key] < RATE then return false end
+  if not GC.IsMate(sender) then return false end
+  pruneLastFrom(now)
   db.lastFrom[key] = now
+  place = cleanPlace(place)
   db.received[kindKey] = (db.received[kindKey] or 0) + 1
   table.insert(db.log, 1, { from = sender, kind = kindKey, place = place, ts = now })
   while #db.log > MAX_LOG do table.remove(db.log) end
@@ -250,7 +311,7 @@ function GC.ShowCard(r)
         b:SetPoint("LEFT", row, "LEFT", 124 + (j - 1) * 68, 0)
         b:SetText(k.label)
         b:SetScript("OnClick", function()
-          if not card.test then GC.Send(row.target, k.key, card.place) end
+          if not card.test and not GC.Send(row.target, k.key, card.place) then return end
           for _, other in ipairs(row.buttons) do other:Disable() end
           row.name:SetText(row.name:GetText() .. " |cff7fd0a0thanked|r")
         end)
@@ -285,10 +346,68 @@ function GC.CardForCurrentGroup()
   if next(r.members) then GC.ShowCard(r) else say("you are not in a party.") end
 end
 
+-- Saved data ------------------------------------------------------------------------------------
+local function count(v) return (type(v) == "number" and v == v and v >= 0 and v < 1e9) and math.floor(v) or nil end
+
+-- Builds a clean copy of the saved data: wrong types dropped, the log capped, stale rate-limit keys gone.
+function GC.Sanitize(src)
+  src = type(src) == "table" and src or {}
+  local out = {}
+  for k, v in pairs(DEFAULTS) do
+    if type(v) == "boolean" then
+      if type(src[k]) == "boolean" then out[k] = src[k] else out[k] = v end
+    end
+  end
+  out.received, out.given = {}, {}
+  for _, kk in ipairs(GC.KINDS) do
+    out.received[kk.key] = type(src.received) == "table" and count(src.received[kk.key]) or nil
+    out.given[kk.key] = type(src.given) == "table" and count(src.given[kk.key]) or nil
+  end
+  out.log = {}
+  if type(src.log) == "table" then
+    for _, e in ipairs(src.log) do
+      if #out.log >= MAX_LOG then break end
+      if type(e) == "table" and type(e.from) == "string" and KIND[e.kind] and type(e.ts) == "number" then
+        out.log[#out.log + 1] = { from = e.from, kind = e.kind, place = cleanPlace(e.place), ts = e.ts }
+      end
+    end
+  end
+  out.lastFrom = {}
+  local now = type(time) == "function" and time() or 0
+  if type(src.lastFrom) == "table" then
+    for key, t in pairs(src.lastFrom) do
+      if type(key) == "string" and type(t) == "number" and t <= now and now - t < RATE then out.lastFrom[key] = t end
+    end
+  end
+  if type(src.party) == "table" and type(src.party.at) == "number" and type(src.party.members) == "table" then out.party = src.party end
+  if type(src.mates) == "table" and type(src.mates.at) == "number" and type(src.mates.names) == "table"
+    and now - src.mates.at <= MATES_KEEP then out.mates = src.mates end
+  out.run = src.run -- checked when it is resumed
+  return out
+end
+
+-- Is a slash command free (not used by the game or another addon)?
+function GC.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.GOODCOMPANY then return false end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "GOODCOMPANY" and type(key) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" or secret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 -- Events ---------------------------------------------------------------------------------------
 local ev = CreateFrame("Frame")
 GC.events = ev
 ev:RegisterEvent("ADDON_LOADED")
+ev:RegisterEvent("PLAYER_LOGIN")
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")
 ev:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 ev:RegisterEvent("GROUP_ROSTER_UPDATE")
@@ -296,25 +415,33 @@ ev:RegisterEvent("CHAT_MSG_ADDON")
 ev:SetScript("OnEvent", function(_, event, ...)
   if event == "ADDON_LOADED" then
     if ... ~= "GoodCompany" then return end
-    GoodCompanyDB = GoodCompanyDB or {}
+    GoodCompanyDB = GC.Sanitize(GoodCompanyDB)
     db = GoodCompanyDB
-    for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = (type(v) == "table") and {} or v end end
     GoodCompanyCharDB = type(GoodCompanyCharDB) == "table" and GoodCompanyCharDB or {}
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(PREFIX) end
     -- a run from before /reload goes on
     local r = db.run
-    if type(r) == "table" and type(r.members) == "table" and r.start and time() - (r.seen or r.start) <= KEEP_RUN then run = r
+    if type(r) == "table" and type(r.members) == "table" and type(r.start) == "number"
+      and (r.seen == nil or type(r.seen) == "number") and time() - (r.seen or r.start) <= KEEP_RUN then run = r
     else db.run = nil end
     return
   end
-  if not db or not db.enabled then return end
+  if event == "PLAYER_LOGIN" then
+    -- the short /gc only when the game or another addon does not use it (every addon has loaded by now)
+    if SLASH_GOODCOMPANY2 == nil and GC.SlashFree("/gc") then SLASH_GOODCOMPANY2 = "/gc" end
+    return
+  end
+  if not db then return end
+  -- /gc toggle turns off only the card after dungeons: kudos sent to you are still counted
+  if not db.enabled and event ~= "CHAT_MSG_ADDON" then return end
   if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
     if not GC.IsPaused() then GC.CheckInstance() end
   elseif event == "GROUP_ROSTER_UPDATE" then
     if not GC.IsPaused() then GC.OnRoster() end
   elseif event == "CHAT_MSG_ADDON" then
-    local prefix, msg, _, sender = ...
+    local prefix, msg, channel, sender = ...
     if secret(prefix) or prefix ~= PREFIX then return end
+    if secret(channel) or channel ~= "WHISPER" then return end -- kudos are only ever whispered
     msg, sender = text(msg), text(sender)
     if not msg or not sender then return end
     local kind, kindKey, place = strsplit("\t", msg)
@@ -324,7 +451,6 @@ end)
 
 -- Slash commands -------------------------------------------------------------------------------------
 SLASH_GOODCOMPANY1 = "/goodcompany"
-SLASH_GOODCOMPANY2 = "/gc"
 SlashCmdList.GOODCOMPANY = function(input)
   local cmd = (input or ""):lower():match("^%s*(%S*)")
   if type(GoodCompanyCharDB) ~= "table" then GoodCompanyCharDB = {} end

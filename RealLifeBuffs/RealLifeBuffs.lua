@@ -5,7 +5,8 @@
 
 local RLB = {}
 _G.RealLifeBuffs = RLB
-RLB.VERSION = "0.1.4"
+RLB.VERSION = "0.1.5"
+RLB.CMD = "/reallifebuffs"   -- "/rlb" once it is known to be free (PLAYER_LOGIN)
 
 RLB.BUFFS = {
   { key = "water",   name = "Hydrated",        minutes = 45, icon = "Interface\\Icons\\INV_Drink_07",
@@ -54,7 +55,7 @@ function RLB.Restore()
   local now = GetTime()
   for _, b in ipairs(RLB.BUFFS) do
     local left = saved.left[b.key]
-    if type(left) == "number" then expires[b.key] = now + math.max(0, left - gone) else RLB.Apply(b.key) end
+    if type(left) == "number" and left == left then expires[b.key] = now + math.min(duration(b), math.max(0, left - gone)) else RLB.Apply(b.key) end
   end
   return true
 end
@@ -179,7 +180,7 @@ local function buildBar()
   local x = CreateFrame("Button", nil, bar)
   x:SetSize(14, 14); x:SetPoint("TOPRIGHT", 0, 0)
   x:SetNormalFontObject("GameFontNormalSmall"); x:SetText("x")
-  x:SetScript("OnClick", function() db.hideBar = true; RLB.UpdateBar(); say("bar hidden. /rlb show brings it back.") end)
+  x:SetScript("OnClick", function() db.hideBar = true; RLB.UpdateBar(); say("bar hidden. " .. RLB.CMD .. " show brings it back.") end)
   bar.close = x
   bar.slots = {}
   for i, b in ipairs(RLB.BUFFS) do
@@ -192,6 +193,7 @@ local function buildBar()
     s:SetScript("OnEnter", function(self)
       if not GameTooltip then return end
       GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
+      newDay()   -- after midnight "today" starts at 0, not with yesterday's count
       GameTooltip:AddLine(b.name)
       GameTooltip:AddLine(("Every %d min. Done today: %d. Click if you just did it."):format(db.minutes[b.key] or b.minutes, db.done[b.key] or 0), 1, 1, 1, true)
       GameTooltip:Show()
@@ -224,6 +226,45 @@ function RLB.UpdateBar()
   end
 end
 
+-- Saved settings, checked on load: a broken interval (0 minutes) would open a reminder every second.
+function RLB.Sanitize(d)
+  for k, v in pairs(DEFAULTS) do
+    if type(v) == "table" then if type(d[k]) ~= "table" then d[k] = {} end
+    elseif type(v) == "boolean" and type(d[k]) ~= "boolean" then d[k] = v end
+  end
+  local valid = {}
+  for _, b in ipairs(RLB.BUFFS) do valid[b.key] = true end
+  for k, m in pairs(d.minutes) do
+    m = tonumber(m)
+    if valid[k] and m and m == m then d.minutes[k] = math.min(600, math.max(5, math.floor(m))) else d.minutes[k] = nil end
+  end
+  for k, n in pairs(d.done) do
+    n = tonumber(n)
+    if valid[k] and n and n == n and n >= 0 then d.done[k] = math.min(1000000, math.floor(n)) else d.done[k] = nil end
+  end
+  for k, v in pairs(d.off) do if not valid[k] or v ~= true then d.off[k] = nil end end
+  if d.day ~= nil and type(d.day) ~= "string" then d.day = nil end
+  if d.popup ~= nil and type(d.popup) ~= "boolean" then d.popup = nil end
+  if d.hideBar ~= nil and d.hideBar ~= true then d.hideBar = nil end
+end
+
+-- Is a slash command free (not used by the game or another addon)? Checked at PLAYER_LOGIN.
+function RLB.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.REALLIFEBUFFS then return false end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "REALLIFEBUFFS" and type(key) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 -- Events ----------------------------------------------------------------------------------------
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("ADDON_LOADED")
@@ -242,12 +283,13 @@ end)
 ev:SetScript("OnEvent", function(_, event, arg1)
   if event == "ADDON_LOADED" then
     if arg1 ~= "RealLifeBuffs" then return end
-    RealLifeBuffsDB = RealLifeBuffsDB or {}
+    if type(RealLifeBuffsDB) ~= "table" then RealLifeBuffsDB = {} end
     db = RealLifeBuffsDB
-    for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = (type(v) == "table") and {} or v end end
+    RLB.Sanitize(db)
     if type(RealLifeBuffsCharDB) ~= "table" then RealLifeBuffsCharDB = {} end
     char = RealLifeBuffsCharDB
   elseif event == "PLAYER_LOGIN" and db then
+    if SLASH_REALLIFEBUFFS2 == "/rlb" or RLB.SlashFree("/rlb") then SLASH_REALLIFEBUFFS2 = "/rlb"; RLB.CMD = "/rlb" end
     if not RLB.Restore() then
       for _, b in ipairs(RLB.BUFFS) do RLB.Apply(b.key) end -- a fresh session starts fully buffed
     end
@@ -262,8 +304,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
   end
 end)
 
-SLASH_REALLIFEBUFFS1 = "/rlb"
-SLASH_REALLIFEBUFFS2 = "/reallifebuffs"
+SLASH_REALLIFEBUFFS1 = "/reallifebuffs"
 SlashCmdList.REALLIFEBUFFS = function(input)
   local cmd, a, b = (input or ""):lower():match("^%s*(%S*)%s*(%S*)%s*(%S*)")
   local valid = {}
@@ -272,12 +313,12 @@ SlashCmdList.REALLIFEBUFFS = function(input)
     char.paused = true
     for i = #queued, 1, -1 do queued[i] = nil end
     if popup and popup:IsShown() then popup.handled = true; popup:Hide() end
-    RLB.UpdateBar(); say("paused on this character. /rlb on to resume.")
+    RLB.UpdateBar(); say("paused on this character. " .. RLB.CMD .. " on to resume.")
   elseif (cmd == "on" or cmd == "resume") and a == "" then
     char.paused = nil
     for _, x in ipairs(RLB.BUFFS) do RLB.Apply(x.key) end   -- start fresh
     RLB.UpdateBar(); say("on again for this character.")
-  elseif cmd == "" and paused() then say("paused – /rlb on to resume")
+  elseif cmd == "" and paused() then say("paused – " .. RLB.CMD .. " on to resume")
   elseif cmd == "hide" or cmd == "show" then
     db.hideBar = (cmd == "hide") or nil; RLB.UpdateBar(); say("bar " .. (db.hideBar and "hidden" or "shown"))
   elseif cmd == "popup" and (a == "on" or a == "off") then
@@ -305,8 +346,9 @@ SlashCmdList.REALLIFEBUFFS = function(input)
   elseif cmd == "sound" then
     db.sound = not db.sound; say("sound " .. (db.sound and "on" or "off"))
   else
-    say("v" .. RLB.VERSION .. ": /rlb stats | toggle | off <buff> | on <buff> | every <buff> <min> | test | sound")
-    say("/rlb off | on  pause on this character · /rlb hide | show  the bar · /rlb popup off | on  reminder popups")
+    local c = RLB.CMD
+    say("v" .. RLB.VERSION .. ": " .. c .. " stats | toggle | off <buff> | on <buff> | every <buff> <min> | test | sound")
+    say(c .. " off | on  pause on this character · " .. c .. " hide | show  the bar · " .. c .. " popup off | on  reminder popups")
     say("buffs: water (45), posture (30), eyes (20), stretch (60)")
   end
 end

@@ -11,7 +11,7 @@ end
 
 local P = {}
 _G.Pacekeeper = P
-P.VERSION = "0.1.4"
+P.VERSION = "0.1.5"
 P.PREFIX = "PACEK"
 P.IDLE_END = 20 * 60        -- a night ends after this long outside the raid
 P.HISTORY_MAX = 20
@@ -61,6 +61,10 @@ local function span(sec)
   return sec .. "s"
 end
 P.span = span
+
+-- "1 wipe", "2 wipes"
+local function plural(n, word) return n .. " " .. word .. (n == 1 and "" or "s") end
+P.plural = plural
 
 -- "23:00" -> the next time this clock time happens at or after `from`.
 function P.EndTime(from, text)
@@ -123,7 +127,7 @@ function P.Stop(silent)
   -- (a learned count is raised when a later night gets further)
   if #n.kills > (db.bosses[n.raid] or 0) and (not total or src == "set") then db.bosses[n.raid] = #n.kills end
   db.night = nil
-  if not silent then say(string.format("Night ended: %s, %d kills, %d wipes in %s.", n.raid, #n.kills, n.wipes, span(n.stop - n.start))) end
+  if not silent then say(string.format("Night ended: %s, %s, %s in %s.", n.raid, plural(#n.kills, "kill"), plural(n.wipes, "wipe"), span(n.stop - n.start))) end
   if P.Refresh then P.Refresh() end
 end
 
@@ -198,7 +202,7 @@ function P.OnEncounterEnd(id, name, _, _, success)
   if success == 1 or success == true then
     n.kills[#n.kills + 1] = { name = name, t = now(), dur = dur, wipes = n.bossWipes[name] or 0 }
     local p = P.Pace()
-    note(string.format("%s down (%s%s). %s", name, dur and span(dur) or "?", (n.bossWipes[name] or 0) > 0 and (", after " .. n.bossWipes[name] .. " wipes") or "", P.PaceLine(p)))
+    note(string.format("%s down (%s%s). %s", name, dur and span(dur) or "?", (n.bossWipes[name] or 0) > 0 and (", after " .. plural(n.bossWipes[name], "wipe")) or "", P.PaceLine(p)))
   else
     n.wipes = n.wipes + 1
     n.bossWipes[name] = (n.bossWipes[name] or 0) + 1
@@ -207,9 +211,34 @@ function P.OnEncounterEnd(id, name, _, _, success)
 end
 
 -- Breaks -------------------------------------------------------------------------------------------
+-- Instance groups (group finder) talk in INSTANCE_CHAT; RAID/PARTY would fail there.
 local function channel()
+  local inst = LE_PARTY_CATEGORY_INSTANCE or 2
+  local okI, inInst = pcall(IsInGroup, inst)
+  if okI and inInst == true then return "INSTANCE_CHAT" end
   if IsInRaid() then return "RAID" end
   if IsInGroup() then return "PARTY" end
+end
+P.channel = channel
+
+-- Addon message to the group, protected.
+function P.SendAddon(msg)
+  local ch = channel()
+  if not ch or not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then return false end
+  return (pcall(C_ChatInfo.SendAddonMessage, P.PREFIX, msg, ch))
+end
+
+-- One chat line to the group, only from a command or click: protected, and nothing during a chat lockdown.
+function P.SendChat(text)
+  local ch = channel()
+  if not ch then say("You are not in a group."); return false end
+  local CI = C_ChatInfo
+  if CI and CI.InChatMessagingLockdown then
+    local okL, locked = pcall(CI.InChatMessagingLockdown)
+    if okL and locked == true then say("Chat is locked right now (an encounter is running); nothing was posted."); return false end
+  end
+  if not pcall(SendChatMessage, text, ch) then say("The line could not be posted."); return false end
+  return true
 end
 
 function P.BeginBreak(minutes, fromOther, sender)
@@ -219,8 +248,7 @@ function P.BeginBreak(minutes, fromOther, sender)
   if n.breakUntil and n.breakUntil > t then n.breaks = n.breaks + (t - n.breakStart) end
   n.breakStart, n.breakUntil, n.warned = t, t + minutes * 60, false
   if not fromOther then
-    local ch = channel()
-    if ch and C_ChatInfo and C_ChatInfo.SendAddonMessage then C_ChatInfo.SendAddonMessage(P.PREFIX, "B:" .. minutes * 60, ch) end
+    P.SendAddon("B:" .. minutes * 60)
   else
     say(string.format("%s started a %d-minute break: back at %s.", sender or "The leader", minutes, clock(n.breakUntil)))
   end
@@ -231,8 +259,7 @@ end
 -- Called from a click: starts the break and posts one line to raid chat.
 function P.AnnounceBreak(minutes)
   local back = P.BeginBreak(minutes)
-  local ch = channel()
-  if ch then SendChatMessage(string.format("Break %d min, back at %s.", math.floor((back - now()) / 60 + 0.5), clock(back)), ch) end
+  if channel() then P.SendChat(string.format("Break %d min, back at %s.", math.floor((back - now()) / 60 + 0.5), clock(back))) end
 end
 
 function P.EndBreak(silent)
@@ -259,16 +286,22 @@ function P.CanLead(name)
   local n = GetNumGroupMembers and GetNumGroupMembers() or 0
   for i = 1, raid and n or math.max(0, n - 1) do
     local u = raid and ("raid" .. i) or ("party" .. i)
-    local un = UnitName(u)
-    if un and not secret(un) and un == name then
+    local un, realm = UnitName(u)
+    if secret(realm) or type(realm) ~= "string" then realm = "" end
+    -- Ambiguate(sender, "none") keeps the realm of players from other realms; UnitName gives it separately
+    if un and not secret(un) and (un == name or (realm ~= "" and un .. "-" .. realm == name)) then
       return (UnitIsGroupLeader and UnitIsGroupLeader(u)) or (raid and UnitIsGroupAssistant and UnitIsGroupAssistant(u)) or false
     end
   end
   return false
 end
 
-function P.OnAddonMessage(prefix, msg, _, sender)
+local GROUP_CHANNELS = { RAID = true, PARTY = true, INSTANCE_CHAT = true }
+
+function P.OnAddonMessage(prefix, msg, channel_, sender)
   if prefix ~= P.PREFIX or type(msg) ~= "string" or type(sender) ~= "string" then return end
+  if secret(channel_) or not GROUP_CHANNELS[channel_] then return end -- breaks come from the group, not whispers
+  if #msg > 16 then return end
   local name = Ambiguate(sender, "none")
   if name == me then return end
   if not P.CanLead(name) then return end
@@ -355,7 +388,7 @@ function P.Slash(input)
     end
   elseif cmd == "bosses" then
     local n = tonumber(rest)
-    local raid = db.night and db.night.raid or (IsInInstance() and GetInstanceInfo())
+    local raid = db.night and db.night.raid or (IsInInstance() and P.InstanceName())
     if n and n >= 1 and n <= 30 and raid then
       db.bosses[raid] = math.floor(n)
       say(string.format("%s: %d bosses.", raid, db.bosses[raid]))
@@ -369,18 +402,16 @@ function P.Slash(input)
     if rest ~= "" and not tonumber(rest) then say("Usage: /pace break 5") return end
     P.AnnounceBreak(m)
   elseif cmd == "post" then
-    local ch = channel()
-    if not ch then say("You are not in a group.") return end
-    SendChatMessage("[Pacekeeper] " .. P.PaceLine(), ch)
+    P.SendChat("[Pacekeeper] " .. P.PaceLine())
   elseif cmd == "start" then
-    P.Start(IsInInstance() and GetInstanceInfo() or (rest ~= "" and rest or "Raid"))
+    P.Start(IsInInstance() and P.InstanceName() or (rest ~= "" and rest or "Raid"))
   elseif cmd == "stop" then
     if db.night then P.Stop() else say("No raid night running.") end
   elseif cmd == "history" then
     if #db.history == 0 then say("No raid nights yet.") end
     for i = 1, math.min(5, #db.history) do
       local h = db.history[i]
-      say(string.format("%s %s: %d/%s bosses, %d wipes, %s (%s-%s)", date("%m-%d", h.start), h.raid, h.kills, h.total or "?", h.wipes, span(h.stop - h.start), clock(h.start), clock(h.stop)))
+      say(string.format("%s %s: %d/%s bosses, %s, %s (%s-%s)", date("%m-%d", h.start), h.raid, h.kills, h.total or "?", plural(h.wipes, "wipe"), span(h.stop - h.start), clock(h.start), clock(h.stop)))
     end
   else
     for _, line in ipairs(HELP) do say(line) end
@@ -388,8 +419,53 @@ function P.Slash(input)
 end
 
 -- Boot -------------------------------------------------------------------------------------------------
+local function num(v) return type(v) == "number" and v == v and v > -1e12 and v < 1e12 end
+
+-- Saved data from disk: wrong types are dropped or reset, the history capped, a broken night discarded.
+function P.Sanitize(t)
+  if type(t) ~= "table" then t = {} end
+  if type(t.endAt) ~= "string" or not P.EndTime(0, t.endAt) then t.endAt = DEFAULTS.endAt end
+  if not num(t.breakLen) or t.breakLen < 1 or t.breakLen > 30 then t.breakLen = DEFAULTS.breakLen end
+  t.breakLen = math.floor(t.breakLen)
+  if type(t.window) ~= "table" then t.window = {} end
+  if t.quiet ~= nil and type(t.quiet) ~= "boolean" then t.quiet = nil end
+  local bosses = {}
+  if type(t.bosses) == "table" then
+    for k, v in pairs(t.bosses) do
+      if type(k) == "string" and num(v) and v >= 1 and v <= 30 then bosses[k] = math.floor(v) end
+    end
+  end
+  t.bosses = bosses
+  local hist = {}
+  if type(t.history) == "table" then
+    for _, h in ipairs(t.history) do
+      if #hist >= P.HISTORY_MAX then break end
+      if type(h) == "table" and type(h.raid) == "string" and num(h.start) and num(h.stop) and num(h.kills) and num(h.wipes)
+        and (h.total == nil or num(h.total)) then hist[#hist + 1] = h end
+    end
+  end
+  t.history = hist
+  local n = t.night
+  if n ~= nil then
+    local good = type(n) == "table" and type(n.raid) == "string" and num(n.start) and type(n.kills) == "table"
+      and num(n.wipes) and type(n.bossWipes) == "table" and (n.breaks == nil or num(n.breaks))
+      and (n.endAt == nil or num(n.endAt)) and (n.breakUntil == nil or (num(n.breakUntil) and num(n.breakStart)))
+    if good then
+      for i = #n.kills, 1, -1 do
+        local k = n.kills[i]
+        if type(k) ~= "table" or type(k.name) ~= "string" or not num(k.t) or not num(k.wipes) then table.remove(n.kills, i) end
+      end
+      n.breaks = n.breaks or 0
+      if type(n.pull) ~= "table" or not num(n.pull.t) then n.pull = nil end
+    else
+      t.night = nil
+    end
+  end
+  return t
+end
+
 function P.Init()
-  PacekeeperDB = PacekeeperDB or {}
+  PacekeeperDB = P.Sanitize(PacekeeperDB)
   db = PacekeeperDB
   for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = copy(v) end end
   P.db = db

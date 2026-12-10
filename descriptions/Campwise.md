@@ -9,7 +9,7 @@
 - Silent at max level. Nothing is cancelled or sent for you.
 
 ## Commands
-`/rested` · `/rested notify on|off` (also `/campwise`)
+`/rested` · `/rested notify on|off` · `/rested off|on` (also `/campwise`; if another addon already uses `/rested`, Campwise leaves it alone and `/campwise` does the same)
 
 ## Notes
 - Uses the classic rates: 5% of a level per 8 hours in an inn, a quarter of that outside, up to one and a half levels. Free and open source (MIT).

@@ -2,7 +2,7 @@
 ## Title: Real-Life Buffs
 ## Notes: Buffs for the player, not the character: reminders to drink water, fix your posture, rest your eyes and stretch.
 ## Author: Forever Workshop
-## Version: 0.1.4
+## Version: 0.1.5
 ## SavedVariables: RealLifeBuffsDB
 ## SavedVariablesPerCharacter: RealLifeBuffsCharDB
 ## X-License: MIT

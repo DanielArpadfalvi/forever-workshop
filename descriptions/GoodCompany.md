@@ -9,10 +9,11 @@
 - `/gc` shows the kudos you've received and given, and the latest ones.
 
 ## Commands
-`/gc` (your kudos) · `/gc card` (open the card for your current group) · `/gc whisper` (whispers on/off) · `/gc signature` (the "(Good Company)" tag on/off) · `/gc sound` · `/gc toggle` · `/gc test`
+`/gc` (your kudos) · `/gc card` (open the card for your current group) · `/gc whisper` (whispers on/off) · `/gc signature` (the "(Good Company)" tag on/off) · `/gc sound` · `/gc toggle` · `/gc test` · `/gc off|on`. `/goodcompany` always works; `/gc` is used only when no other addon has it.
 
 ## Fair play
 - One kudos of a kind per person every 10 minutes, so counts stay honest.
+- Kudos count only from people you grouped with (your current group, or the group of a run that ended in the last two hours).
 - Nothing is automatic: every thank-you is your own click.
 - Free and open source (MIT). No data leaves the game except the whisper you choose to send.
 

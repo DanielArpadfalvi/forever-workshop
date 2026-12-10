@@ -2,6 +2,30 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Restock 0.1.5 (2026-12-10)
+- /restock buy makes at most 60 purchases at a time, and a target above 10000 is refused, so a typo cannot empty your purse.
+- A damaged saved shopping list is repaired on login instead of breaking every vendor visit.
+
+## Update: Campwise 0.1.5 (2026-12-10)
+- Says "1 hour", not "1 hours", and no longer calls 99% rested "already full".
+- If XP is turned off or cannot be read, /rested says so instead of "at max level"; /rested is only claimed when no other addon uses it (/campwise always works).
+
+## Update: RealLifeBuffs 0.1.5 (2026-12-10)
+- /rlb is only claimed when no other addon uses it (/reallifebuffs always works), and the tooltip's "Done today" starts at zero after midnight.
+- Broken saved intervals are repaired on login, so a 0-minute setting can no longer pop a reminder every second.
+
+## Update: GoodCompany 0.1.6 (2026-12-10)
+- Kudos count only from people you grouped with, and only by whisper; saved data is cleaned on load and no longer grows over time.
+- Thank-you whispers are safe during chat lockdown, /gc is used only when no other addon has it, and /gc toggle no longer stops you receiving kudos.
+
+## Update: Pacekeeper 0.1.5 (2026-12-10)
+- Break and pace lines go to instance chat in group-finder groups, never error during chat lockdown, and say "1 wipe" instead of "1 wipes".
+- Breaks from cross-realm raid leaders are recognised, whispered break messages are ignored, and damaged saved data no longer breaks the window.
+
+## Update: Zonewise 0.1.3 (2026-12-10)
+- Zonewise stays quiet at login and /reload, and /zones <level> keeps levels between 1 and 60.
+- Damaged saved data no longer causes errors, and old notes from other characters are cleaned up.
+
 ## Update: Accents 0.1.6 (2026-12-10)
 - /r (reply) and other chat commands like /w or /1 at the start of a line are no longer sent to your open channel; /raid and /party work, and battlegrounds use instance chat.
 - During boss-fight chat lockdown, or when the game refuses a line, you get a short note instead of an error.

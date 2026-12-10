@@ -2,7 +2,7 @@
 ## Title: Zonewise
 ## Notes: Tells you when a zone is too dangerous or gives little XP at your level, and lists the zones that fit (/zones).
 ## Author: Forever Workshop
-## Version: 0.1.2
+## Version: 0.1.3
 ## SavedVariables: ZonewiseDB
 ## SavedVariablesPerCharacter: ZonewiseCharDB
 ## X-License: MIT

@@ -11,7 +11,9 @@ end
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 Restock = {}
 local R = Restock
-R.VERSION = "0.1.4"
+R.VERSION = "0.1.5"
+R.MAX_CALLS = 60       -- purchases per /restock buy
+R.MAX_COUNT = 10000    -- the largest target count
 
 local defaults = { chars = {} }
 local merchantOpen = false
@@ -111,14 +113,18 @@ end
 function R.Buy()
   if not merchantOpen then print_("Open a vendor first."); return 0 end
   if InCombatLockdown and InCombatLockdown() then print_("Not in combat."); return 0 end
-  local money, bought, spent = GetMoney(), 0, 0
+  local money, bought, spent, calls, capped = GetMoney(), 0, 0, 0, false
   for _, e in ipairs(R.Shopping()) do
     local each = e.cost / e.buys
     local can = each > 0 and math.min(e.buys, math.floor((money - spent) / each)) or e.buys
+    local maxStack = e.batch > 1 and 1 or math.max(1, (GetMerchantItemMaxStack and GetMerchantItemMaxStack(e.index)) or 1)
+    -- at most MAX_CALLS purchases per /restock buy, so a typo in a count can never empty the purse in one go
+    local room = (R.MAX_CALLS - calls) * maxStack
+    if can > room then can = math.max(0, room); capped = true end
+    calls = calls + math.ceil(can / maxStack)
     if e.batch > 1 then
       for _ = 1, can do BuyMerchantItem(e.index) end          -- one sold batch per call
     else
-      local maxStack = (GetMerchantItemMaxStack and GetMerchantItemMaxStack(e.index)) or 1
       local left = can
       while left > 0 do
         local n = math.min(left, math.max(1, maxStack))
@@ -132,8 +138,9 @@ function R.Buy()
       local n = (p and GetTime() - p.t <= R.PENDING_FOR) and p.n or 0
       pending[e.id] = { n = n + can * e.batch, t = GetTime() }
     end
-    if can < e.buys then print_("Not enough money for all of " .. e.name .. ".") end
+    if can < e.buys and not capped then print_("Not enough money for all of " .. e.name .. ".") end
   end
+  if capped then print_(string.format("Stopped after %d purchases. Type /restock buy again for the rest.", calls)) end
   print_(bought > 0 and string.format("Bought %d item%s for %s.", bought, bought == 1 and "" or "s", R.Money(spent)) or "Nothing to buy here.")
   return bought
 end
@@ -185,8 +192,10 @@ function R.Slash(msg)
     if not item then print_("Usage: /restock add <item> <count>"); return end
     local id, name = lookup(item)
     if not id then print_("Unknown item \"" .. item .. "\". Shift-click it, or open a vendor that sells it."); return end
-    R.char.list[id] = { name = name, count = tonumber(count) }
-    print_(string.format("Keep %d %s.", tonumber(count), name))
+    count = tonumber(count)
+    if count > R.MAX_COUNT then print_(string.format("At most %d of one item.", R.MAX_COUNT)); return end
+    R.char.list[id] = { name = name, count = count }
+    print_(string.format("Keep %d %s.", count, name))
   elseif cmd == "remove" then
     if rest == "" then print_("Usage: /restock remove <item>"); return end
     local id, name, several = findName(rest)
@@ -209,13 +218,26 @@ function R.OnEvent(_, e)
   end
 end
 
+-- A saved list entry, checked: a broken one would break every vendor visit. Returns the clean entry or nil.
+local function cleanEntry(id, w)
+  if type(id) ~= "number" or id <= 0 or id ~= math.floor(id) or type(w) ~= "table" then return nil end
+  local count = tonumber(w.count)
+  if not count or count ~= count then return nil end
+  count = math.min(R.MAX_COUNT, math.max(0, math.floor(count)))
+  return { name = type(w.name) == "string" and w.name ~= "" and w.name or ("Item " .. id), count = count }
+end
+
 function R.Init()
-  RestockDB = RestockDB or {}
-  for k, v in pairs(defaults) do if RestockDB[k] == nil then RestockDB[k] = (type(v) == "table") and {} or v end end
+  if type(RestockDB) ~= "table" then RestockDB = {} end
+  for k, v in pairs(defaults) do if type(RestockDB[k]) ~= type(v) then RestockDB[k] = (type(v) == "table") and {} or v end end
   R.db = RestockDB
   local key = (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
-  R.db.chars[key] = R.db.chars[key] or { list = {} }
-  R.db.chars[key].list = R.db.chars[key].list or {}
+  if type(R.db.chars[key]) ~= "table" then R.db.chars[key] = {} end
+  local list = {}
+  if type(R.db.chars[key].list) == "table" then
+    for id, w in pairs(R.db.chars[key].list) do list[id] = cleanEntry(id, w) end
+  end
+  R.db.chars[key].list = list
   R.char = R.db.chars[key]
   SLASH_RESTOCK1 = "/restock"
   SlashCmdList.RESTOCK = R.Slash

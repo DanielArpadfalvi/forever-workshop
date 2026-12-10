@@ -2,7 +2,7 @@
 ## Title: Burnbook
 ## Notes: What do raid nights cost you? Counts the consumables you use per night, boss and week, what deaths cost you in lost buffs, and how many hours of your own farming the next raid takes. Prices from Auctionator, the auction house pages you browse, or your own.
 ## Author: Forever Workshop
-## Version: 0.1.1
+## Version: 0.1.2
 ## SavedVariables: BurnbookDB
 ## SavedVariablesPerCharacter: BurnbookCharDB
 ## OptionalDeps: Auctionator

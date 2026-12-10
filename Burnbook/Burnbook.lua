@@ -8,7 +8,7 @@
 -- Burnbook reads only your own bags, buffs and money. It never searches, buys or posts at the auction house,
 -- never reads the combat log or other players, and never writes to chat channels.
 local B = Burnbook
-B.VERSION = "0.1.1"
+B.VERSION = "0.1.2"
 B.CMD = "/burnbook"
 
 local MAX_NIGHTS, MAX_DEATHS, MAX_ITEMS, MAX_BOSSES, MAX_INSTS = 40, 60, 120, 30, 8
@@ -176,6 +176,16 @@ function B.Count(id)
 end
 
 -- Where you are ----------------------------------------------------------------------------------------------------------------
+-- true / false from the game; nil when it cannot say
+function B.EncounterRunning()
+  local api = rawget(_G, "C_InstanceEncounter")
+  local f = type(api) == "table" and not secret(api) and api.IsEncounterInProgress or nil
+  if type(f) ~= "function" then return nil end
+  local ok, v = pcall(f)
+  if not ok or secret(v) or type(v) ~= "boolean" then return nil end
+  return v
+end
+
 function B.Where()
   local okI, inInst, kind = pcall(function() if IsInInstance then return IsInInstance() end end)
   if not okI or secret(inInst) or secret(kind) then return nil end
@@ -221,6 +231,8 @@ end
 function B.NightFor(now, where, start)
   local n = B.OpenNight()
   if n and now - n.last > B.DEFAULTS.idle then B.EndNight(n.last); n = nil end
+  -- the weekly reset ends a night: what comes after it belongs to the new raid week, not the old one
+  if n and n.start < B.WeekStart(now) then B.EndNight(n.last); n = nil end
   if not n then
     if not start then return nil end
     n = newNight(now, where)
@@ -542,8 +554,18 @@ local function sanePrice(c) return num(c) and c > 0 and c < 1e10 end
 function B.RecordSeen(id, copper, at)
   if not B.db or not B.Tracked(id) or not sanePrice(copper) then return false end
   capPut(priceTable("seen", true), id, { c = math.floor(copper + 0.5), t = at or B.Clock() })
-  changed("price")
+  if not S.priceBatch then changed("price") end
   return true
+end
+
+-- A page of auction results records many prices: one redraw for the page, not one per item.
+local function priceBatch(fn)
+  S.priceBatch = true
+  local ok, n = pcall(fn)
+  S.priceBatch = nil
+  n = ok and n or 0
+  if n > 0 then changed("price") end
+  return n
 end
 
 function B.SetTyped(id, copper)
@@ -639,7 +661,8 @@ function B.OnItemResults(key)
   return best and B.RecordSeen(id, best) or false
 end
 
-function B.OnBrowseResults()
+function B.OnBrowseResults() return priceBatch(B.BrowseResults) end
+function B.BrowseResults()
   local list = ahCall("GetBrowseResults")
   if type(list) ~= "table" or secret(list) then return 0 end
   local n = 0
@@ -654,7 +677,8 @@ function B.OnBrowseResults()
 end
 
 -- the classic auction list (if this client still has it): buyout of each listing divided by its stack size
-function B.OnClassicList()
+function B.OnClassicList() return priceBatch(B.ClassicList) end
+function B.ClassicList()
   local numItems, info = rawget(_G, "GetNumAuctionItems"), rawget(_G, "GetAuctionItemInfo")
   if not numItems or not info then return 0 end
   local ok, n = pcall(numItems, "list")
@@ -1263,6 +1287,10 @@ function B.CleanChar(c)
   if type(c) ~= "table" then return out end
   out.paused = c.paused == true or nil
   out.outside = c.outside == true or nil
+  local bo = c.boss
+  if type(bo) == "table" and type(bo.name) == "string" and bo.name ~= "" and #bo.name <= 60 and num(bo.at) and bo.at >= 0 and bo.at < 1e11 then
+    out.boss = { name = bo.name, at = bo.at }
+  end
   if type(c.nights) == "table" then
     local list = {}
     for _, n in ipairs(c.nights) do
@@ -1353,7 +1381,7 @@ function B.OnEvent(_, e, a1, a2, a3)
     S.deleteAt = now
   elseif e == "PLAYER_MONEY" then B.OnMoney()
   elseif e == "UNIT_AURA" then
-    if a1 == "player" and not secret(a1) then B.OnAura() end
+    if not secret(a1) and a1 == "player" then B.OnAura() end
   elseif e == "UNIT_SPELLCAST_SUCCEEDED" then
     -- your own Feed Pet (unit, cast GUID, spell ID): the next food drop is the pet's
     if not secret(a1) and a1 == "player" and not secret(a3) and num(a3) and B.FEED_PET[a3] then S.feedAt = now end
@@ -1362,9 +1390,16 @@ function B.OnEvent(_, e, a1, a2, a3)
     local name = str(a2)
     if not name or name == "" then name = num(a1) and ("Boss " .. a1) or "A boss" end
     S.boss = name:sub(1, 60)
-  elseif e == "ENCOUNTER_END" then S.boss = nil
+    B.char.boss = { name = S.boss, at = B.Clock() }   -- kept through a /reload during the fight
+  elseif e == "ENCOUNTER_END" then S.boss = nil; B.char.boss = nil
   elseif e == "PLAYER_ENTERING_WORLD" then
-    S.boss = nil
+    -- after a /reload, or a release and run back, while the fight goes on, uses still belong to that boss
+    if B.EncounterRunning() == true then
+      local saved = B.char.boss
+      if not S.boss and saved and B.Clock() - saved.at >= 0 and B.Clock() - saved.at <= 3600 then S.boss = saved.name end
+    else
+      S.boss = nil; B.char.boss = nil
+    end
     S.open = {}   -- a loading screen closes every vendor, mail, bank or trade window; a missed close event must not pause counting
     S.cursorBusy = nil
     S.quietUntil = now + B.DEFAULTS.quiet

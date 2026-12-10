@@ -7,7 +7,7 @@
 -- each receiver with a click) or copied as a text string.
 local P = {}
 _G.Phasebook = P
-P.VERSION = "0.1.1"
+P.VERSION = "0.1.2"
 P.PREFIX = "PHASEBOOK"
 
 -- Caps and rules
@@ -531,6 +531,12 @@ function P.Mark(slot)
 end
 
 -- Editing (out of combat) -----------------------------------------------------------------------------------------------------------------
+-- A change to the boss being pulled right now (accepted timings, forgotten label, deleted pull) reaches its bars at once.
+local function refreshLive(boss)
+  local live = db and db.live
+  if boss and live and live.id == boss.id then live.tl = P.Timeline(boss) end
+end
+
 local function outOfCombat()
   if P.InCombat() then say("not in combat: try again after the fight.") return false end
   return true
@@ -573,6 +579,7 @@ function P.ForgetLabel(id, label)
     for i = #pull.marks, 1, -1 do if pull.marks[i].l == label then table.remove(pull.marks, i); n = n + 1 end end
   end
   if boss.ref and boss.ref.labels[label] then boss.ref.labels[label] = nil; n = n + 1 end
+  refreshLive(boss)
   changed("labels")
   return n > 0
 end
@@ -583,7 +590,7 @@ function P.DeletePull(id, n)
   n = tonumber(n)
   if not boss or not n then return false end
   for i, pull in ipairs(boss.pulls) do
-    if pull.n == n then table.remove(boss.pulls, i); changed("pulls") return true end
+    if pull.n == n then table.remove(boss.pulls, i); refreshLive(boss); changed("pulls") return true end
   end
   return false
 end
@@ -760,6 +767,7 @@ function P.Accept(offer)
       end
     end
   end
+  refreshLive(boss)
   say(string.format("timings for %s from %s are in. Your own marks take over for a timer once you have %d pulls of it.", boss.name, offer.from, P.MIN_PULLS))
   changed("accept")
   return true, boss

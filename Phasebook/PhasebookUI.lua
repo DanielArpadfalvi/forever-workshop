@@ -251,7 +251,9 @@ function P.WindowRows(id, tab)
     rows[#rows + 1] = { text = P.RowText(r, boss), key = "label" .. label, del = function() return P.ForgetLabel(boss.id, label) end }
   end
   if #learned > 0 then
-    rows[#rows + 1] = { text = GREY .. "Median of your pulls, the fastest and slowest pull, and how many pulls. A timer needs " .. P.MIN_PULLS .. " pulls; your timings are only as good as your marks.|r" }
+    -- two short lines: a data row is one line high and does not wrap
+    rows[#rows + 1] = { text = GREY .. "Median of your pulls, then the fastest-slowest pull and how many.|r" }
+    rows[#rows + 1] = { text = GREY .. "A timer needs " .. P.MIN_PULLS .. " pulls; it is only as good as your marks.|r" }
   end
   return rows
 end
@@ -334,6 +336,8 @@ function P.Redraw()
     if r then
       local armed = UI.armed and r.key and UI.armed.key == r.key
       line.text:SetText(armed and (RED .. "Click x again to delete:|r " .. r.text) or r.text)
+      -- a row with data stays on its one line (the full text is in its tooltip); a lone hint row may wrap downwards
+      line.text:SetWordWrap(r.key == nil)
       line.row = r
       line:Show()
       setShown(line.del, r.del ~= nil)
@@ -485,7 +489,17 @@ local function buildWindow()
     local line = CreateFrame("Frame", nil, ui)
     line:SetSize(430, 20); line:SetPoint("TOPLEFT", 204, -108 - (i - 1) * 22)
     line.text = line:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    line.text:SetPoint("LEFT", 0, 0); line.text:SetWidth(404); line.text:SetJustifyH("LEFT")
+    -- anchored at the top so a wrapping hint grows down into empty rows, never up over the row above
+    line.text:SetPoint("TOPLEFT", 0, -4); line.text:SetWidth(404); line.text:SetJustifyH("LEFT")
+    line:EnableMouse(true)
+    line:SetScript("OnEnter", function(self)
+      local tip = rawget(_G, "GameTooltip")
+      if not self.row or not tip then return end
+      tip:SetOwner(self, "ANCHOR_TOPLEFT")
+      tip:SetText(self.row.text, 1, 1, 1, 1, true)
+      tip:Show()
+    end)
+    line:SetScript("OnLeave", function() local tip = rawget(_G, "GameTooltip"); if tip then tip:Hide() end end)
     line.del = CreateFrame("Button", nil, line)
     line.del:SetSize(18, 18); line.del:SetPoint("RIGHT", 0, 0)
     line.del:SetNormalFontObject("GameFontHighlightSmall"); line.del:SetText("x")

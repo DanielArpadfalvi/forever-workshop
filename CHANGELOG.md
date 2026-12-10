@@ -2,6 +2,18 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Phasebook 0.1.2 (2026-12-10)
+- Long timer lines in the window no longer run over the next line; hover a line to see all of it.
+- Timings you accept, or a label or pull you delete, during a running pull now change that pull's timer bars right away.
+
+## Update: Burnbook 0.1.2 (2026-12-10)
+- A /reload or a release and run back during a boss fight now keeps your consumables on that boss.
+- A night that runs past the weekly reset is split, so the new week counts what you used after it.
+- The open window no longer redraws once per item while you browse the auction house.
+
+## Update: Party Pack 1.13.2, Ledger Pack 1.7.2 (2026-12-10)
+- Phasebook 0.1.2 and Burnbook 0.1.2.
+
 ## Update: Phasebook 0.1.1 (2026-12-10)
 - Shares from group leaders and assistants on realms with a hyphen in the name (e.g. Azjol-Nerub) are now accepted.
 - Repeated shares from one player no longer flood your chat: one notice per player per 30 seconds.

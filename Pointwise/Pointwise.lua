@@ -5,10 +5,9 @@
 -- still missing from it, top tier first. Nothing is learned for you. Per character.
 Pointwise = {}
 local P = Pointwise
-P.VERSION = "0.2.4"
+P.VERSION = "0.2.5"
 P.MIN_LEVEL = 10
 
-local defaults = { chars = {}, remind = true }
 local pending
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff60d0a0Pointwise|r " .. msg) end
@@ -275,9 +274,35 @@ function P.OnEvent(_, e, initial, reloading)
   end
 end
 
+-- Saved data from disk is checked (0.2.5): a fresh table with only known fields of the right type, so a damaged or
+-- older file cannot break login, /points save or /points builds.
+function P.Sanitize(old)
+  old = type(old) == "table" and old or {}
+  local out = { remind = old.remind ~= false, chars = {} }
+  for key, c in pairs(type(old.chars) == "table" and old.chars or {}) do
+    if type(key) == "string" and type(c) == "table" then
+      local nc = { paused = c.paused == true or nil, builds = {} }
+      for name, b in pairs(type(c.builds) == "table" and c.builds or {}) do
+        if type(name) == "string" and type(b) == "table" and type(b.ranks) == "table" then
+          local ranks, names, total = {}, {}, 0
+          for k, r in pairs(b.ranks) do
+            if type(k) == "string" and type(r) == "number" and r == r and r >= 1 and r < 100 then
+              r = math.floor(r)
+              ranks[k] = r; total = total + r
+              if type(b.names) == "table" and type(b.names[k]) == "string" then names[k] = b.names[k] end
+            end
+          end
+          nc.builds[name] = { ranks = ranks, names = names, total = total }
+        end
+      end
+      out.chars[key] = nc
+    end
+  end
+  return out
+end
+
 function P.Init()
-  PointwiseDB = PointwiseDB or {}
-  for k, v in pairs(defaults) do if PointwiseDB[k] == nil then PointwiseDB[k] = (type(v) == "table") and {} or v end end
+  PointwiseDB = P.Sanitize(PointwiseDB)
   P.db = PointwiseDB
   local key = (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
   P.db.chars[key] = P.db.chars[key] or { builds = {} }

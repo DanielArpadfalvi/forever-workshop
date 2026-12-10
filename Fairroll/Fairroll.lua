@@ -16,7 +16,7 @@ local function hasSecret(...)
   return false
 end
 local F = _G.Fairroll
-F.VERSION = "0.1.5"
+F.VERSION = "0.1.6"
 F.PREFIX = "FAIRROLL"
 F.PROTO = 1
 F.SEND_GAP = 5
@@ -141,7 +141,7 @@ end
 function F.RuleBy() return session.groupRule and session.groupRule.by end
 
 local function bestArmor(c, level)
-  if c.bestAt and (level or 0) >= c.bestAt[1] then return c.bestAt[2] end
+  if c.bestAt and type(level) == "number" and not isSecret(level) and level >= c.bestAt[1] then return c.bestAt[2] end
   return c.best
 end
 F.BestArmor = bestArmor
@@ -197,6 +197,26 @@ local function groupKind()
 end
 F.groupKind = groupKind
 
+-- 0.1.6: the channel to talk to the group on. An instance group (battleground, group finder) has no
+-- PARTY or RAID channel: it uses INSTANCE_CHAT.
+local function chatChannel()
+  local kind = groupKind()
+  if not kind then return nil end
+  if IsInGroup and IsInGroup(LE_PARTY_CATEGORY_INSTANCE or 2) then return "INSTANCE_CHAT" end
+  return kind
+end
+F.chatChannel = chatChannel
+F.GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
+
+-- 0.1.6: true while the client blocks addon chat (boss encounters on the 12.x engine).
+local function chatLocked()
+  local f = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  if not f then return false end
+  local okk, locked = pcall(f)
+  return okk and locked == true
+end
+F.ChatLocked = chatLocked
+
 function F.ScanRoster()
   local roster = {}
   local myName = UnitName("player")
@@ -237,7 +257,8 @@ F.IsLeader = isLeader
 
 local function SendAddon(msg, kind)
   local f = api(C_ChatInfo, "SendAddonMessage")
-  if f and kind then f(F.PREFIX, msg, kind) end
+  if not f or not kind or chatLocked() then return false end
+  return (pcall(f, F.PREFIX, msg, kind))
 end
 
 function F.Broadcast(force)
@@ -251,8 +272,7 @@ function F.Broadcast(force)
     return false
   end
   session.lastSend = now()
-  SendAddon("R:" .. F.PROTO .. ":" .. db.opts.rule, kind)
-  return true
+  return SendAddon("R:" .. F.PROTO .. ":" .. db.opts.rule, chatChannel())
 end
 
 function F.Query()
@@ -260,14 +280,15 @@ function F.Query()
   if not kind or not db.opts.sync or F.Paused() then return false end
   if session.lastQuery and now() - session.lastQuery < 30 then return false end
   session.lastQuery = now()
-  SendAddon("Q", kind)
-  return true
+  return SendAddon("Q", chatChannel())
 end
 
-function F.OnAddonMessage(prefix, msg, _, sender)
+function F.OnAddonMessage(prefix, msg, channel, sender)
   if prefix ~= F.PREFIX or type(msg) ~= "string" or F.Paused() then return end
+  -- 0.1.6: group channels only (never whispers), and only from someone in the current group.
+  if not F.GROUP_CHANNELS[channel] or type(sender) ~= "string" or #msg > 64 then return end
   local who = shortName(sender)
-  if not who or who == UnitName("player") then return end
+  if not who or who == UnitName("player") or not session.roster[who] then return end
   if msg == "Q" then F.Broadcast(); return end
   local proto, rule = msg:match("^R:(%d+):(%w+)$")
   if not proto or not F.RULES[rule] or not db.opts.sync then return end
@@ -719,9 +740,10 @@ function F.Slash(input)
     end
     F.Changed("rule")
   elseif cmd == "tell" then
-    local kind = groupKind()
+    local kind = chatChannel()
     if not kind then say("You are not in a group.") return end
-    SendChatMessage("[Fairroll] " .. F.RuleLine(), kind)
+    if chatLocked() then say("Chat is locked right now (boss encounter); nothing was posted. Try again after the fight.") return end
+    if not pcall(SendChatMessage, "[Fairroll] " .. F.RuleLine(), kind) then say("The game did not post the rule.") end
   elseif cmd == "last" then
     local run = session.run or me.runs[1]
     if not run or #run.rolls == 0 then say("No rolls seen yet.") return end

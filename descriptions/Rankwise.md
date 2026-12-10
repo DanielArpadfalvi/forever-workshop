@@ -8,10 +8,10 @@
 - **Keep low ranks on purpose:** `/ranks keep <spell>` leaves a spell alone (for example a low-rank heal you use to save mana).
 
 ## Commands
-`/ranks` · `/ranks fix` · `/ranks keep <spell>` · `/ranks unkeep <spell>` · `/ranks notify on|off` (also `/rankwise`)
+`/ranks` · `/ranks fix` · `/ranks keep <spell>` · `/ranks unkeep <spell>` · `/ranks notify on|off` · `/ranks off|on` (pause on this character) (also `/rankwise`)
 
 ## Notes
-- Looks at all 120 action slots; macros and items are not touched.
+- Looks at all 180 action slots; macros and items are not touched.
 - Nothing is printed in combat and nothing is sent. Per character. Free and open source (MIT).
 
 ## More from Forever Workshop

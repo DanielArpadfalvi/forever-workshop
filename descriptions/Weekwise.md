@@ -20,7 +20,7 @@ Forever has more repeatable things to do every week than you can keep in your he
 ## Notes
 - Reset times come from the game itself. Weekwise only reads the quest log and saved instances; it never accepts, turns in or posts anything.
 - Quest and event details come from public Forever guides and the December 8, 2026 hotfix notes; the quest giver in game always wins. The writ count only includes writs turned in while Weekwise 0.1.5 or later was running; Special Deliveries uses the game's own count. Profession cooldowns are covered by our Cooldowner addon.
-- Scanning pauses in combat. Tested with 341 automated checks. Free and open source (MIT).
+- Scanning pauses in combat. Tested with 349 automated checks. Free and open source (MIT).
 
 ## More from Forever Workshop
 Free addons for Forever: Keyward (dungeon keys) · Cooldowner · Altwise · Slotwatch · Fairroll · Cratewise and many more at forever-workshop.pages.dev

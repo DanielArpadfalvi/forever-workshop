@@ -75,7 +75,7 @@ local function altsText()
       ((sealed + notarized) > 0 and string.format("; %d sealed", sealed + notarized) or "")
   end
   out[#out + 1] = ""
-  out[#out + 1] = GREY .. "Materials on alts of your faction count in the bundle list; mail them over to fill.|r"
+  out[#out + 1] = GREY .. "Materials on alts of your faction and realm count in the bundle list; mail them over to fill.|r"
   return table.concat(out, "\n")
 end
 

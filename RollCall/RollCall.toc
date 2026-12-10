@@ -2,7 +2,7 @@
 ## Title: RollCall
 ## Notes: A /roll referee: catches rerolls and wrong ranges, lists every roll in order and announces the winner.
 ## Author: Forever Workshop
-## Version: 0.1.5
+## Version: 0.1.6
 ## SavedVariables: RollCallDB
 ## SavedVariablesPerCharacter: RollCallCharDB
 ## X-License: MIT

@@ -2,6 +2,30 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Weekwise 0.1.7 (2026-12-10)
+- Raid lockouts you have extended now show as saved instead of "free".
+- The In Demand reset warning no longer prints on the login or /reload loading screen; it comes with the login summary a few seconds later.
+
+## Update: Fairroll 0.1.6 (2026-12-10)
+- Rule sharing and /fr tell use instance chat in battlegrounds and group-finder groups, and wait politely while chat is locked during a boss.
+- Fairroll ignores rule messages from whispers and from players outside your group.
+
+## Update: Rankwise 0.1.6 (2026-12-10)
+- Damaged saved settings no longer cause an error at login; they are reset quietly.
+- The description now correctly says all 180 action slots are checked and lists /ranks off|on.
+
+## Update: Pointwise 0.2.5 (2026-12-10)
+- Pointwise repairs a damaged saved-variables file at login instead of throwing a Lua error.
+- Your saved builds and your pause setting are kept.
+
+## Update: RollCall 0.1.6 (2026-12-10)
+- RollCall never posts while the game has chat locked, and warns instead of announcing if a roll may have been hidden by the game (/rc announce anyway after checking).
+- /rc is left to RCLootCouncil if you have it (/rollcall always works); saved data is checked on load; no more "perfect 100" for /roll 100 100.
+
+## Update: Cratewise 0.1.4 (2026-12-10)
+- Your saved bank counts are no longer lost when the bank closes right after opening or during a fight.
+- Materials on characters on another (non-connected) realm are no longer suggested, since mail cannot reach them.
+
 ## Update: Podium 0.2.3 (2026-12-10)
 - Scoreboard values the game hides are now left out (shown as "?") instead of counted as zero, so MVPs, awards, results and personal bests stay correct.
 - Sharing is safe during chat lockdown, numbers read better ("95.4k"), and the record is labelled as shared by all your characters.

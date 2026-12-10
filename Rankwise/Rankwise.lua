@@ -19,7 +19,7 @@ end)
 local GetSpellSubtext = GetSpellSubtext or (C_Spell and C_Spell.GetSpellSubtext)
 Rankwise = {}
 local R = Rankwise
-R.VERSION = "0.1.5"
+R.VERSION = "0.1.6"
 R.SLOTS = 180   -- the 12.x client has up to 180 action slots (extra bars)
 
 local defaults = { chars = {}, notify = true }
@@ -165,13 +165,17 @@ function R.OnEvent(_, e)
 end
 
 function R.Init()
-  RankwiseDB = RankwiseDB or {}
-  for k, v in pairs(defaults) do if RankwiseDB[k] == nil then RankwiseDB[k] = (type(v) == "table") and {} or v end end
+  -- 0.1.6: saved data is checked on load; a damaged entry is reset instead of breaking every login.
+  if type(RankwiseDB) ~= "table" then RankwiseDB = {} end
+  for k, v in pairs(defaults) do if type(RankwiseDB[k]) ~= type(v) then RankwiseDB[k] = (type(v) == "table") and {} or v end end
   R.db = RankwiseDB
   local key = (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
-  R.db.chars[key] = R.db.chars[key] or { keep = {} }
+  if type(R.db.chars[key]) ~= "table" then R.db.chars[key] = { keep = {} } end
   R.char = R.db.chars[key]
-  R.char.keep = R.char.keep or {}
+  if type(R.char.keep) ~= "table" then R.char.keep = {} end
+  for name, v in pairs(R.char.keep) do if type(name) ~= "string" or v ~= true then R.char.keep[name] = nil end end
+  if type(R.char.lastNote) ~= "string" then R.char.lastNote = nil end
+  if R.char.paused ~= true then R.char.paused = nil end
   SLASH_RANKWISE1 = "/ranks"; SLASH_RANKWISE2 = "/rankwise"
   SlashCmdList.RANKWISE = R.Slash
 end

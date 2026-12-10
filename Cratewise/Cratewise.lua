@@ -12,7 +12,7 @@ local function hasSecret(...)
   return false
 end
 local C = _G.Cratewise
-C.VERSION = "0.1.3"
+C.VERSION = "0.1.4"
 local db, me
 local session = { dirty = {}, scanned = false }
 C.session = session
@@ -160,6 +160,9 @@ function C.ScanBags()
 end
 
 function C.ScanBank()
+  -- 0.1.4: only while the bank is open. A delayed scan that runs after the bank closed (closed within the 0.5 s
+  -- throttle, or deferred by combat) reads empty bank slots and used to wipe the saved bank counts.
+  if not session.bankOpen then return end
   me.bank = count(bankList())
   me.bankSeen = true
 end
@@ -169,11 +172,36 @@ function C.Have(rec, item)
   return (rec.bags[item] or 0), (rec.bank and rec.bank[item] or 0)
 end
 
--- Other characters of the same faction (mail only works within a faction).
+-- Mail only reaches characters of the same faction on the same (or a connected) realm. 0.1.4: alts on other
+-- realms are no longer offered as a source. A key without a realm is unknown and still counts.
+local function realmOf(key) return type(key) == "string" and key:match("%-(.+)$") or nil end
+local function connectedRealms()
+  local f = C_AutoComplete and C_AutoComplete.GetAutoCompleteRealms
+  local set = {}
+  if type(f) == "function" then
+    local ok, list = pcall(f)
+    if ok and type(list) == "table" and not isSecret(list) then
+      for _, r in ipairs(list) do if type(r) == "string" and not isSecret(r) then set[(r:gsub("%s", ""))] = true end end
+    end
+  end
+  return set
+end
+function C.SameMailRealm(keyA, keyB, connected)
+  local a, b = realmOf(keyA), realmOf(keyB)
+  if not a or not b or a == b then return true end
+  connected = connected or connectedRealms()
+  return connected[a] == true and connected[b] == true
+end
+
+-- Other characters of the same faction and realm group (mail only works there).
 function C.AltsWith(item, exceptRec)
   local out, total = {}, 0
+  local base = exceptRec or me
+  local baseKey = C.key
+  for key, rec in pairs(db.chars) do if rec == base then baseKey = key end end
+  local connected = connectedRealms()
   for key, rec in pairs(db.chars) do
-    if rec ~= exceptRec and rec.faction == (exceptRec or me).faction then
+    if rec ~= exceptRec and rec.faction == base.faction and C.SameMailRealm(key, baseKey, connected) then
       local n = (rec.bags and rec.bags[item] or 0) + (rec.bank and rec.bank[item] or 0)
       if n > 0 then out[#out + 1] = { key = key, n = n }; total = total + n end
     end

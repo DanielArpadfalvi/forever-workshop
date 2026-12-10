@@ -13,7 +13,7 @@ local function hasSecret(...)
   return false
 end
 local W = _G.Weekwise
-W.VERSION = "0.1.5"
+W.VERSION = "0.1.7"
 W.WARN_BEFORE = 12 * 3600   -- warn about losing In Demand this long before the weekly reset
 W.WARN_EVERY = 3 * 3600
 W.DAY, W.WEEK = 86400, 7 * 86400
@@ -388,8 +388,9 @@ function W.ScanLocks()
   local n = GetNumSavedInstances and GetNumSavedInstances() or 0
   local locks = {}
   for i = 1, n do
-    local name, _, reset, _, locked, _, _, isRaid, _, _, total, progress = GetSavedInstanceInfo(i)
-    if name and locked and (reset or 0) > 0 then
+    local name, _, reset, _, locked, extended, _, isRaid, _, _, total, progress = GetSavedInstanceInfo(i)
+    -- 0.1.7: an extended lockout is still a lockout (the game's own Raid Info shows "extended or locked").
+    if name and (locked or extended) and (reset or 0) > 0 then
       locks[#locks + 1] = { name = name, resetAt = stamp() + reset, raid = isRaid and true or false, total = total, progress = progress }
     end
   end
@@ -671,6 +672,9 @@ f:SetScript("OnEvent", function(_, event, ...)
   elseif event == "PLAYER_REGEN_ENABLED" then
     if next(session.dirty) then W.Flush() end
   elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
+    -- 0.1.7: not at login or /reload: the login timer warns after a quiet moment, with a fresh quest scan.
+    local initial, reloading = ...
+    if event == "PLAYER_ENTERING_WORLD" and (initial or reloading) then return end
     W.ResetWarning()
   end
 end)

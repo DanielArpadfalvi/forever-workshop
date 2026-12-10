@@ -2,6 +2,10 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Recapwise 0.1.3 (2026-12-10)
+- No more errors when the game hides combat numbers; the recap now says when numbers were hidden instead of guessing.
+- Releasing your spirit after a /reload no longer records a fake death, Share works in instance groups and waits out chat lockdown, and /recap is only claimed when free (/recapwise always works).
+
 ## Update: Prepwise 0.1.5 (2026-12-10)
 - Posts and whispers now go to instance chat in dungeon-finder and battleground groups, wait while the game locks chat, and reach players from other realms.
 - Hidden buffs are no longer reported as missing, and bag counts are accepted only from your group. /prep is only claimed when free (/prepwise always works).

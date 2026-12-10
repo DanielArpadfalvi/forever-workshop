@@ -4,10 +4,15 @@
 -- Writes to party chat only when you click Share.
 
 local R = _G.Recapwise
-R.VERSION = "0.1.2"
+R.VERSION = "0.1.3"
+
+-- The Forever client hides combat values from addons ("secret" values): they cannot be compared, joined or used in
+-- arithmetic. A hidden value is skipped and remembered as "hidden", so the recap says it is incomplete.
+local function isSecret(v) return issecretvalue ~= nil and issecretvalue(v) == true end
+local function num(v) if isSecret(v) or type(v) ~= "number" then return nil end return v end
 
 local db
-local state = { buf = {}, attackers = {}, dead = {}, last = nil }
+local state = { buf = {}, attackers = {}, dead = {}, last = nil, hiddenAt = {} }
 R.state = state
 
 local function now() return GetTime() end
@@ -40,14 +45,16 @@ end
 -- Enemies whose target is this unit, from nameplates and your target: { name = { count, level, classification } }.
 function R.AttackersOf(unit)
   local out = {}
+  local function yes(v) return v ~= nil and not isSecret(v) and v and true or false end
   local function check(u)
-    if UnitExists and not UnitExists(u) then return end
-    if not UnitName(u) then return end
-    if UnitCanAttack and not UnitCanAttack("player", u) then return end
-    if UnitIsDead and UnitIsDead(u) then return end
-    if not (UnitIsUnit and UnitIsUnit(u .. "target", unit)) then return end
+    if UnitExists and not yes(UnitExists(u)) then return end
     local n = UnitName(u)
-    local e = out[n] or { count = 0, level = UnitLevel and UnitLevel(u) or 0, class = UnitClassification and UnitClassification(u) or "normal" }
+    if type(n) ~= "string" or isSecret(n) or n == "" then return end
+    if UnitCanAttack and not yes(UnitCanAttack("player", u)) then return end
+    if UnitIsDead and (function() local d = UnitIsDead(u); return isSecret(d) or d end)() then return end
+    if not (UnitIsUnit and yes(UnitIsUnit(u .. "target", unit))) then return end
+    local cls = UnitClassification and UnitClassification(u)
+    local e = out[n] or { count = 0, level = num(UnitLevel and UnitLevel(u)) or 0, class = (type(cls) == "string" and not isSecret(cls)) and cls or "normal" }
     e.count = e.count + 1
     out[n] = e
   end
@@ -67,12 +74,19 @@ local TRACK = {}
 for _, u in ipairs(R.UNITS) do TRACK[u] = true end
 
 function R.OnCombat(unit, action, flags, amount, school)
+  if type(unit) ~= "string" or isSecret(unit) then return end
   if not TRACK[unit] or (unit ~= "player" and not db.party) then return end
   if state.dead[unit] then return end
+  if isSecret(action) or isSecret(flags) or isSecret(amount) or isSecret(school) or type(action) ~= "string" then
+    state.hiddenAt[unit] = now()
+    return
+  end
   local b = buffer(unit)
   trim(b)
-  local e = { t = now(), action = action, flags = flags or "", amount = tonumber(amount) or 0, school = tonumber(school) or 1,
-    hp = UnitHealth(unit), max = UnitHealthMax(unit) }
+  local hp, max = num(UnitHealth(unit)), num(UnitHealthMax(unit))
+  if not hp or not max then state.hiddenAt[unit] = now() end
+  local e = { t = now(), action = action, flags = type(flags) == "string" and flags or "", amount = tonumber(amount) or 0, school = tonumber(school) or 1,
+    hp = hp, max = max }
   if action == "WOUND" and e.amount > 0 then
     local att = R.AttackersOf(unit)
     e.attackers = att
@@ -88,13 +102,17 @@ function R.OnCombat(unit, action, flags, amount, school)
 end
 
 function R.OnHealth(unit)
-  if not TRACK[unit] then return end
-  local dead = UnitIsDeadOrGhost(unit) and not (UnitIsFeignDeath and UnitIsFeignDeath(unit))
+  if type(unit) ~= "string" or isSecret(unit) or not TRACK[unit] then return end
+  local dg, feign = UnitIsDeadOrGhost(unit), UnitIsFeignDeath and UnitIsFeignDeath(unit)
+  if isSecret(dg) or isSecret(feign) then return end
+  local dead = dg and not feign
   if not dead and not state.dead[unit] and (unit == "player" or db.party) then
     local b = buffer(unit)
     local last = b[#b]
-    local hp, max = UnitHealth(unit), UnitHealthMax(unit)
-    if not (last and last.action == "HP" and last.hp == hp and last.max == max) then
+    local hp, max = num(UnitHealth(unit)), num(UnitHealthMax(unit))
+    if not hp or not max then
+      state.hiddenAt[unit] = now()
+    elseif not (last and last.action == "HP" and last.hp == hp and last.max == max) then
       trim(b)
       b[#b + 1] = { t = now(), action = "HP", hp = hp, max = max, amount = 0, flags = "", school = 1 }
     end
@@ -106,6 +124,17 @@ function R.OnHealth(unit)
     state.dead[unit] = nil
     state.buf[unit] = {}
     state.attackers[unit] = {}
+    state.hiddenAt[unit] = nil
+  end
+end
+
+-- Units that are already dead (after a /reload, or a new party member) are not new deaths.
+function R.SeedDead(onlyParty)
+  for _, u in ipairs(R.UNITS) do
+    if not (onlyParty and u == "player") then
+      local dg = UnitIsDeadOrGhost and UnitIsDeadOrGhost(u)
+      state.dead[u] = (dg and not isSecret(dg)) and true or nil
+    end
   end
 end
 
@@ -116,8 +145,12 @@ function R.Build(unit)
   local from = tDeath - R.WINDOW
   local ev = {}
   for _, e in ipairs(b) do if e.t >= from then ev[#ev + 1] = e end end
-  local rec = { who = nameOf(unit) or unit, unit = unit, t = time and time() or 0, zone = GetRealZoneText and GetRealZoneText() or "",
-    level = UnitLevel(unit), damage = 0, heals = 0, bySchool = {}, hits = 0, crits = 0, crushing = 0, avoided = 0,
+  local who, zone = nameOf(unit), GetRealZoneText and GetRealZoneText() or ""
+  if type(who) ~= "string" or isSecret(who) then who = unit end
+  if type(zone) ~= "string" or isSecret(zone) then zone = "" end
+  local rec = { who = who, unit = unit, t = time and time() or 0, zone = zone,
+    hidden = (state.hiddenAt[unit] and state.hiddenAt[unit] >= from) and true or nil,
+    level = num(UnitLevel(unit)), damage = 0, heals = 0, bySchool = {}, hits = 0, crits = 0, crushing = 0, avoided = 0,
     biggest = nil, events = {}, attackers = {}, debuffs = {}, hints = {} }
   local top
   for _, e in ipairs(ev) do
@@ -145,7 +178,7 @@ function R.Build(unit)
     end
     if e.action ~= "HP" then
       rec.events[#rec.events + 1] = { rel = rel, action = e.action, amount = e.amount, school = R.SchoolName(e.school), flags = e.flags,
-        pct = (e.max and e.max > 0) and math.floor(e.hp * 100 / e.max + 0.5) or nil }
+        pct = (e.hp and e.max and e.max > 0) and math.floor(e.hp * 100 / e.max + 0.5) or nil }
     end
   end
   if top then rec.fromPct, rec.span = top.pct, -top.rel end
@@ -197,6 +230,8 @@ function R.Hints(rec)
       break
     end
   end
+  -- With hidden numbers the totals are incomplete: no hints built on them.
+  if rec.hidden then return h end
   local school, amt = R.TopSchool(rec)
   if school and school ~= "Physical" and rec.damage > 0 and amt * 100 / rec.damage >= 60 then
     h[#h + 1] = string.format("%d%% of the damage was %s. Resistance gear or an interrupt helps against it.", math.floor(amt * 100 / rec.damage + 0.5), school)
@@ -221,11 +256,13 @@ function R.Line(rec)
     parts[#parts + 1] = "to " .. table.concat(names, ", ")
   end
   if rec.damage == 0 then
+    if rec.hidden then return table.concat(parts, " ") .. ": the game hid the combat numbers, so no hits could be recorded." end
     return table.concat(parts, " ") .. ": no hits recorded in the last " .. R.WINDOW .. " seconds."
   end
   local s = { string.format("%d damage in %ds", rec.damage, R.WINDOW) }
   if rec.biggest then s[#s + 1] = string.format("biggest hit %d %s%s", rec.biggest.amount, rec.biggest.school, rec.biggest.flags:find("CRITICAL") and " (crit)" or (rec.biggest.flags:find("CRUSHING") and " (crushing)" or "")) end
   if rec.heals > 0 then s[#s + 1] = rec.heals .. " healed" end
+  if rec.hidden then s[#s + 1] = "some numbers hidden by the game" end
   return table.concat(parts, " ") .. ": " .. table.concat(s, ", ") .. "."
 end
 
@@ -281,6 +318,11 @@ function R.OnDeath(unit)
   if unit ~= "player" and not db.party then return nil end
   local rec = R.Build(unit)
   if rec.damage == 0 and #rec.events == 0 and unit ~= "player" then return nil end
+  if #rec.events > R.MAX_EVENTS then
+    local keep = {}
+    for i = #rec.events - R.MAX_EVENTS + 1, #rec.events do keep[#keep + 1] = rec.events[i] end
+    rec.events = keep
+  end
   table.insert(db.deaths, 1, rec)
   while #db.deaths > R.MAX_DEATHS do table.remove(db.deaths) end
   state.last = rec
@@ -293,18 +335,43 @@ function R.OnDeath(unit)
   return rec
 end
 
+-- Chat is locked during some encounters on the 12.x client: nothing can be sent then.
+function R.Lockdown()
+  local fn = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  if not fn then return false end
+  local ok, v = pcall(fn)
+  return ok and v == true
+end
+
+-- The group's own channel: INSTANCE_CHAT in an instance group (dungeon finder, battleground), else RAID or PARTY.
+function R.Channel()
+  local kind = (IsInRaid and IsInRaid()) and "RAID" or ((IsInGroup and IsInGroup()) and "PARTY" or nil)
+  if not kind then return nil end
+  local inst, home = LE_PARTY_CATEGORY_INSTANCE, LE_PARTY_CATEGORY_HOME
+  if inst and home and IsInGroup and IsInGroup(inst) and not IsInGroup(home) then return "INSTANCE_CHAT" end
+  return kind
+end
+
+-- Cut to at most n bytes without splitting a UTF-8 letter.
+function R.Cut(text, n)
+  if #text <= n then return text end
+  local i = n
+  while i > 0 and text:byte(i + 1) and text:byte(i + 1) >= 0x80 and text:byte(i + 1) < 0xC0 do i = i - 1 end
+  return text:sub(1, i)
+end
+
 -- Share one line with the party. Only on the user's click or command.
 function R.Share(rec)
   rec = rec or state.last or db.deaths[1]
   if not rec then return false end
-  local kind = (IsInRaid and IsInRaid()) and "RAID" or ((IsInGroup and IsInGroup()) and "PARTY" or nil)
+  local kind = R.Channel()
   if not kind then say(R.Line(rec)) return false end
-  local text = "[Recapwise] " .. R.Line(rec):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-  if #text > 255 then text = text:sub(1, 252) .. "..." end
+  if R.Lockdown() then say("Chat is locked during this fight; share again afterwards.") return false end
+  local text = "[Recapwise] " .. R.Line(rec):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|", "/")
+  if #text > 255 then text = R.Cut(text, 252) .. "..." end
   local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
   if not send then say(R.Line(rec)) return false end
-  send(text, kind)
-  return true
+  return (pcall(send, text, kind))
 end
 
 -- Changes and init ---------------------------------------------------------------------------------------------------
@@ -316,7 +383,8 @@ function R.Changed(what) for _, fn in ipairs(listeners) do fn(what) end end
 function R.Paused() return R.char and R.char.paused and true or false end
 
 local function resetState()
-  for _, u in ipairs(R.UNITS) do state.buf[u] = {}; state.attackers[u] = {}; state.dead[u] = nil end
+  for _, u in ipairs(R.UNITS) do state.buf[u] = {}; state.attackers[u] = {}; state.dead[u] = nil; state.hiddenAt[u] = nil end
+  if R.SeedDead then R.SeedDead() end
 end
 
 function R.SetPaused(p)
@@ -329,11 +397,53 @@ end
 function R.Init()
   if type(RecapwiseCharDB) ~= "table" then RecapwiseCharDB = {} end
   R.char = RecapwiseCharDB
-  RecapwiseDB = RecapwiseDB or {}
+  if type(RecapwiseDB) ~= "table" then RecapwiseDB = {} end
   db = RecapwiseDB
-  db.deaths = db.deaths or {}
-  for k, v in pairs(R.DEFAULTS) do if db[k] == nil then db[k] = v end end
+  db.deaths = R.Sanitize(db.deaths)
+  for k, v in pairs(R.DEFAULTS) do if type(db[k]) ~= type(v) then db[k] = v end end
   R.db = db
+end
+
+-- Saved deaths are untrusted: a fresh list of well-formed records, capped.
+R.MAX_EVENTS = 80
+function R.Sanitize(list)
+  local out = {}
+  if type(list) ~= "table" then return out end
+  local function n(v, d) return (type(v) == "number" and v == v) and v or d end
+  local function s(v, d) return type(v) == "string" and v or d end
+  for _, d in ipairs(list) do
+    if #out >= R.MAX_DEATHS then break end
+    if type(d) == "table" and type(d.who) == "string" and type(d.unit) == "string" then
+      local r = { who = d.who, unit = d.unit, t = n(d.t, 0), zone = s(d.zone, ""), level = n(d.level, nil), hidden = d.hidden == true or nil,
+        damage = n(d.damage, 0), heals = n(d.heals, 0), hits = n(d.hits, 0), crits = n(d.crits, 0), crushing = n(d.crushing, 0),
+        avoided = n(d.avoided, 0), fromPct = n(d.fromPct, nil), span = n(d.span, nil),
+        bySchool = {}, events = {}, attackers = {}, debuffs = {}, hints = {} }
+      if type(d.biggest) == "table" and type(d.biggest.amount) == "number" then
+        r.biggest = { amount = d.biggest.amount, school = s(d.biggest.school, "Physical"), rel = n(d.biggest.rel, 0), flags = s(d.biggest.flags, "") }
+      end
+      if type(d.bySchool) == "table" then for k, v in pairs(d.bySchool) do if type(k) == "string" and type(v) == "number" then r.bySchool[k] = v end end end
+      if type(d.events) == "table" then
+        for _, e in ipairs(d.events) do
+          if #r.events >= R.MAX_EVENTS then break end
+          if type(e) == "table" and type(e.action) == "string" then
+            r.events[#r.events + 1] = { rel = n(e.rel, 0), action = e.action, amount = n(e.amount, 0), school = s(e.school, "Physical"), flags = s(e.flags, ""), pct = n(e.pct, nil) }
+          end
+        end
+      end
+      if type(d.attackers) == "table" then
+        for _, a in ipairs(d.attackers) do
+          if type(a) == "table" and type(a.name) == "string" and #r.attackers < 20 then
+            r.attackers[#r.attackers + 1] = { name = a.name, count = n(a.count, 1), level = n(a.level, 0), class = s(a.class, "normal") }
+          end
+        end
+      end
+      for _, key in ipairs({ "debuffs", "hints" }) do
+        if type(d[key]) == "table" then for _, v in ipairs(d[key]) do if type(v) == "string" and #r[key] < 40 then r[key][#r[key] + 1] = v end end end
+      end
+      out[#out + 1] = r
+    end
+  end
+  return out
 end
 
 function R.Stats()
@@ -393,20 +503,41 @@ function R.Slash(input)
   end
 end
 
+-- Is a slash command free (not used by the game or another addon)?
+function R.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= R.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "RECAPWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or isSecret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 -- Events ------------------------------------------------------------------------------------------------------------------
 local f = CreateFrame("Frame")
 R.eventFrame = f
-for _, e in ipairs({ "ADDON_LOADED", "UNIT_COMBAT", "UNIT_HEALTH", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "GROUP_ROSTER_UPDATE" }) do f:RegisterEvent(e) end
+for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "UNIT_COMBAT", "UNIT_HEALTH", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "GROUP_ROSTER_UPDATE" }) do f:RegisterEvent(e) end
 
 f:SetScript("OnEvent", function(_, event, ...)
   if event == "ADDON_LOADED" then
     if ... == "Recapwise" then
       R.Init()
-      SLASH_RECAPWISE1 = "/recap"; SLASH_RECAPWISE2 = "/recapwise"
+      -- /recapwise always; the short /recap only when nothing else uses it.
+      SLASH_RECAPWISE1 = "/recapwise"
+      if R.SlashFree("/recap") then SLASH_RECAPWISE2 = "/recap" end
       SlashCmdList.RECAPWISE = R.Slash
     end
   elseif not db or R.Paused() then
     return
+  elseif event == "PLAYER_LOGIN" then
+    R.SeedDead()
   elseif event == "UNIT_COMBAT" then
     R.OnCombat(...)
   elseif event == "UNIT_HEALTH" then
@@ -415,6 +546,7 @@ f:SetScript("OnEvent", function(_, event, ...)
     R.OnHealth("player")
   elseif event == "GROUP_ROSTER_UPDATE" then
     -- party slots move when people join or leave: start their buffers fresh
-    for _, u in ipairs(R.UNITS) do if u ~= "player" then state.buf[u] = {}; state.attackers[u] = {}; state.dead[u] = nil end end
+    for _, u in ipairs(R.UNITS) do if u ~= "player" then state.buf[u] = {}; state.attackers[u] = {}; state.hiddenAt[u] = nil end end
+    R.SeedDead(true)
   end
 end)

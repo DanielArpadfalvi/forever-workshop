@@ -2,7 +2,7 @@
 ## Title: Recapwise
 ## Notes: Death recap without a combat log: what hit you in the last seconds, who was attacking, how fast your health fell, and careful hints. Also for party members.
 ## Author: Forever Workshop
-## Version: 0.1.2
+## Version: 0.1.3
 ## SavedVariables: RecapwiseDB
 ## SavedVariablesPerCharacter: RecapwiseCharDB
 ## X-License: MIT

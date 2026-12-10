@@ -12,11 +12,11 @@
   - Hunter: an aspect, Trueshot Aura.
   - Paladin: any blessing.
 - **Any source counts:** Fortitude from another priest is fine.
-- **Never in the way:** no messages in combat, when dead, mounted or on a flight. The same buff is mentioned at most every five minutes.
+- **Never in the way:** no messages in combat, when dead, mounted or on a flight, or in the first moments after login. The same buff is mentioned at most every five minutes.
 - **Skip what you don't use:** `/selfcheck skip thorns`.
 
 ## Commands
-`/selfcheck` · `/selfcheck on|off` · `/selfcheck skip <buff>` · `/selfcheck unskip <buff>` · `/selfcheck help` (also `/scheck`)
+`/selfcheck` · `/selfcheck on|off` · `/selfcheck skip <buff>` · `/selfcheck unskip <buff>` · `/selfcheck help` (also `/scheck`, when no other addon uses it)
 
 ## Notes
 - Selfcheck never casts anything; it only tells you.

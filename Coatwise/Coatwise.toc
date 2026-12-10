@@ -2,7 +2,7 @@
 ## Title: Coatwise
 ## Notes: An on-screen tracker and a note out of combat before your poison, oil or sharpening stone wears off, and which coatings are in your bags.
 ## Author: Forever Workshop
-## Version: 0.2.2
+## Version: 0.2.3
 ## SavedVariables: CoatwiseDB
 ## SavedVariablesPerCharacter: CoatwiseCharDB
 ## X-License: MIT

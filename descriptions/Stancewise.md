@@ -12,7 +12,7 @@
 - **Pick up and drop:** click an ability in the window to put it on your cursor, then drop it on the bar yourself. Right-click ignores one you do not want.
 
 ## Commands
-`/stance` (window) · `/stance check` (summary in chat) · `/stance role tank|arms|fury|auto` · `/stance ignore <ability>` and `/stance unignore <ability>|all` · `/stance warn on|off` · `/stance auto on|off` · `/stance sound on|off` · `/stance forget` · `/stance off|on` (pause on this character) · `/stance help` (also `/stancewise`)
+`/stance` (window) · `/stance check` (summary in chat) · `/stance role tank|arms|fury|auto` · `/stance ignore <ability>` and `/stance unignore <ability>|all` · `/stance warn on|off` · `/stance auto on|off` · `/stance sound on|off` · `/stance forget` · `/stance off|on` (pause on this character) · `/stance help` (also `/stancewise`; `/stance` only when no other addon uses it)
 
 ## Good to know
 - Only active on warriors. The role follows your current stance unless you set one.

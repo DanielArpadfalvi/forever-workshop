@@ -7,7 +7,7 @@
 -- clicking a missing ability in the window (out of combat) only puts it on your cursor to drop on the bar.
 Stancewise = {}
 local S = Stancewise
-S.VERSION = "0.1.1"
+S.VERSION = "0.1.2"
 S.MAX_LINES = 3          -- chat lines per notice burst
 
 -- The three stances, their spell IDs (names come from the client, so any language works) and their action pages.
@@ -646,19 +646,68 @@ function S.Slash(msg)
   else help() end
 end
 
-SLASH_STANCEWISE1 = "/stance"
-SLASH_STANCEWISE2 = "/stancewise"
+-- Is a slash command already used by the game or another addon?
+function S.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "STANCEWISE" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
+-- "/stancewise" always; the short "/stance" only if nothing else uses it (checked at login, see S.Init)
+SLASH_STANCEWISE1 = "/stancewise"
 SlashCmdList.STANCEWISE = function(msg) S.Slash(msg) end
+
+-- Saved settings are rebuilt from known fields only (a damaged file cannot break the addon).
+function S.Sanitize(db, cdb)
+  db = type(db) == "table" and db or {}
+  cdb = type(cdb) == "table" and cdb or {}
+  local out, cout = {}, {}
+  for k, v in pairs(defaults) do if type(db[k]) == "boolean" then out[k] = db[k] else out[k] = v end end
+  cout.role = (cdb.role == "auto" or S.ROLE_HOME[cdb.role]) and cdb.role or cdefaults.role
+  cout.paused = cdb.paused == true or nil
+  cout.lastStance = S.STANCE[cdb.lastStance] and cdb.lastStance or nil
+  cout.closedSig = (type(cdb.closedSig) == "string" and #cdb.closedSig <= 4000) and cdb.closedSig or nil
+  cout.ignore, cout.learned = {}, {}
+  if type(cdb.ignore) == "table" then
+    for k, v in pairs(cdb.ignore) do if S.BY_KEY[k] and v == true then cout.ignore[k] = true end end
+  end
+  if type(cdb.learned) == "table" then
+    for k, set in pairs(cdb.learned) do
+      if S.BY_KEY[k] and type(set) == "table" then
+        for st, v in pairs(set) do
+          if S.STANCE[st] and v == true then cout.learned[k] = cout.learned[k] or {}; cout.learned[k][st] = true end
+        end
+      end
+    end
+  end
+  if type(cdb.known) == "table" then
+    local kn = { abilities = {}, stances = {} }
+    for k, v in pairs(type(cdb.known.abilities) == "table" and cdb.known.abilities or {}) do
+      if S.BY_KEY[k] and v == true then kn.abilities[k] = true end
+    end
+    for k, v in pairs(type(cdb.known.stances) == "table" and cdb.known.stances or {}) do
+      if S.STANCE[k] and v == true then kn.stances[k] = true end
+    end
+    cout.known = kn
+  end
+  return out, cout
+end
 
 -- ---------------------------------------------------------------- events
 function S.Init()
-  StancewiseDB = StancewiseDB or {}
-  StancewiseCharDB = StancewiseCharDB or {}
-  for k, v in pairs(defaults) do if StancewiseDB[k] == nil then StancewiseDB[k] = v end end
-  for k, v in pairs(cdefaults) do if StancewiseCharDB[k] == nil then StancewiseCharDB[k] = v end end
-  StancewiseCharDB.ignore = StancewiseCharDB.ignore or {}
-  StancewiseCharDB.learned = StancewiseCharDB.learned or {}
+  StancewiseDB, StancewiseCharDB = S.Sanitize(StancewiseDB, StancewiseCharDB)
   S.db, S.cdb = StancewiseDB, StancewiseCharDB
+  if SLASH_STANCEWISE2 == nil and not S.SlashTaken("/stance") then SLASH_STANCEWISE2 = "/stance" end
   local class
   if UnitClass then local okk, _, c = pcall(UnitClass, "player"); if okk and not secret(c) then class = c end end
   S.active = class == "WARRIOR"

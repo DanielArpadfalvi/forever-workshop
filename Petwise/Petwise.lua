@@ -7,11 +7,13 @@ local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 local GetPetHappiness = GetPetHappiness or (C_PetInfo and C_PetInfo.GetPetHappiness)
 Petwise = {}
 local P = Petwise
-P.VERSION = "0.1.5"
+P.VERSION = "0.1.6"
 P.WINDOW = 30            -- seconds between using a food and the happiness rise
 P.FEED_SPELL = 6991      -- Feed Pet
 P.FEED_LOCK = 25         -- happiness keeps rising for the whole feeding effect: one food per feeding
 P.STATE = { "unhappy", "content", "happy" }
+P.MAX_PETS = 200        -- remembered pets (hunters tame many to learn abilities)
+P.MAX_FOODS = 100       -- foods per pet
 
 local defaults = { warn = true, pets = {} }
 local last = {}          -- id -> bag count
@@ -146,6 +148,9 @@ function P.Warn()
   if InCombatLockdown and InCombatLockdown() then return false end
   local h = pending
   pending = nil
+  -- the drop may no longer hold after the fight: the pet died, was dismissed or was fed
+  local cur = P.Happiness()
+  if not cur or cur > h then return false end
   local name = UnitName("pet")
   if type(name) ~= "string" or secret(name) then name = "Your pet" end
   if h == 1 then print_(string.format("|cffff6040%s is unhappy|r: it deals less damage and may run away. Feed it.", name))
@@ -186,15 +191,20 @@ function P.Slash(msg)
       known = known + 1
       if counts[id] and P.CanEat(id) ~= false then have[#have + 1] = string.format("%s x%d", fname, counts[id]); listed[id] = true end
     end
+    local asked = false     -- the client answered "eats it or not" for at least one bag item
     for id, n in pairs(counts) do
-      if not listed[id] and P.CanEat(id) then
+      local can = not listed[id] and P.CanEat(id)
+      if can ~= nil then asked = true end
+      if can then
         known = known + 1
         have[#have + 1] = string.format("%s x%d", names[id] or pet.foods[id] or ("Item " .. id), n)
       end
     end
     table.sort(have)
-    if known == 0 then print_("   No foods learned yet: feed it once and Petwise remembers what it ate.")
-    elseif #have == 0 then print_(string.format("   None of the %d food%s it accepts are in your bags.", known, known == 1 and "" or "s"))
+    if known == 0 and asked then print_("   Nothing in your bags that it eats.")
+    elseif known == 0 then print_("   No foods learned yet: feed it once and Petwise remembers what it ate.")
+    elseif #have == 0 and known == 1 then print_("   The one food it accepts is not in your bags.")
+    elseif #have == 0 then print_(string.format("   None of the %d foods it accepts are in your bags.", known))
     else print_("   In your bags, it eats: |cffffffff" .. table.concat(have, ", ") .. "|r") end
   else help() end
 end
@@ -211,9 +221,31 @@ function P.OnEvent(_, e, unit, _, spellID)
   end
 end
 
+-- Saved pets from an older or damaged file: a fresh table with only pets that have learned foods,
+-- food ids as positive whole numbers and names as short strings; capped.
+function P.CleanPets(pets)
+  local out, n = {}, 0
+  if type(pets) ~= "table" then return out end
+  local keys = {}
+  for k, v in pairs(pets) do if type(k) == "string" and k ~= "" and type(v) == "table" and type(v.foods) == "table" then keys[#keys + 1] = k end end
+  table.sort(keys)
+  for _, k in ipairs(keys) do
+    local foods, m = {}, 0
+    for id, name in pairs(pets[k].foods) do
+      if m < P.MAX_FOODS and type(id) == "number" and id > 0 and id < 1e9 and id == math.floor(id) and type(name) == "string" then
+        foods[id] = name:sub(1, 100); m = m + 1
+      end
+    end
+    if m > 0 and n < P.MAX_PETS then out[k] = { foods = foods }; n = n + 1 end
+  end
+  return out
+end
+
 function P.Init()
-  PetwiseDB = PetwiseDB or {}
+  if type(PetwiseDB) ~= "table" then PetwiseDB = {} end
   for k, v in pairs(defaults) do if PetwiseDB[k] == nil then PetwiseDB[k] = (type(v) == "table") and {} or v end end
+  PetwiseDB.warn = PetwiseDB.warn ~= false
+  PetwiseDB.pets = P.CleanPets(PetwiseDB.pets)
   P.db = PetwiseDB
   if type(PetwiseCharDB) ~= "table" then PetwiseCharDB = {} end
   last = P.Counts()

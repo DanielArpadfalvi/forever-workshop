@@ -13,8 +13,9 @@ local UnitBuff = UnitBuff or function(unit, i)
 end
 Selfcheck = {}
 local S = Selfcheck
-S.VERSION = "0.1.4"
+S.VERSION = "0.1.5"
 S.REPEAT = 300        -- seconds before the same missing buff is mentioned again
+S.QUIET = 20          -- seconds after login or /reload with no reminders (buffs are still loading, chat stays quiet)
 
 -- Each group is satisfied by any of its spells. Spell IDs are rank 1; names come from the game in your language.
 S.CLASS = {
@@ -23,7 +24,7 @@ S.CLASS = {
   DRUID = { { 1126 }, { 467 } },                                  -- Mark of the Wild; Thorns
   WARLOCK = { { 687, 706 } },                                     -- Demon Skin / Demon Armor
   SHAMAN = { { 324 } },                                           -- Lightning Shield
-  HUNTER = { { 13165, 13163, 5118, 13159, 20043 }, { 19506 } },   -- an aspect; Trueshot Aura
+  HUNTER = { { 13165, 13163, 13161, 5118, 13159, 20043 }, { 19506 } },   -- an aspect (Hawk, Monkey, Beast, Cheetah, Pack, Wild); Trueshot Aura
   PALADIN = { { 19740, 19742, 20217, 1038, 20911, 19977 } },      -- any blessing
 }
 
@@ -110,6 +111,7 @@ function S.Paused() return S.char ~= nil and S.char.paused == true end
 function S.Check(now)
   if not S.db or S.Paused() or busy() then return 0 end
   now = now or GetTime()
+  if S.quietUntil and now < S.quietUntil then return 0 end
   local say = {}
   local miss = S.Missing()
   if S.hidden then return 0 end
@@ -146,7 +148,7 @@ function S.Slash(msg)
       for _, id in ipairs(ids) do
         local n = spellName(id)
         if n and n:lower():find(arg:lower(), 1, true) then
-          local key = spellName(ids[1])
+          local key = spellName(ids[1]) or n
           S.db.skip[key] = (cmd == "skip") or nil
           print_((cmd == "skip") and ("Not reminding about " .. key .. ".") or ("Reminding about " .. key .. " again."))
           return
@@ -156,6 +158,7 @@ function S.Slash(msg)
     print_("No such buff for your class: " .. arg)
   elseif cmd == "" then
     local miss = S.Missing()
+    if S.hidden then print_("Your buffs cannot be read right now (in combat?). Try again in a moment."); return end
     if #miss == 0 then print_("All your buffs are up."); return end
     local names = {}
     for _, g in ipairs(miss) do local l = learnedNames(g); names[#names + 1] = #l > 1 and table.concat(l, " / ") or l[1] end
@@ -174,15 +177,49 @@ function S.OnEvent(_, e, unit)
   end
 end
 
+-- Saved settings are rebuilt from known fields only (a damaged file cannot break the addon).
+function S.Sanitize(db, cdb)
+  db = type(db) == "table" and db or {}
+  cdb = type(cdb) == "table" and cdb or {}
+  local out = { on = db.on ~= false, skip = {} }
+  local n = 0
+  if type(db.skip) == "table" then
+    for k, v in pairs(db.skip) do
+      if type(k) == "string" and k ~= "" and #k <= 100 and v == true and n < 100 then out.skip[k] = true; n = n + 1 end
+    end
+  end
+  local paused   -- true, false (turned on again after an old account-wide "off"), or nil
+  if type(cdb.paused) == "boolean" then paused = cdb.paused end
+  return out, { paused = paused }
+end
+
+-- Is a slash command already used by the game or another addon?
+function S.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "SELFCHECK" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function S.Init()
-  SelfcheckDB = SelfcheckDB or {}
-  for k, v in pairs(defaults) do if SelfcheckDB[k] == nil then SelfcheckDB[k] = (type(v) == "table") and {} or v end end
+  SelfcheckDB, SelfcheckCharDB = S.Sanitize(SelfcheckDB, SelfcheckCharDB)
   S.db = SelfcheckDB
-  SelfcheckCharDB = SelfcheckCharDB or {}
   S.char = SelfcheckCharDB
+  S.quietUntil = GetTime() + S.QUIET
   if S.char.paused == nil and S.db.on == false then S.char.paused = true end   -- "off" from before 0.1.3
   if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(30, function() S.Check() end) end
-  SLASH_SELFCHECK1 = "/selfcheck"; SLASH_SELFCHECK2 = "/scheck"
+  -- "/selfcheck" always; the short "/scheck" only if nothing else uses it
+  SLASH_SELFCHECK1 = "/selfcheck"
+  if SLASH_SELFCHECK2 == nil and not S.SlashTaken("/scheck") then SLASH_SELFCHECK2 = "/scheck" end
   SlashCmdList.SELFCHECK = S.Slash
 end
 

@@ -4,11 +4,11 @@
 
 ## What it does
 - **Who has one:** `/stones` lists every soulstone in your party or raid, the warlock who placed it and the minutes left.
-- **For warlocks:** one line out of combat when a stone you placed is gone, saying whether it ran out or was used.
+- **For warlocks:** one line out of combat when a stone you placed is gone, saying whether it ran out or went early (used, cancelled or out of range).
 - Works by spell id, so it does not depend on the game language. Useful for raid leaders and healers too.
 
 ## Commands
-`/stones` · `/stones notify on|off` (also `/stonewise`)
+`/stones` · `/stones notify on|off` · `/stones off|on` (pause on this character) · `/stones help` (also `/stonewise`; `/stones` only when no other addon uses it)
 
 ## Notes
 - Nothing is sent to anyone and nothing is cast for you. Free and open source (MIT).

@@ -9,7 +9,7 @@
 - **What you carry:** each warning, and `/coat`, lists the poisons, oils and stones in your bags.
 
 ## Commands
-`/coat` · `/coat warn on|off` · `/coat show auto|always|off` · `/coat unlock` (drag it) and `/coat lock` · `/coat scale 0.5-2` · `/coat reset` · `/coat help` (also `/coatwise`)
+`/coat` · `/coat warn on|off` · `/coat show auto|always|off` · `/coat unlock` (drag it) and `/coat lock` · `/coat scale 0.5-2` · `/coat reset` · `/coat off|on` (pause on this character) · `/coat help`. `/coatwise` always works; the short `/coat` is used only when no other addon has it.
 
 ## Notes
 - Works with rogue poisons, wizard and mana oils, shadow and frost oils, sharpening stones and weightstones.

@@ -8,7 +8,7 @@
 - **What's in your bags:** `/petwise` shows the pet's happiness and which accepted foods you carry, with counts.
 
 ## Commands
-`/petwise` · `/petwise warn on|off` · `/petwise forget` · `/petwise help`
+`/petwise` · `/petwise warn on|off` · `/petwise forget` (this pet) or `/petwise forget all` · `/petwise off|on` (pause on this character) · `/petwise help`
 
 ## Notes
 - Nothing is cast or fed for you; feed your pet as usual.

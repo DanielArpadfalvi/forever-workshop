@@ -5,7 +5,8 @@
 -- its time and charges (Tracker.lua). Nothing is applied for you; quiet until you use a coating.
 Coatwise = {}
 local C = Coatwise
-C.VERSION = "0.2.2"
+C.VERSION = "0.2.3"
+C.CMD = "/coatwise"
 C.SOON = 180             -- seconds
 C.LOW_CHARGES = 5
 -- Anchored at the end, so "Elixir of Poison Resistance" is not a coating; poisons may carry a rank (II, III...).
@@ -68,7 +69,7 @@ function C.SetPaused(p)
   if not p then C.Seed(C.Read()) end
   if C.SetTicking then C.SetTicking(not p) end
   if C.Refresh then C.Refresh() end
-  print_(p and "paused on this character; /coat on to resume." or "on: warnings and tracker are back.")
+  print_(p and ("paused on this character; " .. C.CMD .. " on to resume.") or "on: warnings and tracker are back.")
 end
 
 function C.Check()
@@ -149,8 +150,9 @@ function C.InBags()
 end
 
 local function help()
-  print_("/coat  weapon coatings and what's in your bags  ·  /coat warn on|off  ·  /coat off|on  pause or resume on this character")
-  print_("/coat show auto|always|off  (or /coat hide)  the on-screen tracker  ·  /coat unlock|lock  move it  ·  /coat scale 0.5-2  ·  /coat reset")
+  local c = C.CMD
+  print_(c .. "  weapon coatings and what's in your bags  ·  " .. c .. " warn on|off  ·  " .. c .. " off|on  pause or resume on this character")
+  print_(c .. " show auto|always|off  (or " .. c .. " hide)  the on-screen tracker  ·  " .. c .. " unlock|lock  move it  ·  " .. c .. " scale 0.5-2  ·  " .. c .. " reset")
 end
 local SHOW = { auto = "only while a weapon is coated (or just lost it)", always = "always", off = "off" }
 
@@ -159,22 +161,22 @@ function C.Slash(msg)
   if cmd == "help" then help()
   elseif cmd == "off" or cmd == "pause" then C.SetPaused(true)
   elseif cmd == "on" or cmd == "resume" then C.SetPaused(false)
-  elseif cmd == "hide" then C.db.show = "off"; print_("Tracker: off.  (/coat show brings it back)"); if C.Refresh then C.Refresh() end
-  elseif cmd == "" and C.IsPaused() then print_("paused – /coat on to resume")
+  elseif cmd == "hide" then C.db.show = "off"; print_("Tracker: off.  (" .. C.CMD .. " show brings it back)"); if C.Refresh then C.Refresh() end
+  elseif cmd == "" and C.IsPaused() then print_("paused – " .. C.CMD .. " on to resume")
   elseif cmd == "warn" then C.db.warn = arg ~= "off"; print_("Warnings " .. (C.db.warn and "on" or "off"))
   elseif cmd == "show" then
     if SHOW[arg] then C.db.show = arg
     elseif arg == "" and C.db.show == "off" then C.db.show = "auto" end
-    print_("Tracker: " .. SHOW[C.db.show] .. ".  (/coat show auto|always|off)")
+    print_("Tracker: " .. (SHOW[C.db.show] or SHOW.auto) .. ".  (" .. C.CMD .. " show auto|always|off)")
     if C.Refresh then C.Refresh() end
   elseif cmd == "lock" or cmd == "unlock" then
     C.db.locked = cmd == "lock"
-    print_(C.db.locked and "Tracker locked." or "Tracker unlocked: drag it where you want it, then /coat lock.")
+    print_(C.db.locked and "Tracker locked." or ("Tracker unlocked: drag it where you want it, then " .. C.CMD .. " lock."))
     if C.Refresh then C.Refresh() end
   elseif cmd == "scale" then
     local n = tonumber(arg)
     if n and n >= 0.5 and n <= 2 then C.db.scale = n; if C.ApplyLayout then C.ApplyLayout() end; print_("Tracker scale " .. n .. ".")
-    else print_("Scale is a number from 0.5 to 2, e.g. /coat scale 1.2") end
+    else print_("Scale is a number from 0.5 to 2, e.g. " .. C.CMD .. " scale 1.2") end
   elseif cmd == "reset" then
     C.db.pos, C.db.scale = nil, 1
     if C.ApplyLayout then C.ApplyLayout() end
@@ -185,7 +187,7 @@ function C.Slash(msg)
     for _, hand in ipairs({ "main", "off" }) do
       local cur = now[hand]
       if cur.has then
-        print_(string.format("%s: %s left%s.", HAND[hand], mmss(cur.left), cur.charges > 0 and string.format(", %d charges", cur.charges) or ""))
+        print_(string.format("%s: %s left%s.", HAND[hand], mmss(cur.left), cur.charges > 0 and string.format(", %d charge%s", cur.charges, cur.charges == 1 and "" or "s") or ""))
       else print_(HAND[hand] .. ": no coating.") end
     end
     local bags = C.InBags()
@@ -200,16 +202,55 @@ function C.OnEvent(_, e, unit)
   end
 end
 
+-- Is a slash command free (not used by the game or another addon)?
+function C.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= C.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "COATWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+local POINTS = { CENTER = true, TOP = true, BOTTOM = true, LEFT = true, RIGHT = true,
+  TOPLEFT = true, TOPRIGHT = true, BOTTOMLEFT = true, BOTTOMRIGHT = true }
+local function finite(v) return type(v) == "number" and v == v and v > -1e6 and v < 1e6 end
+
+-- Saved settings from an older or damaged file: keep only values of the right kind, else the defaults.
+function C.Sanitize(db)
+  if type(db) ~= "table" then db = {} end
+  local out = {
+    warn = db.warn ~= false,
+    show = SHOW[db.show] and db.show or defaults.show,
+    locked = db.locked ~= false,
+    scale = (type(db.scale) == "number" and db.scale >= 0.5 and db.scale <= 2) and db.scale or defaults.scale,
+  }
+  local p = db.pos
+  if type(p) == "table" and POINTS[p[1]] and (p[2] == nil or POINTS[p[2]]) and (p[3] == nil or finite(p[3])) and (p[4] == nil or finite(p[4])) then
+    out.pos = { p[1], p[2] or p[1], p[3] or 0, p[4] or 0 }
+  end
+  return out
+end
+
 function C.Init()
-  CoatwiseDB = CoatwiseDB or {}
-  for k, v in pairs(defaults) do if CoatwiseDB[k] == nil then CoatwiseDB[k] = v end end
+  CoatwiseDB = C.Sanitize(CoatwiseDB)
+  if type(CoatwiseCharDB) ~= "table" then CoatwiseCharDB = nil end
   C.db = CoatwiseDB
+  -- /coatwise always; the short /coat only when nothing else uses it
+  SLASH_COATWISE1 = "/coatwise"
+  if C.SlashFree("/coat") then SLASH_COATWISE2 = "/coat"; C.CMD = "/coat" else SLASH_COATWISE2 = nil; C.CMD = "/coatwise" end
+  SlashCmdList.COATWISE = C.Slash
   local now = C.Read()
   C.Seed(now)
   if C.CreateTracker then C.CreateTracker(); C.Refresh(now) end
   if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(5, function() C.Check() end) end
-  SLASH_COATWISE1 = "/coat"; SLASH_COATWISE2 = "/coatwise"
-  SlashCmdList.COATWISE = C.Slash
 end
 
 C.frame = CreateFrame("Frame")

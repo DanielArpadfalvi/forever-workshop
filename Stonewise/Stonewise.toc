@@ -2,7 +2,7 @@
 ## Title: Stonewise
 ## Notes: Who in the group has a soulstone, from whom, minutes left (/stones). Warlocks get a note out of combat when their stone is gone.
 ## Author: Forever Workshop
-## Version: 0.1.4
+## Version: 0.1.5
 ## SavedVariables: StonewiseDB
 ## SavedVariablesPerCharacter: StonewiseCharDB
 ## X-License: MIT

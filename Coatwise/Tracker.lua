@@ -104,7 +104,7 @@ function C.CreateTracker()
   end)
   f.hint = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   f.hint:SetPoint("BOTTOM", f, "TOP", 0, 2)
-  f.hint:SetText("Coatwise: drag, then /coat lock")
+  f.hint:SetText("Coatwise: drag, then " .. (C.CMD or "/coatwise") .. " lock")
   f.rows = { makeRow(f, 1), makeRow(f, 2) }
   -- small close button: hides the tracker until /coat show (remembered)
   local x = CreateFrame("Button", "CoatwiseTrackerClose", f)
@@ -116,7 +116,7 @@ function C.CreateTracker()
   x:SetScript("OnClick", function()
     C.db.show = "off"; C.db.locked = true
     C.Refresh()
-    C.print("Tracker hidden. /coat show brings it back.")
+    C.print("Tracker hidden. " .. (C.CMD or "/coatwise") .. " show brings it back.")
   end)
   local acc = 0
   f.onUpdate = function(_, elapsed)

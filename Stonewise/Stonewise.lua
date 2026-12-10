@@ -18,7 +18,7 @@ local function hasSecret(...)
 end
 Stonewise = {}
 local S = Stonewise
-S.VERSION = "0.1.4"
+S.VERSION = "0.1.5"
 S.IDS = { [20707] = true, [20762] = true, [20763] = true, [20764] = true, [20765] = true }
 
 local defaults = { notify = true }
@@ -168,20 +168,48 @@ function S.OnEvent(_, e, unit)
   elseif e == "UNIT_AURA" then
     if unit == "player" or (type(unit) == "string" and (unit:find("^party%d") or unit:find("^raid%d"))) then S.Request() end
   elseif e == "GROUP_ROSTER_UPDATE" then S.Scan()
-  elseif e == "PLAYER_REGEN_ENABLED" then S.Flush()
+  elseif e == "PLAYER_REGEN_ENABLED" then S.Flush(); S.Request()   -- auras hidden in combat are readable again
   end
 end
 
+-- Saved settings are rebuilt from known fields only (a damaged file cannot break the addon).
+function S.Sanitize(db, cdb)
+  db = type(db) == "table" and db or {}
+  cdb = type(cdb) == "table" and cdb or {}
+  local out = {}
+  for k, v in pairs(defaults) do
+    if type(db[k]) == type(v) then out[k] = db[k] else out[k] = v end
+  end
+  return out, { paused = cdb.paused == true or nil }
+end
+
+-- Is a slash command already used by the game or another addon?
+function S.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "STONEWISE" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function S.Init()
-  StonewiseDB = StonewiseDB or {}
-  for k, v in pairs(defaults) do if StonewiseDB[k] == nil then StonewiseDB[k] = v end end
+  StonewiseDB, StonewiseCharDB = S.Sanitize(StonewiseDB, StonewiseCharDB)
   S.db = StonewiseDB
-  StonewiseCharDB = StonewiseCharDB or {}
   S.char = StonewiseCharDB
   local _, class = UnitClass("player")
   S.warlock = class == "WARLOCK"
   for _, ev in ipairs({ "UNIT_AURA", "GROUP_ROSTER_UPDATE", "PLAYER_REGEN_ENABLED" }) do S.frame:RegisterEvent(ev) end
-  SLASH_STONEWISE1 = "/stones"; SLASH_STONEWISE2 = "/stonewise"
+  -- "/stonewise" always; the short "/stones" only if nothing else uses it
+  SLASH_STONEWISE1 = "/stonewise"
+  if SLASH_STONEWISE2 == nil and not S.SlashTaken("/stones") then SLASH_STONEWISE2 = "/stones" end
   SlashCmdList.STONEWISE = S.Slash
   S.Scan()
 end

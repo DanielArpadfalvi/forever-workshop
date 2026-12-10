@@ -4,10 +4,12 @@
 -- Optional: a maximum, to remind you to drop shards that only take space.
 Shardwise = {}
 local S = Shardwise
-S.VERSION = "0.1.3"
+S.VERSION = "0.1.4"
 S.SHARD = 6265
 S.SOUL_BAG = 4       -- bag family bit for soul shard bags
 S.AGAIN = 2 * 3600   -- a warning that still holds is repeated after this long, not at every /reload
+S.QUIET = 10         -- seconds after login or /reload with no notes: the bags may still be loading
+S.CMD = "/shardwise"
 
 local defaults = { min = 3, max = 0, warn = true }
 local state = {}     -- low, full, over: time told (saved per character)
@@ -56,6 +58,7 @@ function S.Paused() return S.char ~= nil and S.char.paused == true end
 function S.Check()
   if not S.db then return 0 end
   if S.Paused() then queue = {}; return 0 end
+  if GetTime and GetTime() < (S.quietUntil or 0) then return 0 end   -- quiet login; a timer checks after it
   local n, soulRoom, room, slots = S.Count()
   if slots == 0 then return 0 end   -- right after login the bags can read empty
   if n >= S.db.min then state.low = nil end
@@ -98,21 +101,50 @@ function S.Flush()
 end
 
 local function help()
-  print_("/shards  count and room  ·  /shards min <n>  ·  /shards max <n> (0 = off)  ·  /shards warn on|off")
-  print_("/shards off  pause on this character  ·  /shards on  resume")
+  local c = S.CMD
+  print_(c .. "  count and room  ·  " .. c .. " min <n>  ·  " .. c .. " max <n> (0 = off)  ·  " .. c .. " warn on|off")
+  print_(c .. " off  pause on this character  ·  " .. c .. " on  resume")
+end
+
+local function shards(n) return n .. " shard" .. (n == 1 and "" or "s") end
+-- A whole number of shards from 0 to 100, or nil.
+local function count(v)
+  v = tonumber(v)
+  if not v or v ~= v or v < 0 or v > 100 then return nil end
+  return math.floor(v)
+end
+S.Clamp = count
+
+-- Is a slash command free (not used by the game or another addon)?
+function S.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= S.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "SHARDWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
 end
 
 function S.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
   if cmd == "help" then help()
-  elseif cmd == "off" or cmd == "pause" then S.char.paused = true; queue = {}; print_("Paused on this character. /shards on to resume.")
+  elseif cmd == "off" or cmd == "pause" then S.char.paused = true; queue = {}; print_("Paused on this character. " .. S.CMD .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then S.char.paused = nil; print_("On again: a note when your shards run low.")
-  elseif cmd == "" and S.Paused() then print_("Paused – /shards on to resume.")
-  elseif cmd == "min" and tonumber(arg) then S.db.min = tonumber(arg); state.low = nil; print_("Minimum " .. S.db.min .. " shards."); S.Check()
-  elseif cmd == "max" and tonumber(arg) then S.db.max = tonumber(arg); state.over = nil; print_(S.db.max > 0 and ("Maximum " .. S.db.max .. " shards.") or "No maximum."); S.Check()
+  elseif cmd == "" and S.Paused() then print_("Paused – " .. S.CMD .. " on to resume.")
+  elseif cmd == "min" and count(arg) then S.db.min = count(arg); state.low = nil; print_("Minimum " .. shards(S.db.min) .. "."); S.Check()
+  elseif cmd == "max" and count(arg) then S.db.max = count(arg); state.over = nil; print_(S.db.max > 0 and ("Maximum " .. shards(S.db.max) .. ".") or "No maximum."); S.Check()
+  elseif cmd == "min" or cmd == "max" then print_("Give a whole number from 0 to 100, e.g. " .. S.CMD .. " " .. cmd .. " 5")
   elseif cmd == "warn" then S.db.warn = arg ~= "off"; print_("Warnings " .. (S.db.warn and "on" or "off"))
   elseif cmd == "" then
-    local n, soulRoom, room = S.Count()
+    local n, soulRoom, room, slots = S.Count()
+    if slots == 0 then print_("Your bags are not readable yet; try again in a moment."); return end
     print_(string.format("%d soul shard%s. Room: %d in soul bags, %d in other bags.", n, n == 1 and "" or "s", soulRoom, room))
   else help() end
 end
@@ -127,20 +159,39 @@ end
 function S.Init()
   local _, class = UnitClass("player")
   if class ~= "WARLOCK" then S.frame:UnregisterAllEvents(); return end
-  ShardwiseDB = ShardwiseDB or {}
+  if type(ShardwiseDB) ~= "table" then ShardwiseDB = {} end
   for k, v in pairs(defaults) do if ShardwiseDB[k] == nil then ShardwiseDB[k] = v end end
+  ShardwiseDB.min = count(ShardwiseDB.min) or defaults.min
+  ShardwiseDB.max = count(ShardwiseDB.max) or defaults.max
+  ShardwiseDB.warn = ShardwiseDB.warn ~= false
   S.db = ShardwiseDB
-  ShardwiseCharDB = ShardwiseCharDB or {}
+  if type(ShardwiseCharDB) ~= "table" then ShardwiseCharDB = {} end
   S.char = ShardwiseCharDB
-  if type(S.db.state) ~= "table" then S.db.state = {} end
+  -- per-character warning times: a fresh table, only known keys holding plain timestamps
+  local clean = {}
+  if type(S.db.state) == "table" then
+    for k, v in pairs(S.db.state) do
+      if type(k) == "string" and type(v) == "table" then
+        local t = {}
+        for _, w in ipairs({ "low", "full", "over" }) do
+          if type(v[w]) == "number" and v[w] == v[w] and v[w] > 0 and v[w] <= time() then t[w] = v[w] end
+        end
+        if next(t) then clean[k] = t end
+      end
+    end
+  end
+  S.db.state = clean
   local key = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
   S.db.state[key] = S.db.state[key] or {}
   state = S.db.state[key]
-  for k, v in pairs(state) do if type(v) ~= "number" then state[k] = nil end end
   S.frame:RegisterEvent("BAG_UPDATE_DELAYED"); S.frame:RegisterEvent("PLAYER_REGEN_ENABLED")
-  SLASH_SHARDWISE1 = "/shards"; SLASH_SHARDWISE2 = "/shardwise"
+  -- /shardwise always; the short /shards only when nothing else uses it
+  SLASH_SHARDWISE1 = "/shardwise"
+  if S.SlashFree("/shards") then SLASH_SHARDWISE2 = "/shards"; S.CMD = "/shards" else SLASH_SHARDWISE2 = nil; S.CMD = "/shardwise" end
   SlashCmdList.SHARDWISE = S.Slash
-  S.Check()
+  -- nothing in chat at login or /reload: the first check comes after a short quiet window
+  S.quietUntil = (GetTime and GetTime() or 0) + S.QUIET
+  if C_Timer and C_Timer.After then C_Timer.After(S.QUIET + 1, function() S.Check() end) end
 end
 
 S.frame = CreateFrame("Frame")

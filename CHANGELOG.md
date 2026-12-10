@@ -2,6 +2,33 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Coatwise 0.2.3 (2026-12-10)
+- /coat now says "1 charge", and damaged settings no longer cause errors.
+- /coat is used only if no other addon has it; /coatwise always works.
+
+## Update: Petwise 0.1.6 (2026-12-10)
+- Petwise no longer warns after a fight about a pet that died, was dismissed or is happy again; clearer food wording.
+- Saved pet lists are cleaned on load: damaged data and pets with no learned foods are dropped.
+
+## Update: Shardwise 0.1.4 (2026-12-10)
+- Shardwise stays quiet for the first seconds after login, so no false "low" or "no room" note while bags load.
+- /shards is used only if no other addon has it (/shardwise always works); damaged settings no longer cause errors; "1 shard" wording.
+
+## Update: Stonewise 0.1.5 (2026-12-10)
+- "Your soulstone is gone" now shows right after combat, not at the next buff change.
+- /stones is only taken when no other addon uses it (/stonewise always works). Damaged settings no longer cause errors.
+
+## Update: Selfcheck 0.1.5 (2026-12-10)
+- Hunters: Aspect of the Beast now counts as an aspect. No reminders in the first seconds after login.
+- /selfcheck no longer reports buffs as missing when it cannot read them. Damaged settings are repaired, and /scheck is only taken when free.
+
+## Update: Stancewise 0.1.2 (2026-12-10)
+- A damaged settings file can no longer break the stance check; it is repaired at login.
+- /stance is only taken when no other addon uses it (/stancewise always works).
+
+## Update: Class Kit 2.10.1 (2026-12-10)
+- Includes Coatwise 0.2.3, Petwise 0.1.6, Shardwise 0.1.4, Stonewise 0.1.5, Selfcheck 0.1.5, Stancewise 0.1.2: see their notes above.
+
 ## Update: Hailwise 0.1.1 (2026-12-10)
 - Hailwise now keeps remembering new players after 300 records.
 - Alt+Z no longer stops the invite card from coming back after a fight, and the card can no longer cover a second game popup.

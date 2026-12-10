@@ -43,7 +43,7 @@
       "name": "Ledger Pack",
       "title": "Forever Workshop Ledger Pack",
       "summary": "Eight gold, bag and loot helpers in one download: income by source, merchant memory, trade log, expiring mail, bag space, supplies and drop rates.",
-      "version": "1.7.0",
+      "version": "1.7.1",
       "cf": 1860958,
       "addons": [
         "Goldflow",
@@ -86,7 +86,7 @@
       "name": "Party Pack",
       "title": "Forever Workshop Party Pack",
       "summary": "Six group and social helpers in one download: friend notes, guild news, a roll log, dungeon run diary, dungeon entry checks and resurrection tracking.",
-      "version": "1.13.0",
+      "version": "1.13.1",
       "cf": 1861206,
       "addons": [
         "Friendwise",

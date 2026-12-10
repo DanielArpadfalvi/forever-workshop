@@ -2,6 +2,19 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Phasebook 0.1.1 (2026-12-10)
+- Shares from group leaders and assistants on realms with a hyphen in the name (e.g. Azjol-Nerub) are now accepted.
+- Repeated shares from one player no longer flood your chat: one notice per player per 30 seconds.
+- Timer bars for later repeats show a wider ± that matches how uncertain they really are.
+
+## Update: Burnbook 0.1.1 (2026-12-10)
+- A hunter feeding the pet no longer counts the pet food as your raid consumable.
+- Browsing several auction house pages keeps the cheapest price you saw instead of the last page's.
+- Less work on every bag update.
+
+## Update: Party Pack 1.13.1, Ledger Pack 1.7.1 (2026-12-10)
+- Phasebook 0.1.1 and Burnbook 0.1.1.
+
 ## Update: Burnbook 0.1.0 (2026-12-10)
 - New addon. Counts the flasks, elixirs, food, potions and ammo you use in raids and dungeons, prices them (Auctionator, the auction house prices you saw, or your own) and shows the bill per night, per boss and per raid week.
 - Adds the elixir and food buffs lost to deaths, and a plan line: what the shortfall for the next raid costs and how many hours of your own farming that is. Unknown prices are never counted as zero; it never touches the auction house on its own or posts in chat.

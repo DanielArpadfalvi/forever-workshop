@@ -7,7 +7,7 @@
 -- each receiver with a click) or copied as a text string.
 local P = {}
 _G.Phasebook = P
-P.VERSION = "0.1.0"
+P.VERSION = "0.1.1"
 P.PREFIX = "PHASEBOOK"
 
 -- Caps and rules
@@ -37,6 +37,7 @@ P.ASSEMBLY_TTL = 30
 P.OFFER_TTL = 600
 P.MAX_OFFERS = 5
 P.FLOOD_N, P.FLOOD_WINDOW = 30, 30
+P.NOTICE_GAP = 30     -- at most one "shared timings" chat line per sender in this many seconds
 
 -- Safe reads -------------------------------------------------------------------------------------------------------------
 local function isSecret(v) return issecretvalue ~= nil and issecretvalue(v) == true end
@@ -61,7 +62,7 @@ P.isSecret, P.str, P.num, P.call, P.api = isSecret, str, num, call, api
 local db
 local session = {
   combat = false, queue = {}, pumping = false, allow = 0, lastSendAt = -1000, sendFails = 0, sendTotal = 0,
-  incoming = {}, heard = {}, offers = {}, lastIdle = -1000, resetAsk = nil, counter = 0, sounded = {},
+  incoming = {}, heard = {}, noticed = {}, lastPrune = -1000, offers = {}, lastIdle = -1000, resetAsk = nil, counter = 0, sounded = {},
 }
 P.session = session
 
@@ -122,6 +123,8 @@ function P.DefaultLabel(k) return "Mark " .. k end
 
 -- Names --------------------------------------------------------------------------------------------------------------------
 -- "Name-Realm" with the realm added for players of your own realm, so names from events and units compare.
+-- The realm is normalized the way the game does it for chat senders: no spaces and no hyphens ("Azjol-Nerub" and
+-- "Aerie Peak" become "AzjolNerub" and "AeriePeak"; apostrophes stay).
 function P.Norm(name, realm)
   name = str(name)
   if not name then return nil end
@@ -131,7 +134,7 @@ function P.Norm(name, realm)
     name, realm = n, r
   end
   realm = str(realm) or str(call(global("GetNormalizedRealmName"))) or str(call(global("GetRealmName")))
-  realm = realm and realm:gsub("%s", "") or nil
+  realm = realm and realm:gsub("[%s%-]", "") or nil
   if not realm or realm == "" then return name end
   return name .. "-" .. realm
 end
@@ -331,7 +334,9 @@ end
 
 -- Timers ----------------------------------------------------------------------------------------------------------------------------
 -- The next occurrence of each label at `elapsed` seconds into the pull. Marks made in this pull re-anchor the repeats.
--- Returns a list of { label, at, left, pm } sorted by time left.
+-- The ± of a repeat grows with the number of repeats since the anchor (your last mark, or the first time), since
+-- each step adds its own error: k * the repeat spread, capped at half the interval (but never below one spread).
+-- Returns a list of { label, at, left, pm, k } sorted by time left (k = repeats since the anchor, 0 for the first).
 function P.Schedule(timeline, elapsed, liveMarks)
   local lastMark = {}
   for _, m in ipairs(liveMarks or {}) do
@@ -340,23 +345,29 @@ function P.Schedule(timeline, elapsed, liveMarks)
   local out = {}
   for _, e in ipairs(timeline or {}) do
     local int = e.i and e.i.med >= 1 and e.i.med or nil
-    local at, pm
+    local at, pm, k
     local last = lastMark[e.label]
     if last then
       if int then
-        at = last + int
-        if at < elapsed - P.GRACE then at = at + math.ceil((elapsed - P.GRACE - at) / int) * int end
-        pm = P.Spread(e.i)
+        at, k = last + int, 1
+        if at < elapsed - P.GRACE then
+          local steps = math.ceil((elapsed - P.GRACE - at) / int)
+          at, k = at + steps * int, k + steps
+        end
       end
     elseif e.f then
       if elapsed <= e.f.med + P.GRACE then
-        at, pm = e.f.med, P.Spread(e.f)
+        at, pm, k = e.f.med, P.Spread(e.f), 0
       elseif int then
-        at = e.f.med + math.ceil((elapsed - P.GRACE - e.f.med) / int) * int
-        pm = P.Spread(e.i)
+        k = math.ceil((elapsed - P.GRACE - e.f.med) / int)
+        at = e.f.med + k * int
       end
     end
-    if at and at <= P.MAX_LEN then out[#out + 1] = { label = e.label, at = at, left = at - elapsed, pm = pm } end
+    if at and k and k >= 1 then
+      local sp = P.Spread(e.i)
+      pm = math.min(sp * k, math.max(sp, int / 2))
+    end
+    if at and at <= P.MAX_LEN then out[#out + 1] = { label = e.label, at = at, left = at - elapsed, pm = pm, k = k } end
   end
   table.sort(out, function(a, b) if a.left ~= b.left then return a.left < b.left end return a.label < b.label end)
   return out
@@ -906,6 +917,12 @@ function P.OnAddonMessage(prefix, msg, channel, sender)
     return "bad"
   end
   local t = now()
+  -- forget flood counters and notice times that are past their window, at most once a window
+  if t - session.lastPrune >= P.FLOOD_WINDOW then
+    session.lastPrune = t
+    for k2, h2 in pairs(session.heard) do if t - h2.since > P.FLOOD_WINDOW then session.heard[k2] = nil end end
+    for k2, at2 in pairs(session.noticed) do if t - at2 >= P.NOTICE_GAP then session.noticed[k2] = nil end end
+  end
   local key = full:lower()
   local h = session.heard[key]
   if not h or t - h.since > P.FLOOD_WINDOW then h = { since = t, n = 0 }; session.heard[key] = h end
@@ -935,6 +952,10 @@ function P.OnAddonMessage(prefix, msg, channel, sender)
   if not data then return "invalid", why end
   local name = P.Short(full)
   P.AddOffer(name, full, data, "group")
+  -- one chat line per sender per NOTICE_GAP; a newer offer still replaces the stored one silently
+  local last = session.noticed[key]
+  if last and t - last < P.NOTICE_GAP then return "offer", "quiet" end
+  session.noticed[key] = t
   say(string.format("%s shared timings for %s (%s). Type /phasebook to look and Accept or Decline.", name, data.name, plural(#data.labels, "timer")))
   return "offer"
 end

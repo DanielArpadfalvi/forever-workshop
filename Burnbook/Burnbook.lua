@@ -8,7 +8,7 @@
 -- Burnbook reads only your own bags, buffs and money. It never searches, buys or posts at the auction house,
 -- never reads the combat log or other players, and never writes to chat channels.
 local B = Burnbook
-B.VERSION = "0.1.0"
+B.VERSION = "0.1.1"
 B.CMD = "/burnbook"
 
 local MAX_NIGHTS, MAX_DEATHS, MAX_ITEMS, MAX_BOSSES, MAX_INSTS = 40, 60, 120, 30, 8
@@ -21,6 +21,12 @@ local USUAL_NIGHTS = 5        -- "your usual" looks at this many recent nights
 local WEEK = 7 * 86400
 -- Tuesday 1970-01-06 15:00 UTC: the fallback raid reset when the client cannot say
 local RESET_ANCHOR = 5 * 86400 + 15 * 3600
+-- A hunter's Feed Pet takes one food from the bags: that food is not your use.
+B.FEED_PET = { [6991] = true }   -- Feed Pet
+local FEED_WINDOW = 3           -- seconds after the Feed Pet cast in which the next food drop is the pet's
+-- Auction pages of one browse: a later page with a dearer listing must not overwrite a cheaper one seen on an
+-- earlier page. A browse longer ago than this is a new look and replaces the old price either way.
+local BROWSE_WINDOW = 60
 
 local secret = function(v) return issecretvalue ~= nil and issecretvalue(v) == true end
 B.isSecret = secret
@@ -127,11 +133,17 @@ function B.Tracked(id)
   return nil
 end
 
+-- The sorted list of counted item IDs. Built once and kept until the list changes (add, remove, login): every bag
+-- update reads it. Callers must not change the returned table.
+local trackedCache, trackedDb
+function B.InvalidateTracked() trackedCache, trackedDb = nil, nil end
 function B.TrackedList()
+  if trackedCache and trackedDb == B.db then return trackedCache end
   local out = {}
   for id in pairs(B.ITEMS) do if B.Tracked(id) then out[#out + 1] = id end end
   for id in pairs(B.db and B.db.extra or {}) do if not B.ITEMS[id] and B.Tracked(id) then out[#out + 1] = id end end
   table.sort(out)
+  trackedCache, trackedDb = out, B.db
   return out
 end
 
@@ -316,6 +328,19 @@ function B.Scan(now)
   for id, n in pairs(counts) do
     local b = before[id]
     if b and n < b then drops[#drops + 1] = { id = id, n = b - n, before = b } end
+  end
+  -- right after your own Feed Pet cast, one food that leaves the bags went to the pet
+  if S.feedAt and now - S.feedAt > FEED_WINDOW then S.feedAt = nil end
+  if S.feedAt then
+    table.sort(drops, function(a, c) return a.id < c.id end)
+    for i, d in ipairs(drops) do
+      if B.Tracked(d.id) == "food" then
+        S.feedAt = nil
+        d.n = d.n - 1
+        if d.n <= 0 then table.remove(drops, i) end
+        break
+      end
+    end
   end
   if #drops == 0 then return counted end
   if S.deleteAt then S.deleteAt = nil end   -- the delete this marker was for has happened
@@ -642,8 +667,18 @@ function B.OnClassicList()
       if not best[id] or unit < best[id] then best[id] = unit end
     end
   end
+  -- each page of a browse comes as its own list: keep the lowest price of this browse, let a later browse replace it
+  local now = B.Now()
+  S.ahLow = S.ahLow or {}
+  for id, e in pairs(S.ahLow) do if now - e.at > BROWSE_WINDOW then S.ahLow[id] = nil end end
   local k = 0
-  for id, c in pairs(best) do if B.RecordSeen(id, c) then k = k + 1 end end
+  for id, c in pairs(best) do
+    local prev = S.ahLow[id]
+    if not (prev and prev.c <= c) and B.RecordSeen(id, c) then
+      k = k + 1
+      S.ahLow[id] = { c = c, at = prev and prev.at or now }
+    end
+  end
   return k
 end
 
@@ -1068,10 +1103,12 @@ function B.Slash(msg)
         local name = rest:match("|h%[(.-)%]|h")
         if name then B.db.names[id] = name:sub(1, 80) end
       end
+      B.InvalidateTracked()
       B.LearnSpells()
       say(B.ItemName(id) .. " is counted from now on.")
     else
       if B.ITEMS[id] then B.db.removed[id] = true else B.db.extra[id] = nil end
+      B.InvalidateTracked()
       B.LearnSpells()
       say(B.ItemName(id) .. " is no longer counted (nights already recorded keep it).")
     end
@@ -1279,6 +1316,7 @@ end
 function B.Init()
   BurnbookDB = B.CleanDB(rawget(_G, "BurnbookDB"))
   B.db = BurnbookDB
+  B.InvalidateTracked()
   BurnbookCharDB = B.CleanChar(rawget(_G, "BurnbookCharDB"))
   B.char = BurnbookCharDB
   B.RestoreNight(B.Clock())
@@ -1293,7 +1331,7 @@ function B.Init()
 end
 
 -- Events --------------------------------------------------------------------------------------------------------------------------------
-function B.OnEvent(_, e, a1, a2)
+function B.OnEvent(_, e, a1, a2, a3)
   if e == "PLAYER_LOGIN" then B.Init(); return end
   if not B.char then return end
   local now = B.Now()
@@ -1316,6 +1354,9 @@ function B.OnEvent(_, e, a1, a2)
   elseif e == "PLAYER_MONEY" then B.OnMoney()
   elseif e == "UNIT_AURA" then
     if a1 == "player" and not secret(a1) then B.OnAura() end
+  elseif e == "UNIT_SPELLCAST_SUCCEEDED" then
+    -- your own Feed Pet (unit, cast GUID, spell ID): the next food drop is the pet's
+    if not secret(a1) and a1 == "player" and not secret(a3) and num(a3) and B.FEED_PET[a3] then S.feedAt = now end
   elseif e == "PLAYER_DEAD" then B.OnDead()
   elseif e == "ENCOUNTER_START" then
     local name = str(a2)
@@ -1354,6 +1395,8 @@ for e in pairs(B.OPEN) do B.frame:RegisterEvent(e) end
 for e in pairs(B.CLOSE) do B.frame:RegisterEvent(e) end
 -- only your own buffs
 if B.frame.RegisterUnitEvent then B.frame:RegisterUnitEvent("UNIT_AURA", "player") else B.frame:RegisterEvent("UNIT_AURA") end
+if B.frame.RegisterUnitEvent then B.frame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+else B.frame:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED") end
 -- the classic auction list, if this client still sends it (registering an unknown event is an error on 12.x)
 pcall(B.frame.RegisterEvent, B.frame, "AUCTION_ITEM_LIST_UPDATE")
 B.frame:SetScript("OnEvent", B.OnEvent)

@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Holdline
+## Notes: Tank prep: your defense now against the 440 a level-63 boss needs, the cheapest swaps from your bags and bank to get there (and what each costs in stamina, hit and threat), Deflection enchants, and an estimated attack table.
+## Author: Forever Workshop
+## Version: 0.1.1
+## SavedVariables: HoldlineDB
+## SavedVariablesPerCharacter: HoldlineCharDB
+## X-License: MIT
+## X-Website: https://forever-workshop.pages.dev/holdline
+
+Holdline.lua
+HoldlineUI.lua

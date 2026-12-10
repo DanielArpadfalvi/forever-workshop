@@ -30,6 +30,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Relicwise**
 - **Aimward**
 - **Fitwise**
+- **Holdline**
 
 ## Coatwise: is my poison, oil or sharpening stone about to wear off?
 
@@ -204,6 +205,12 @@ Commands: `/aim` window · `/aim check` · `/aim list` · `/aim changes` · `/ai
 **Before a pull, Fitwise tells you which piece in your bags works against your target (creature type, player race or zone, read from the item itself) and which worn piece does nothing here. It also logs what you actually fight and shows which conditional pieces never fit, so they can go to the bank, and which bank pieces you keep needing.**
 
 Commands: `/fitwise` window · `/fitwise check` (the notice in chat) · `/fitwise audit` (the verdicts in chat) · `/fitwise ignore <item link>` · `/fitwise unignore <item link>` · `/fitwise ignore clear` · `/fitwise notice on|off` · `/fitwise bar on|off` · `/fitwise chat on|off` · `/fitwise tooltip on|off` · `/fitwise scan` · `/fitwise forget` (asks first) · `/fitwise status` · `/fitwise off` / `/fitwise on` · `/fitwise help` (also `/fit` when no other addon uses it)
+
+## Holdline: how far are you from 440 defense?
+
+**For tanks.** Guilds ask for 440 defense, the classic number at which a level-63 boss can no longer crit you. Holdline shows your defense now against that target (or one you set), the cheapest swaps from your bags and bank to reach it with what each costs in stamina, hit and avoidance, the Deflection enchants (+5 each since the December 9 hotfix) and an estimated attack table. It explains the Shield Block debate instead of judging, and never equips anything.
+
+Commands: `/holdline` window · `/holdline plan` · `/holdline table` · `/holdline target <n|off>` · `/holdline level <60-63>` (`/hold` is only taken if no other addon uses it)
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

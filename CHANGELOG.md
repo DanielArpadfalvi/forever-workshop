@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Holdline 0.1.1 (2026-12-10)
+- New addon for tanks. Shows your defense now against the 440 that keeps a level-63 boss from landing critical strikes (or a target you set), and the cheapest swaps from your bags and bank to get there, each with what it costs in stamina, hit and avoidance.
+- Also suggests the Deflection enchants (+5 Defense each since the December 9 hotfix), shows an estimated attack table with Shield Block for warriors, and adds a defense line to item tooltips. Read-only: it never equips anything and never posts in chat.
+
+## Update: Class Kit 2.11.0 (2026-12-10)
+- New member: Holdline 0.1.1, a defense planner for raid tanks.
+
 ## Update: Lfgwise 0.1.2 (2026-12-10)
 - The short /lfw command is used only when no other addon has it; /lfgwise always works.
 

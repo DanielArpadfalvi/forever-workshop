@@ -1,6 +1,6 @@
 # Forever Workshop Ledger Pack
 
-**Eight gold, bag and loot helpers in one download: income by source, merchant memory, trade log, expiring mail, bag space, supplies and drop rates.**
+**Gold, bag and loot helpers in one download: income by source, merchant memory, trade log, expiring mail, bag space, supplies and drop rates.**
 
 Every module is its own addon folder inside this one download, so you choose what runs: switch any of them on or off in the AddOns list on the character screen. Each one also has its own `off` command to pause it on a character, and none of them posts anything to chat on its own.
 
@@ -20,6 +20,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Realwise**
 - **Carrybook**
 - **Loadward**
+- **Burnbook**
 
 ## Goldflow: where does your money go?
 
@@ -119,6 +120,12 @@ Commands: - `/cb`: the window
 Commands: `/ldw` window · `/ldw list` · `/ldw seen` (confirm the list) · `/ldw history` · `/ldw copy` · `/ldw auto on|off` (the reminder) · `/ldw note on|off` (one line in chat a little after login, off by default) · `/ldw ignore <addon>` · `/ldw forget <character>` (asks to confirm) · `/ldw status` · `/ldw test` · `/ldw off` / `/ldw on` · `/ldw help`
 
 `/loadward` always works. Loadward only takes `/ldw` if no other addon is using it.
+
+## Burnbook: what did tonight's raid cost in consumables?
+
+**Forever's new raids eat flasks, elixirs and potions, and every death takes your elixirs with it.** Burnbook counts what you actually use in raids and dungeons, prices it (Auctionator, the auction house prices you saw yourself, or your own), and shows the bill per night, per boss and per raid week, with the buffs lost to deaths and how many hours of your own farming the next raid takes. Unknown prices are never counted as zero. It never touches the auction house on its own and never posts in chat.
+
+Commands: `/burnbook` window · `/burn report` · `/burn price <item link> <gold>` · `/burn add <item link>` · `/burn end` · `/burn outside on|off` (`/burn` is only taken if no other addon uses it)
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

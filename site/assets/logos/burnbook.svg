@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="78%"><stop offset="0" stop-color="#3a1c12"/><stop offset="1" stop-color="#0e0806"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3ead6"/><stop offset="1" stop-color="#d9c9a6"/></linearGradient>
+    <linearGradient id="flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffd25a"/><stop offset=".55" stop-color="#ff8a2a"/><stop offset="1" stop-color="#d0331a"/></linearGradient>
+    <linearGradient id="potion" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fe0ff"/><stop offset="1" stop-color="#2a6fd0"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- book cover -->
+  <path d="M40 132 Q120 112 200 138 Q280 112 360 132 L360 330 Q280 310 200 336 Q120 310 40 330 Z" fill="#5a2216" stroke="url(#gold)" stroke-width="10" stroke-linejoin="round"/>
+  <!-- pages -->
+  <path d="M56 140 Q128 124 196 148 L196 318 Q128 296 56 314 Z" fill="url(#page)"/>
+  <path d="M344 140 Q272 124 204 148 L204 318 Q272 296 344 314 Z" fill="url(#page)"/>
+  <line x1="200" y1="144" x2="200" y2="330" stroke="#7a5a2a" stroke-width="4"/>
+  <!-- left page: the bill -->
+  <g stroke="#7d6a52" stroke-width="7" stroke-linecap="round" opacity=".75">
+    <line x1="78" y1="176" x2="132" y2="180"/>
+    <line x1="78" y1="206" x2="122" y2="209"/>
+    <line x1="78" y1="236" x2="134" y2="239"/>
+  </g>
+  <g fill="#b98a2e">
+    <circle cx="164" cy="180" r="9"/><circle cx="164" cy="210" r="9"/><circle cx="164" cy="240" r="9"/>
+  </g>
+  <line x1="78" y1="270" x2="178" y2="276" stroke="#c0392b" stroke-width="7" stroke-linecap="round"/>
+  <!-- right page: a potion -->
+  <path d="M258 186 L258 214 Q228 232 232 262 Q238 296 274 298 Q310 296 316 262 Q320 232 290 214 L290 186 Z" fill="url(#potion)" stroke="#3a2a1a" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="252" y="172" width="44" height="16" rx="4" fill="#8a5a2a" stroke="#3a2a1a" stroke-width="4"/>
+  <ellipse cx="262" cy="252" rx="8" ry="14" fill="#ffffff" opacity=".45"/>
+  <!-- the flame above the book -->
+  <path d="M200 30 Q238 74 226 104 Q244 92 246 72 Q276 110 250 140 Q230 160 200 160 Q170 160 150 140 Q124 110 154 72 Q156 92 174 104 Q162 74 200 30 Z" fill="url(#flame)" stroke="#7a1a0a" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M200 92 Q216 112 210 130 Q206 146 200 146 Q194 146 190 130 Q184 112 200 92 Z" fill="#fff1b0"/>
+  <!-- coin -->
+  <circle cx="200" cy="356" r="28" fill="url(#gold)" stroke="#7a5a2a" stroke-width="5"/>
+  <circle cx="200" cy="356" r="16" fill="none" stroke="#7a5a2a" stroke-width="4"/>
+</svg>

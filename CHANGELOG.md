@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Burnbook 0.1.0 (2026-12-10)
+- New addon. Counts the flasks, elixirs, food, potions and ammo you use in raids and dungeons, prices them (Auctionator, the auction house prices you saw, or your own) and shows the bill per night, per boss and per raid week.
+- Adds the elixir and food buffs lost to deaths, and a plan line: what the shortfall for the next raid costs and how many hours of your own farming that is. Unknown prices are never counted as zero; it never touches the auction house on its own or posts in chat.
+
+## Update: Ledger Pack 1.7.0 (2026-12-10)
+- New member: Burnbook 0.1.0, the consumables bill of your raid nights.
+
 ## Update: Phasebook 0.1.0 (2026-12-10)
 - New addon. Mark boss mechanics with a key during raid pulls; from the third pull it shows when each one comes and how often it repeats (median, spread and pull count), as timer bars.
 - The leader can share a boss's timeline with the raid (nobody's data changes until they click Accept), or copy it as text. No boss data is shipped, and it never reads the combat log or posts in chat.

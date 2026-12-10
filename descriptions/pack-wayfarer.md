@@ -33,6 +33,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Fixbook**
 - **Snagwise**
 - **Pullwise**
+- **Feastwise**
 
 ## Ding Diary: the story of every level
 
@@ -241,6 +242,12 @@ Commands: - `/pull` (or `/pullwise`): the window. `/pull status`
 - `/pull help`
 
 If another addon (for example a boss mod's pull timer) already uses `/pull`, Pullwise leaves it alone and answers to `/pullwise` only.
+
+## Feastwise: which of your characters still has Winter Veil quests open?
+
+**Winter Veil gives every character its own one-time quests and presents, and anything not handed in by the end is gone.** Feastwise keeps one board for all your characters: done, open, level too low or unknown, with a countdown to the end, a shopping list with bag counts and one quiet reminder a day. Forever's dates and quest IDs are not confirmed yet, so it labels them expected and learns from what the game shows. It never accepts, hands in, opens, buys or posts anything.
+
+Commands: `/feastwise` board · `/feast shop` · `/feast remind` (`/feast` is only taken if no other addon uses it)
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

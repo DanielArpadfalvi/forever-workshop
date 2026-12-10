@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Feastwise 0.1.0 (2026-12-10)
+- New addon. A Feast of Winter Veil checklist for every character: done, open, level too low or unknown, with a countdown to the end of the event, a shopping list with bag counts and one quiet reminder a day.
+- Forever's dates and quest IDs are not confirmed yet, so Feastwise labels them expected, trusts a quest only after the game shows it, and learns new IDs when you hand quests in. Read-only: it never accepts, hands in, opens, buys or posts anything.
+
+## Update: Wayfarer Pack 1.14.0 (2026-12-10)
+- New member: Feastwise 0.1.0, a Winter Veil checklist for all your characters.
+
 ## Update: Phasebook 0.1.3 (2026-12-10)
 - Dying and releasing mid-pull no longer ends your pull. Timer bars pause while you are outside and pick up on the same pull when you run back in during the fight; if you stay out more than 10 minutes, the pull closes.
 

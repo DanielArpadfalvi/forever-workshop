@@ -1308,6 +1308,23 @@ const ADDONS = [
     faq: [["Does it roll or block rolls?", "No. It only reads the game's roll messages and tells you."], ["Does it shame people in chat?", "No. Notes about players are private; /fr tell posts only the rule."], ["What if Forever changes a class?", "The game's own Need button wins. Open an issue and the class table gets updated."]],
   },
   {
+    slug: "feastwise", name: "Feastwise", color: "#e8524a", tag: "Holiday chores",
+    short: "Feast of Winter Veil checklist for every character: quests, presents, a shopping list and a countdown to the end, learned from the game instead of guessed.",
+    title: "Feastwise – Winter Veil checklist for all your characters | WoW: Forever",
+    lead: "Winter Veil gives every character its own one-time quests and presents, and anything not handed in by the end is gone. Feastwise keeps one board for all your characters: what each one has done, what is still open, what it needs to buy, and how many days are left.",
+    why: "Holiday guides list the quests, but not which of your alts still has them open. Feastwise checks each character as you log in, trusts a quest only once the game has shown it, and says unknown instead of guessing.",
+    features: [
+      ["Event countdown", "Starts in, ends in and a warning in the final days, in realm time. The guides' dates are labelled expected until the game confirms the event."],
+      ["Every character", "Each quest is done, in your log, open, level too low or unknown, saved account-wide per event year."],
+      ["Never a guess", "A quest ID counts only after the game shows it with the right title. If Forever uses a different ID, Feastwise learns it when you hand the quest in."],
+      ["Shopping list", "What this character's open quests still need, like Gingerbread Cookies and Ice Cold Milk, with what is already in your bags."],
+      ["Presents", "Counted when they appear in your bags during the event. Whether one can be opened is what the game says."],
+      ["One quiet reminder", "During the event, one line after login if this character still has open steps, once a day."],
+    ],
+    commands: [["/feastwise", "Open the board (also /feast if free)"], ["/feast shop", "This character's shopping list"], ["/feast remind", "Turn the login reminder on or off"]],
+    faq: [["Are the dates and quests confirmed for Forever?", "Not until the event opens. Feastwise ships the classic quest data and the guides' dates, marks them as expected, and switches to what the game shows."], ["Does it accept or hand in quests?", "Never. It also never opens presents, buys anything or posts in chat."], ["Does it do anything outside the holiday?", "No. It stays quiet and does no work until the event is near."]],
+  },
+  {
     slug: "weekwise", name: "Weekwise", color: "#8fd0a0", tag: "Weekly chores",
     short: "Weekly and daily chores of every character on one board: In Demand and this week's dungeons, the one-time writ quests, raid lockouts, timed events and a warning before the reset.",
     title: "Weekwise – weekly chores for all your characters | WoW: Forever",
@@ -1711,7 +1728,7 @@ function addonPage(a) {
 const GROUPS = [
   { id: "g-allinone", title: "All-in-one", slugs: ["everwise"] },
   { id: "g-groups", title: "Groups & raids", slugs: ["escortcheck", "rollcall", "questmates", "muster", "pacekeeper", "phasebook", "doorcheck", "keyward", "watchers-ledger", "slotwatch", "stonewise", "rezwise", "guildwise", "goodcompany", "talkkeys", "pugbook", "rollbook", "fairroll", "reservewise", "prepwise", "attendwise", "assignwise", "lootward", "gapwise", "benchwise", "stackwise", "deedbook", "passwise", "hailwise", "pitchwise", "depthwise", "closewise", "heraldwise"] },
-  { id: "g-leveling", title: "Leveling & questing", slugs: ["hearthglow", "trainwise", "secondwind", "dingdiary", "packwise", "breather", "roomwise", "logkeeper", "edgewise", "rewardwise", "pointwise", "rankwise", "zonewise", "campwise", "alarmwise", "questscribe", "hearthbook", "runlog", "backlog", "altwise", "boonwise", "selfcheck", "pathwise", "weekwise", "cuewise", "rewindbook", "claimward", "levelward", "tallywise", "trainward", "rulewise", "pagewise", "grantwise", "creditward", "fixbook", "snagwise", "pullwise"] },
+  { id: "g-leveling", title: "Leveling & questing", slugs: ["hearthglow", "trainwise", "secondwind", "dingdiary", "packwise", "breather", "roomwise", "logkeeper", "edgewise", "rewardwise", "pointwise", "rankwise", "zonewise", "campwise", "alarmwise", "questscribe", "hearthbook", "runlog", "backlog", "altwise", "boonwise", "selfcheck", "pathwise", "weekwise", "feastwise", "cuewise", "rewindbook", "claimward", "levelward", "tallywise", "trainward", "rulewise", "pagewise", "grantwise", "creditward", "fixbook", "snagwise", "pullwise"] },
   { id: "g-gear", title: "Gear & professions", slugs: ["halftier", "clownsuit", "gearwise", "ilvlwise", "wearwise", "coatwise", "recipepocket", "cooldowner", "skillcap", "craftlore", "haul", "catchbook", "petwise", "shardwise", "setward", "mogward", "batchwise", "resistwise", "stowwise", "scrollwise", "oomwise", "relicwise", "fitwise"] },
   { id: "g-economy", title: "Economy & inventory", slugs: ["cratewise", "vendorwise", "lootlore", "rarelore", "townlore", "repwise", "grindwise", "dustbag", "supplywise", "burnbook", "goldflow", "stashbook", "tradebook", "mailroom", "mailclock", "restock", "flightbook", "patchbook", "coinward", "oddsbook", "realwise", "craftward", "skinwise", "carrybook", "loadward"] },
   { id: "g-social", title: "Social & fun", slugs: ["wanderlust", "epitaph", "accents", "voicebox", "postcards", "reallifebuffs", "friendwise", "spotwise", "savewise", "openwise", "duelwise", "podium", "fieldbook", "honorwise", "queuewise", "markward"] },

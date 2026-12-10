@@ -10,7 +10,7 @@ local GetMerchantItemInfo = GetMerchantItemInfo or function(i)
 end
 Vendorwise = {}
 local V = Vendorwise
-V.VERSION = "0.1.3"
+V.VERSION = "0.1.4"
 V.TOOLTIP_MAX = 3
 
 local defaults = { tooltip = true, vendors = {}, items = {} }
@@ -86,8 +86,14 @@ function V.Scan()
   end
   local old = V.db.vendors[key]
   local v = { name = npc, zone = zone, sub = sub, x = x, y = y, seen = time(), items = {} }
-  local n, complete = 0, true
-  for i = 1, GetMerchantNumItems() do
+  -- The merchant window can be filtered (class, armor type...): then the list is only part of what the merchant
+  -- sells, and items it does not show must not be forgotten. An empty list is a read that did not happen yet.
+  local filter = GetMerchantFilter and GetMerchantFilter()
+  local filtered = type(filter) == "number" and not secret(filter) and filter ~= (LE_LOOT_FILTER_ALL or 1)
+  local total = GetMerchantNumItems() or 0
+  if secret(total) then return false end
+  local n, complete = 0, not filtered and total > 0
+  for i = 1, total do
     local name, _, price, qty, numAvailable, _, _, extended = GetMerchantItemInfo(i)
     local id = itemIdFromLink(GetMerchantItemLink and GetMerchantItemLink(i))
     if secret(name) then name = nil end
@@ -150,11 +156,11 @@ end
 
 -- Tooltip lines for an item ID.
 function V.TooltipLines(id)
-  if not V.db or not V.db.tooltip or V.Paused() or not id then return {} end
+  if not V.db or not V.db.tooltip or V.Paused() or type(id) ~= "number" or secret(id) then return {} end
   local list = V.Sellers(id)
   local out = {}
   for i, s in ipairs(list) do
-    if i > V.TOOLTIP_MAX then out[#out + 1] = string.format("+%d more (/vw %d)", #list - V.TOOLTIP_MAX, id); break end
+    if i > V.TOOLTIP_MAX then out[#out + 1] = string.format("+%d more (%s %d)", #list - V.TOOLTIP_MAX, V.CMD or "/vendorwise", id); break end
     out[#out + 1] = V.SellerLine(s)
   end
   return out
@@ -195,8 +201,9 @@ function V.Stats()
 end
 
 local function help()
-  print_("/vw <item name>  find who sells it  ·  /vw stats  ·  /vw tooltip on|off  ·  /vw forget (clear everything)")
-  print_("/vw off  pauses Vendorwise on this character (no tooltip lines; merchants are still remembered quietly)  ·  /vw on  resumes")
+  local c = V.CMD or "/vendorwise"
+  print_(c .. " <item name>  find who sells it  ·  " .. c .. " stats  ·  " .. c .. " tooltip on|off  ·  " .. c .. " forget (clear everything)")
+  print_(c .. " off  pauses Vendorwise on this character (no tooltip lines; merchants are still remembered quietly)  ·  " .. c .. " on  resumes")
 end
 
 -- Paused per character: no tooltip lines; merchants you open are still remembered silently.
@@ -205,9 +212,9 @@ function V.Paused() return V.char ~= nil and V.char.paused == true end
 function V.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
   local cmd, arg = text:lower():match("^(%S*)%s*(.-)$")
-  if text == "" and V.Paused() then print_("paused – /vw on to resume")
+  if text == "" and V.Paused() then print_("paused – " .. (V.CMD or "/vendorwise") .. " on to resume")
   elseif text == "" or cmd == "help" then help()
-  elseif cmd == "off" or cmd == "pause" then V.char.paused = true; print_("Paused on this character. /vw on to resume.")
+  elseif cmd == "off" or cmd == "pause" then V.char.paused = true; print_("Paused on this character. " .. (V.CMD or "/vendorwise") .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then V.char.paused = nil; print_("Resumed.")
   elseif cmd == "stats" then
     local nv, ni = V.Stats()
@@ -247,14 +254,56 @@ function V.OnEvent(_, e)
   end
 end
 
+-- Saved data is untrusted: rebuilt from checked fields as fresh tables; the item index is rebuilt from the vendors.
+function V.Sanitize(db)
+  local out = { tooltip = db.tooltip ~= false, vendors = {}, items = {} }
+  for key, v in pairs(type(db.vendors) == "table" and db.vendors or {}) do
+    if type(key) == "string" and type(v) == "table" and type(v.name) == "string" and type(v.items) == "table" then
+      local c = { name = v.name, zone = type(v.zone) == "string" and v.zone or "?", sub = type(v.sub) == "string" and v.sub or nil,
+        x = tonumber(v.x), y = tonumber(v.y), seen = tonumber(v.seen) or 0, items = {} }
+      for id, it in pairs(v.items) do
+        id = tonumber(id)
+        if id and id > 0 and type(it) == "table" and type(it.name) == "string" then
+          local price, qty = tonumber(it.price) or 0, tonumber(it.qty) or 1
+          c.items[id] = { name = it.name, price = price >= 0 and price or 0, qty = qty >= 1 and qty or 1,
+            limited = it.limited == true, token = it.token == true or nil }
+          out.items[id] = out.items[id] or {}
+          out.items[id][key] = true
+        end
+      end
+      out.vendors[key] = c
+    end
+  end
+  return out
+end
+
+-- Is a slash command free (not used by the game or another addon)?
+function V.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= V.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "VENDORWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or secret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function V.Init()
-  VendorwiseDB = VendorwiseDB or {}
-  for k, v in pairs(defaults) do if VendorwiseDB[k] == nil then VendorwiseDB[k] = (type(v) == "table") and {} or v end end
+  VendorwiseDB = V.Sanitize(type(VendorwiseDB) == "table" and VendorwiseDB or {})
   V.db = VendorwiseDB
   if type(VendorwiseCharDB) ~= "table" then VendorwiseCharDB = {} end
+  if VendorwiseCharDB.paused ~= true then VendorwiseCharDB.paused = nil end
   V.char = VendorwiseCharDB
-  hookTooltips()
-  SLASH_VENDORWISE1 = "/vw"; SLASH_VENDORWISE2 = "/vendorwise"
+  if not V.hooked then V.hooked = true; hookTooltips() end
+  -- /vendorwise always; the short /vw only when nothing else uses it
+  SLASH_VENDORWISE1 = "/vendorwise"
+  if V.SlashFree("/vw") then SLASH_VENDORWISE2 = "/vw"; V.CMD = "/vw" else SLASH_VENDORWISE2 = nil; V.CMD = "/vendorwise" end
   SlashCmdList.VENDORWISE = V.Slash
 end
 

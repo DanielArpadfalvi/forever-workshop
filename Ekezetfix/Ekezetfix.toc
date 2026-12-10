@@ -2,7 +2,7 @@
 ## Title: Ékezetfix
 ## Notes: Rendes ő és ű a chatben, a tooltipeken és a névtáblákon (szabad licencű betűtípussal). /ekezet
 ## Author: Forever Workshop
-## Version: 0.1.1
+## Version: 0.1.2
 ## SavedVariables: EkezetfixDB
 ## SavedVariablesPerCharacter: EkezetfixCharDB
 ## X-License: MIT (code), SIL OFL 1.1 (fonts)

@@ -16,7 +16,7 @@ local function raidText()
   local out = { TEAL .. P.SummaryLine(res) .. "|r", "" }
   for _, r in ipairs(res.rows) do
     if r.offline then
-      out[#out + 1] = nameText(r) .. GREY .. (r.far and "  out of range|r" or "  offline|r")
+      out[#out + 1] = nameText(r) .. GREY .. (r.hidden and "  buffs hidden right now|r" or (r.far and "  out of range|r" or "  offline|r"))
     else
       local bits = {}
       if #r.miss > 0 then bits[#bits + 1] = RED .. "missing " .. P.MissingText(r.miss) .. "|r" end

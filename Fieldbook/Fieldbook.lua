@@ -4,10 +4,11 @@ local ADDON = ...
 local unpack = unpack or table.unpack
 local F = {}
 _G.Fieldbook = F
-F.VERSION = "0.1.1"
+F.VERSION = "0.1.2"
 F.MAX_MATCHES = 2000        -- summaries kept
 F.MAX_BOARDS = 300          -- newest matches keep the whole scoreboard; older ones keep your own row
-F.RESUME_WINDOW = 3 * 3600  -- a saved match in progress is resumed after /reload if it is this recent
+F.RESUME_WINDOW = 3 * 3600
+F.MIN_RATE = 3              -- games needed before a win rate is shown  -- a saved match in progress is resumed after /reload if it is this recent
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffd9a441Fieldbook|r " .. msg) end
 F.print = print_
@@ -48,13 +49,77 @@ function F.Init()
   FieldbookDB = type(FieldbookDB) == "table" and FieldbookDB or {}
   db = FieldbookDB
   db.v = 1
-  db.matches = type(db.matches) == "table" and db.matches or {}
+  db.matches = F.SanitizeMatches(db.matches)
+  db.cur = F.SanitizeCur(db.cur)
   db.opts = type(db.opts) == "table" and db.opts or {}
-  if db.opts.summary == nil then db.opts.summary = true end
+  if db.opts.summary ~= false then db.opts.summary = true end
   FieldbookCharDB = type(FieldbookCharDB) == "table" and FieldbookCharDB or {}
+  if FieldbookCharDB.paused ~= true then FieldbookCharDB.paused = nil end
   F.char = FieldbookCharDB
   F.db = db
+  F.Trim()
   return db
+end
+
+-- Saved data is untrusted: every match is rebuilt from checked fields, so a damaged file cannot break the
+-- statistics or the window. Built as fresh tables.
+local function n_(v) v = tonumber(v); if v and v == v and v > -1e12 and v < 1e12 then return v end end
+local function s_(v, max) if type(v) == "string" and v ~= "" then return v:sub(1, max or 80) end end
+local function f_(v) if v == 0 or v == 1 then return v end end
+local function cleanRow(r)
+  if type(r) ~= "table" then return nil end
+  local out = { n = s_(r.n), c = s_(r.c, 20), f = f_(r.f), kb = n_(r.kb), hk = n_(r.hk), d = n_(r.d), h = n_(r.h),
+    dmg = n_(r.dmg), heal = n_(r.heal), s = {} }
+  if type(r.s) == "table" then for j = 1, 12 do out.s[j] = n_(r.s[j]) end end
+  return out
+end
+local function cleanCols(c)
+  local out = {}
+  if type(c) == "table" then for j = 1, 12 do if c[j] == nil then break end out[j] = s_(c[j], 40) or "?" end end
+  return out
+end
+local function cleanBoard(b)
+  if type(b) ~= "table" or type(b.rows) ~= "table" then return nil end
+  local out = { cols = cleanCols(b.cols), rows = {}, kind = s_(b.kind, 10) }
+  local sec = n_(b.secret); if sec and sec > 0 then out.secret = sec end
+  local me = n_(b.me)
+  for i = 1, 80 do
+    local r = b.rows[i]
+    if r == nil then break end
+    local c = cleanRow(r)
+    if c then out.rows[#out.rows + 1] = c; if me == i then out.me = #out.rows end end
+  end
+  if #out.rows == 0 then return nil end
+  return out
+end
+local RESULTS = { win = true, loss = true, draw = true, left = true, ["?"] = true }
+local KINDS = { pvp = true, arena = true }
+function F.SanitizeMatches(list)
+  local out = {}
+  if type(list) ~= "table" then return out end
+  for i = 1, #list do
+    local m = list[i]
+    if type(m) == "table" then
+      local c = { t = n_(m.t) or 0, map = s_(m.map) or "?", mapID = n_(m.mapID), kind = KINDS[m.kind] and m.kind or nil,
+        size = n_(m.size), char = s_(m.char), level = n_(m.level), winner = n_(m.winner), faction = f_(m.faction),
+        result = RESULTS[m.result] and m.result or "?", honor = n_(m.honor), honorBoard = n_(m.honorBoard),
+        board = cleanBoard(m.board) }
+      local d = n_(m.dur); if d and d >= 0 then c.dur = d end
+      if m.cols ~= nil then c.cols = cleanCols(m.cols) end
+      c.me = cleanRow(m.me) or (c.board and c.board.me and c.board.rows[c.board.me]) or nil
+      out[#out + 1] = c
+      if #out >= F.MAX_MATCHES then break end
+    end
+  end
+  return out
+end
+function F.SanitizeCur(cur)
+  if type(cur) ~= "table" or not n_(cur.t) then return nil end
+  local d = n_(cur.dur)
+  return { t = n_(cur.t), map = s_(cur.map) or "?", mapID = n_(cur.mapID), kind = KINDS[cur.kind] and cur.kind or nil,
+    size = n_(cur.size), char = s_(cur.char), level = n_(cur.level), honor0 = n_(cur.honor0), honorEnd = n_(cur.honorEnd),
+    winner = n_(cur.winner), done = cur.done == true or nil, dur = (d and d >= 0) and d or nil, last = n_(cur.last),
+    board = cleanBoard(cur.board) }
 end
 
 -- Paused on this character: matches are still recorded quietly, but nothing is printed.
@@ -224,10 +289,11 @@ end
 function F.IsComplete()
   local P = C_PvP
   if P and P.IsMatchComplete then
+    -- the 12.x client answers this directly; GetActiveMatchWinner may hold a number before the match is over
     local c = clean(call(P.IsMatchComplete))
-    if c == true then return true end
+    if type(c) == "boolean" then return c end
   end
-  return F.Winner() ~= nil
+  return num(call(GetBattlefieldWinner)) ~= nil
 end
 
 function F.Duration(cur)
@@ -267,7 +333,7 @@ F.InstanceNow = instanceNow
 
 function F.Start(inst, now)
   local cur = { t = now or time(), map = inst.map, mapID = inst.mapID, kind = inst.kind, size = inst.size,
-    char = F.CharKey(), level = num(call(UnitLevel, "player")), honor0 = F.HonorNow() }
+    char = F.CharKey(), level = num(call(UnitLevel, "player")), honor0 = F.HonorNow(), last = now or time() }
   db.cur = cur
   return cur
 end
@@ -283,6 +349,7 @@ end
 function F.Capture()
   local cur = db and db.cur
   if not cur then return end
+  cur.last = time()
   local board = F.ReadBoard()
   if board and F.Better(board, cur.board) then cur.board = board end
   if F.IsComplete() then
@@ -297,7 +364,9 @@ local function myRow(m) return m.board and m.board.me and m.board.rows[m.board.m
 F.MyRow = myRow
 
 -- Turns the match in progress into a history entry.
-function F.Finish(now)
+-- stale: the match is closed later than you left it (after a relog, or hours later); the honor you have now and
+-- the time now say nothing about that match then.
+function F.Finish(now, stale)
   local cur = db and db.cur
   if not cur then return nil end
   db.cur = nil
@@ -310,12 +379,17 @@ function F.Finish(now)
     m.dur = cur.dur
   else
     m.result = "left"
-    m.dur = math.max(0, now - (cur.t or now))
+    if stale then
+      local last = cur.last or cur.t or 0
+      m.dur = (cur.t and last > cur.t) and (last - cur.t) or nil   -- unknown, not zero and not "until now"
+    else
+      m.dur = math.max(0, now - (cur.t or now))
+    end
   end
   local me = myRow(m)
   m.me = me
   -- honor: what the honor currency went up by (includes the end-of-match bonus), else the scoreboard value
-  local h1 = F.HonorNow()
+  local h1 = not stale and F.HonorNow() or nil
   local h0 = cur.honor0
   local gain = (h0 and h1 and h1 >= h0) and (h1 - h0) or nil
   if gain == nil and h0 and cur.honorEnd and cur.honorEnd >= h0 then gain = cur.honorEnd - h0 end
@@ -426,7 +500,8 @@ function F.Stats(filter)
   local function bucket(k)
     if not by[k] then
       by[k] = { map = k, games = 0, win = 0, loss = 0, draw = 0, left = 0, time = 0, honor = 0, honorGames = 0,
-        kb = 0, hk = 0, d = 0, dmg = 0, heal = 0, rows = 0, bestKB = 0, bestHK = 0, bestHonor = 0 }
+        kb = 0, hk = 0, d = 0, dmg = 0, heal = 0, rows = 0, bestKB = 0, bestHK = 0, bestHonor = 0,
+        n = { kb = 0, hk = 0, d = 0, dmg = 0, heal = 0 } }
       order[#order + 1] = k
     end
     return by[k]
@@ -444,8 +519,10 @@ function F.Stats(filter)
       local me = F.Me(m)
       if me then
         b.rows = b.rows + 1
-        b.kb = b.kb + (me.kb or 0); b.hk = b.hk + (me.hk or 0); b.d = b.d + (me.d or 0)
-        b.dmg = b.dmg + (me.dmg or 0); b.heal = b.heal + (me.heal or 0)
+        -- a hidden or missing value is unknown: it is left out of the average, not counted as zero
+        for _, k in ipairs({ "kb", "hk", "d", "dmg", "heal" }) do
+          if type(me[k]) == "number" then b[k] = b[k] + me[k]; b.n[k] = b.n[k] + 1 end
+        end
         if (me.kb or 0) > b.bestKB then b.bestKB = me.kb end
         if (me.hk or 0) > b.bestHK then b.bestHK = me.hk end
       end
@@ -455,7 +532,7 @@ function F.Stats(filter)
   for _, k in ipairs(order) do
     local b = by[k]
     local decided = b.win + b.loss + b.draw + b.left
-    b.rate = decided > 0 and (b.win / decided) or nil
+    b.rate = decided >= F.MIN_RATE and (b.win / decided) or nil   -- one or two games say nothing yet
     b.honorHour = b.time > 0 and (b.honor / (b.time / 3600)) or nil
     if k == "\0all" then b.map = "All battlegrounds"; all = b else list[#list + 1] = b end
   end
@@ -498,21 +575,27 @@ local pending = 0
 local function later(sec, fn) if C_Timer and C_Timer.After then C_Timer.After(sec, fn) end end
 
 -- Called when you arrive anywhere: start, resume or finish a match.
-function F.OnWorld(now)
+-- fresh: a loading screen that is not a login or /reload (PLAYER_ENTERING_WORLD with both flags false).
+-- quiet: a login or /reload, when nothing is printed.
+function F.OnWorld(now, fresh, quiet)
   now = now or time()
   local inst = instanceNow()
   local cur = db.cur
   if inst then
-    if cur and cur.map == inst.map and (now - (cur.t or 0)) < F.RESUME_WINDOW then
-      return cur  -- /reload or a disconnect inside the same match
+    local recent = cur and (now - (cur.t or 0)) < F.RESUME_WINDOW
+    -- /reload or a disconnect inside the same match resumes it; a finished match followed by a loading screen
+    -- into the same map is the next game (queued again from the scoreboard), not the old one.
+    if cur and cur.map == inst.map and recent and not (cur.done and fresh) then
+      cur.last = now
+      return cur
     end
-    if cur then F.Finish(now) end
+    if cur then F.Finish(now, quiet or not recent) end
     local c = F.Start(inst, now)
     call(RequestBattlefieldScoreData)
     return c
   elseif cur then
-    local m = F.Finish(now)
-    if m and db.opts.summary and not F.IsPaused() then print_(F.Summary(m)) end
+    local m = F.Finish(now, quiet or (now - (cur.last or cur.t or 0)) >= F.RESUME_WINDOW)
+    if m and db.opts.summary and not F.IsPaused() and not quiet then print_(F.Summary(m)) end
     if F.UI and F.UI.Refresh then F.UI.Refresh() end
     return m
   end
@@ -536,7 +619,12 @@ frame:SetScript("OnEvent", function(_, event, a1, a2)
     return
   end
   if not db then F.Init() end
-  if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
+  if event == "PLAYER_LOGIN" then
+    F.ClaimSlash()
+  elseif event == "PLAYER_ENTERING_WORLD" then
+    local login, reload = clean(a1), clean(a2)
+    F.OnWorld(nil, login ~= true and reload ~= true, login == true or reload == true)
+  elseif event == "ZONE_CHANGED_NEW_AREA" then
     F.OnWorld()
   elseif event == "UPDATE_BATTLEFIELD_SCORE" then
     if db.cur then F.Capture() end
@@ -556,7 +644,7 @@ frame:SetScript("OnEvent", function(_, event, a1, a2)
     if db.cur then F.Capture() end
   end
 end)
-for _, e in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "UPDATE_BATTLEFIELD_SCORE",
+for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "UPDATE_BATTLEFIELD_SCORE",
   "UPDATE_BATTLEFIELD_STATUS", "PVP_MATCH_COMPLETE", "PLAYER_LOGOUT" }) do
   pcall(frame.RegisterEvent, frame, e)
 end
@@ -569,12 +657,12 @@ function F.Slash(msg)
   if cmd == "off" or cmd == "pause" then
     F.char.paused = true
     if F.UI and F.UI.Hide then F.UI.Hide() end
-    print_("paused on this character (matches are still recorded quietly). /fb on to resume.")
+    print_("paused on this character (matches are still recorded quietly). " .. F.CMD .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then
     F.char.paused = nil
     print_("on again for this character.")
   elseif cmd == "" and F.IsPaused() then
-    print_("paused – /fb on to resume")
+    print_("paused – " .. F.CMD .. " on to resume")
   elseif cmd == "" or cmd == "show" then
     if F.UI and F.UI.Toggle then F.UI.Toggle() else F.Slash("last") end
   elseif cmd == "last" then
@@ -598,11 +686,33 @@ function F.Slash(msg)
     print_(m and ("Removed: " .. F.Line(m)) or "Nothing to remove.")
     if F.UI and F.UI.Refresh then F.UI.Refresh() end
   else
-    print_("/fb off pauses Fieldbook on this character (matches are still recorded quietly), /fb on resumes it.")
-    print_("/fb opens the history. /fb last [n] lists the last games in chat, /fb stats shows win rates per map, " ..
-      "/fb summary turns the after-match line on or off, /fb forget last removes the newest entry.")
+    local c = F.CMD
+    print_(c .. " off pauses Fieldbook on this character (matches are still recorded quietly), " .. c .. " on resumes it.")
+    print_(c .. " opens the history. " .. c .. " last [n] lists the last games in chat, " .. c .. " stats shows win rates per map, " ..
+      c .. " summary turns the after-match line on or off, " .. c .. " forget last removes the newest entry.")
   end
 end
-SLASH_FIELDBOOK1 = "/fb"
-SLASH_FIELDBOOK2 = "/fieldbook"
+-- /fieldbook always; the short /fb only when nothing else (the game or another addon) uses it.
+function F.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= F.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "FIELDBOOK" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or isSecret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+function F.ClaimSlash()
+  SLASH_FIELDBOOK1 = "/fieldbook"
+  if F.SlashFree("/fb") then SLASH_FIELDBOOK2 = "/fb"; F.CMD = "/fb" else SLASH_FIELDBOOK2 = nil; F.CMD = "/fieldbook" end
+  SlashCmdList.FIELDBOOK = F.Slash
+end
+F.CMD = "/fieldbook"
+SLASH_FIELDBOOK1 = "/fieldbook"
 SlashCmdList.FIELDBOOK = F.Slash

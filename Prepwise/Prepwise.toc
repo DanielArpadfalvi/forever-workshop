@@ -2,7 +2,7 @@
 ## Title: Prepwise
 ## Notes: Raid consumable check for Forever: who lacks a flask, elixir or food buff, whose buffs run out soon, what fell off since the last check (elixirs end on death), and your own reminder after a resurrection.
 ## Author: Forever Workshop
-## Version: 0.1.4
+## Version: 0.1.5
 ## SavedVariables: PrepwiseDB
 ## SavedVariablesPerCharacter: PrepwiseCharDB
 ## X-License: MIT

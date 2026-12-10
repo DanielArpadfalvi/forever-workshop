@@ -5,7 +5,7 @@
 
 local EF = {}
 _G.Ekezetfix = EF
-EF.VERSION = "0.1.1"
+EF.VERSION = "0.1.2"
 local PATH = "Interface\\AddOns\\Ekezetfix\\fonts\\"
 EF.FONTS = { text = PATH .. "Carlito-Regular.ttf", bold = PATH .. "FiraSans-Medium.ttf" }
 EF.SAMPLE = "Árvíztűrő tükörfúrógép - ŐŰ őű"
@@ -177,7 +177,7 @@ function EF.Status()
   local origFile = orig.ChatFontNormal and orig.ChatFontNormal[1]
   local w = origFile and EF.GlyphWidth(origFile, "ő")
   if w == 0 then say("Az eredeti chatbetűből hiányzik az ő, tehát az Ékezetfix tényleg kell.")
-  elseif w and w > 0 then say("Az eredeti chatbetű ismeri az ő-t. Ha mégis rosszul látod, maradjon bekapcsolva.") end
+  elseif w and w > 0 then say("Az eredeti chatbetű valószínűleg ismeri az ő-t. Ha mégis rosszul látod, maradjon bekapcsolva.") end
   say("Próbaszöveg: " .. EF.SAMPLE)
 end
 
@@ -188,10 +188,12 @@ ev:RegisterEvent("UPDATE_CHAT_WINDOWS")
 ev:SetScript("OnEvent", function(_, event, arg1)
   if event == "ADDON_LOADED" then
     if arg1 ~= "Ekezetfix" then return end
-    EkezetfixDB = EkezetfixDB or {}
+    if type(EkezetfixDB) ~= "table" then EkezetfixDB = {} end
     if type(EkezetfixCharDB) ~= "table" then EkezetfixCharDB = {} end
     db = EkezetfixDB
-    for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = v end end
+    -- A mentett adat sérült is lehet: rossz típusú beállítás helyett az alapérték, a méret 0,8 és 1,4 között.
+    for k, v in pairs(DEFAULTS) do if type(db[k]) ~= type(v) then db[k] = v end end
+    if not (db.scale >= 0.8 and db.scale <= 1.4) then db.scale = 1.0 end
     EF.db = db
     EF.Apply()
   elseif not db then return
@@ -204,8 +206,26 @@ ev:SetScript("OnEvent", function(_, event, arg1)
   end
 end)
 
-SLASH_EKEZETFIX1 = "/ekezet"
-SLASH_EKEZETFIX2 = "/ekezetfix"
+-- Szabad-e egy perjeles parancs (nem használja a játék vagy más addon)?
+function EF.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "EKEZETFIX" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+-- A /ekezetfix mindig működik, a rövid /ekezet csak akkor, ha más nem használja.
+SLASH_EKEZETFIX1 = "/ekezetfix"
+if EF.SlashFree("/ekezet") then SLASH_EKEZETFIX2 = "/ekezet" end
 SlashCmdList.EKEZETFIX = function(input)
   local cmd, rest = (input or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
   local alias = { chat = "chat", tooltip = "tooltip", nevek = "names", ["nevek"] = "names", ui = "ui", minden = "ui" }

@@ -11,7 +11,7 @@
 - **Post to group:** one line for the raid, for example "Onyxia: 37/40 ready. Amulet in the bank: Bob". Only when you click it.
 
 ## Commands
-`/dc` window · `/dc check` (or `/dc check hyjal`) · `/dc status` · `/dc post` · `/dc alts` · `/dc raid ony|hyjal|barrow` · `/dc bankwarn on|off` · `/dc help` (also `/doorcheck`)
+`/dc` window · `/dc check` (or `/dc check hyjal`) · `/dc status` · `/dc post` · `/dc alts` · `/dc raid ony|hyjal|barrow` · `/dc bankwarn on|off` · `/dc help` (`/doorcheck` always works; `/dc` is used only when no other addon has it)
 
 ## Notes
 - Players without Doorcheck show their level, but their amulet is unknown.

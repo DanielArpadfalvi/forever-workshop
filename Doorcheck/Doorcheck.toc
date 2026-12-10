@@ -2,7 +2,7 @@
 ## Title: Doorcheck
 ## Notes: Who in your group can enter tonight's raid: Drakefire Amulet in the bags for Onyxia, level 60, who needs a repair or has full bags, and a reminder when your amulet is in the bank.
 ## Author: Forever Workshop
-## Version: 0.2.4
+## Version: 0.2.5
 ## SavedVariables: DoorcheckDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/doorcheck

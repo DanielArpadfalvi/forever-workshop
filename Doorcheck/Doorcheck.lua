@@ -8,7 +8,7 @@ local function SendChatMessage(...)
 end
 Doorcheck = {}
 local D = Doorcheck
-D.VERSION = "0.2.4"
+D.VERSION = "0.2.5"
 D.REPAIR = 30  -- lowest item durability (%) that still counts as fine
 D.BAGS = 4     -- free bag slots below this: "bags almost full"
 D.PREFIX = "DOORC"
@@ -101,6 +101,8 @@ function D.SaveMe()
   return s
 end
 
+local function plain(v) return type(v) == "string" and not (issecretvalue and issecretvalue(v)) and v or nil end
+
 -- Group roster as units.
 function D.Units()
   local units = {}
@@ -113,7 +115,48 @@ function D.Units()
   return units
 end
 
-local function channel() return IsInRaid() and "RAID" or "PARTY" end
+-- The group's own channel: INSTANCE_CHAT in an instance group (dungeon finder, battleground), else RAID or PARTY.
+local function channel()
+  local inst, home = LE_PARTY_CATEGORY_INSTANCE, LE_PARTY_CATEGORY_HOME
+  if inst and home and IsInGroup(inst) and not IsInGroup(home) then return "INSTANCE_CHAT" end
+  return IsInRaid() and "RAID" or "PARTY"
+end
+D.Channel = channel
+local GROUP_CHANNELS = { RAID = true, PARTY = true, INSTANCE_CHAT = true }
+
+-- Chat is locked during some encounters on the 12.x client: nothing can be sent then.
+function D.Lockdown()
+  local f = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  if not f then return false end
+  local ok, v = pcall(f)
+  return ok and v == true
+end
+
+-- Hidden addon message: never during chat lockdown, never an error; true when the client took it.
+local function sendAddon(msg, kind)
+  local f = C_ChatInfo and C_ChatInfo.SendAddonMessage
+  if not f or not kind or D.Lockdown() then return false end
+  local ok, res = pcall(f, D.PREFIX, msg, kind)
+  return ok and (res == nil or res == true or res == 0)
+end
+D.SendAddon = sendAddon
+
+-- Is this (short) name in my group right now?
+function D.InGroup(who)
+  if type(who) ~= "string" or who == "" then return false end
+  for _, u in ipairs(D.Units()) do
+    local n = plain(UnitName(u))
+    if n and n == who then return true end
+  end
+  return false
+end
+
+-- Cut to at most max bytes without splitting a UTF-8 character.
+function D.Cut(text, max)
+  if #text <= max then return text end
+  local cut = text:sub(1, max - 3):gsub("[\192-\255][\128-\191]*$", "")
+  return cut .. "..."
+end
 
 -- Replies collected by the last check: name -> state
 D.replies = {}
@@ -138,15 +181,14 @@ function D.Check(raidKey)
   D.lastCheck = GetTime()
   local me = D.MyName()
   D.replies[me] = D.SaveMe()
-  if IsInGroup() and C_ChatInfo then
-    C_ChatInfo.SendAddonMessage(D.PREFIX, "Q:" .. D.db.raid, channel())
+  if IsInGroup() and not sendAddon("Q:" .. D.db.raid, channel()) and D.Lockdown() then
+    print_("Chat is locked right now (boss fight); the group was not asked. Try again after the fight.")
   end
   if D.Refresh then D.Refresh() end
 end
 
 -- Readiness of one group member for a raid: returns status, detail.
 -- status: "ready", "bank", "noamulet", "level", "offline", "noaddon", "unknown"
-local function plain(v) return type(v) == "string" and not (issecretvalue and issecretvalue(v)) and v or nil end
 
 function D.Status(unit, raid)
   local name = plain(UnitName(unit))
@@ -211,9 +253,9 @@ end
 function D.Post()
   if not IsInGroup() then print_("You are not in a group."); return end
   if InCombatLockdown() then return end
-  local line = D.SummaryLine()
-  if #line > 250 then line = line:sub(1, 247) .. "..." end
-  SendChatMessage(line, channel())
+  if D.Lockdown() then print_("Chat is locked right now (boss fight); nothing was posted."); return end
+  local line = D.Cut(D.SummaryLine(), 250)
+  if not pcall(SendChatMessage, line, channel()) then print_("The game did not accept the message.") end
 end
 
 -- Reminder when the amulet sits in the bank: on opening the bank (once a day) and when a leader checks Onyxia.
@@ -228,9 +270,14 @@ end
 D.WarnBank = warnBank
 
 local lastReply = 0
+-- Addon messages are untrusted: group channels only, bounded, and only from players in my group.
 function D.OnAddon(prefix, msg, kind, sender)
-  if prefix ~= D.PREFIX then return end
-  local who = Ambiguate(sender or "", "none")
+  if prefix ~= D.PREFIX or not D.db then return end
+  if type(msg) ~= "string" or type(sender) ~= "string" or not GROUP_CHANNELS[kind] then return end
+  if issecretvalue and (issecretvalue(msg) or issecretvalue(sender)) then return end
+  if #msg > 255 then return end
+  local who = Ambiguate(sender, "none")
+  if who ~= D.MyName() and not D.InGroup(who) then return end
   local q = msg:match("^Q:?(%a*)$")
   if q and D.Paused() then return end
   if q then
@@ -241,7 +288,7 @@ function D.OnAddon(prefix, msg, kind, sender)
       D.replies[me] = s   -- my own row on my board, also when someone else ran the check
       if GetTime() - lastReply >= 2 then
         lastReply = GetTime()
-        C_ChatInfo.SendAddonMessage(D.PREFIX, D.Encode(s), kind == "RAID" and "RAID" or "PARTY")
+        sendAddon(D.Encode(s), kind)
       end
       if (q == "" or q == "ony") and D.db.bankWarn then warnBank("check") end
     end
@@ -269,8 +316,9 @@ function D.AltLines()
 end
 
 local function help()
-  print_("/dc  window  ·  /dc check [ony|hyjal|barrow]  ·  /dc post  ·  /dc alts  ·  /dc raid ony  ·  /dc bankwarn on|off")
-  print_("/dc off | on  pause or resume Doorcheck on this character (no reminders, no replies to group checks)")
+  local c = D.CMD or "/doorcheck"
+  print_(c .. "  window  ·  " .. c .. " check [ony|hyjal|barrow]  ·  " .. c .. " post  ·  " .. c .. " alts  ·  " .. c .. " raid ony  ·  " .. c .. " bankwarn on|off")
+  print_(c .. " off | on  pause or resume Doorcheck on this character (no reminders, no replies to group checks)")
 end
 
 function D.Slash(msg)
@@ -281,9 +329,9 @@ function D.Slash(msg)
     D.db.paused[full] = (cmd == "off" or cmd == "pause") or nil
     if D.db.paused[full] then
       if D.Frame and D.Frame() then D.Frame():Hide() end
-      print_("paused on this character. /dc on to resume.")
+      print_("paused on this character. " .. (D.CMD or "/doorcheck") .. " on to resume.")
     else print_("on.") end
-  elseif cmd == "" and D.Paused() then print_("paused – /dc on to resume")
+  elseif cmd == "" and D.Paused() then print_("paused – " .. (D.CMD or "/doorcheck") .. " on to resume")
   elseif cmd == "" or cmd == "show" then if D.Toggle then D.Toggle() end
   elseif cmd == "check" then D.Check(arg ~= "" and arg or nil); print_(D.SummaryLine():gsub("^%[Doorcheck%] ", ""))
   elseif cmd == "post" then D.Post()
@@ -320,13 +368,56 @@ function D.OnEvent(_, e, ...)
   end
 end
 
+-- Saved data is untrusted too: a fresh, checked copy, at most MAX_CHARS characters (newest first).
+D.MAX_CHARS = 200
+function D.Sanitize(db)
+  local out = { raid = (type(db.raid) == "string" and D.RAIDS[db.raid]) and db.raid or "ony", bankWarn = db.bankWarn ~= false,
+    chars = {}, paused = {} }
+  local list = {}
+  for k, c in pairs(type(db.chars) == "table" and db.chars or {}) do
+    if type(k) == "string" and k ~= "" and type(c) == "table" then
+      local lvl = tonumber(c.level)
+      list[#list + 1] = { k = k, v = {
+        level = (lvl and lvl >= 0 and lvl <= 200) and math.floor(lvl) or 0,
+        amulet = AMU[c.amulet] and c.amulet or "none",
+        attuned = c.attuned == true,
+        class = type(c.class) == "string" and c.class or nil,
+        seen = tonumber(c.seen) or 0 } }
+    end
+  end
+  table.sort(list, function(a, b) if a.v.seen ~= b.v.seen then return a.v.seen > b.v.seen end return a.k < b.k end)
+  for i = 1, math.min(#list, D.MAX_CHARS) do out.chars[list[i].k] = list[i].v end
+  for k, v in pairs(type(db.paused) == "table" and db.paused or {}) do
+    if type(k) == "string" and v == true then out.paused[k] = true end
+  end
+  return out
+end
+
+-- Is a slash command free (not used by the game or another addon)?
+function D.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= D.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "DOORCHECK" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function D.Init()
-  DoorcheckDB = DoorcheckDB or {}
-  for k, v in pairs(defaults) do if DoorcheckDB[k] == nil then DoorcheckDB[k] = (type(v) == "table") and {} or v end end
+  DoorcheckDB = D.Sanitize(type(DoorcheckDB) == "table" and DoorcheckDB or {})
   D.db = DoorcheckDB
-  if C_ChatInfo then C_ChatInfo.RegisterAddonMessagePrefix(D.PREFIX) end
+  if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, D.PREFIX) end
   D.SaveMe()
-  SLASH_DOORCHECK1 = "/dc"; SLASH_DOORCHECK2 = "/doorcheck"
+  -- /doorcheck always; the short /dc only when nothing else uses it
+  SLASH_DOORCHECK1 = "/doorcheck"
+  if D.SlashFree("/dc") then SLASH_DOORCHECK2 = "/dc"; D.CMD = "/dc" else SLASH_DOORCHECK2 = nil; D.CMD = "/doorcheck" end
   SlashCmdList.DOORCHECK = D.Slash
 end
 

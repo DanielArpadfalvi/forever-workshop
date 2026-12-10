@@ -14,9 +14,12 @@
 - **Survives /reload and disconnects:** a match in progress is picked up again.
 
 ## Commands
-`/fb` (open the book) · `/fb last [n]` · `/fb stats` · `/fb summary` · `/fb forget last`
+`/fb` (open the book) · `/fb last [n]` · `/fb stats` · `/fb summary` · `/fb forget last` · `/fb off|on`
+
+`/fieldbook` always works; the short `/fb` is used only when no other addon has it.
 
 ## Notes
+- A win rate appears after three games on a map; until then it shows "-".
 - The newest 300 matches keep the whole scoreboard; older ones keep your own row, up to 2000 matches.
 - Works well next to Podium (MVP and awards after each match): Fieldbook is the long-term record.
 - Everything stays on your own computer. Nothing is posted to any chat channel.

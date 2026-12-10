@@ -143,13 +143,16 @@ local STAT_HEAD = { "Battleground", "Games", "W-L", "Win %", "Avg time", "Honor/
   "Avg D", "Best HK" }
 
 function UI.StatValues(b)
-  local per = function(v) return b.rows > 0 and string.format("%.1f", v / b.rows) or "-" end
+  local per = function(k)
+    local n = b.n and b.n[k] or b.rows
+    return n > 0 and string.format("%.1f", b[k] / n) or "-"
+  end
   return { b.map, tostring(b.games), b.win .. "-" .. (b.loss + b.left),
     b.rate and (math.floor(b.rate * 100 + 0.5) .. "%") or "-",
     b.games > 0 and F.Clock(b.time / b.games) or "-",
     b.honorHour and F.Num(b.honorHour) or "-",
     b.honorGames > 0 and F.Num(b.honor / b.honorGames) or "-",
-    per(b.kb), per(b.hk), per(b.d), b.rows > 0 and tostring(b.bestHK) or "-" }
+    per("kb"), per("hk"), per("d"), (b.n and b.n.hk or b.rows) > 0 and tostring(b.bestHK) or "-" }
 end
 
 -- Window ----------------------------------------------------------------------------------------

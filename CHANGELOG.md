@@ -2,6 +2,32 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Prepwise 0.1.5 (2026-12-10)
+- Posts and whispers now go to instance chat in dungeon-finder and battleground groups, wait while the game locks chat, and reach players from other realms.
+- Hidden buffs are no longer reported as missing, and bag counts are accepted only from your group. /prep is only claimed when free (/prepwise always works).
+
+## Update: Ekezetfix 0.1.2 (2026-12-10)
+- A sérült beállításfájl miatt nem marad el többé a betűcsere.
+- A /ekezetfix mindig működik, a rövid /ekezet csak akkor, ha más addon nem használja.
+
+## Update: Doorcheck 0.2.5 (2026-12-10)
+- Group checks now work in dungeon-finder and battleground groups; checks from whispers or from players outside your group are ignored.
+- Nothing is posted while chat is locked during a boss fight, long names are no longer cut mid-letter, and /dc is used only if no other addon has it (/doorcheck always works).
+
+## Update: Fieldbook 0.1.2 (2026-12-10)
+- Requeueing the same battleground from the scoreboard now records two separate games, and a match left open at logout no longer posts a line at login or picks up honor and time from later play.
+- Hidden scoreboard values no longer lower your averages, win rates appear after three games, and /fb is used only if no other addon has it (/fieldbook always works).
+
+## Update: Vendorwise 0.1.4 (2026-12-10)
+- A merchant window filtered to your class no longer makes Vendorwise forget the items it hides, and a list that has not loaded yet forgets nothing.
+- Damaged saved data is repaired on load, and /vw is used only if no other addon has it (/vendorwise always works).
+
+## Update: Party Pack 1.12.1 (2026-12-10)
+- Includes Doorcheck 0.2.5: see its notes above.
+
+## Update: Ledger Pack 1.6.1 (2026-12-10)
+- Includes Vendorwise 0.1.4: see its notes above.
+
 ## Update: Reservewise 0.1.6 (2026-12-10)
 - Raid chat lines and whisper replies are skipped safely during boss-encounter chat lockdowns (you see them yourself instead), instance groups use instance chat, and reserve lists now reach every raider even when the game throttles addon messages.
 - Fixed old reserver names lingering on loot-roll frames, /sr end racing the list, and lists accepted by whisper; /sr is only taken if free (/reservewise always works).

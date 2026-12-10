@@ -16,6 +16,7 @@ WoW: Forever's default fonts have no Hungarian ő and ű, so they show as boxes 
 
 ## Notes
 * The font only changes on your own screen.
+* `/ekezetfix` always works; the short `/ekezet` is used only when no other addon has it.
 * Free and open source (code: MIT, fonts: SIL OFL 1.1).
 
 ## Magyarul: Ékezetfix: rendes ő és ű a chatben
@@ -34,6 +35,7 @@ WoW: Forever's default fonts have no Hungarian ő and ű, so they show as boxes 
 
 ### Megjegyzések
 - Csak a te képernyődön változik a betűtípus.
+- A `/ekezetfix` mindig működik, a rövid `/ekezet` csak akkor, ha más addon nem használja.
 - Ingyenes és nyílt forráskódú (kód: MIT, betűtípusok: SIL OFL 1.1).
 
 ## More from Forever Workshop

@@ -18,7 +18,7 @@ local function hasSecret(...)
   return false
 end
 local P = _G.Prepwise
-P.VERSION = "0.1.4"
+P.VERSION = "0.1.5"
 P.PREFIX = "PREPWISE"
 P.WHISPER_GAP = 0.3
 
@@ -60,12 +60,15 @@ local function auraAt(unit, i)
   end
 end
 
--- { cats = {flask=n,...}, list = { {name, cat, item, left} }, dead }
+-- { cats = {flask=n,...}, list = { {name, cat, item, left} }, dead, hidden }
+-- hidden: at least one buff name was a secret value, so the scan is incomplete (unknown, not "missing").
 function P.ScanUnit(unit)
-  local out = { cats = {}, list = {}, dead = UnitIsDeadOrGhost and UnitIsDeadOrGhost(unit) or false }
+  local dead = UnitIsDeadOrGhost and UnitIsDeadOrGhost(unit) or false
+  local out = { cats = {}, list = {}, dead = (not isSecret(dead)) and dead or false }
   for i = 1, 40 do
     local name, expires = auraAt(unit, i)
     if not name then break end
+    if name == "" then out.hidden = true end
     local cat, item = P.Classify(name)
     if cat then
       local left = (expires and expires > 0) and (expires - now()) or nil
@@ -165,10 +168,12 @@ function P.Check(profile)
   local prev = session.last
   local rows = {}
   for _, unit in ipairs(P.Units()) do
-    local name = UnitName(unit)
+    local name, realm = UnitName(unit)
     if name and not isSecret(name) then
+      -- Whispers need the realm for players from another realm.
+      local full = (type(realm) == "string" and not isSecret(realm) and realm ~= "") and (name .. "-" .. realm) or name
       name = shortName(name)
-      local row = { name = name, unit = unit, class = select(2, UnitClass(unit)) }
+      local row = { name = name, full = full, unit = unit, class = select(2, UnitClass(unit)) }
       -- Out of range (another zone, far away in the instance): auras cannot be read, so no verdict.
       local visible = true
       if unit ~= "player" and UnitIsVisible then
@@ -181,8 +186,14 @@ function P.Check(profile)
       elseif not visible then
         row.offline, row.far = true, true
         row.miss, row.soon, row.lost = {}, {}, {}
-      else
-        row.scan = P.ScanUnit(unit)
+      end
+      local scan = (not row.offline) and P.ScanUnit(unit) or nil
+      if scan and scan.hidden then
+        -- The game hid some of this raider's buffs: unknown, never "missing".
+        row.offline, row.hidden = true, true
+        row.miss, row.soon, row.lost = {}, {}, {}
+      elseif scan then
+        row.scan = scan
         row.miss = P.Missing(row.scan, profile)
         row.soon = P.Soon(row.scan)
         row.lost = {}
@@ -248,7 +259,7 @@ function P.SummaryLine(res)
 end
 
 function P.RowLine(r)
-  if r.offline then return r.name .. (r.far and ": out of range" or ": offline") end
+  if r.offline then return r.name .. (r.hidden and ": buffs hidden by the game right now" or (r.far and ": out of range" or ": offline")) end
   local parts = {}
   if #r.miss > 0 then parts[#parts + 1] = "missing " .. P.MissingText(r.miss) end
   if #r.lost > 0 then parts[#parts + 1] = "lost " .. table.concat(r.lost, ", ") end
@@ -274,13 +285,36 @@ function P.Report(res)
   if shown == 0 then say("  Everyone is ready.") end
 end
 
+-- Chat is locked during some encounters on the 12.x client: nothing can be sent then.
+function P.Lockdown()
+  local fn = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  if not fn then return false end
+  local ok, v = pcall(fn)
+  return ok and v == true
+end
+
+-- The group's own channel: INSTANCE_CHAT in an instance group (dungeon finder, battleground), else RAID or PARTY.
+function P.Channel()
+  local kind = P.GroupKind()
+  if not kind then return nil end
+  local inst, home = LE_PARTY_CATEGORY_INSTANCE, LE_PARTY_CATEGORY_HOME
+  if inst and home and IsInGroup and IsInGroup(inst) and not IsInGroup(home) then return "INSTANCE_CHAT" end
+  return kind
+end
+
+-- Chat lines: never during a chat lockdown, and an error never escapes.
+local function chatSend(msg, kind, target)
+  if P.Lockdown() then return false end
+  return (pcall(SendChatMessage, msg, kind, nil, target))
+end
+
 function P.Post()
   local line = P.SummaryLine()
   if not line then say("No check yet. /prep check") return false end
-  local kind = P.GroupKind()
+  local kind = P.Channel()
   if not kind then say(line) return false end
-  SendChatMessage("[Prepwise] " .. line, kind)
-  return true
+  if P.Lockdown() then say("Chat is locked during this fight; post again afterwards.") return false end
+  return chatSend("[Prepwise] " .. line, kind)
 end
 
 -- Whisper the raiders who miss something. Only on the leader's command.
@@ -290,15 +324,16 @@ function P.WhisperMissing()
   local list = {}
   for _, r in ipairs(res.rows) do
     if not r.offline and #r.miss > 0 and r.name ~= shortName(UnitName("player")) then
-      list[#list + 1] = { r.name, string.format("[Prepwise] Tonight's raid asks for %s. You are missing: %s.", P.PROFILE_NOTES[res.profile] or res.profile, P.MissingText(r.miss)) }
+      list[#list + 1] = { r.full or r.name, string.format("[Prepwise] Tonight's raid asks for %s. You are missing: %s.", P.PROFILE_NOTES[res.profile] or res.profile, P.MissingText(r.miss)) }
     end
   end
+  if #list > 0 and P.Lockdown() then say("Chat is locked during this fight; whisper again afterwards.") return 0 end
   local i = 0
   local function nextOne()
     i = i + 1
     local w = list[i]
     if not w then return end
-    SendChatMessage(w[2], "WHISPER", nil, w[1])
+    chatSend(w[2], "WHISPER", w[1])
     if C_Timer and C_Timer.After then C_Timer.After(P.WHISPER_GAP, nextOne) else nextOne() end
   end
   nextOne()
@@ -309,6 +344,7 @@ end
 -- You -------------------------------------------------------------------------------------------------------------------------
 function P.SelfLines(profile)
   local scan = P.ScanUnit("player")
+  if scan.hidden then return { "Some of your buffs are hidden by the game right now; check again after the fight." }, {} end
   local miss = P.Missing(scan, profile)
   local lines = {}
   local stock = P.Stock()
@@ -342,6 +378,8 @@ function P.Remember()
   local hp = UnitHealth and UnitHealth("player")
   if hp ~= nil and not isSecret(hp) and hp <= 0 then return end
   local scan = P.ScanUnit("player")
+  -- A partly hidden scan is not "these are all my buffs": keep the last full one.
+  if scan.hidden then return end
   session.mine = scan.list
   db.mine = { who = UnitName("player"), list = scan.list }
 end
@@ -354,10 +392,12 @@ function P.OnDeathChange()
     return nil
   end
   if not session.wasDead then P.Remember(); return nil end
+  local scan = P.ScanUnit("player")
+  -- Buffs hidden by the game right now: no verdict yet, ask again at the next change.
+  if scan.hidden then return nil end
   session.wasDead = false
   db.wasDead = nil
   local before = session.mine or {}
-  local scan = P.ScanUnit("player")
   local lost = {}
   for _, b in ipairs(before) do
     local still = false
@@ -379,26 +419,36 @@ end
 
 -- Addon messages -------------------------------------------------------------------------------------------------------------
 function P.SendAddon(msg)
-  local kind = P.GroupKind()
+  local kind = P.Channel()
   local f = api(C_ChatInfo, "SendAddonMessage")
-  if kind and f then f(P.PREFIX, msg, kind) end
+  if not kind or not f or P.Lockdown() then return false end
+  local ok, res = pcall(f, P.PREFIX, msg, kind)
+  return ok and (res == nil or res == true or res == 0)
 end
 
-local function trusted(name)
-  local kind = P.GroupKind()
-  if not kind then return false end
+-- The unit of a current group member by short name, or nil.
+local function memberUnit(name)
+  if not P.GroupKind() then return nil end
   for _, unit in ipairs(P.Units()) do
     local un = UnitName(unit)
-    if un and not isSecret(un) and shortName(un) == name then
-      return (UnitIsGroupLeader and UnitIsGroupLeader(unit)) or (UnitIsGroupAssistant and UnitIsGroupAssistant(unit)) or false
-    end
+    if un and not isSecret(un) and shortName(un) == name then return unit end
   end
-  return false
+end
+P.MemberUnit = memberUnit
+
+local function trusted(name)
+  local unit = memberUnit(name)
+  if not unit then return false end
+  return (UnitIsGroupLeader and UnitIsGroupLeader(unit)) or (UnitIsGroupAssistant and UnitIsGroupAssistant(unit)) or false
 end
 P.Trusted = trusted
 
-function P.OnAddonMessage(prefix, msg, _, sender)
-  if prefix ~= P.PREFIX or type(msg) ~= "string" then return end
+-- Addon messages are untrusted: group channels only, short, and from current group members.
+local GROUP_CHANNELS = { RAID = true, PARTY = true, INSTANCE_CHAT = true }
+
+function P.OnAddonMessage(prefix, msg, channel, sender)
+  if prefix ~= P.PREFIX or type(msg) ~= "string" or type(sender) ~= "string" or #msg > 64 then return end
+  if not GROUP_CHANNELS[channel] then return end
   local who = shortName(sender)
   if not who or who == shortName(UnitName("player")) then return end
   if msg == "Q" then
@@ -415,8 +465,8 @@ function P.OnAddonMessage(prefix, msg, _, sender)
     end
     return
   end
-  local f, e, fo, o = msg:match("^B:(%d+):(%d+):(%d+):(%d+)$")
-  if f then
+  local f, e, fo, o = msg:match("^B:(%d%d?%d?%d?):(%d%d?%d?%d?):(%d%d?%d?%d?):(%d%d?%d?%d?)$")
+  if f and memberUnit(who) then
     session.stock[who] = { flask = tonumber(f), elixir = tonumber(e), food = tonumber(fo), other = tonumber(o) }
     if session.last and session.last.byName[who] then session.last.byName[who].stock = session.stock[who] end
     P.Changed("stock")
@@ -428,14 +478,48 @@ local listeners = {}
 function P.OnChange(fn) listeners[#listeners + 1] = fn end
 function P.Changed(what) for _, fn in ipairs(listeners) do fn(what) end end
 
+P.MAX_EXTRA = 100
 function P.Init()
-  PrepwiseDB = PrepwiseDB or {}
+  if type(PrepwiseDB) ~= "table" then PrepwiseDB = {} end
   db = PrepwiseDB
-  db.extra = db.extra or {}
-  for k, v in pairs(P.DEFAULTS) do if db[k] == nil then db[k] = v end end
+  -- Saved data is untrusted: keep only well-formed taught buffs, capped, and valid settings.
+  local extra, n = {}, 0
+  if type(db.extra) == "table" then
+    for name, e in pairs(db.extra) do
+      if n < P.MAX_EXTRA and type(name) == "string" and name ~= "" and #name <= 100 and type(e) == "table"
+        and type(e[1]) == "string" and P.CAT_NAMES[e[1]] and (e[2] == nil or (type(e[2]) == "string" and #e[2] <= 100)) then
+        extra[name] = { e[1], e[2] }; n = n + 1
+      end
+    end
+  end
+  db.extra = extra
+  for k, v in pairs(P.DEFAULTS) do if type(db[k]) ~= type(v) then db[k] = v end end
+  if db.soon < 1 or db.soon > 120 or db.soon ~= db.soon then db.soon = P.DEFAULTS.soon end
+  db.soon = math.floor(db.soon)
+  if type(db.mine) ~= "table" or type(db.mine.list) ~= "table" or #db.mine.list > 40 then db.mine = nil end
+  if type(db.wasDead) ~= "string" then db.wasDead = nil end
   if not P.PROFILES[db.profile] then db.profile = "standard" end
   P.db = db
   if type(PrepwiseCharDB) ~= "table" then PrepwiseCharDB = {} end
+end
+
+function P.CountExtra() local n = 0; for _ in pairs(db.extra) do n = n + 1 end; return n end
+
+-- Is a slash command free (not used by the game or another addon)?
+function P.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= P.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "PREPWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or isSecret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
 end
 
 -- Slash -------------------------------------------------------------------------------------------------------------------------
@@ -500,6 +584,8 @@ function P.Slash(input)
     if not cat or not P.CAT_NAMES[cat] then say("/prep add <flask|elixir|food|other> <buff name> [= item name]") return end
     local name, item = buff:match("^(.-)%s*=%s*(.+)$")
     name = name or buff
+    if name == "" or #name > 100 or (item and #item > 100) then say("Buff and item names are at most 100 letters.") return end
+    if not db.extra[name] and P.CountExtra() >= P.MAX_EXTRA then say("You have taught " .. P.MAX_EXTRA .. " buffs; /prep forget one first.") return end
     db.extra[name] = { cat, item }
     say(string.format("%s counts as %s%s.", name, P.CAT_NAMES[cat], item and (" (item: " .. item .. ")") or ""))
   elseif cmd == "forget" then
@@ -525,7 +611,9 @@ f:SetScript("OnEvent", function(_, event, ...)
     if ... == "Prepwise" then
       P.Init()
       if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(P.PREFIX) end
-      SLASH_PREPWISE1 = "/prep"; SLASH_PREPWISE2 = "/prepwise"
+      -- /prepwise always; the short /prep only when nothing else uses it.
+      SLASH_PREPWISE1 = "/prepwise"
+      if P.SlashFree("/prep") then SLASH_PREPWISE2 = "/prep" end
       SlashCmdList.PREPWISE = P.Slash
     end
   elseif not db or P.Paused() then
@@ -549,10 +637,16 @@ f:SetScript("OnEvent", function(_, event, ...)
   elseif event == "READY_CHECK_FINISHED" then
     if db.autoReport and P.IsLead() and P.GroupKind() then P.Check(); P.Report() end
   elseif event == "UNIT_AURA" then
-    if ... == "player" then P.Remember() end
+    if ... == "player" then
+      if session.wasDead and not (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) then P.OnDeathChange() else P.Remember() end
+    end
   elseif event == "PLAYER_DEAD" or event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
     P.OnDeathChange()
   elseif event == "GROUP_ROSTER_UPDATE" then
-    if not P.GroupKind() then session.groupProfile = nil; session.stock = {} end
+    if not P.GroupKind() then session.groupProfile = nil; session.stock = {}
+    else
+      -- Drop the bag counts of players who left.
+      for name in pairs(session.stock) do if not memberUnit(name) then session.stock[name] = nil end end
+    end
   end
 end)

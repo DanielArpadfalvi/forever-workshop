@@ -11,10 +11,11 @@
 - **No shipped vendor list:** vendor databases come from the original game; on Forever's reworked zones they are often wrong. Vendorwise only shows what you saw.
 
 ## Commands
-`/vw <item name or ID>` · `/vw stats` · `/vw tooltip on|off` · `/vw forget` · `/vw help` (also `/vendorwise`)
+`/vw <item name or ID>` · `/vw stats` · `/vw tooltip on|off` · `/vw forget` · `/vw off|on` · `/vw help` (`/vendorwise` always works; `/vw` is used only when no other addon has it)
 
 ## Notes
 - Only merchants you have opened are known; the more you play, the more it knows.
+- If the merchant window is filtered (for example to your class), only the items it shows are read; set the filter to All once to learn the full list.
 - No personal data is collected and nothing is sent anywhere. Free and open source (MIT).
 
 ## More from Forever Workshop

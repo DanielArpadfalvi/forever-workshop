@@ -23,8 +23,9 @@ In Forever, world buffs end when you enter a raid, so the raid runs on flasks, e
 ## Notes
 - Prepwise knows the classic flasks, elixirs, Juju and Zanza buffs, plus any buff whose name says Flask, Elixir or Well Fed. If Forever adds one with another name, teach it with `/prep add`.
 - Class buffs and world buffs are not counted.
-- Only `/prep post` writes to raid chat and only `/prep whisper` sends whispers. Profile and stock travel as hidden addon messages, accepted only from the leader or an assistant.
-- Tested with 168 automated checks. Free and open source (MIT).
+- Only `/prep post` writes to group chat (instance chat in dungeon-finder and battleground groups) and only `/prep whisper` sends whispers; neither sends while the game locks chat during a fight. Profile and stock travel as hidden addon messages on the group channel: the profile is accepted only from the leader or an assistant, bag counts only from players in your group.
+- `/prepwise` always works; the short `/prep` is used only when no other addon has it.
+- Tested with 222 automated checks. Free and open source (MIT).
 
 ## More from Forever Workshop
 Free addons for Forever: Doorcheck (amulet, repairs, bag space) · Boonwise (class buffs) · Reservewise (soft reserves) · Rezwise and many more at forever-workshop.pages.dev

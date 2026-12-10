@@ -74,12 +74,12 @@ function P.ButtonsWanted()
   local db = P.db
   if not db or P.Paused() or P.session.barClosed or db.bar == "off" then return false end
   if db.bar == "on" then return true end
-  return db.live ~= nil or inGroupContent()
+  return (db.live ~= nil and not db.live.outAt) or inGroupContent()
 end
 
 function P.TimersWanted()
   local db = P.db
-  return db ~= nil and db.live ~= nil and db.timers and not P.Paused()
+  return db ~= nil and db.live ~= nil and not db.live.outAt and db.timers and not P.Paused()
 end
 
 local function keyText(k)
@@ -240,7 +240,11 @@ function P.WindowRows(id, tab)
   -- timers tab
   local live = P.db.live
   if live and live.id == boss.id then
-    rows[#rows + 1] = { text = YELLOW .. "Pulling now: " .. P.plural(#live.marks, "mark") .. " so far.|r" }
+    if live.outAt then
+      rows[#rows + 1] = { text = YELLOW .. "Pulling now: " .. P.plural(#live.marks, "mark") .. "; timers wait until you are back inside.|r" }
+    else
+      rows[#rows + 1] = { text = YELLOW .. "Pulling now: " .. P.plural(#live.marks, "mark") .. " so far.|r" }
+    end
   end
   local learned = P.LearnedRows(boss)
   if #learned == 0 then
@@ -616,6 +620,8 @@ end
 -- Hooks the logic calls -----------------------------------------------------------------------------------------------------------------
 function P.Show(id, tab)
   if not ui or inCombat() or P.Paused() then return false end
+  -- a pull set aside outside the instance is checked here too (no timer runs while idle)
+  if P.CheckLive() ~= "closed" then P.RefreshBar() end
   if id then saveNote(); UI.sel, UI.offset = id, 0 end
   if tab then UI.tab = tab end
   -- a window opened again reloads the boxes from the saved data (Alt+Z keeps it open, and what you typed)

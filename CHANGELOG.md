@@ -2,6 +2,12 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Phasebook 0.1.3 (2026-12-10)
+- Dying and releasing mid-pull no longer ends your pull. Timer bars pause while you are outside and pick up on the same pull when you run back in during the fight; if you stay out more than 10 minutes, the pull closes.
+
+## Update: Party Pack 1.13.3 (2026-12-10)
+- Phasebook 0.1.3.
+
 ## Update: Phasebook 0.1.2 (2026-12-10)
 - Long timer lines in the window no longer run over the next line; hover a line to see all of it.
 - Timings you accept, or a label or pull you delete, during a running pull now change that pull's timer bars right away.

@@ -7,7 +7,7 @@
 -- each receiver with a click) or copied as a text string.
 local P = {}
 _G.Phasebook = P
-P.VERSION = "0.1.2"
+P.VERSION = "0.1.3"
 P.PREFIX = "PHASEBOOK"
 
 -- Caps and rules
@@ -22,6 +22,7 @@ P.MIN_PULL = 10        -- a pull shorter than this is a false start
 P.MIN_PULLS = 3        -- pulls needed before a number is shown (with 3 the median outvotes one bad pull)
 P.DEDUP = 2            -- the same label pressed again within this many seconds is one mark
 P.MAX_LEN = 1800       -- marks after 30 minutes are not taken
+P.MAX_OUTSIDE = 600    -- a pull left behind (released and ran out, hearthed) longer than this closes at the next check
 P.MAX_INTERVAL = 600
 P.GRACE = 2            -- a timer stays on "now" this long after it is due
 P.SOUND_AT = 5
@@ -385,7 +386,7 @@ end
 -- Bars for the running pull (empty when idle, paused or timers are off).
 function P.CurrentBars()
   local live = db and db.live
-  if not live or P.Paused() or not db.timers then return {} end
+  if not live or live.outAt or P.Paused() or not db.timers then return {} end
   local elapsed = now() - live.start
   if elapsed < 0 then return {} end
   -- ENCOUNTER_END never came (left the instance, hearthed, kicked from the group): close the pull once the game says
@@ -476,28 +477,56 @@ function P.EncounterRunning()
   return v
 end
 
--- A zone change with a pull open: when the game says no encounter is running, the END was missed.
-function P.CheckLive()
+-- true inside an instance, false outside, nil when the game cannot say.
+function P.InInstance()
+  local v = call(global("IsInInstance"))
+  if isSecret(v) or type(v) ~= "boolean" then return nil end
+  return v
+end
+
+-- A pull open at a zone change, login, a new pull or the window opening. Checked on events only, never on a timer.
+-- Outside an instance the game says "no encounter" even while your raid still fights, so the pull is set aside
+-- (no bars, no updates) rather than closed; back inside it resumes from the original pull start when the encounter
+-- still runs, and closes with its end unknown when it does not. Set aside longer than MAX_OUTSIDE (a hearth, you
+-- left), it closes at the next check. ENCOUNTER_END, even one that arrives outside, closes it as usual.
+-- login: after a /reload the false-start grace does not apply. Returns "closed", "outside", "resumed" or "kept".
+function P.CheckLive(login)
   local live = db and db.live
   if not live then return nil end
-  if now() - live.start < P.MIN_PULL then return "kept" end
-  if P.EncounterRunning() == false then P.FinishLive(nil, "lost") return "closed" end
+  local t = now()
+  local elapsed = t - live.start
+  local running = P.EncounterRunning()
+  local function close() P.FinishLive(nil, "lost") return "closed" end
+  if elapsed < 0 then return close() end                                 -- a restarted client: GetTime went back
+  if live.outAt and (t - live.outAt > P.MAX_OUTSIDE or t < live.outAt) then return close() end
+  if elapsed > P.MAX_LEN and running ~= true then return close() end
+  local inside = P.InInstance()
+  if inside == false then
+    if not live.outAt then live.outAt = t end
+    return "outside"
+  end
+  if inside == nil then return "kept" end                               -- cannot say where you are: leave it as it is
+  if live.outAt then
+    -- back inside: false means the fight ended while you were out; unknown is kept for its END or the MAX_LEN cap
+    if running == false then return close() end
+    live.outAt = nil
+    live.tl = P.Timeline(P.Boss(live.id))
+    return "resumed"
+  end
+  if running == false and (login or elapsed >= P.MIN_PULL) then return close() end
   return "kept"
 end
 
--- After a /reload in a pull: GetTime keeps running, so the pull resumes when the game still says an encounter is on.
+-- After a /reload in a pull: GetTime keeps running, so the pull resumes when the game still says an encounter is on
+-- (outside the instance it stays set aside, as at a zone change).
 function P.RestoreLive()
   local live = db.live
   if not live then return nil end
-  local elapsed = now() - live.start
-  local inProgress = P.EncounterRunning()
-  if elapsed >= 0 and elapsed <= P.MAX_LEN and inProgress ~= false then
-    live.tl = P.Timeline(P.Boss(live.id))
-    changed("start")
-    return "resumed"
-  end
-  P.FinishLive(nil, "lost")
-  return "closed"
+  local r = P.CheckLive(true)
+  if r == "closed" then return "closed" end
+  live.tl = P.Timeline(P.Boss(live.id))
+  changed("start")
+  return r == "outside" and "outside" or "resumed"
 end
 
 -- Marking ------------------------------------------------------------------------------------------------------------------------------
@@ -515,6 +544,7 @@ function P.Mark(slot)
     end
     return false, "idle"
   end
+  if live.outAt then return false, "outside" end   -- set aside outside the instance: you cannot see the fight
   local boss = P.Boss(live.id, nil, true)
   local label = boss.labels[slot]
   local s = round1(now() - live.start)
@@ -1107,6 +1137,8 @@ function P.Sanitize(src)
     if id and start and out.bosses[id] then
       out.live = { id = id, start = start, wall = num(live.wall) or 0, n = (num(live.n) and live.n >= 1 and live.n <= 1e6) and math.floor(live.n) or out.bosses[id].nextN,
         marks = cleanMarks(live.marks) }
+      local outAt = num(live.outAt)
+      if outAt and outAt >= start then out.live.outAt = outAt end
     end
   end
   return out
@@ -1141,6 +1173,7 @@ function P.StatusLine()
   if live then
     local b = P.Boss(live.id)
     s = s .. string.format("; pulling %s (%s, %s)", b and b.name or "?", P.Dur(now() - live.start), plural(#live.marks, "mark"))
+    if live.outAt then s = s .. ", set aside while you are outside the instance" end
   end
   if P.Paused() then s = s .. "; paused on this character" end
   return s

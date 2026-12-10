@@ -2,7 +2,7 @@
 ## Title: Phasebook
 ## Notes: Your raid's wipe notes as working timers: mark boss mechanics with a key during pulls, and Phasebook learns when they come (median, spread, pulls) and runs timer bars from the next pull. Share with your group or as a text string.
 ## Author: Forever Workshop
-## Version: 0.1.2
+## Version: 0.1.3
 ## SavedVariables: PhasebookDB
 ## SavedVariablesPerCharacter: PhasebookCharDB
 ## X-License: MIT

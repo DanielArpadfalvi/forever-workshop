@@ -2,7 +2,7 @@
 ## Title: Feastwise
 ## Notes: Feast of Winter Veil for every character: the event window (expected until the game confirms it), each alt's one-time quests and presents as done, open, too low level or unknown, a shopping list with bag counts, and one quiet reminder a day while quests are still open.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: FeastwiseDB
 ## SavedVariablesPerCharacter: FeastwiseCharDB
 ## X-License: MIT

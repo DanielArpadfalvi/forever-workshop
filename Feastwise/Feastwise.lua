@@ -4,7 +4,7 @@
 -- short shopping list. Never accepts, hands in, opens, buys or posts anything.
 
 local F = _G.Feastwise
-F.VERSION = "0.1.0"
+F.VERSION = "0.1.1"
 F.CHAR_MAX = 60          -- characters kept per account
 F.SEASON_MAX = 3         -- seasons kept per holiday
 F.ID_MAX = 6             -- learned quest IDs per step
@@ -12,9 +12,10 @@ F.MAP_MAX = 300          -- verified / rejected quest IDs, learned item IDs
 F.NEAR_DAYS = 2          -- start reading quests and bags this many days before the expected start
 F.CAL_DAYS = 30          -- ask the calendar this many days before the expected start
 F.LOGIN_DELAY = 8
+F.BAG_GRACE = 3          -- seconds after a bank, mail, trade or guild bank window closes: bag gains are moves
 
 local db, char, me, key
-local session = { titles = {}, requested = {}, dirty = {}, lastTitle = nil, calAsked = false }
+local session = { titles = {}, requested = {}, dirty = {}, lastTitle = nil, calAsked = false, windows = {}, bagGraceUntil = 0 }
 F.session = session
 
 -- Values the client may hide ("secret" values) are treated as unknown.
@@ -432,6 +433,8 @@ function F.Window(h, now)
   end
   local nowM, sM, eM = F.Minutes(now), F.Minutes(w.start), F.Minutes(w.finish)
   w.seen = season and season.seen or nil
+  -- By the clock alone (the guide's or the calendar's window), before any sighting moves it.
+  w.inWindow = nowM >= sM and nowM < eM
   if w.source == "calendar" then
     w.phase = (nowM >= sM and nowM < eM) and "on" or (nowM < sM and "before" or "over")
     w.confirmed = w.phase == "on" or w.seen ~= nil
@@ -480,6 +483,14 @@ function F.Confirm(h, what)
     season.seen = { what = tostring(what):sub(1, 120), t = stamp() }
     F.Changed("window")
   end
+end
+
+-- A quest signal (in the log, its window, a turn-in) proves the event only inside its window by the clock: a
+-- quest left over from last year can sit in the log, or be handed in to a year-round NPC, before it starts.
+-- Event-only NPCs and the calendar confirm at any time.
+function F.ConfirmByQuest(h, what)
+  local w = F.Window(h)
+  if w and w.inWindow then F.Confirm(h, what) end
 end
 
 function F.WindowLines(h, w)
@@ -652,7 +663,7 @@ function F.ScanQuests()
         if step then
           if q.id then learnID(h, step, q.id, me.faction) end
           if step.optional then db.known[h.key .. ":" .. step.key] = true end
-          F.Confirm(h, "quest " .. q.title .. " in the quest log")
+          F.ConfirmByQuest(h, "quest " .. q.title .. " in the quest log")
           local have, need, missing = 0, 0, {}
           for _, o in ipairs(objectives(q.id)) do
             need = need + 1
@@ -723,7 +734,7 @@ function F.OnTurnIn(questID)
   end
   learnID(h, step, questID, me.faction)
   if step.optional then db.known[h.key .. ":" .. step.key] = true end
-  F.Confirm(h, "quest " .. title .. " handed in")
+  F.ConfirmByQuest(h, "quest " .. title .. " handed in")
   local season = F.Season(h, true)
   if not season then return step end
   local sc = F.SeasonChar(season, key)
@@ -746,7 +757,7 @@ function F.OnQuestWindow(event)
   if step then
     if id then learnID(h, step, id, me and me.faction) end
     if step.optional then db.known[h.key .. ":" .. step.key] = true end
-    F.Confirm(h, "quest " .. title .. " offered")
+    F.ConfirmByQuest(h, "quest " .. title .. " offered")
   end
   F.CheckNPC()
 end
@@ -842,6 +853,20 @@ function F.FromDays(z)
 end
 
 -- Bags -----------------------------------------------------------------------------------------------------
+-- Bank, mail, trade and guild bank windows move items into the bags: a present taken out of one is not newly
+-- collected. While one is open, and for a short grace after it closes, bag gains only reset the baseline.
+F.MOVE_OPEN = { BANKFRAME_OPENED = "bank", MAIL_SHOW = "mail", TRADE_SHOW = "trade", GUILDBANKFRAME_OPENED = "guildbank" }
+F.MOVE_CLOSE = { BANKFRAME_CLOSED = "bank", MAIL_CLOSED = "mail", TRADE_CLOSED = "trade", GUILDBANKFRAME_CLOSED = "guildbank" }
+local function clock() return GetTime and num(GetTime()) or 0 end
+function F.BagsBusy() return next(session.windows) ~= nil or clock() < (session.bagGraceUntil or 0) end
+function F.OnMoveWindow(event)
+  if F.MOVE_OPEN[event] then session.windows[F.MOVE_OPEN[event]] = true
+  elseif F.MOVE_CLOSE[event] then
+    session.windows[F.MOVE_CLOSE[event]] = nil
+    session.bagGraceUntil = clock() + F.BAG_GRACE
+  end
+end
+
 local function itemCount(id)
   local f = api(C_Item, "GetItemCount")
   if not f or not id then return nil end
@@ -907,7 +932,9 @@ function F.ScanBags()
   -- A present counts as collected this season only when it newly appears in the bags while the game has
   -- confirmed the event: one already there at login (kept from last year, say) never counts.
   local base = session.bagPresents
-  if base then
+  local moved = F.BagsBusy() or session.bagsMoved
+  session.bagsMoved = nil
+  if base and not moved then
     for sk, g in pairs(got) do
       local w = F.Window(g.h)
       if not base[sk] and w and w.phase == "on" and w.confirmed then
@@ -1134,11 +1161,18 @@ function F.Slash(input)
     db.opts.remind = not db.opts.remind
     say("login reminder " .. (db.opts.remind and "on" or "off") .. ".")
   elseif cmd == "hide" then
-    local t = F.Norm(rest)
+    -- Exact name (case ignored) first; the looser match (punctuation and accents dropped) only if none.
     local hit, matches = nil, {}
-    for k in pairs(db.chars) do
-      if F.Norm(k) == t then hit = k end
-      if F.Norm(k:match("^[^-]+")) == t then matches[#matches + 1] = k end
+    for pass = 1, 2 do
+      local fold = pass == 1 and function(v) return (str(v) or ""):lower() end or F.Norm
+      local t = fold(rest)
+      if t ~= "" then
+        for k in pairs(db.chars) do
+          if fold(k) == t then hit = k end
+          if fold(k:match("^[^-]+")) == t then matches[#matches + 1] = k end
+        end
+      end
+      if hit or #matches > 0 then break end
     end
     if not hit and #matches == 1 then hit = matches[1] end
     if not hit and #matches > 1 then
@@ -1161,7 +1195,8 @@ F.eventFrame = f
 for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "QUEST_ACCEPTED",
   "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE", "GOSSIP_SHOW", "QUEST_GREETING", "QUEST_DATA_LOAD_RESULT",
   "CALENDAR_UPDATE_EVENT_LIST", "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP", "PLAYER_REGEN_DISABLED",
-  "PLAYER_REGEN_ENABLED" }) do f:RegisterEvent(e) end
+  "PLAYER_REGEN_ENABLED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "MAIL_SHOW", "MAIL_CLOSED", "TRADE_SHOW", "TRADE_CLOSED",
+  "GUILDBANKFRAME_OPENED", "GUILDBANKFRAME_CLOSED", "PLAYER_ENTERING_WORLD" }) do f:RegisterEvent(e) end
 
 function F.OnEvent(_, event, ...)
   if hasSecret(...) then return end
@@ -1196,7 +1231,14 @@ function F.OnEvent(_, event, ...)
   elseif event == "CALENDAR_UPDATE_EVENT_LIST" then
     if session.calAsked and not InCombat() then F.ReadCalendar() end
   elseif event == "BAG_UPDATE_DELAYED" then
+    -- A change while a bank or mail window is open is a move, even if the scan runs after the grace.
+    if F.BagsBusy() then session.bagsMoved = true end
     F.MarkDirty("bags")
+  elseif event == "PLAYER_ENTERING_WORLD" then
+    -- a loading screen closes every bank, mail or trade window: a missed close event must not stop counting
+    if next(session.windows) ~= nil then session.windows = {}; session.bagGraceUntil = clock() + F.BAG_GRACE end
+  elseif F.MOVE_OPEN[event] or F.MOVE_CLOSE[event] then
+    F.OnMoveWindow(event)
   elseif event == "PLAYER_LEVEL_UP" then
     local lvl = num(...)
     if lvl and lvl >= 1 and lvl <= 200 then me.level = lvl; F.Changed("level") end

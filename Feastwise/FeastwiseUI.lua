@@ -7,6 +7,12 @@ local GREEN, GREY, GOLD, WHITE, ORANGE, TAN = "|cff40c040", "|cff909090", "|cffd
 local CELL = { done = GREEN .. "done|r", log = GOLD .. "log|r", open = ORANGE .. "open|r", low = GREY .. "low|r", unknown = GREY .. "?|r" }
 local WORD = { done = GREEN .. "done|r", log = GOLD .. "in the log|r", open = ORANGE .. "open|r", low = GREY .. "level too low|r", unknown = GREY .. "unknown|r" }
 F.CELL = CELL
+-- Another character's level is the one saved at its last login: it may have levelled since.
+local LOW_OLD = GREY .. "low*|r"
+function F.CellText(st, current)
+  if st == "low" and not current then return LOW_OLD end
+  return CELL[st] or ""
+end
 
 local function stamp() return time and time() or 0 end
 local function ago(t)
@@ -22,7 +28,11 @@ function F.BoardRows(h, w, onlyOpen)
   local steps = F.Steps(h, "quest")
   local presents = F.Steps(h, "present")
   local rows = {}
-  for _, ch in ipairs(F.Characters()) do
+  local chars = F.Characters()
+  -- Same name on two realms: show the realm too.
+  local count = {}
+  for _, ch in ipairs(chars) do local n = (ch.name or ""):lower(); count[n] = (count[n] or 0) + 1 end
+  for _, ch in ipairs(chars) do
     local sc = season and season.chars[ch.key] or {}
     local cells, open = {}, 0
     for i, s in ipairs(steps) do
@@ -33,7 +43,10 @@ function F.BoardRows(h, w, onlyOpen)
     local got = 0
     for _, p in ipairs(presents) do if F.State(h, p, ch.key, sc, w) == "done" then got = got + 1 end end
     if not onlyOpen or open > 0 then
-      rows[#rows + 1] = { key = ch.key, name = ch.name, level = ch.rec.level, cells = cells, open = open, gifts = got }
+      local name = ch.name
+      if count[(ch.name or ""):lower()] > 1 then name = ch.name .. "-" .. (ch.rec.realm or ch.key:match("%-(.+)$") or "?") end
+      rows[#rows + 1] = { key = ch.key, name = name, level = ch.rec.level, cells = cells, open = open, gifts = got,
+        current = ch.key == F.key, seen = ch.rec.seen }
     end
   end
   return rows, steps
@@ -47,7 +60,8 @@ function F.DetailLines(h, w, ck)
   for _, s in ipairs(F.Steps(h, "quest")) do
     local st, extra = F.State(h, s, ck, sc, w)
     local tail = ""
-    if st == "low" then tail = GREY .. string.format(" (guide: level %d)", s.level or 0) .. "|r"
+    if st == "low" then
+      tail = GREY .. string.format(" (guide: level %d%s)", s.level or 0, ck ~= F.key and "; as of last login" or "") .. "|r"
     elseif st == "log" and type(extra) == "table" then
       tail = string.format(" %d/%d%s", extra.have, extra.need, extra.complete and ", ready to hand in" or "")
     elseif st == "unknown" and extra then tail = GREY .. " (" .. extra .. ")|r" end
@@ -77,6 +91,17 @@ function F.DetailLines(h, w, ck)
   return out
 end
 
+-- The row tooltip: who it is, and how old an alt's level is.
+function F.RowTooltipLines(row)
+  local out = { row.key, "Level " .. (row.level or "?") }
+  if not row.current then
+    out[2] = out[2] .. ", as of the last login (" .. ago(row.seen) .. ")"
+    out[#out + 1] = "low* = level too low as of that login; it may have levelled since."
+  end
+  out[#out + 1] = "Click for details."
+  return out
+end
+
 local function getRow(i)
   local r = ui.rows[i]
   if r then return r end
@@ -85,6 +110,7 @@ local function getRow(i)
   r:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
   r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   r.name:SetPoint("LEFT", 2, 0); r.name:SetWidth(NAME_W - 4); r.name:SetJustifyH("LEFT")
+  if r.name.SetWordWrap then r.name:SetWordWrap(false) end   -- a long Name-Realm is cut, not wrapped over the next row
   r.cells = {}
   for c = 1, MAX_COLS do
     local fs = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -92,6 +118,15 @@ local function getRow(i)
     r.cells[c] = fs
   end
   r:SetScript("OnClick", function(self) if self.charKey then ui.selected = self.charKey; F.Refresh() end end)
+  r:SetScript("OnEnter", function(self)
+    if not self.row or not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    for i, l in ipairs(F.RowTooltipLines(self.row)) do
+      if i == 1 then GameTooltip:SetText(l) else GameTooltip:AddLine(l, 0.8, 0.8, 0.8, true) end
+    end
+    GameTooltip:Show()
+  end)
+  r:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
   ui.rows[i] = r
   return r
 end
@@ -111,12 +146,12 @@ function F.Refresh()
   local found = false
   for i, row in ipairs(rows) do
     local r = getRow(i)
-    r.charKey = row.key
+    r.charKey, r.row = row.key, row
     r:SetPoint("TOPLEFT", 0, -y); y = y + ROW_H
     if row.key == ui.selected then found = true end
     r.name:SetText((row.key == ui.selected and GOLD or WHITE) .. row.name .. "|r " .. GREY .. (row.level or "?") .. "|r")
     for c = 1, MAX_COLS do
-      if row.cells[c] then r.cells[c]:SetText(CELL[row.cells[c]])
+      if row.cells[c] then r.cells[c]:SetText(F.CellText(row.cells[c], row.current))
       elseif c == #steps + 1 then r.cells[c]:SetText(row.gifts > 0 and (GREEN .. row.gifts .. "|r") or CELL.unknown)
       else r.cells[c]:SetText("") end
     end
@@ -125,7 +160,8 @@ function F.Refresh()
   for j = #rows + 1, #ui.rows do ui.rows[j]:Hide() end
   ui.list:SetHeight(math.max(1, y))
   if #rows == 0 then
-    ui.empty:SetText(F.db.opts.onlyOpen and "No character has an open step (as far as the game has shown)." or "")
+    ui.empty:SetText(F.db.opts.onlyOpen and "No character has an open step (as far as the game has shown)."
+      or ("Every character is hidden. " .. F.CMD .. " hide <name> shows one again."))
   else ui.empty:SetText("") end
   if not found then ui.selected = (rows[1] and rows[1].key) or F.key end
   ui.detail:SetText(table.concat(F.DetailLines(h, w, ui.selected), "\n"))
@@ -190,7 +226,7 @@ function F.BuildUI()
   ui.filter:SetScript("OnClick", function() F.db.opts.onlyOpen = not F.db.opts.onlyOpen; F.Refresh() end)
   local legend = ui:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   legend:SetPoint("BOTTOMLEFT", 172, 16)
-  legend:SetText("done / log / open / low = level too low / ? = the game has not shown it")
+  legend:SetText("low = level too low (low*: as of the alt's last login), ? = not shown yet")
 
   ui:SetScript("OnShow", function() F.Refresh() end)
   ui:SetScript("OnHide", function()

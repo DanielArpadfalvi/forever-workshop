@@ -2,6 +2,15 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Feastwise 0.1.1 (2026-12-10)
+- An old Winter Veil quest in your log before the event no longer marks the event as started.
+- Presents taken out of the bank, mailbox or a trade no longer count as collected.
+- On the board, an alt's "low" now reads low* (level as of its last login, with a tooltip), and same-name characters on different realms show their realm.
+- /feast hide matches the exact name first, and the board says so when every character is hidden.
+
+## Update: Wayfarer Pack 1.14.1 (2026-12-10)
+- Feastwise 0.1.1.
+
 ## Update: Feastwise 0.1.0 (2026-12-10)
 - New addon. A Feast of Winter Veil checklist for every character: done, open, level too low or unknown, with a countdown to the end of the event, a shopping list with bag counts and one quiet reminder a day.
 - Forever's dates and quest IDs are not confirmed yet, so Feastwise labels them expected, trusts a quest only after the game shows it, and learns new IDs when you hand quests in. Read-only: it never accepts, hands in, opens, buys or posts anything.

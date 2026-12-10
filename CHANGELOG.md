@@ -2,6 +2,31 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Carrybook 0.1.1 (2026-12-10)
+- "Add group" no longer adds a group member whose name has not loaded yet as a customer called "Unknown"; it asks you to try again in a moment.
+- The crew split now says "1 share" correctly, and the description explains that a payment settles the current run before older debts.
+
+## Update: Loadward 0.1.1 (2026-12-10)
+- The change summary now reads "2 no longer load" instead of "2 no longer loads".
+
+## Update: Cooldowner 0.1.7 (2026-12-10)
+- Opening someone else's profession link no longer overwrites your own cooldown timers.
+- /cds is used only when no other addon has it (/cooldowner always works); damaged saved data is cleaned at login.
+
+## Update: Craftlore 0.2.5 (2026-12-10)
+- /craft now says "not enough data yet" for recipes with fewer than 3 crafts instead of a misleading 100% or 0%.
+- Viewing someone else's profession no longer changes your recorded skill; /craft is only claimed when free (/craftlore always works).
+
+## Update: Catchbook 0.1.4 (2026-12-10)
+- /catch <part of a name> lists the matching fish instead of picking one at random, and catches made during a loading screen are no longer filed under "?".
+- /catch is used only when no other addon has it (/catchbook always works).
+
+## Update: Ledger Pack 1.6.4 (2026-12-10)
+- Includes Carrybook 0.1.1, Loadward 0.1.1: see their notes above.
+
+## Update: Crafter Pack 1.4.1 (2026-12-10)
+- Includes Cooldowner 0.1.7, Craftlore 0.2.5, Catchbook 0.1.4: see their notes above.
+
 ## Update: Dustbag 0.1.3 (2026-12-10)
 - /dusty sell now sells at most 12 stacks at a time, so everything stays in buyback. Items whose price is not loaded yet show "value unknown", and keep picks the exact item name.
 - Also fixes "1 days", hardens saved data, and leaves /dusty alone if another addon uses it (/dustbag always works).

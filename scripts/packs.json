@@ -43,7 +43,7 @@
       "name": "Ledger Pack",
       "title": "Forever Workshop Ledger Pack",
       "summary": "Eight gold, bag and loot helpers in one download: income by source, merchant memory, trade log, expiring mail, bag space, supplies and drop rates.",
-      "version": "1.6.3",
+      "version": "1.6.4",
       "cf": 1860958,
       "addons": [
         "Goldflow",
@@ -67,7 +67,7 @@
       "name": "Crafter's Pack",
       "title": "Forever Workshop Crafter's Pack",
       "summary": "Four profession helpers in one download: crafting cooldowns on every character, a crafting log, fishing catch tables and skill cap reminders.",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "cf": 1860892,
       "addons": [
         "Cooldowner",

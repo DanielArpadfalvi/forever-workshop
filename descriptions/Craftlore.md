@@ -11,11 +11,12 @@
 - **No shipped guide:** recipe colors and leveling guides are estimates from the original game; Craftlore measures the real chance on Forever.
 
 ## Commands
-`/craft` · `/craft <recipe>` · `/craft forget` · `/craft help` (also `/craftlore`)
+`/craft` · `/craft <recipe>` · `/craft forget` · `/craft help` (also `/craftlore`; the short `/craft` is used only if no other addon has it)
 
 ## Notes
 - Only casts while a profession window is open count, so using a bandage or a potion does not.
-- Every profession is tracked, enchanting included (it has its own window in this client).
+- Every profession is tracked, enchanting included. Someone else's profession window (a chat link or a guild list) is not counted as yours.
+- A recipe needs at least three crafts near your skill before it gets a chance; fewer show as "not enough data yet".
 - No personal data is collected and nothing is sent anywhere. Free and open source (MIT).
 
 ## More from Forever Workshop

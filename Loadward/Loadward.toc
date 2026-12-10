@@ -2,7 +2,7 @@
 ## Title: Loadward
 ## Notes: Which of your addons changed since you last played this character? Turned on, new, updated, no longer loading, turned off or removed, with a reminder at the auction house, vendor and mailbox. Read-only.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: LoadwardDB
 ## SavedVariablesPerCharacter: LoadwardCharDB
 ## X-License: MIT

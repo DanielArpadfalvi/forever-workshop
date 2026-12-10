@@ -12,11 +12,11 @@ local function hasSecret(...)
 end
 Craftlore = {}
 local C = Craftlore
-C.VERSION = "0.2.4"
+C.VERSION = "0.2.5"
+C.MIN_CRAFTS = 3     -- crafts near a skill level before a chance is shown
 C.POINT_WINDOW = 3   -- seconds after a craft that a skill-up counts for it
 C.NEAR = 5           -- skill levels around yours used for the estimate
 
-local defaults = { recipes = {} }
 local pending        -- last craft: { name, rank, t }
 local tradeOpen, craftOpen = false, false
 
@@ -35,8 +35,25 @@ function C.ParseSkillUp(msg)
   if skill then return skill, tonumber(rank) end
 end
 
+-- Someone else's profession (a chat link, a guild member's list, an NPC crafter) shows their skill, not ours.
+-- An unreadable answer counts as "not ours" too.
+function C.ForeignWindow()
+  local U = C_TradeSkillUI
+  local checks = { U and U.IsTradeSkillLinked, U and U.IsTradeSkillGuild, U and U.IsNPCCrafting, IsTradeSkillLinked }
+  for i = 1, 4 do
+    local f = checks[i]
+    if f then
+      local ok, v = pcall(f)
+      if not ok or (issecretvalue and issecretvalue(v)) then return true end
+      if v then return true end
+    end
+  end
+  return false
+end
+
 -- Enchanting uses the craft window (GetCraftDisplaySkillLine), everything else the trade skill window.
 function C.CurrentSkill(kind)
+  if C.ForeignWindow() then return nil end
   if craftOpen and kind ~= "trade" and GetCraftDisplaySkillLine then
     local name, rank, max = GetCraftDisplaySkillLine()
     if name and name ~= "UNKNOWN" then return name, rank, max end
@@ -47,11 +64,12 @@ function C.CurrentSkill(kind)
     if not (U and U.GetBaseProfessionInfo) then return nil end
     local p = U.GetChildProfessionInfo and U.GetChildProfessionInfo()
     if not (p and p.professionName and p.professionName ~= "") then p = U.GetBaseProfessionInfo() end
-    if not (p and p.professionName and p.professionName ~= "") then return nil end
-    return p.professionName, p.skillLevel or 0, p.maxSkillLevel or 0
+    if not (p and type(p.professionName) == "string" and p.professionName ~= "") then return nil end
+    if type(p.skillLevel) ~= "number" or p.skillLevel <= 0 then return nil end   -- skill not known yet
+    return p.professionName, p.skillLevel, p.maxSkillLevel or 0
   end
   local name, rank, max = GetTradeSkillLine()
-  if not name or name == "UNKNOWN" then return nil end
+  if not name or name == "UNKNOWN" or type(rank) ~= "number" or rank <= 0 then return nil end
   return name, rank, max
 end
 
@@ -139,12 +157,15 @@ function C.Ranking(prof, rank)
   for name, r in pairs(C.db.recipes) do
     if r.prof == prof then
       local ch, n, ups = C.Chance(name, rank)
-      if ch then out[#out + 1] = { name = name, chance = ch, n = n, ups = ups } end
+      if ch then out[#out + 1] = { name = name, chance = ch, n = n, ups = ups, few = n < C.MIN_CRAFTS } end
     end
   end
+  -- recipes with too few crafts for a chance go last
   table.sort(out, function(a, b)
-    if a.chance ~= b.chance then return a.chance > b.chance end
-    return a.n > b.n
+    if a.few ~= b.few then return b.few end
+    if not a.few and a.chance ~= b.chance then return a.chance > b.chance end
+    if a.n ~= b.n then return a.n > b.n end
+    return a.name < b.name
   end)
   return out
 end
@@ -152,7 +173,11 @@ end
 local function pct(x) return math.floor(x * 100 + 0.5) .. "%" end
 C.Pct = pct
 
-local function help() print_("/craft  best recipes near your skill (open your profession first)  ·  /craft <recipe>  its history  ·  /craft forget") end
+C.cmd = "/craft"
+local function help()
+  local c = C.cmd
+  print_(c .. "  best recipes near your skill (open your profession first)  ·  " .. c .. " <recipe>  its history  ·  " .. c .. " forget")
+end
 
 function C.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
@@ -170,8 +195,12 @@ function C.Slash(msg)
     print_(string.format("%s %d: chance of a point per craft, from your crafts near this skill:", prof, rank))
     for i, e in ipairs(list) do
       if i > 8 then break end
-      local per = e.chance > 0 and string.format(", about %.1f crafts per point", 1 / e.chance) or ", no points lately"
-      print_(string.format("   %s: |cffffffff%s|r (%d of %d)%s", e.name, pct(e.chance), e.ups, e.n, per))
+      if e.few then
+        print_(string.format("   %s: not enough data yet (%d of %d)", e.name, e.ups, e.n))
+      else
+        local per = e.chance > 0 and string.format(", about %.1f crafts per point", 1 / e.chance) or ", no points lately"
+        print_(string.format("   %s: |cffffffff%s|r (%d of %d)%s", e.name, pct(e.chance), e.ups, e.n, per))
+      end
     end
   else
     -- an exact name wins; several partial matches are listed instead of picking one
@@ -223,11 +252,54 @@ function C.OnEvent(_, e, a1, a2, a3)
   end
 end
 
+local function count(v) return type(v) == "number" and v == v and v >= 0 and v < 1e9 and math.floor(v) or nil end
+-- Saved data is rebuilt from scratch: recipe -> { prof, at = { [skill] = { n, ups } } } with whole, sane numbers.
+function C.Sanitize(src)
+  local out = { recipes = {} }
+  if type(src) ~= "table" then return out end
+  if type(src.lastProf) == "string" and src.lastProf ~= "" and count(src.lastRank) and src.lastRank > 0 then
+    out.lastProf, out.lastRank = src.lastProf, count(src.lastRank)
+  end
+  if type(src.recipes) == "table" then
+    for name, r in pairs(src.recipes) do
+      if type(name) == "string" and name ~= "" and type(r) == "table" and type(r.prof) == "string" and r.prof ~= "" and type(r.at) == "table" then
+        local at, any = {}, false
+        for rank, b in pairs(r.at) do
+          local n, ups = type(b) == "table" and count(b.n), type(b) == "table" and count(b.ups)
+          if count(rank) and rank == math.floor(rank) and n and ups and n > 0 then
+            at[rank] = { n = n, ups = math.min(ups, n) }; any = true
+          end
+        end
+        if any then out.recipes[name] = { prof = r.prof, at = at } end
+      end
+    end
+  end
+  return out
+end
+
+-- Is a slash command already used by the game or another addon?
+function C.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "CRAFTLORE" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function C.Init()
-  CraftloreDB = CraftloreDB or {}
-  for k, v in pairs(defaults) do if CraftloreDB[k] == nil then CraftloreDB[k] = (type(v) == "table") and {} or v end end
+  CraftloreDB = C.Sanitize(CraftloreDB)
   C.db = CraftloreDB
-  SLASH_CRAFTLORE1 = "/craft"; SLASH_CRAFTLORE2 = "/craftlore"
+  -- the long form always; the short /craft only if nothing else uses it
+  SLASH_CRAFTLORE1 = "/craftlore"; SLASH_CRAFTLORE2 = nil
+  if not C.SlashTaken("/craft") then SLASH_CRAFTLORE2 = "/craft"; C.cmd = "/craft" else C.cmd = "/craftlore" end
   SlashCmdList.CRAFTLORE = C.Slash
 end
 

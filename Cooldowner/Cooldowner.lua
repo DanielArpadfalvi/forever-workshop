@@ -4,17 +4,33 @@
 -- lists them all. Account-wide; only recipes that have shown a cooldown are tracked.
 Cooldowner = {}
 local C = Cooldowner
-C.VERSION = "0.1.6"
+C.VERSION = "0.1.7"
 
-local defaults = { login = true, chars = {} }
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffb0e0a0Cooldowner|r " .. msg) end
 C.print = print_
 
 function C.Key() return (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?") end
 
+-- Someone else's profession (a chat link, a guild member's list, an NPC crafter) is not this character's: its
+-- recipes and cooldowns must not be stored as ours. An unreadable answer counts as "not ours" too.
+function C.ForeignWindow()
+  local U = C_TradeSkillUI
+  local checks = { U and U.IsTradeSkillLinked, U and U.IsTradeSkillGuild, U and U.IsNPCCrafting, IsTradeSkillLinked }
+  for i = 1, 4 do
+    local f = checks[i]
+    if f then
+      local ok, v = pcall(f)
+      if not ok or (issecretvalue and issecretvalue(v)) then return true end
+      if v then return true end
+    end
+  end
+  return false
+end
+
 -- Read the open trade skill (or craft) window and store cooldown recipes for this character.
 function C.Scan(now)
+  if C.ForeignWindow() then return 0 end
   now = now or time()
   local me = C.db.chars[C.Key()] or {}
   C.db.chars[C.Key()] = me
@@ -107,7 +123,7 @@ end
 -- part of a recipe name. Several matches are listed instead of one being deleted at random.
 function C.Forget(arg)
   local a = (arg or ""):lower()
-  if a == "" then print_("Forget what? /cds forget <character|recipe>"); return end
+  if a == "" then print_("Forget what? " .. C.cmd .. " forget <character|recipe>"); return end
   local chars, recipes = {}, {}
   for char in pairs(C.db.chars) do if char:lower() == a then chars[#chars + 1] = char end end
   if #chars == 0 then for char in pairs(C.db.chars) do if short(char):lower() == a then chars[#chars + 1] = char end end end
@@ -140,9 +156,11 @@ function C.Forget(arg)
   print_("Forgot " .. recipes[1][2] .. " on " .. table.concat(who, ", ") .. ".")
 end
 
+C.cmd = "/cds"
 local function help()
-  print_("/cds  all crafting cooldowns  ·  /cds login on|off  ·  /cds forget <character|recipe>")
-  print_("/cds off|on  pause or resume on this character (no login note; cooldowns are still noted quietly)")
+  local c = C.cmd
+  print_(c .. "  all crafting cooldowns  ·  " .. c .. " login on|off  ·  " .. c .. " forget <character|recipe>")
+  print_(c .. " off|on  pause or resume on this character (no login note; cooldowns are still noted quietly)")
 end
 
 function C.Slash(msg)
@@ -151,10 +169,10 @@ function C.Slash(msg)
   cmd = cmd:lower()
   if cmd == "help" then help()
   elseif cmd == "off" or cmd == "pause" then
-    CooldownerCharDB = CooldownerCharDB or {}; CooldownerCharDB.paused = true; print_("paused on this character; /cds on to resume.")
+    CooldownerCharDB = CooldownerCharDB or {}; CooldownerCharDB.paused = true; print_("paused on this character; " .. C.cmd .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then
     CooldownerCharDB = CooldownerCharDB or {}; CooldownerCharDB.paused = nil; print_("on: the login note is back.")
-  elseif cmd == "" and C.IsPaused() then print_("paused – /cds on to resume")
+  elseif cmd == "" and C.IsPaused() then print_("paused – " .. C.cmd .. " on to resume")
   elseif cmd == "login" then C.db.login = arg:lower() ~= "off"; print_("Login message " .. (C.db.login and "on" or "off"))
   elseif cmd == "forget" then C.Forget(arg)
   elseif cmd == "" then
@@ -188,11 +206,51 @@ function C.OnEvent(_, e, a1, a2)
   end
 end
 
+-- Saved data is rebuilt from scratch: only character names with recipe -> ready-time (a finite number) survive.
+function C.Sanitize(src)
+  local out = { login = true, chars = {} }
+  if type(src) ~= "table" then return out end
+  if src.login == false then out.login = false end
+  if type(src.chars) == "table" then
+    for char, list in pairs(src.chars) do
+      if type(char) == "string" and char ~= "" and type(list) == "table" then
+        local clean, any = {}, false
+        for recipe, at in pairs(list) do
+          if type(recipe) == "string" and recipe ~= "" and type(at) == "number" and at == at and at > -math.huge and at < math.huge then
+            clean[recipe] = at; any = true
+          end
+        end
+        if any then out.chars[char] = clean end
+      end
+    end
+  end
+  return out
+end
+
+-- Is a slash command already used by the game or another addon?
+function C.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "COOLDOWNER" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function C.Init()
-  CooldownerDB = CooldownerDB or {}
-  for k, v in pairs(defaults) do if CooldownerDB[k] == nil then CooldownerDB[k] = (type(v) == "table") and {} or v end end
+  CooldownerDB = C.Sanitize(CooldownerDB)
   C.db = CooldownerDB
-  SLASH_COOLDOWNER1 = "/cds"; SLASH_COOLDOWNER2 = "/cooldowner"
+  if type(CooldownerCharDB) ~= "table" then CooldownerCharDB = nil end
+  -- the long form always; the short /cds only if nothing else uses it
+  SLASH_COOLDOWNER1 = "/cooldowner"; SLASH_COOLDOWNER2 = nil
+  if not C.SlashTaken("/cds") then SLASH_COOLDOWNER2 = "/cds"; C.cmd = "/cds" else C.cmd = "/cooldowner" end
   SlashCmdList.COOLDOWNER = C.Slash
 end
 

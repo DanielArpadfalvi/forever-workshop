@@ -6,7 +6,7 @@
 -- you again. Nothing is traded, invited or sent on its own: whispers and the price line go out only from a button.
 Carrybook = {}
 local C = Carrybook
-C.VERSION = "0.1.0"
+C.VERSION = "0.1.1"
 C.MAX_RUNS = 150          -- kept per character (oldest closed runs drop first)
 C.MAX_CUSTOMERS = 40
 C.MAX_CREW = 8
@@ -181,9 +181,12 @@ function C.Lower(s)
   end))
 end
 
+-- "Unknown" is the client's placeholder for a name that has not loaded yet: unreadable, never a player.
+local function placeholder(n) return n == rawget(_G, "UNKNOWNOBJECT") or n == "Unknown" end
+C.Placeholder = placeholder
 local function unitName(unit)
   local n, r = call(rawget(_G, "UnitName"), unit)
-  if isSecret(n) or isSecret(r) then return nil end
+  if isSecret(n) or isSecret(r) or placeholder(n) then return nil end
   return C.NameKey(n, r)
 end
 C.UnitNameKey = unitName
@@ -842,7 +845,7 @@ end
 function C.TradeSnapshot()
   local n, r = call(rawget(_G, "UnitName"), "NPC")
   local display, key
-  if not isSecret(n) and not isSecret(r) then display, key = C.NameKey(n, r) end
+  if not isSecret(n) and not isSecret(r) and not placeholder(n) then display, key = C.NameKey(n, r) end
   if not key and trade.snap then display, key = trade.snap.name, trade.snap.key end
   local gave, got = tradeMoney(rawget(_G, "GetPlayerTradeMoney")), tradeMoney(rawget(_G, "GetTargetTradeMoney"))
   trade.snap = { name = display, key = key, gave = gave or 0, got = got or 0, unreadable = (gave == nil or got == nil) }
@@ -1112,7 +1115,7 @@ function C.SplitLines(run)
   local s = C.Split(run)
   if not s then return { "No run is open or recently ended." } end
   if #s.rows == 0 then return { "No crew in this run; everything collected (" .. C.Money(s.pot) .. ") is yours." } end
-  local out = { "Split of " .. C.Money(s.pot) .. " collected in " .. s.run.label .. (s.run.stop and " (ended)" or "") .. ", " .. s.total .. " shares:" }
+  local out = { "Split of " .. C.Money(s.pot) .. " collected in " .. s.run.label .. (s.run.stop and " (ended)" or "") .. ", " .. s.total .. (s.total == 1 and " share:" or " shares:") }
   for _, r in ipairs(s.rows) do
     local tail = r.owe > 0 and ("pay " .. C.Money(r.owe)) or (r.owe < 0 and (C.Money(-r.owe) .. " more than the share already") or "settled")
     out[#out + 1] = "  " .. r.name .. " (" .. r.share .. "): " .. C.Money(r.due) .. ", " .. tail

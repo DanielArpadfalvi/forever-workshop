@@ -12,7 +12,7 @@
 -- combat log, no cursor, no protected calls. Nothing opens in combat; nothing is said in chat at login unless you ask.
 Loadward = {}
 local L = Loadward
-L.VERSION = "0.1.0"
+L.VERSION = "0.1.1"
 L.MAX_ADDONS = 1000       -- addons read per scan (a sanity bound; more than this and the scan counts as unreadable)
 L.MAX_KEEP = L.MAX_ADDONS -- addons kept per character baseline (all a scan may read, or the rest reads as "new")
 L.MAX_CHARS = 60          -- characters kept
@@ -418,7 +418,13 @@ function L.SummaryLine(rows)
   if not rows or #rows == 0 then return "no addon changes since " .. since .. " on this character." end
   local c = L.CountByKind(rows)
   local parts = {}
-  for _, k in ipairs(L.KINDS) do if c[k] then parts[#parts + 1] = c[k] .. " " .. L.KIND_LABEL[k]:lower() end end
+  for _, k in ipairs(L.KINDS) do
+    if c[k] then
+      -- "2 no longer load", not "2 no longer loads"
+      local label = (k == "fails" and c[k] ~= 1) and "no longer load" or L.KIND_LABEL[k]:lower()
+      parts[#parts + 1] = c[k] .. " " .. label
+    end
+  end
   return plural(#rows, "addon") .. " changed since " .. since .. " on this character: " .. table.concat(parts, ", ") .. "."
 end
 

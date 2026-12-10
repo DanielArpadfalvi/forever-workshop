@@ -10,7 +10,7 @@
 - **Zones:** `/catch zones` lists every zone you fished in.
 
 ## Commands
-`/catch` · `/catch <item>` · `/catch zones` · `/catch tooltip on|off` · `/catch forget` · `/catch help` (also `/catchbook`)
+`/catch` · `/catch <item>` · `/catch zones` · `/catch tooltip on|off` · `/catch forget` · `/catch help` (also `/catchbook`; the short `/catch` is used only if no other addon has it)
 
 ## Notes
 - Only fishing loot is counted, using the game's own check.

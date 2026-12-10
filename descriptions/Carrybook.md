@@ -11,7 +11,7 @@ Since the dungeon XP change, level 60s on WoW: Forever sell "quest runs" through
 - **Trades count by themselves:** when a trade with a customer completes, the gold is booked as a payment (or a refund when you give gold back). Only completed trades count: a cancelled trade, or one the game did not confirm, writes nothing. Items in a trade are left alone.
 - **Who still owes:** the window shows each customer's price, what they paid and what is open. Paid in part, paid in full, or paid above the price, each at a glance.
 - **Left with money open:** when a customer has been out of your group for 20 seconds with money still open, you get one line. Zoning, a reload or you leaving the group yourself never counts as them leaving.
-- **Old debts:** money still open after a run ends is remembered. When that player joins your group again, one line tells you how much and for what. A later trade from them settles the oldest debt first.
+- **Old debts:** money still open after a run ends is remembered. When that player joins your group again, one line tells you how much and for what. A later trade from them pays what is open in the current run first, then their oldest debt.
 - **Crew split:** add the players who carry with you and their share; Carrybook shows what each one is due from what the customers paid, and gold you hand them is booked as their payout.
 - **Polite reminders, only on your click:** the Remind button whispers one customer what is open ("15g as agreed, 7g 50s received, 7g 50s still open"). Post price puts your price line in party or instance chat. Nothing is ever sent by itself.
 - **History and averages:** what each service brought in, per run and per hour, once you have at least three runs of it.

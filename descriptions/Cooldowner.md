@@ -9,11 +9,11 @@
 - **Tidy up:** `/cds forget <character|recipe>` removes old entries.
 
 ## Commands
-`/cds` · `/cds login on|off` · `/cds forget <character|recipe>` · `/cds help` (also `/cooldowner`)
+`/cds` · `/cds login on|off` · `/cds forget <character|recipe>` · `/cds off|on` · `/cds help` (also `/cooldowner`; the short `/cds` is used only if no other addon has it)
 
 ## Notes
 - Open each character's profession window once so Cooldowner knows their recipes.
-- Only recipes that have shown a cooldown are tracked. Nothing is sent to anyone. Account-wide. Free and open source (MIT).
+- Only recipes that have shown a cooldown are tracked. Someone else's profession window (a chat link or a guild list) is not stored as yours. Nothing is sent to anyone. Account-wide. Free and open source (MIT).
 
 ## More from Forever Workshop
 Small, free addons for Forever: Edgewise · Selfcheck · Logkeeper · Roomwise · Catchbook · Breather · Packwise · Rollbook · Pugbook · Pathwise · Supplywise · Dustbag · Grindwise · Craftlore · Repwise · Townlore · Rarelore · Lootlore · Vendorwise · Muster · Watchers Ledger · Slotwatch · Pacekeeper · Doorcheck · Trainwise · Second Wind · Ding Diary · Questscribe · Questmates · EscortCheck · Good Company · Hearthglow · Postcards · Wanderlust · Epitaph · Clown Suit · RollCall · Accents · Real-Life Buffs · Voicebox · Podium · Recipe Pocket · Mailroom · Haul · Talk Keys

@@ -9,10 +9,10 @@
 - **From here:** `/fly` lists the known flights from your current (or last) flight master, shortest first.
 
 ## Commands
-`/fly` · `/fly announce on|off` · `/fly forget` · `/fly help` (also `/flightbook`)
+`/fly` · `/fly announce on|off` · `/fly forget` · `/fly off|on` · `/fly help` (also `/flightbook`; only `/flightbook` if another addon already uses `/fly`)
 
 ## Notes
-- Flights interrupted by a loading screen are not stored.
+- Flights interrupted by a loading screen or ended by an early landing are not stored.
 - Nothing is sent to anyone. Account-wide. Free and open source (MIT).
 
 ## More from Forever Workshop

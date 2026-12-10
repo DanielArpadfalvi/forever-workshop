@@ -4,12 +4,14 @@
 -- clean step list out of the game for your notes, your guild or a guide site. Nothing is sent anywhere.
 Questscribe = {}
 local Q = Questscribe
-Q.VERSION = "0.2.3"
+Q.VERSION = "0.2.4"
 Q.MIN_SECS = 30     -- shorter accept-to-turn-in times are not used for XP per minute
 Q.MAX_LOG = 400
 Q.NPC_SECS = 60     -- the NPC you talked to counts for a quest accepted or turned in within this time
 Q.CLOSE_GRACE = 3   -- ...but only this long after its window closed (accepting closes it a moment before the event)
 Q.MAX_TIMERS = 60
+Q.MAX_STEPS = 400   -- entries kept per chain
+Q.MAX_CHAINS = 100
 
 local defaults = { log = {}, chains = {}, active = nil, quests = {}, timers = {} }
 local acceptedAt = {}  -- quest id -> GetTime() of accepting; saved as played seconds at logout, so /reload keeps it
@@ -79,7 +81,10 @@ function Q.Add(kind, id, extra)
   while #Q.db.log > Q.MAX_LOG do table.remove(Q.db.log, 1) end
   if Q.db.active then
     local ch = Q.db.chains[Q.db.active]
-    if ch then table.insert(ch.steps, e) end
+    if ch then
+      table.insert(ch.steps, e)
+      while #ch.steps > Q.MAX_STEPS do table.remove(ch.steps, 1) end
+    end
   end
   if Q.Refresh then Q.Refresh() end
   return e
@@ -211,8 +216,9 @@ function Q.ChainNames()
 end
 
 local function help()
-  print_("/scribe  window  ·  /scribe start <name>  ·  /scribe stop  ·  /scribe export [name]  ·  /scribe chains  ·  /scribe fast [all]  ·  /scribe delete <name>  ·  /scribe clear")
-  print_("/scribe off  pause Questscribe on this character (no recording)  ·  /scribe on  resume")
+  local c = Q.CMD or "/questscribe"
+  print_((("/scribe  window  ·  /scribe start <name>  ·  /scribe stop  ·  /scribe export [name]  ·  /scribe chains  ·  /scribe fast [all]  ·  /scribe delete <name>  ·  /scribe clear"):gsub("/scribe", c)))
+  print_((("/scribe off  pause Questscribe on this character (no recording)  ·  /scribe on  resume"):gsub("/scribe", c)))
 end
 
 function Q.Slash(msg)
@@ -306,15 +312,90 @@ function Q.LoadTimers()
   Q.db.timers[key] = nil
 end
 
+-- Saved entries are checked on load: a damaged or edited file must not break the window, the export or /scribe fast.
+local function cleanEntry(e)
+  if type(e) ~= "table" or not num(e.id) or (e.kind ~= "accept" and e.kind ~= "turnin") then return nil end
+  local out = { kind = e.kind, id = e.id, title = str(e.title), npc = str(e.npc), zone = str(e.zone), sub = str(e.sub),
+    x = num(e.x), y = num(e.y), level = num(e.level) or 0, t = num(e.t), xp = num(e.xp), money = num(e.money), secs = num(e.secs) }
+  if not (out.x and out.y) then out.x, out.y = nil, nil end
+  return out
+end
+
+local function cleanList(list, max)
+  local out = {}
+  if type(list) ~= "table" then return out end
+  for _, e in ipairs(list) do local c = cleanEntry(e); if c then out[#out + 1] = c end end
+  while #out > max do table.remove(out, 1) end
+  return out
+end
+
+function Q.Sanitize(db)
+  local out = { log = cleanList(db.log, Q.MAX_LOG), chains = {}, quests = {}, timers = {} }
+  local n = 0
+  if type(db.chains) == "table" then
+    for name, ch in pairs(db.chains) do
+      if str(name) and type(ch) == "table" and n < Q.MAX_CHAINS then
+        n = n + 1
+        out.chains[name] = { name = name, steps = cleanList(ch.steps, Q.MAX_STEPS), started = num(ch.started) }
+      end
+    end
+  end
+  if type(db.quests) == "table" then
+    for id, q in pairs(db.quests) do
+      if num(id) and type(q) == "table" and type(q.runs) == "table" then
+        local runs = {}
+        for _, r in ipairs(q.runs) do
+          if type(r) == "table" and num(r.secs) and num(r.xp) and num(r.level) then
+            runs[#runs + 1] = { secs = r.secs, xp = r.xp, level = r.level }
+          end
+        end
+        while #runs > 3 do table.remove(runs, 1) end
+        if #runs > 0 then out.quests[id] = { title = str(q.title), runs = runs } end
+      end
+    end
+  end
+  if type(db.timers) == "table" then
+    for key, list in pairs(db.timers) do
+      if str(key) and type(list) == "table" then
+        local t, c = {}, 0
+        for id, secs in pairs(list) do
+          if num(id) and num(secs) and secs >= 0 and c < Q.MAX_TIMERS then t[id] = secs; c = c + 1 end
+        end
+        if c > 0 then out.timers[key] = t end
+      end
+    end
+  end
+  if str(db.active) and out.chains[db.active] then out.active = db.active end
+  return out
+end
+
+-- Is a slash command free (not used by the game or another addon)?
+function Q.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= Q.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "QUESTSCRIBE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function Q.Init()
-  QuestscribeDB = QuestscribeDB or {}
-  for k, v in pairs(defaults) do if QuestscribeDB[k] == nil and v ~= nil then QuestscribeDB[k] = (type(v) == "table") and {} or v end end
+  if type(QuestscribeDB) ~= "table" then QuestscribeDB = {} end
+  QuestscribeDB = Q.Sanitize(QuestscribeDB)
   Q.db = QuestscribeDB
   if type(QuestscribeCharDB) ~= "table" then QuestscribeCharDB = {} end
   Q.LoadTimers()
-  if Q.db.active and not Q.db.chains[Q.db.active] then Q.db.active = nil end
-  if Q.db.active and not Q.Paused() then print_("Still recording \"" .. Q.db.active .. "\". /scribe stop when done.") end
-  SLASH_QUESTSCRIBE1 = "/scribe"; SLASH_QUESTSCRIBE2 = "/questscribe"
+  -- quiet login: a chain still being recorded shows in the window, not in chat
+  -- /questscribe always; the short /scribe only when nothing else uses it
+  SLASH_QUESTSCRIBE1 = "/questscribe"
+  if Q.SlashFree("/scribe") then SLASH_QUESTSCRIBE2 = "/scribe"; Q.CMD = "/scribe" else SLASH_QUESTSCRIBE2 = nil; Q.CMD = "/questscribe" end
   SlashCmdList.QUESTSCRIBE = Q.Slash
 end
 

@@ -14,7 +14,7 @@ local function hasSecret(...)
 end
 DingDiary = {}
 local D = DingDiary
-D.VERSION = "0.1.7"
+D.VERSION = "0.1.8"
 
 local defaults = { card = true, chars = {} }
 
@@ -197,7 +197,7 @@ end
 function D.ShareLine(p)
   local parts = { string.format("[Ding Diary] Level %d in %s", p.level + 1, D.Span(p.played)) }
   if p.xp > 0 then parts[#parts + 1] = string.format("%d%% from quests", math.floor(questShare(p) * 100 + 0.5)) end
-  parts[#parts + 1] = p.deaths == 0 and "no deaths" or (p.deaths .. " deaths")
+  parts[#parts + 1] = p.deaths == 0 and "no deaths" or (p.deaths == 1 and "1 death" or (p.deaths .. " deaths"))
   if #p.zoneOrder > 0 then parts[#parts + 1] = p.zoneOrder[1] end
   return table.concat(parts, ", ")
 end
@@ -230,18 +230,38 @@ function D.OnLevelUp(newLevel)
   lastMoney = GetMoney and GetMoney() or lastMoney
 end
 
+-- The group's own channel: INSTANCE_CHAT in an instance-only group (dungeon finder, battleground), else RAID or PARTY.
+function D.GroupChannel()
+  if not IsInGroup() then return nil end
+  local inst, home = LE_PARTY_CATEGORY_INSTANCE, LE_PARTY_CATEGORY_HOME
+  if inst and home and IsInGroup(inst) and not IsInGroup(home) then return "INSTANCE_CHAT" end
+  return IsInRaid() and "RAID" or "PARTY"
+end
+
+-- Chat is locked during some encounters on the 12.x client.
+local function lockdown()
+  local f = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  if not f then return false end
+  local ok, v = pcall(f)
+  return ok and v == true
+end
+
 function D.Post(kind)
   local c = D.Char()
   local p = c.history[#c.history]
   if not p then print_("No level finished yet."); return end
-  kind = kind or (IsInGroup() and (IsInRaid() and "RAID" or "PARTY") or (IsInGuild and IsInGuild() and "GUILD"))
+  if kind == "PARTY" or kind == "RAID" then kind = D.GroupChannel() or kind end
+  kind = kind or D.GroupChannel() or (IsInGuild and IsInGuild() and "GUILD")
   if not kind then print_("Join a group or a guild to share."); return end
-  SendChatMessage(D.ShareLine(p), kind)
+  if lockdown() then print_("Chat is locked during this encounter. Try again after the fight."); return end
+  local ok = pcall(SendChatMessage, D.ShareLine(p), kind)
+  if not ok then print_("Could not post to chat right now.") end
 end
 
 local function help()
-  print_("/diary  window  ·  /diary last  ·  /diary now  ·  /diary share [guild|party]  ·  /diary card on|off")
-  print_("/diary off | on  pause or resume the level-up card on this character (the diary keeps writing quietly)")
+  local c = D.CMD or "/dingdiary"
+  print_((("/diary  window  ·  /diary last  ·  /diary now  ·  /diary share [guild|party]  ·  /diary card on|off"):gsub("/diary", c)))
+  print_((("/diary off | on  pause or resume the level-up card on this character (the diary keeps writing quietly)"):gsub("/diary", c)))
 end
 
 function D.Slash(msg)
@@ -295,15 +315,73 @@ function D.OnEvent(_, e, ...)
   end
 end
 
+-- Saved pages are checked on load: a damaged or edited file must not break the card, the window or a level up.
+local function n0(v) if type(v) == "number" and v == v and v >= 0 and v < 1e12 then return v end return 0 end
+function D.CleanPage(p)
+  if type(p) ~= "table" or type(p.level) ~= "number" or p.level ~= p.level or p.level < 1 or p.level > 200 then return nil end
+  local out = newPage(math.floor(p.level))
+  for _, k in ipairs({ "played", "xp", "questXP", "quests", "deaths", "gold" }) do out[k] = n0(p[k]) end
+  out.started = type(p.started) == "number" and p.started or out.started
+  out.finished = type(p.finished) == "number" and p.finished or nil
+  out.partial = p.partial and true or nil
+  out.skipped = type(p.skipped) == "number" and p.skipped or nil
+  if type(p.zoneOrder) == "table" then
+    for _, z in ipairs(p.zoneOrder) do
+      if type(z) == "string" and z ~= "" and not out.zones[z] and #out.zoneOrder < 30 then out.zones[z] = true; table.insert(out.zoneOrder, z) end
+    end
+  end
+  if type(p.dungeons) == "table" then
+    local nd = 0
+    for name in pairs(p.dungeons) do if type(name) == "string" and nd < 30 then out.dungeons[name] = true; nd = nd + 1 end end
+  end
+  return out
+end
+
+function D.Sanitize(db)
+  local out = { card = db.card ~= false, chars = {} }
+  if type(db.chars) == "table" then
+    for key, c in pairs(db.chars) do
+      if type(key) == "string" and type(c) == "table" then
+        local h = {}
+        if type(c.history) == "table" then
+          for _, p in ipairs(c.history) do local cp = D.CleanPage(p); if cp then h[#h + 1] = cp end end
+        end
+        while #h > 200 do table.remove(h, 1) end
+        out.chars[key] = { history = h, page = D.CleanPage(c.page), paused = c.paused and true or nil }
+      end
+    end
+  end
+  return out
+end
+
+-- Is a slash command free (not used by the game or another addon)?
+function D.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= D.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "DINGDIARY" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function D.Init()
-  DingDiaryDB = DingDiaryDB or {}
-  for k, v in pairs(defaults) do if DingDiaryDB[k] == nil then DingDiaryDB[k] = (type(v) == "table") and {} or v end end
+  if type(DingDiaryDB) ~= "table" then DingDiaryDB = {} end
+  DingDiaryDB = D.Sanitize(DingDiaryDB)
   D.db = DingDiaryDB
   D.Char(true)
   D.Snapshot()
   lastTick = GetTime()
   if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(30, D.Tick) end
-  SLASH_DINGDIARY1 = "/diary"; SLASH_DINGDIARY2 = "/dingdiary"
+  -- /dingdiary always; the short /diary only when nothing else uses it
+  SLASH_DINGDIARY1 = "/dingdiary"
+  if D.SlashFree("/diary") then SLASH_DINGDIARY2 = "/diary"; D.CMD = "/diary" else SLASH_DINGDIARY2 = nil; D.CMD = "/dingdiary" end
   SlashCmdList.DINGDIARY = D.Slash
 end
 

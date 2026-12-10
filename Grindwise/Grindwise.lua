@@ -3,8 +3,11 @@
 -- measured from when you targeted it alive to its death. Stored per creature and per your level, account-wide.
 -- /grind ranks creatures by experience per minute of fighting and says how many kills are left to your next level.
 -- The Forever client hides some event payloads ("secret" values); events carrying one are skipped.
--- 12.x moved this to GameRulesUtil; the global is the classic path.
+-- 12.x moved this to GameRulesUtil; the global is the classic path. Forever's cap is 60 even where the engine says 80.
+local LEVEL_CAP = 60
 local function AtMaxLevel()
+  local okl, lvl = pcall(UnitLevel, "player")
+  if okl and type(lvl) == "number" and not (issecretvalue and issecretvalue(lvl)) and lvl >= LEVEL_CAP then return true end
   local f = (GameRulesUtil and GameRulesUtil.IsPlayerAtEffectiveMaxLevel) or IsPlayerAtEffectiveMaxLevel
   if not f then return false end
   local ok, r = pcall(f)
@@ -19,7 +22,7 @@ local function hasSecret(...)
 end
 Grindwise = {}
 local G = Grindwise
-G.VERSION = "0.1.4"
+G.VERSION = "0.1.5"
 G.MAX_FIGHT = 300     -- longer "fights" (you wandered off) are not timed
 
 local defaults = { mobs = {} }
@@ -145,13 +148,16 @@ function G.Find(text)
   return nil, found
 end
 
+local function plural(n, one, many) return string.format("%d %s", n, n == 1 and one or many) end
+G.plural = plural
+
 function G.Line(s, left)
-  local kills = left and string.format(", %d kills to level", math.ceil(left / s.xp)) or ""
+  local kills = left and (", " .. plural(math.ceil(left / s.xp), "kill", "kills") .. " to level") or ""
   local pm = s.perMin and string.format(", %d xp/min (%ds fights)", math.floor(s.perMin + 0.5), math.floor(s.fight + 0.5)) or ""
   return string.format("%s: %d xp%s%s", s.name, math.floor(s.xp + 0.5), pm, kills)
 end
 
-local function help() print_("/grind  best creatures at your level  ·  /grind <creature>  its numbers  ·  /grind forget <creature>|all") end
+local function help() print_((("/grind  best creatures at your level  ·  /grind <creature>  its numbers  ·  /grind forget <creature>|all"):gsub("/grind", G.CMD or "/grind"))) end
 
 function G.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
@@ -159,7 +165,7 @@ function G.Slash(msg)
   local plevel = UnitLevel("player")
   if cmd == "help" then help()
   elseif cmd == "forget all" then G.db.mobs = {}; print_("Forgot all kills.")
-  elseif cmd == "forget" then print_("Forget what? /grind forget <creature>, or /grind forget all for everything.")
+  elseif cmd == "forget" then print_((("Forget what? /grind forget <creature>, or /grind forget all for everything."):gsub("/grind", G.CMD or "/grind")))
   elseif cmd:match("^forget ") then
     local found, several = G.Find(text:sub(8))
     if found then G.db.mobs[found] = nil; print_("Forgot " .. found .. ".")
@@ -187,7 +193,7 @@ function G.Slash(msg)
     end
     if not found then print_("No kills of \"" .. text .. "\" recorded."); return end
     local s = G.At(found, plevel)
-    if s then print_(G.Line(s, G.Left()) .. string.format(" (%d kills at level %d)", s.kills, s.level))
+    if s then print_(G.Line(s, G.Left()) .. string.format(" (%s at level %d)", plural(s.kills, "kill", "kills"), s.level))
     else
       local levels = {}
       for l in pairs(G.db.mobs[found].at) do levels[#levels + 1] = l end
@@ -215,11 +221,55 @@ function G.OnEvent(_, e, a1)
   end
 end
 
+-- Saved kills, cleaned into a fresh table: creature name -> level 1-60 -> whole, non-negative counts.
+local function count(v) if type(v) == "number" and v == v and v >= 0 and v < 2^31 then return v end end
+function G.Clean(mobs)
+  local out = {}
+  if type(mobs) ~= "table" then return out end
+  for name, m in pairs(mobs) do
+    if type(name) == "string" and name ~= "" and type(m) == "table" and type(m.at) == "table" then
+      local at = {}
+      for lvl, b in pairs(m.at) do
+        if type(lvl) == "number" and lvl >= 1 and lvl <= LEVEL_CAP and lvl == math.floor(lvl) and type(b) == "table" then
+          local kills, xp, fights, secs = count(b.kills), count(b.xp), count(b.fights), count(b.secs)
+          if kills and xp and fights and secs and kills >= 1 and xp > 0 then
+            kills, fights = math.floor(kills), math.floor(fights)
+            if fights == 0 or secs <= 0 then fights, secs = 0, 0 end
+            at[lvl] = { kills = kills, xp = xp, fights = fights, secs = secs }
+          end
+        end
+      end
+      if next(at) then out[name] = { at = at, zone = type(m.zone) == "string" and m.zone or nil } end
+    end
+  end
+  return out
+end
+
+-- Is a slash command free (not used by the game or another addon)?
+function G.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= G.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "GRINDWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function G.Init()
-  GrindwiseDB = GrindwiseDB or {}
+  if type(GrindwiseDB) ~= "table" then GrindwiseDB = {} end
   for k, v in pairs(defaults) do if GrindwiseDB[k] == nil then GrindwiseDB[k] = (type(v) == "table") and {} or v end end
+  GrindwiseDB.mobs = G.Clean(GrindwiseDB.mobs)
   G.db = GrindwiseDB
-  SLASH_GRINDWISE1 = "/grind"; SLASH_GRINDWISE2 = "/grindwise"
+  -- /grindwise always; the short /grind only when nothing else uses it
+  SLASH_GRINDWISE1 = "/grindwise"
+  if G.SlashFree("/grind") then SLASH_GRINDWISE2 = "/grind"; G.CMD = "/grind" else SLASH_GRINDWISE2 = nil; G.CMD = "/grindwise" end
   SlashCmdList.GRINDWISE = G.Slash
 end
 

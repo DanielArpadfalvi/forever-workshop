@@ -4,10 +4,10 @@
 -- your level, and how far your corpse is, with a rough run time. It never clicks anything for you.
 SecondWind = {}
 local S = SecondWind
-S.VERSION = "0.1.3"
+S.VERSION = "0.1.4"
 S.LOSS = 0.25        -- durability lost on every equipped item
 S.GHOST_SPEED = 7    -- yards per second, rough
-S.LOW = 0.2          -- below this share the item shows yellow/red in the game
+S.LOW = 0.2          -- at or below this share a damaged item shows yellow in the game (red is broken)
 
 local defaults = { announce = true, auto = true, deaths = 0, runs = 0, healers = 0, rezzes = 0 }
 S.SICKNESS_ID = 15007
@@ -108,7 +108,9 @@ function S.Compare()
   -- Recommendation: run back unless the run is clearly longer than the sickness and nothing would break.
   if not dist then r.advice = "unknown"
   elseif #d.broken > 0 then r.advice = "run"
-  elseif r.sick == 0 and #d.low == 0 then r.advice = (r.run > 60) and "healer" or "run"
+  elseif r.sick == 0 then
+    -- no sickness: the healer only costs durability, worth it for a long run when nothing turns yellow
+    r.advice = (#d.low == 0 and r.run > 60) and "healer" or "run"
   elseif r.run > r.sick * 60 then r.advice = "healer"
   else r.advice = "run" end
   return r
@@ -135,7 +137,7 @@ function S.Lines()
   end
   lines[#lines + 1] = string.format("  Durability %d%% -> |cffffd060%d%%|r", r.dur.pctNow, r.dur.pctAfter)
   if #r.dur.broken > 0 then lines[#lines + 1] = "  |cffff7060Would break: " .. itemList(r.dur.broken, 4) .. "|r" end
-  if #r.dur.low > 0 then lines[#lines + 1] = "  |cffffd060Would turn red: " .. itemList(r.dur.low, 4) .. "|r" end
+  if #r.dur.low > 0 then lines[#lines + 1] = "  |cffffd060Would turn yellow: " .. itemList(r.dur.low, 4) .. "|r" end
   lines[#lines + 1] = "|cffffffffCorpse run|r"
   if r.dist then
     lines[#lines + 1] = string.format("  %d yards, about %s", math.floor(r.dist + 0.5), span(r.run))
@@ -154,7 +156,7 @@ function S.Summary()
   parts[#parts + 1] = r.sick > 0 and (r.sick .. " min sickness") or "no sickness"
   parts[#parts + 1] = string.format("durability %d%% -> %d%%", r.dur.pctNow, r.dur.pctAfter)
   if #r.dur.broken > 0 then parts[#parts + 1] = "|cffff7060breaks " .. itemList(r.dur.broken, 3) .. "|r" end
-  if #r.dur.low > 0 then parts[#parts + 1] = "red: " .. itemList(r.dur.low, 3) end
+  if #r.dur.low > 0 then parts[#parts + 1] = "yellow: " .. itemList(r.dur.low, 3) end
   local corpse = r.dist and string.format("corpse %d yd (~%s)", math.floor(r.dist + 0.5), span(r.run)) or "corpse distance unknown"
   local adv = r.advice == "run" and " Run back." or (r.advice == "healer" and " Spirit healer is faster." or "")
   return "Spirit healer: " .. table.concat(parts, ", ") .. ". " .. corpse .. "." .. adv, r
@@ -163,9 +165,12 @@ end
 -- Paused on this character (/wind off): deaths are still counted quietly, but nothing is shown or said.
 function S.Paused() return S.char ~= nil and S.char.paused == true end
 
+-- the command the player can type: /wind, or /secondwind when another addon owns /wind
+local function c(text) return (text:gsub("/wind", S.CMD or "/wind")) end
+
 local function help()
-  print_("/wind  window  ·  /wind check  ·  /wind stats  ·  /wind announce on|off")
-  print_("/wind off|on  pause on this character  ·  /wind auto off|on  open the card at the spirit healer by itself")
+  print_(c("/wind  window  ·  /wind check  ·  /wind stats  ·  /wind announce on|off"))
+  print_(c("/wind off|on  pause on this character  ·  /wind auto off|on  open the card at the spirit healer by itself"))
 end
 
 function S.Slash(msg)
@@ -173,11 +178,11 @@ function S.Slash(msg)
   if cmd == "off" or cmd == "pause" then
     S.char.paused = true
     if S.Hide then S.Hide() end
-    print_("Paused on this character. /wind on to resume.")
+    print_(c("Paused on this character. /wind on to resume."))
   elseif cmd == "on" or cmd == "resume" then S.char.paused = nil; print_("On again.")
   elseif cmd == "auto" then
-    S.db.auto = arg ~= "off"; print_("Card at the spirit healer " .. (S.db.auto and "opens by itself" or "only with /wind"))
-  elseif cmd == "" and S.Paused() then print_("Paused – /wind on to resume.")
+    S.db.auto = arg ~= "off"; print_(c("Card at the spirit healer " .. (S.db.auto and "opens by itself" or "only with /wind")))
+  elseif cmd == "" and S.Paused() then print_(c("Paused – /wind on to resume."))
   elseif cmd == "" then if S.Toggle then S.Toggle() end
   elseif cmd == "check" then print_((S.Summary()))
   elseif cmd == "stats" then
@@ -282,18 +287,43 @@ function S.OnEvent(_, e, ...)
   end
 end
 
+-- Is a slash command free (not used by the game or another addon)?
+function S.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= S.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "SECONDWIND" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function S.Init()
-  SecondWindDB = SecondWindDB or {}
-  for k, v in pairs(defaults) do if SecondWindDB[k] == nil then SecondWindDB[k] = v end end
+  if type(SecondWindDB) ~= "table" then SecondWindDB = {} end
+  -- saved values of the wrong type (a damaged file) fall back to the defaults; counts are whole and not negative
+  for k, v in pairs(defaults) do
+    local cur = SecondWindDB[k]
+    if type(cur) ~= type(v) or (type(v) == "number" and (cur ~= cur or cur < 0 or cur >= 2^31)) then SecondWindDB[k] = v
+    elseif type(v) == "number" then SecondWindDB[k] = math.floor(cur) end
+  end
   S.db = SecondWindDB
-  SecondWindCharDB = SecondWindCharDB or {}
+  if type(SecondWindCharDB) ~= "table" then SecondWindCharDB = {} end
+  if SecondWindCharDB.paused ~= true then SecondWindCharDB.paused = nil end
   S.char = SecondWindCharDB
   if hooksecurefunc and AcceptResurrect and not S.hooked then
     S.hooked = true
     hooksecurefunc("AcceptResurrect", function() S.acceptedAt = GetTime() end)
     if DeclineResurrect then hooksecurefunc("DeclineResurrect", function() S.rezAt = nil end) end
   end
-  SLASH_SECONDWIND1 = "/wind"; SLASH_SECONDWIND2 = "/secondwind"
+  -- /secondwind always; the short /wind only when nothing else uses it
+  SLASH_SECONDWIND1 = "/secondwind"
+  if S.SlashFree("/wind") then SLASH_SECONDWIND2 = "/wind"; S.CMD = "/wind" else SLASH_SECONDWIND2 = nil; S.CMD = "/secondwind" end
   SlashCmdList.SECONDWIND = S.Slash
 end
 

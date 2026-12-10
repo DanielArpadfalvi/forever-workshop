@@ -2,6 +2,33 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Questscribe 0.2.4 (2026-12-10)
+- No chat line at login while a chain is recording; the window shows it.
+- Saved data is checked and capped on load, so a damaged file cannot break the export. /scribe is used only if free (/questscribe always works).
+
+## Update: Questmates 0.1.3 (2026-12-10)
+- Only accepts quest data from current group members on group channels, works in dungeon-finder groups and never sends during an encounter's chat lockdown.
+- A log still arriving shows as "no answer yet" instead of marking quests missing; cross-realm members and players who left are handled, and /qm is used only if free.
+
+## Update: DingDiary 0.1.8 (2026-12-10)
+- /diary share uses instance chat in dungeon-finder groups, waits out encounter chat lockdown and never errors.
+- It says "1 death", checks saved data on load, and uses /diary only if free (/dingdiary always works).
+
+## Update: Flightbook 0.1.4 (2026-12-10)
+- Flight times now also show when you hover a destination on the classic-style flight map; early landings and damaged saved data no longer spoil route times.
+- Take-off is timed from the moment you lift off, and /fly is only claimed if no other addon uses it (/flightbook always works).
+
+## Update: SecondWind 0.1.4 (2026-12-10)
+- No more "spirit healer is faster" for short corpse runs at level 10 or below; low-durability items are now called yellow, as in the game.
+- Hiding the UI with Alt+Z no longer counts as closing the card, damaged saved data is repaired, and /wind is only claimed if free (/secondwind always works).
+
+## Update: Grindwise 0.1.5 (2026-12-10)
+- At level 60 Grindwise no longer shows experience to go, and "1 kill" reads correctly.
+- Damaged saved data is cleaned on login, and /grind is only claimed if free (/grindwise always works).
+
+## Update: Wayfarer Pack 1.13.1 (2026-12-10)
+- Includes Questscribe 0.2.4, Questmates 0.1.3, DingDiary 0.1.8, Flightbook 0.1.4, SecondWind 0.1.4, Grindwise 0.1.5: see their notes above.
+
 ## Update: Recapwise 0.1.3 (2026-12-10)
 - No more errors when the game hides combat numbers; the recap now says when numbers were hidden instead of guessing.
 - Releasing your spirit after a /reload no longer records a fake death, Share works in instance groups and waits out chat lockdown, and /recap is only claimed when free (/recapwise always works).

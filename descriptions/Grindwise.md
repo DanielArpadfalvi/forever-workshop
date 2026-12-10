@@ -10,12 +10,12 @@
 - **Account-wide:** all your characters add to the same numbers.
 
 ## Commands
-`/grind` · `/grind <creature>` · `/grind forget` · `/grind help` (also `/grindwise`)
+`/grind` · `/grind <creature>` · `/grind forget <creature>|all` · `/grind help` (also `/grindwise`; only `/grindwise` if another addon already uses `/grind`)
 
 ## Notes
 - Creatures killed without targeting them (area damage) count for experience but not for fight time.
 - Kills in a group are not counted: the experience is split, which would drag the solo numbers down.
-- Rested bonus is part of the experience the game reports, so rested kills look better.
+- The rested bonus is taken off: each creature's own experience is stored, so rested kills do not make it look better, and "kills to level" does not count on rested experience.
 - No personal data is collected and nothing is sent anywhere. Free and open source (MIT).
 
 ## More from Forever Workshop

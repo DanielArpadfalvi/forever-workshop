@@ -25,7 +25,11 @@ function S.CreateUI()
   tinsert(UISpecialFrames, "SecondWindFrame")
   ui:SetScript("OnShow", function() S.Refresh() end)
   -- closed by the player (the X, Esc or /wind): not opened again by itself until the next death
-  ui:SetScript("OnHide", function() if not S.hiding then S.dismissed = true end end)
+  -- Alt+Z (hiding the whole interface) also fires OnHide: that is not the player closing the card
+  ui:SetScript("OnHide", function()
+    if S.hiding or (UIParent and UIParent.IsShown and not UIParent:IsShown()) then return end
+    S.dismissed = true
+  end)
   local title = ui:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   title:SetPoint("TOPLEFT", 12, -10); title:SetText("Second Wind")
   local close = CreateFrame("Button", nil, ui, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT", 0, 0)

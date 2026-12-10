@@ -2,7 +2,7 @@
 ## Title: Grindwise
 ## Notes: Which creature gives the most experience per minute at your level? Measured from your own kills, with kills left to level.
 ## Author: Forever Workshop
-## Version: 0.1.4
+## Version: 0.1.5
 ## SavedVariables: GrindwiseDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/grindwise

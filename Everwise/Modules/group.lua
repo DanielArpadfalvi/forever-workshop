@@ -492,7 +492,13 @@ local function schedule()
     local left = a.deadline - now
     a.fired = type(a.fired) == "table" and a.fired or {}
     for _, mark in ipairs(M.MARKS) do
-      if left > mark and not a.fired[mark] then EW:After("group:mark", left - mark, function() M.OnMark(mark) end); break end
+      -- the server repeats its line exactly on the minute ("Shutdown in 10:00"): a repeat that lands right on a mark (or
+      -- a second past it) still gets that mark; a notice (or a countdown by hand) that starts at the mark does not repeat
+      -- itself with it. A mark held for combat or the quiet seconds is not scheduled again.
+      local edge = (num(a.len) and a.len > mark) and 2 or 0
+      if left > mark - edge and not a.fired[mark] and mark ~= session.pendingMark and mark ~= session.quietMark then
+        EW:After("group:mark", left - mark, function() M.OnMark(mark) end); break
+      end
     end
     EW:After("group:end", math.max(0, left + M.AFTER_END), function() M.Finish("online") end)
   else
@@ -514,7 +520,7 @@ function M.Finish(how, now)
   if not a then return false end
   now = num(now) or Wall()
   M.g.active = nil
-  session.pendingMark = nil
+  session.pendingMark, session.quietMark = nil, nil
   EW:Cancel("group:mark"); EW:Cancel("group:end"); EW:Cancel("group:markq")
   if not a.manual then
     local h = M.g.history
@@ -601,7 +607,7 @@ function M.OnNotice(n, now)
     -- new (a countdown set by hand is replaced by the server's)
     M.g.active = { kind = n.kind, first = now, deadline = deadline, len = n.secs, text = n.text }
   end
-  session.pendingMark = nil
+  session.pendingMark, session.quietMark = nil, nil
   schedule()
   local top = M.TopAdvice(now)
   EW:Notify("group", "countdown", string.format("%s in %s.%s", what, M.Mins(n.secs), top and (" " .. top[1]) or ""), "low")
@@ -633,7 +639,8 @@ function M.OnMark(mark)
   if EW:InCombat() then session.pendingMark = mark; schedule(); return end
   session.pendingMark = nil
   if EW:InQuiet() then
-    EW:After("group:markq", math.max(0, (EW.quietUntil or 0) - EW.Now()) + 0.5, function() M.OnMark(mark) end)
+    session.quietMark = mark
+    EW:After("group:markq", math.max(0, (EW.quietUntil or 0) - EW.Now()) + 0.5, function() session.quietMark = nil; M.OnMark(mark) end)
     schedule()
     return
   end
@@ -642,7 +649,9 @@ function M.OnMark(mark)
   a.fired[mark] = true
   local what = a.kind == "restart" and "Server restart" or "Server shutdown"
   if a.manual then what = "Your shutdown countdown" end
-  local text = what .. " in " .. M.Mins(left) .. "."
+  -- the clock has whole seconds: a mark on time can read a second short ("in 9 min" at the 10-minute mark)
+  local shown = (left >= mark - 5) and math.max(left, mark) or left
+  local text = what .. " in " .. M.Mins(shown) .. "."
   if mark == M.REMIND then text = text .. " Logging out yourself now is the safe choice." end
   EW:Notify("group", "countdown", text, "high")
   schedule()
@@ -658,7 +667,7 @@ function M.SetManual(minutes, now)
   now = num(now) or Wall()
   minutes = math.floor(minutes)
   M.g.active = { kind = "shutdown", first = now, deadline = now + minutes * 60, len = minutes * 60, manual = true, text = "set by you" }
-  session.pendingMark = nil
+  session.pendingMark, session.quietMark = nil, nil
   schedule()
   EW:Changed("group")
   return true
@@ -669,7 +678,7 @@ function M.Clear(now)
   if not a then return false end
   if a.manual then
     M.g.active = nil
-    session.pendingMark = nil
+    session.pendingMark, session.quietMark = nil, nil
     EW:Cancel("group:mark"); EW:Cancel("group:end"); EW:Cancel("group:markq")
     EW:Changed("group")
     return true
@@ -814,7 +823,7 @@ function M:OnEnable()
   M.CheckGroup(true)   -- the group you log in with is not news
 end
 
-function M:OnDisable() session.pendingMark = nil end
+function M:OnDisable() session.pendingMark, session.quietMark = nil, nil end
 
 -- Summary, window, slash ---------------------------------------------------------------------------------------------------
 function M:Summary()

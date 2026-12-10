@@ -2,7 +2,7 @@
 ## Title: Everwise
 ## Notes: One window for daily play: XP per hour and level log, quest items, durability, bag space, money, mail, professions, group and all your characters.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/everwise
 ## SavedVariables: EverwiseDB

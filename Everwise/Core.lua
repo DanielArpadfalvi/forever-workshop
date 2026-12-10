@@ -9,7 +9,7 @@ if type(EW) ~= "table" then
 end
 ADDON = (type(ADDON) == "string" and ADDON ~= "") and ADDON or "Everwise"
 EW.ADDON = ADDON
-EW.VERSION = "0.1.0"
+EW.VERSION = "0.1.1"
 EW.MAX_LEVEL = 60          -- this realm's cap, whatever GetMaxPlayerLevel says
 EW.QUIET = 10              -- seconds after login and every loading screen with no chat output
 EW.CHAT_GAP = 3            -- at most one chat line per this many seconds

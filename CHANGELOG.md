@@ -2,6 +2,17 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Closewise 0.1.1 (2026-12-10)
+- The 10, 5, 2 and 1 minute warnings now play even when the server's own "Shutdown in 10:00" line arrives a moment before them, and the 2-minute reminder no longer says "1 min".
+- A dungeon visit cut by a shutdown no longer counts toward your usual time when another character logged in first. The log now reads "back 12 min later".
+
+## Update: Everwise 0.1.1 (2026-12-10)
+- The server-shutdown notices at 10, 5, 2 and 1 minute now come even when the server's own line arrives right on the minute, and they no longer read a minute short ("in 9 min").
+- A warning held back by combat or a loading screen now waits quietly instead of re-arming itself many times a second.
+
+## Update: Party Pack 1.12.5 (2026-12-10)
+- Includes Closewise 0.1.1: see its notes above.
+
 ## Update: Resistwise 0.1.1 (2026-12-10)
 - Druids are no longer offered polearms.
 - /resist is only claimed when no other addon uses it (/resistwise always works).

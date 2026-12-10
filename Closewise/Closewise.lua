@@ -11,7 +11,7 @@
 -- ever sends is the "Tell group" button, on your click. Nothing opens in combat; a quiet login.
 Closewise = {}
 local C = Closewise
-C.VERSION = "0.1.0"
+C.VERSION = "0.1.1"
 C.MAX_EPISODES = 100        -- notice log rows kept (account-wide)
 C.MAX_SAMPLES = 20          -- visit lengths kept per instance
 C.MAX_INSTANCES = 80        -- instances kept
@@ -277,8 +277,11 @@ local function schedule()
     local left = a.deadline - now
     a.fired = type(a.fired) == "table" and a.fired or {}
     for _, mark in ipairs(C.MARKS) do
-      -- a repeat that nudges the deadline by a second must not warn twice
-      if left > mark and not a.fired[mark] then after(left - mark, function() if token == session.token then C.OnMark(mark) end end) end
+      -- a repeat that nudges the deadline by a second must not warn twice. The server repeats its line exactly on the
+      -- minute ("Shutdown in 10:00"): a repeat that lands right on a mark (or a second past it) still gets that mark.
+      -- A notice (or a countdown set by hand) that starts at the mark does not repeat itself with it.
+      local edge = (num(a.len) and a.len > mark) and 2 or 0
+      if left > mark - edge and not a.fired[mark] then after(left - mark, function() if token == session.token then C.OnMark(mark) end end) end
     end
     after(left + C.AFTER_END, function() if token == session.token then C.Finish("online") end end)
   else
@@ -412,7 +415,9 @@ function C.OnMark(mark)
   a.fired[mark] = true
   if db.opts.sound then C.PlayAlert() end
   if mark == C.REMIND and db.opts.remind then
-    say((C.Active().kind == "restart" and "server restart" or "server shutdown") .. " in " .. C.Mins(left) ..
+    -- the clock has whole seconds: a mark on time can read a second short ("in 1 min" at the 2-minute mark)
+    local shown = (left >= mark - 5) and math.max(left, mark) or left
+    say((C.Active().kind == "restart" and "server restart" or "server shutdown") .. " in " .. C.Mins(shown) ..
       ". Logging out yourself now is the safe choice.")
   end
   C.Changed("mark")
@@ -488,10 +493,22 @@ local function addSample(key, name, dur)
   while #r.s > C.MAX_SAMPLES do table.remove(r.s, 1) end
 end
 
+-- A visit a shutdown ended: the logged shutdown came while you were last seen inside, or within half an hour after you
+-- logged out there. This also catches the shutdown that another character logged first (it logs it at its own login).
+local function cutByShutdown(v, endAt)
+  for _, e in ipairs(db and db.history or {}) do
+    local d = num(e.deadline)
+    if e.how == "ended" and d and d >= (num(v.start) or 0) and d >= endAt - C.AFTER_END and d <= endAt + C.CONTINUE then return true end
+  end
+  return false
+end
+C.CutByShutdown = cutByShutdown
+
 local function closeVisit(v, endAt)
   if type(v) ~= "table" then return end
-  local dur = (num(endAt) or 0) - (num(v.start) or 0)
-  if not v.cut and dur >= C.MIN_RUN and dur <= C.MAX_RUN and (v.kind == "party" or v.kind == "raid") then
+  endAt = num(endAt) or 0
+  local dur = endAt - (num(v.start) or 0)
+  if not v.cut and dur >= C.MIN_RUN and not cutByShutdown(v, endAt) and dur <= C.MAX_RUN and (v.kind == "party" or v.kind == "raid") then
     addSample(v.key, v.name, dur)
   end
 end
@@ -721,7 +738,7 @@ function C.EpisodeLine(e)
     elseif d >= -30 then s = s .. "; you were online until it" end
   end
   if e.how == "ended" and e.back and e.deadline and e.back > e.deadline then
-    s = s .. "; back in " .. C.Mins(e.back - e.deadline) .. " later"
+    s = s .. "; back " .. C.Mins(e.back - e.deadline) .. " later"
   end
   return s
 end

@@ -2,7 +2,7 @@
 ## Title: Closewise
 ## Notes: The server is shutting down: how long is left, and what still fits? A countdown that stays on screen, your usual time for the dungeon you are in, your Hearthstone, queues and rested XP, plus a log of every shutdown notice. Read-only.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: ClosewiseDB
 ## SavedVariablesPerCharacter: ClosewiseCharDB
 ## X-License: MIT

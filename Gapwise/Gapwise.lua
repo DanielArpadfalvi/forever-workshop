@@ -10,10 +10,12 @@
 -- Nothing is sent unless you click a button; nothing runs in combat except quiet bookkeeping.
 Gapwise = {}
 local C = Gapwise
-C.VERSION = "0.1.2"
+C.VERSION = "0.1.3"
 C.GAP = 12                 -- Forever: kill XP is nullified when a member is MORE than this many levels above the enemy
 C.MIN_SEEN = 8             -- learned enemy levels needed before a dungeon's own range replaces the guide range
 C.MAX_MOBS = 3000          -- remembered enemy names (oldest dropped first)
+C.MAX_INST_NAMES = 200     -- distinct enemy names remembered per dungeon (enough to count C.MIN_SEEN)
+C.QUIET = 10               -- seconds after login or /reload in which the group warning stays silent
 
 -- Classic dungeon enemy level ranges (trash to last boss) as a starting point. Forever reworked some dungeons;
 -- the range Gapwise sees inside a dungeon replaces these once it has enough enemies.
@@ -257,7 +259,13 @@ function C.Range(d)
   if not d then return nil end
   local seen = C.db and d.id and C.db.inst[d.id]
   local guide = d.id and BY_ID[d.id] or (d.lo and d)
-  if seen and seen.n >= C.MIN_SEEN then return { lo = seen.lo, hi = seen.hi, src = "seen", n = seen.n } end
+  if seen and seen.n >= C.MIN_SEEN then
+    -- the enemies seen so far are often only the first rooms: the guide's last boss level stays the top until a
+    -- stronger enemy is seen (otherwise a few early trash mobs could turn "some kills give XP" into "none do")
+    local hi = seen.hi
+    if guide and guide.hi and guide.hi > hi then hi = guide.hi end
+    return { lo = seen.lo, hi = hi, src = "seen", n = seen.n }
+  end
   if guide and guide.lo then return { lo = guide.lo, hi = guide.hi, src = "guide" } end
   if seen and seen.n > 0 then return { lo = seen.lo, hi = seen.hi, src = "few", n = seen.n } end
   return nil
@@ -336,11 +344,13 @@ function C.SeeUnit(unit)
   local ctx = C.Context()
   if ctx.instance and ctx.id then
     local s = db.inst[ctx.id]
-    if not s then s = { lo = level, hi = level, n = 0 }; db.inst[ctx.id] = s end
+    if not s then s = { lo = level, hi = level, n = 0, names = {} }; db.inst[ctx.id] = s end
+    s.names = s.names or {}
     s.name, s.kind = ctx.name or s.name, ctx.kind
     if level < s.lo then s.lo = level end
     if level > s.hi then s.hi = level end
-    s.n = s.n + 1
+    -- n counts different enemies: hovering or re-targeting the same one does not make the range "seen"
+    if not s.names[name] and s.n < C.MAX_INST_NAMES then s.names[name] = true; s.n = s.n + 1 end
   end
   return true
 end
@@ -571,6 +581,9 @@ end
 -- silent: remember the situation without saying anything (login and /reload stay quiet).
 function C.CheckGroup(silent)
   if C.IsPaused() or not C.db or not C.db.notify then return nil end
+  -- quiet window after login and /reload: the roster and levels arrive in pieces, events come in any order
+  local t = GetTime and GetTime()
+  if type(t) == "number" and C.quietUntil and t < C.quietUntil then silent = true end
   local members = C.Roster()
   if #members < 2 then alerted = {}; return nil end
   local top = highest(members)
@@ -741,21 +754,87 @@ end
 ---------------------------------------------------------------------------------------------------------------
 -- Events
 ---------------------------------------------------------------------------------------------------------------
+local function isNum(v) return type(v) == "number" and v == v and v > -1e9 and v < 1e12 end
+
+-- SavedVariables are checked on load: wrong types are dropped, sizes capped (a fresh table is built).
+function C.Sanitize(db)
+  if type(db) ~= "table" then db = {} end
+  local out = {}
+  out.notify = db.notify ~= false
+  out.tooltip = (db.tooltip == "group" or db.tooltip == "always" or db.tooltip == "off") and db.tooltip or defaults.tooltip
+  out.mobs, out.mobCount = {}, 0
+  for name, m in pairs(type(db.mobs) == "table" and db.mobs or {}) do
+    if type(name) == "string" and name ~= "" and #name <= 80 and type(m) == "table" and isNum(m.lo) and isNum(m.hi)
+      and m.lo > 0 and m.hi >= m.lo then
+      out.mobs[name] = { lo = math.floor(m.lo), hi = math.floor(m.hi), e = m.e and 1 or nil, t = isNum(m.t) and m.t or 0 }
+      out.mobCount = out.mobCount + 1
+    end
+  end
+  out.inst = {}
+  for id, s in pairs(type(db.inst) == "table" and db.inst or {}) do
+    if isNum(id) and type(s) == "table" and isNum(s.lo) and isNum(s.hi) and isNum(s.n) and s.lo > 0 and s.hi >= s.lo and s.n > 0 then
+      local e = { lo = math.floor(s.lo), hi = math.floor(s.hi), names = {}, n = 0,
+        name = type(s.name) == "string" and s.name:sub(1, 80) or nil, kind = (s.kind == "raid" or s.kind == "party") and s.kind or nil }
+      if type(s.names) == "table" then
+        for n in pairs(s.names) do
+          if type(n) == "string" and e.n < C.MAX_INST_NAMES then e.names[n] = true; e.n = e.n + 1 end
+        end
+      else
+        e.n = 1   -- older versions counted sightings, not enemies: count again from here
+      end
+      if e.n > 0 then out.inst[id] = e end
+    end
+  end
+  out.stats = {}
+  for key, b in pairs(type(db.stats) == "table" and db.stats or {}) do
+    if BUCKET_TEXT[key] and type(b) == "table" and isNum(b.n) and isNum(b.got) and isNum(b.solo) and isNum(b.model)
+      and b.n > 0 and b.got >= 0 and b.solo >= 0 and b.model >= 0 then
+      out.stats[key] = { n = b.n, got = b.got, solo = b.solo, model = b.model }
+    end
+  end
+  out.unmatched = isNum(db.unmatched) and db.unmatched >= 0 and math.floor(db.unmatched) or 0
+  local p = db.pos
+  if type(p) == "table" and type(p[1]) == "string" and (p[2] == nil or type(p[2]) == "string") and isNum(p[3] or 0) and isNum(p[4] or 0) then
+    out.pos = { p[1], p[2], p[3], p[4] }
+  end
+  return out
+end
+
 function C.Init()
-  GapwiseDB = GapwiseDB or {}
-  for k, v in pairs(defaults) do if GapwiseDB[k] == nil then GapwiseDB[k] = v end end
-  GapwiseDB.mobs = GapwiseDB.mobs or {}
-  GapwiseDB.inst = GapwiseDB.inst or {}
-  GapwiseDB.stats = GapwiseDB.stats or {}
+  GapwiseDB = C.Sanitize(GapwiseDB)
   C.db = GapwiseDB
-  GapwiseCharDB = GapwiseCharDB or {}
-  SLASH_GAPWISE1 = "/gap"; SLASH_GAPWISE2 = "/gapwise"
+  if C.db.mobCount > C.MAX_MOBS then C.PruneMobs() end
+  if type(GapwiseCharDB) ~= "table" then GapwiseCharDB = {} end
+  -- /gapwise always; the short /gap only when nothing else uses it
+  SLASH_GAPWISE1 = "/gapwise"
+  if C.SlashFree("/gap") then SLASH_GAPWISE2 = "/gap"; C.CMD = "/gap" else SLASH_GAPWISE2 = nil; C.CMD = "/gapwise" end
   SlashCmdList.GAPWISE = C.Slash
   if C.InitUI then C.InitUI() end
 end
 
+-- Is a slash command free (not used by the game or another addon)?
+function C.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= C.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "GAPWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or secret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function C.OnEvent(_, e, a1, a2)
   if e == "PLAYER_LOGIN" then C.Init(); return end
+  if e == "PLAYER_ENTERING_WORLD" and (a1 or a2) and not secret(a1, a2) then
+    local t = GetTime and GetTime()
+    if type(t) == "number" then C.quietUntil = t + C.QUIET end
+  end
   if not C.db then return end
   if e == "PLAYER_REGEN_ENABLED" then C.Flush()
   elseif e == "CHAT_MSG_COMBAT_XP_GAIN" then C.OnXP(a1)

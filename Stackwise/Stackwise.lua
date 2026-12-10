@@ -10,7 +10,7 @@
 -- Effects and amounts are read from the client's own tooltips. Nothing is sent unless you press Share.
 Stackwise = {}
 local S = Stackwise
-S.VERSION = "0.1.1"
+S.VERSION = "0.1.2"
 S.SETTLE = 1.2          -- seconds after a use before the stats are compared
 S.FOOD_WAIT = 40        -- seconds to wait for Well Fed after you start eating
 S.LOG_MAX = 40
@@ -218,7 +218,10 @@ function S.Classify(id, name, use)
   if id and S.BLASTED[id] then return "blasted" end
   if id and S.SPECIAL[id] then return "special" end
   if id and S.ALCOHOL[id] then return "alcohol" end
-  if n:find("flask", 1, true) then return "flask" end
+  -- drinks named "Flask of ..." (Flask of Stormwind Tawny: "A typical alcoholic beverage.") are alcohol, and the
+  -- reagents Flask of Oil / Flask of Mojo have no "Use:" line: neither is a flask
+  if u:find("drunk", 1, true) or u:find("alcohol", 1, true) then return "alcohol" end
+  if n:find("flask", 1, true) then return u ~= "" and "flask" or nil end
   if u:find("well fed", 1, true) then return "food" end
   if n:find("^scroll of ") then return "scroll" end
   if n:find("^juju ") then return "juju" end
@@ -226,7 +229,6 @@ function S.Classify(id, name, use)
   if n:find("potion", 1, true) then return "potion" end
   if n:find("healthstone", 1, true) or n:find("demonic rune", 1, true) or n:find("dark rune", 1, true)
     or n:find("thistle tea", 1, true) or n:find("^mana %a+$") then return "regen" end
-  if u:find("drunk", 1, true) or u:find("alcohol", 1, true) then return "alcohol" end
   return nil
 end
 
@@ -1204,13 +1206,26 @@ function S.Init()
   end
   db.rules = type(db.rules) == "table" and db.rules or {}
   for k, r in pairs(db.rules) do
-    local a, b, stat = type(k) == "string" and k:match("^(%a+)%+(%a+):(%a+)$")
-    if not a or type(r) ~= "table" or not S.CATS[a] or not S.CATS[b] or not S.STAT_LABEL[stat] then db.rules[k] = nil end
+    -- ("x and k:match()" would keep only the first capture and drop every learned rule on load)
+    local a, b, stat
+    if type(k) == "string" then a, b, stat = k:match("^(%a+)%+(%a+):(%a+)$") end
+    if not a or type(r) ~= "table" or not S.CATS[a] or not S.CATS[b] or not S.STAT_LABEL[stat] then db.rules[k] = nil
+    else
+      -- counters are compared as numbers everywhere: anything else is dropped, not compared
+      r.stack = (type(r.stack) == "number" and r.stack == r.stack and r.stack >= 0) and math.floor(r.stack) or 0
+      r.high = (type(r.high) == "number" and r.high == r.high and r.high >= 0) and math.floor(r.high) or 0
+      if r.at ~= nil and type(r.at) ~= "number" then r.at = nil end
+    end
   end
   StackwiseCharDB = type(StackwiseCharDB) == "table" and StackwiseCharDB or {}
   me = StackwiseCharDB
   me.log = type(me.log) == "table" and me.log or {}
-  for i = #me.log, 1, -1 do if type(me.log[i]) ~= "table" then table.remove(me.log, i) end end
+  for i = #me.log, 1, -1 do
+    local e = me.log[i]
+    -- date("%H:%M", e.at) and the receipt text need a number and a string
+    if type(e) ~= "table" or type(e.at) ~= "number" or type(e.text) ~= "string" then table.remove(me.log, i) end
+  end
+  while #me.log > S.LOG_MAX do table.remove(me.log) end
   S.db, S.me = db, me
 end
 
@@ -1331,12 +1346,31 @@ function S.InstallTooltip()
   end
 end
 
+-- Is a slash command free (not used by the game or another addon)?
+function S.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= S.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "STACKWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or isSecret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function S.OnEvent(_, event, ...)
   if event == "ADDON_LOADED" then
     local name = ...
     if isSecret(name) or name ~= "Stackwise" then return end
     S.Init()
-    SLASH_STACKWISE1 = "/stackwise"; SLASH_STACKWISE2 = "/stk"
+    -- /stackwise always; the short /stk only when nothing else uses it
+    SLASH_STACKWISE1 = "/stackwise"
+    if S.SlashFree("/stk") then SLASH_STACKWISE2 = "/stk" else SLASH_STACKWISE2 = nil end
     SlashCmdList.STACKWISE = S.Slash
     S.InstallTooltip()
     return

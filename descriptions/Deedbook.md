@@ -3,7 +3,8 @@
 **Keeps a record of what your addons do in your name: every whisper, invite, trade, chat-channel post, mail and deleted item. Each entry says which addon did it, to whom, and whether you clicked first or the addon acted on its own. When an addon follows the pattern of chat-scanning bots, Deedbook puts a quiet note in chat.**
 
 WoW: Forever players are getting silenced and suspended for automated whispers and invites. Players ask on the forums "I'm auto-inviting people, which addon is it?" and nobody can answer. Fishing, summoning and profession-request addons all make people ask "can this get me banned?". The game's own "an AddOn was blocked" message often names the wrong addon. Deedbook sends nothing and blocks nothing. It watches the outgoing actions and writes down who called them.
-
+
+
 ## What it does
 - **Records each action your addons take in your name:** whispers (including Battle.net), /say, /yell, emotes, channel posts (by channel name, for example Trade), group invites and invite requests, kicks, leader and loot changes, group accepts, trades, gold put in a trade, mail, mail deletions and returns, destroyed items, guild invites, friend, ignore and /who, duels, summons, resurrections, auction bids, instance resets and logouts.
 - **Names the addon from the call stack.** Code from a shared library (Ace, ChatThrottleLib and others) is skipped, so the record names the addon that used it. Messages that ChatThrottleLib queues are recorded under the addon that queued them. When only a library is on the stack, the record names the addon that holds the library and marks it as unsure.
@@ -17,7 +18,7 @@ WoW: Forever players are getting silenced and suspended for automated whispers a
 - **Copy report:** plain text for a support ticket or a bug report to an addon's author. Player names are left out unless you ask for them.
 
 ## Commands
-`/deeds` window · `/deeds log [n]` · `/deeds addon <name>` · `/deeds report [names]` · `/deeds trust <addon>` · `/deeds untrust <addon>` · `/deeds trusted` · `/deeds disable <addon>` (twice) · `/deeds enable <addon>` · `/deeds reload` · `/deeds alert on|off` · `/deeds sound on|off` · `/deeds amsg on|off` · `/deeds names on|off` · `/deeds text on|off` · `/deeds mine on|off` · `/deeds test` · `/deeds status` · `/deeds off` / `/deeds on` · `/deeds clear` · `/deeds help` (also `/deedbook`)
+`/deeds` window · `/deeds log [n]` · `/deeds addon <name>` · `/deeds report [names]` · `/deeds trust <addon>` · `/deeds untrust <addon>` · `/deeds trusted` · `/deeds disable <addon>` (twice) · `/deeds enable <addon>` · `/deeds reload` · `/deeds alert on|off` · `/deeds sound on|off` · `/deeds amsg on|off` · `/deeds names on|off` · `/deeds text on|off` · `/deeds mine on|off` · `/deeds test` · `/deeds status` · `/deeds off` / `/deeds on` · `/deeds clear` · `/deeds help` (`/deedbook` works too; `/deeds` is only taken if no other addon uses it)
 
 ## Good to know
 - Deedbook only watches. It hooks functions after they have run, so it cannot stop or change a call, and it sends nothing to anyone.

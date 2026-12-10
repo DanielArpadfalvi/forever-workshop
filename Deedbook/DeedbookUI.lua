@@ -40,6 +40,7 @@ end
 
 local function shown(f) return f ~= nil and f:IsShown() and true or false end
 function D.IsOpen() return shown(ui) end
+function D.OwnBox(f) return copy ~= nil and f ~= nil and f == copy.edit end
 
 -- What a row shows ---------------------------------------------------------------------------------------------------------------
 local RISK_COLOR = { high = RED, watch = YELLOW, ok = GREY }
@@ -221,7 +222,7 @@ function D.Render()
     if not still then v.addon = nil end
   end
   local heading
-  if v.sample then heading = YELLOW .. "Sample records (/deeds test): nothing here is stored.|r"
+  if v.sample then heading = YELLOW .. D.CmdText("Sample records (/deeds test): nothing here is stored.") .. "|r"
   elseif v.tab == "addons" then heading = "Each addon that did something in your name. Click one for its records."
   elseif v.tab == "blocked" then heading = "Actions the game blocked, and the addon it blamed."
   else heading = (v.addon and ("Records of " .. WHITE .. v.addon .. "|r") or "All records") .. " (newest first). "

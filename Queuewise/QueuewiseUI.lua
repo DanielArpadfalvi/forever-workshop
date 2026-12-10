@@ -76,7 +76,8 @@ function Q.BuildCard()
   card.closed = {}
   -- closing it (X or Esc) is remembered for this queue; hiding it for combat is not
   card:SetScript("OnHide", function(self)
-    if self.lq and not self.quiet then self.closed[cardId(self.lq)] = true end
+    -- still "shown" here means its parent went away (Alt+Z hides the whole interface): not a close
+    if self.lq and not self.quiet and not self:IsShown() then self.closed[cardId(self.lq)] = true end
     self.quiet = nil
   end)
   ticker(card, function() Q.UpdateCard() end)
@@ -139,8 +140,8 @@ function Q.WindowText()
   end
   out[#out + 1] = ""
   local opts = Q.db.opts
-  out[#out + 1] = GREY .. string.format("Card %s, invite sound %s, guild sharing %s. /qw help for commands.",
-    opts.auto and "on" or "off", opts.nag and "on" or "off", opts.share and "on" or "off") .. "|r"
+  out[#out + 1] = GREY .. Q.CmdText(string.format("Card %s, invite sound %s, guild sharing %s. /qw help for commands.",
+    opts.auto and "on" or "off", opts.nag and "on" or "off", opts.share and "on" or "off")) .. "|r"
   return table.concat(out, "\n")
 end
 

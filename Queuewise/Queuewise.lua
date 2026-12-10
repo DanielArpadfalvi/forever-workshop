@@ -11,7 +11,7 @@
 -- Read-only: battleground queue status out of combat logic, no protected calls, no clicking for you, no chat posts.
 Queuewise = {}
 local Q = Queuewise
-Q.VERSION = "0.1.0"
+Q.VERSION = "0.1.1"
 Q.PREFIX = "Queuewise"
 Q.MAX_KEYS = 40          -- battleground/bracket/faction combinations kept
 Q.MAX_REC = 150          -- queue records kept per combination (newest)
@@ -61,7 +61,13 @@ local pending = {}      -- guild reports from senders not yet seen in the roster
 local session = { combat = false, notes = {}, lastFrom = {}, loaded = false, pendingCard = nil }
 Q.session = session
 
-local function say(msg) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff7fb8ffQueuewise:|r " .. msg) end end
+-- /qw is only claimed when no other addon uses it; texts then name /queuewise, so a command never runs another addon.
+Q.CMD = "/qw"
+function Q.CmdText(s)
+  if Q.CMD == "/qw" or type(s) ~= "string" then return s end
+  return (s:gsub("/qw%f[%A]", Q.CMD))
+end
+local function say(msg) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff7fb8ffQueuewise:|r " .. Q.CmdText(msg)) end end
 Q.say = say
 local function plural(n, word, many) return n .. " " .. (n == 1 and word or (many or (word .. "s"))) end
 Q.plural = plural
@@ -266,6 +272,13 @@ function Q.Estimate(recs, ctx)
   if num(ctx.within) then
     local base = Q.SurvAt(steps, w0)
     est.within = base > 0 and (1 - Q.SurvAt(steps, w0 + ctx.within) / base) or nil
+    -- past the longest wait ever watched (a queue left, not a pop) the curve is flat only for lack of data:
+    -- the share is then a lower bound, and with nothing popping in the data at all it is no estimate
+    local maxW = 0
+    for _, r in ipairs(used) do local w = num(r.w); if w and w > maxW then maxW = w end end
+    if est.within and w0 + ctx.within > maxW and Q.SurvAt(steps, maxW) > 0 then
+      if est.within > 0 then est.withinMin = true else est.within = nil end
+    end
   end
   return est
 end
@@ -897,8 +910,8 @@ function Q.PlanLines(minutes)
       if est.few or est.beyond or est.thin or est.within == nil then
         out[#out + 1] = map .. ": no estimate yet."
       else
-        out[#out + 1] = string.format("%s: %d%% of your past queues that had waited this long popped within the next %s.",
-          map, math.floor(est.within * 100 + 0.5), Q.Mins(within))
+        out[#out + 1] = string.format("%s: %s%d%% of your past queues that had waited this long popped within the next %s.",
+          map, est.withinMin and "at least " or "", math.floor(est.within * 100 + 0.5), Q.Mins(within))
       end
     end
   end
@@ -912,8 +925,8 @@ function Q.PlanLines(minutes)
       if est.few or est.within == nil then
         out[#out + 1] = map .. ": not enough history yet."
       else
-        out[#out + 1] = string.format("%s: %d%% of your queues popped within %s (%s).", map,
-          math.floor(est.within * 100 + 0.5), Q.Mins(within), est.label)
+        out[#out + 1] = string.format("%s: %s%d%% of your queues popped within %s (%s).", map,
+          est.withinMin and "at least " or "", math.floor(est.within * 100 + 0.5), Q.Mins(within), est.label)
       end
     end
   end
@@ -1175,7 +1188,7 @@ function Q.OnEvent(_, event, ...)
     Q.Init()
     SLASH_QUEUEWISE1 = "/queuewise"
     -- the short alias only if no other addon owns it
-    if not Q.SlashTaken("/qw") then SLASH_QUEUEWISE2 = "/qw" end
+    if not Q.SlashTaken("/qw") then SLASH_QUEUEWISE2 = "/qw"; Q.CMD = "/qw" else SLASH_QUEUEWISE2 = nil; Q.CMD = "/queuewise" end
     SlashCmdList.QUEUEWISE = Q.Slash
     local reg = C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix or RegisterAddonMessagePrefix
     call(reg, Q.PREFIX)

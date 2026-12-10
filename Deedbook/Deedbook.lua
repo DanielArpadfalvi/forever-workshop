@@ -11,7 +11,7 @@
 --   only when you press the button twice (the change applies after a reload you also start yourself).
 Deedbook = {}
 local D = Deedbook
-D.VERSION = "0.1.0"
+D.VERSION = "0.1.1"
 D.SELF = "Deedbook"
 D.MAX_LOG = 400
 D.CLICK_WINDOW = 0.6      -- seconds: a call this soon after a mouse click counts as "after your click"
@@ -45,7 +45,13 @@ D.session = session
 
 local function now() return (time and time()) or 0 end
 local function clockNow() return (GetTime and num(GetTime())) or 0 end
-local function say(msg) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff9fc0e0Deedbook:|r " .. msg) end end
+-- The short /deeds is only claimed when no other addon uses it; texts then name the long /deedbook instead.
+D.CMD = "/deeds"
+function D.CmdText(s)
+  if D.CMD == "/deeds" or type(s) ~= "string" then return s end
+  return (s:gsub("/deeds%f[%A]", D.CMD))
+end
+local function say(msg) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff9fc0e0Deedbook:|r " .. D.CmdText(msg)) end end
 D.say = say
 function D.Paused() return me ~= nil and me.paused == true end
 local function inCombat()
@@ -314,7 +320,10 @@ function D.OnMouse() session.lastClick = clockNow() end
 local function typingNow()
   if type(GetCurrentKeyBoardFocus) ~= "function" then return false end
   local f = call(GetCurrentKeyBoardFocus)
-  return f ~= nil and f ~= false
+  if f == nil or f == false then return false end
+  -- Deedbook's own report box takes the keyboard when it opens: reading the report is not typing what an addon sends
+  if D.OwnBox and D.OwnBox(f) then return false end
+  return true
 end
 
 -- "typed", "click", "queued" (soon after you used this addon) or "auto" (no click or typing seen).
@@ -743,7 +752,7 @@ end
 -- Notes ----------------------------------------------------------------------------------------------------------------------
 D.REL_TEXT = { you = "yourself", ["your character"] = "your other character", group = "a group member", friend = "a friend",
   ["Battle.net friend"] = "a Battle.net friend", guild = "a guild member", stranger = "a stranger",
-  unknown = "someone (guild list not loaded)" }
+  unknown = "someone (friends or guild list not loaded yet)" }
 
 function D.Trusted(addon) return addon ~= nil and db.trusted[addon:lower()] ~= nil end
 
@@ -1260,6 +1269,23 @@ function D.Slash(input)
   end
 end
 
+-- Is a slash command free (not used by the game or another addon)?
+function D.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= D.Slash then return false end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "DEEDBOOK" and type(key) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" or isSecret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 -- Events --------------------------------------------------------------------------------------------------------------------------
 local f = CreateFrame("Frame")
 D.eventFrame = f
@@ -1275,7 +1301,9 @@ function D.OnEvent(_, event, ...)
     local name = ...
     if str(name) == D.SELF then
       D.Init()
-      SLASH_DEEDBOOK1 = "/deeds"; SLASH_DEEDBOOK2 = "/deedbook"
+      -- /deedbook always; the short /deeds only when no other addon (or the game) uses it
+      SLASH_DEEDBOOK1 = "/deedbook"
+      if D.SlashFree("/deeds") then SLASH_DEEDBOOK2 = "/deeds"; D.CMD = "/deeds" else SLASH_DEEDBOOK2 = nil; D.CMD = "/deedbook" end
       SlashCmdList.DEEDBOOK = D.Slash
       D.InstallHooks()
     end

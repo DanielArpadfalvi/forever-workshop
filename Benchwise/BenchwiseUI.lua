@@ -291,7 +291,11 @@ function B.BuildUI()
 
   ui:SetScript("OnShow", B.Refresh)
   -- closing the window (X or Esc) disarms the two-click buttons and stops a running save check
-  ui:SetScript("OnHide", function() B.CancelPending() end)
+  -- (Alt+Z hides the whole interface and fires OnHide too: that is not closing the window)
+  ui:SetScript("OnHide", function()
+    if UIParent and UIParent.IsShown and UIParent:IsShown() == false then return end
+    B.CancelPending()
+  end)
 end
 
 function B.Show() if not ui then B.BuildUI() end; ui:Show(); B.Refresh() end

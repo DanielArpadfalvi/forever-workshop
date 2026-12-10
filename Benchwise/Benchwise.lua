@@ -8,7 +8,7 @@
 
 local B = {}
 _G.Benchwise = B
-B.VERSION = "0.1.1"
+B.VERSION = "0.1.2"
 B.PREFIX = "BENCHWISE"
 B.MAX_LEVEL = 60          -- Forever's level cap (GetMaxPlayerLevel reports the engine's 80)
 B.KEEP_NIGHTS = 60        -- nights kept per ledger
@@ -639,9 +639,10 @@ function B.MyLockout(raidKey)
   if not raid or not raid.match then return 0, 0, 0 end
   local num = GetNumSavedInstances and plain(GetNumSavedInstances()) or 0
   for i = 1, num do
-    local name, id, reset, _, locked, _, _, isRaid, _, _, total, killed = GetSavedInstanceInfo(i)
-    name, id, reset, locked, total, killed = plain(name), plain(id), plain(reset), plain(locked), plain(total), plain(killed)
-    if type(name) == "string" and name:lower():find(raid.match, 1, true) and locked and (type(reset) ~= "number" or reset > 0) then
+    local name, id, reset, _, locked, extended, _, isRaid, _, _, total, killed = GetSavedInstanceInfo(i)
+    name, id, reset, locked, extended, total, killed = plain(name), plain(id), plain(reset), plain(locked), plain(extended), plain(total), plain(killed)
+    -- an extended lockout binds you just like a locked one
+    if type(name) == "string" and name:lower():find(raid.match, 1, true) and (locked or extended) and (type(reset) ~= "number" or reset > 0) then
       return tonumber(id) or 0, tonumber(killed) or 0, tonumber(total) or 0
     end
   end
@@ -1018,14 +1019,82 @@ function B.MaybeRemind()
   say(("tonight's bench for %s is not recorded yet. /bench to review, then Confirm."):format(raid.name))
 end
 
+-- SavedVariables are checked on load: a fresh table with the right types, nights capped per ledger.
+local function isNum(v) return type(v) == "number" and v == v and v > -1e12 and v < 1e12 end
+local function nameList(t)
+  local out = {}
+  if type(t) == "table" then
+    for _, n in ipairs(t) do if type(n) == "string" and n ~= "" and #n <= 64 and #out < 80 then out[#out + 1] = n end end
+  end
+  return out
+end
+function B.Sanitize(src)
+  if type(src) ~= "table" then src = {} end
+  local out = { raid = B.RAIDS[src.raid] and src.raid or DEFAULTS.raid, remind = src.remind ~= false,
+    window = type(src.window) == "table" and src.window or {}, ledgers = {} }
+  local c = type(src.custom) == "table" and src.custom or {}
+  local size = isNum(c.size) and math.floor(c.size) or 20
+  if size < 1 or size > 40 then size = 20 end
+  local tank = isNum(c.tank) and math.floor(c.tank) or 3
+  local heal = isNum(c.heal) and math.floor(c.heal) or 5
+  if tank < 0 or heal < 0 or tank + heal > size then tank, heal = math.min(3, size), 0 end
+  if tank + heal > size then tank, heal = 0, 0 end
+  out.custom = { size = size, tank = tank, heal = heal, name = type(c.name) == "string" and c.name:sub(1, 40) or "Custom raid" }
+  for key, l in pairs(type(src.ledgers) == "table" and src.ledgers or {}) do
+    if type(key) == "string" and key ~= "" and type(l) == "table" then
+      local nl = { players = {}, nights = {}, seq = 0 }
+      for name, p in pairs(type(l.players) == "table" and l.players or {}) do
+        if type(name) == "string" and name ~= "" and #name <= 64 and type(p) == "table" then
+          nl.players[name] = { role = (p.role == "tank" or p.role == "heal" or p.role == "dps") and p.role or nil,
+            class = type(p.class) == "string" and p.class or nil }
+        end
+      end
+      for _, n in ipairs(type(l.nights) == "table" and l.nights or {}) do
+        if type(n) == "table" and isNum(n.at) then
+          local nn = { at = n.at, n = isNum(n.n) and n.n or 0, raid = B.RAIDS[n.raid] and n.raid or nil,
+            size = isNum(n.size) and n.size or nil, played = nameList(n.played), sat = nameList(n.sat) }
+          nn.id = (type(n.id) == "string" and n.id ~= "") and n.id or (n.at .. "-" .. nn.n)
+          nl.nights[#nl.nights + 1] = nn
+          if nn.n > nl.seq then nl.seq = nn.n end
+        end
+      end
+      table.sort(nl.nights, function(a, b) if a.at ~= b.at then return a.at < b.at end return a.n < b.n end)
+      while #nl.nights > B.KEEP_NIGHTS do table.remove(nl.nights, 1) end
+      if isNum(l.seq) and l.seq > nl.seq then nl.seq = math.floor(l.seq) end
+      out.ledgers[key] = nl
+    end
+  end
+  return out
+end
+
+-- Is a slash command free (not used by the game or another addon)?
+function B.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.BENCHWISE then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "BENCHWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or isSecret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 f:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
   if event == "ADDON_LOADED" then
     if hasSecret(a1) or a1 ~= "Benchwise" then return end
-    BenchwiseDB = BenchwiseDB or {}
-    for k, v in pairs(DEFAULTS) do if BenchwiseDB[k] == nil then BenchwiseDB[k] = copy(v) end end
+    BenchwiseDB = B.Sanitize(BenchwiseDB)
     db = BenchwiseDB
     B.db = db
-    BenchwiseCharDB = BenchwiseCharDB or {}
+    if type(BenchwiseCharDB) ~= "table" then BenchwiseCharDB = {} end
+    if BenchwiseCharDB.ledger ~= nil and (type(BenchwiseCharDB.ledger) ~= "string" or BenchwiseCharDB.ledger == "") then BenchwiseCharDB.ledger = nil end
+    -- /benchwise always; the short /bench only when nothing else uses it
+    SLASH_BENCHWISE1 = "/benchwise"
+    if B.SlashFree("/bench") then SLASH_BENCHWISE2 = "/bench" else SLASH_BENCHWISE2 = nil end
     local reg = api(C_ChatInfo, "RegisterAddonMessagePrefix")
     if reg then pcall(reg, B.PREFIX) end
     if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(1, B.Tick) end
@@ -1103,8 +1172,6 @@ end
 
 local function notStarted() say("no pool yet. /bench new <barrow|hyjal|onyxia|custom> starts one.") end
 
-SLASH_BENCHWISE1 = "/bench"
-SLASH_BENCHWISE2 = "/benchwise"
 SlashCmdList.BENCHWISE = function(input)
   if not db then return end
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")

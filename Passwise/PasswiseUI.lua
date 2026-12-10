@@ -136,7 +136,7 @@ function P.Refresh()
     end
     local sel = selectedOffer(rows)
     if n == 0 then
-      ui.detail:SetText(GREY .. (P.db.opts.share and "Nothing offered in your group yet. Group members who use Passwise can offer items they won and do not need; they show up here." or "Group sharing is off (/pw share on).") .. "|r")
+      ui.detail:SetText(GREY .. (P.db.opts.share and "Nothing offered in your group yet. Group members who use Passwise can offer items they won and do not need; they show up here." or P.CmdText("Group sharing is off (/pw share on).")) .. "|r")
     elseif sel then
       local asked = P.session.asked[sel.key]
       ui.detail:SetText(string.format("%s offers %s\nTrade window: %s left.\n\n%s", P.Short(sel.holder), P.ItemLabel(sel.id),
@@ -295,7 +295,7 @@ function P.ShowCard(list)
   local lines = {}
   for i = math.max(1, #list - 3), #list do lines[#lines + 1] = list[i].text end
   lines[#lines + 1] = ""
-  lines[#lines + 1] = GREY .. "/pw auto off: chat lines instead of this card.|r"
+  lines[#lines + 1] = GREY .. P.CmdText("/pw auto off: chat lines instead of this card.") .. "|r"
   card.text:SetText(table.concat(lines, "\n"))
   local last = list[#list]
   card.key = last.key
@@ -364,7 +364,7 @@ function P.RefreshTrade()
       row:Hide()
     end
   end
-  tradeUI.note:SetText(GREY .. (#list > TRADE_ROWS and string.format("%d more in /pw. ", #list - TRADE_ROWS) or "") ..
+  tradeUI.note:SetText(GREY .. (#list > TRADE_ROWS and P.CmdText(string.format("%d more in /pw. ", #list - TRADE_ROWS)) or "") ..
     "The game decides who is eligible; Passwise only puts the item in.|r")
 end
 

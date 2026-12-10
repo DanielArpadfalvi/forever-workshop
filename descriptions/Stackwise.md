@@ -19,7 +19,7 @@ WoW: Forever changed the stacking rules. You get one flask. Elixirs, jujus and s
 - **Share.** One click posts your consumable buffs to party, raid or instance chat, so the raid lead knows you flasked.
 
 ## Commands
-`/stk` window · `/stk check` (buffs in chat) · `/stk bags` · `/stk log` · `/stk rules` · `/stk tooltip on|off` · `/stk notice on|off` · `/stk sound on|off` · `/stk forget` · `/stk test` · `/stk status` · `/stk off` / `/stk on` · `/stk help` (also `/stackwise`)
+`/stk` window · `/stk check` (buffs in chat) · `/stk bags` · `/stk log` · `/stk rules` · `/stk tooltip on|off` · `/stk notice on|off` · `/stk sound on|off` · `/stk forget` · `/stk test` · `/stk status` · `/stk off` / `/stk on` · `/stk help` (also `/stackwise`; `/stk` only when no other addon uses it)
 
 ## Good to know
 - It never uses anything by itself. Items are used only when you click Use selected, which is a normal secure item button, out of combat.

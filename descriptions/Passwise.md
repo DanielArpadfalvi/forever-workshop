@@ -3,7 +3,8 @@
 **Won the wrong item, or promised the drop to the healer? Passwise keeps your loot trade window in view: time left, who rolled, who was there. The trade is one click, and you get a quiet warning before the window closes.**
 
 On WoW: Forever, a Bind on Pickup item you loot in a group can still be traded to the players who were eligible for it, but only for a limited time. Pick-up groups rely on it all the time: whoever wins an item they don't need is expected to trade it on, and the raids that opened on December 9 add more of it. The game only shows the time in the item's tooltip. It doesn't remember who it was for, and nothing warns you before the window closes. Once it closes, the item is yours for good, and the person you promised it to is out of luck.
-
+
+
 ## What it does
 - **Finds your tradeable loot:** every item in your bags with the "You may trade this item…" line, with the time left. It reads the game's own tooltip line rather than guessing.
 - **Remembers the drop:** the boss and zone, whether you won it by roll, every Need and Greed roll on it, and who was in your group when it dropped.
@@ -15,7 +16,7 @@ On WoW: Forever, a Bind on Pickup item you loot in a group can still be traded t
 - **Says what happened:** handed to whom (only when it showed up in a completed trade), equipped, kept until the window closed (early, if it was enchanted), or ran out. If you promised it to someone else, the history says so too. Copy everything as plain text with **Copy report**.
 
 ## Commands
-`/pw` window · `/pw list` · `/pw status` · `/pw promise <n> <name|target>` · `/pw unpromise <n>` · `/pw offer <n> [off]` · `/pw remind <n>` · `/pw announce` · `/pw report` · `/pw scan` · `/pw warn <minutes>` · `/pw auto on|off` · `/pw sound on|off` · `/pw trade on|off` · `/pw share on|off` · `/pw off` / `/pw on` · `/pw clear` · `/pw help`
+`/pw` window · `/pw list` · `/pw status` · `/pw promise <n> <name|target>` · `/pw unpromise <n>` · `/pw offer <n> [off]` · `/pw remind <n>` · `/pw announce` · `/pw report` · `/pw scan` · `/pw warn <minutes>` · `/pw auto on|off` · `/pw sound on|off` · `/pw trade on|off` · `/pw share on|off` · `/pw off` / `/pw on` · `/pw clear` · `/pw help` (`/passwise` works too; `/pw` is only taken if no other addon uses it)
 
 ## Good to know
 - Passwise never trades, rolls, or posts by itself. Whispers and chat posts happen only when you click. Group sharing uses hidden addon messages to your party or raid only, never by whisper, and only from players in your group.

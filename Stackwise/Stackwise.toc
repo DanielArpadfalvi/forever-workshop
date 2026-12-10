@@ -2,7 +2,7 @@
 ## Title: Stackwise
 ## Notes: Will this consumable do anything right now? Item tooltips say whether an elixir, flask, scroll, juju or buff food adds, is wasted (only the highest per stat counts), or replaces what you have; /stk lists your buffs and bag consumables with a Use button, and checks your own character sheet to learn how Forever really stacks.
 ## Author: Forever Workshop
-## Version: 0.1.1
+## Version: 0.1.2
 ## SavedVariables: StackwiseDB
 ## SavedVariablesPerCharacter: StackwiseCharDB
 ## X-License: MIT

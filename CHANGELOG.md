@@ -2,6 +2,33 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Gapwise 0.1.3 (2026-12-10)
+- A dungeon's enemy range now counts different enemies, and a few early rooms can no longer make the whole dungeon read as "no XP".
+- Quieter after login and /reload, saved data is checked on load, and /gap is used only when free.
+
+## Update: Benchwise 0.1.2 (2026-12-10)
+- Extended raid lockouts now count as saved in the save check, and Alt+Z no longer cancels a running check.
+- Saved data is checked on load, and /bench is used only when free.
+
+## Update: Stackwise 0.1.2 (2026-12-10)
+- Stacking rules learned from your character sheet now survive a reload, and drinks named "Flask of ..." and reagents like Flask of Oil are no longer judged as flasks.
+- Saved data is checked on load, and /stk is used only when free.
+
+## Update: Deedbook 0.1.1 (2026-12-10)
+- Actions taken while the report window is open are no longer wrongly marked "you typed it".
+- /deeds is only used when no other addon has it; /deedbook always works.
+
+## Update: Passwise 0.1.1 (2026-12-10)
+- Damaged saved data is cleaned on login instead of causing repeating errors in the window.
+- /pw is only used when no other addon has it; /passwise always works.
+
+## Update: Queuewise 0.1.1 (2026-12-10)
+- The queue card comes back after Alt+Z and a fight, and /qw plan says "at least" when your history does not go that far.
+- When another addon owns /qw, every message and the window now point to /queuewise.
+
+## Update: Party Pack 1.12.3 (2026-12-10)
+- Includes Gapwise 0.1.3, Benchwise 0.1.2, Stackwise 0.1.2, Deedbook 0.1.1, Passwise 0.1.1, Queuewise 0.1.1: see their notes above.
+
 ## Update: Friendwise 0.1.4 (2026-12-10)
 - Friends who levelled while you were offline no longer trigger a line at login, and a briefly unreadable friend list no longer erases a friend's history.
 - /fw is only taken when no other addon uses it (/friendwise always works), and damaged saved data is repaired on load.

@@ -17,7 +17,7 @@ Forever's raids have fixed sizes: The Barrow Deeps takes 10, Hyjal Summit 20 and
 - **The ledger:** a night counts only after you confirm it (two clicks), and you can undo the last one. The ledger lists who played and who sat, and who is owed a spot. There is one ledger per guild, shared by your characters, and you can keep separate ledgers for separate teams.
 
 ## Commands
-`/bench` window · `/bench new barrow|hyjal|onyxia|custom` · `/bench guild` · `/bench add <name> [tank|heal|dps]` · `/bench role <name> <role>` · `/bench core|offer|away <name>` · `/bench play|sit|auto <name>` · `/bench swap <name>` · `/bench plan` · `/bench split` · `/bench lockouts` · `/bench whisper` · `/bench announce [guild]` · `/bench invite` · `/bench confirm` · `/bench undo` · `/bench stats` · `/bench ledger [name]` · `/bench comp <tank> <heal> [size]` · `/bench remind on|off` · `/bench off|on` · `/bench help` (also `/benchwise`)
+`/bench` window · `/bench new barrow|hyjal|onyxia|custom` · `/bench guild` · `/bench add <name> [tank|heal|dps]` · `/bench role <name> <role>` · `/bench core|offer|away <name>` · `/bench play|sit|auto <name>` · `/bench swap <name>` · `/bench plan` · `/bench split` · `/bench lockouts` · `/bench whisper` · `/bench announce [guild]` · `/bench invite` · `/bench confirm` · `/bench undo` · `/bench stats` · `/bench ledger [name]` · `/bench comp <tank> <heal> [size]` · `/bench remind on|off` · `/bench off|on` · `/bench help` (also `/benchwise`; `/bench` only when no other addon uses it)
 
 In the window: click a name to set the role, Shift-click for core, Ctrl-click to choose plays, sits or automatic, Alt-click for offers to sit, right-click for not here tonight, Shift-right-click to remove.
 

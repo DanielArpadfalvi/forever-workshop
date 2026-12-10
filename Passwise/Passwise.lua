@@ -10,7 +10,7 @@
 -- Out-of-combat APIs only: bag tooltips, loot and roll lines, trade window, group roster. No combat log.
 Passwise = {}
 local P = Passwise
-P.VERSION = "0.1.0"
+P.VERSION = "0.1.1"
 P.PREFIX = "PASSWISE"
 P.PROTO = "1"
 P.MAX_HISTORY = 100
@@ -58,7 +58,13 @@ P.session = session
 
 local function stamp() return (time and time()) or 0 end
 local function clockNow() return (GetTime and GetTime()) or stamp() end
-local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffe0b060Passwise:|r " .. msg) end
+-- The short /pw is only claimed when no other addon uses it; texts then name the long /passwise instead.
+P.CMD = "/pw"
+function P.CmdText(s)
+  if P.CMD == "/pw" or type(s) ~= "string" then return s end
+  return (s:gsub("/pw%f[%A]", P.CMD))
+end
+local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffe0b060Passwise:|r " .. P.CmdText(msg)) end
 P.say = say
 function P.Paused() return me ~= nil and me.paused == true end
 local function inCombat()
@@ -1498,7 +1504,7 @@ function P.Init()
   PasswiseDB = type(PasswiseDB) == "table" and PasswiseDB or {}
   db = PasswiseDB
   db.opts = type(db.opts) == "table" and db.opts or {}
-  for k, v in pairs(P.DEFAULTS) do if db.opts[k] == nil then db.opts[k] = v end end
+  for k, v in pairs(P.DEFAULTS) do if type(db.opts[k]) ~= type(v) then db.opts[k] = v end end
   if type(db.opts.warn) ~= "number" or db.opts.warn < 5 or db.opts.warn > 110 then db.opts.warn = 20 end
   PasswiseCharDB = type(PasswiseCharDB) == "table" and PasswiseCharDB or {}
   me = PasswiseCharDB
@@ -1510,12 +1516,36 @@ function P.Init()
     for _, f in ipairs({ "expires", "first", "looted", "seen", "closed", "awaySince", "reminded", "bag", "slot", "id" }) do
       if r[f] ~= nil and type(r[f]) ~= "number" then r[f] = nil end
     end
-    if type(r.promise) ~= "table" or type(r.promise.to) ~= "string" then r.promise = nil end
+    if type(r.promise) ~= "table" or type(r.promise.to) ~= "string" then r.promise = nil
+    elseif type(r.promise.t) ~= "number" then r.promise.t = nil end
     for _, f in ipairs({ "requests", "eligible", "rolls", "warned" }) do
       if r[f] ~= nil and type(r[f]) ~= "table" then r[f] = nil end
     end
     for _, f in ipairs({ "zone", "boss", "to", "how", "from" }) do
       if r[f] ~= nil and type(r[f]) ~= "string" then r[f] = nil end
+    end
+    -- list entries end up in text: wrong types out, and as many as the game ever makes
+    if r.rolls then
+      local clean = {}
+      for _, x in ipairs(r.rolls) do
+        if type(x) == "table" and type(x.who) == "string" and #clean < P.MAX_ROLLS then
+          clean[#clean + 1] = { who = x.who, kind = (x.kind == "need" or x.kind == "greed") and x.kind or nil,
+            roll = type(x.roll) == "number" and x.roll or nil }
+        end
+      end
+      r.rolls = clean
+    end
+    if r.eligible then
+      local clean = {}
+      for _, n in ipairs(r.eligible) do if type(n) == "string" and #clean < P.MAX_HOLDERS then clean[#clean + 1] = n end end
+      r.eligible = clean
+    end
+    if r.requests then
+      local clean, n = {}, 0
+      for name, t in pairs(r.requests) do
+        if type(name) == "string" and type(t) == "number" and n < P.MAX_REQUESTS then clean[name] = t; n = n + 1 end
+      end
+      r.requests = next(clean) and clean or nil
     end
   end
   local kept = 0
@@ -1662,6 +1692,23 @@ function P.Slash(input)
   end
 end
 
+-- Is a slash command free (not used by the game or another addon)?
+function P.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= P.Slash then return false end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "PASSWISE" and type(key) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" or isSecret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 -- Events --------------------------------------------------------------------------------------------------------------------------------
 local f = CreateFrame("Frame")
 P.eventFrame = f
@@ -1678,7 +1725,9 @@ function P.OnEvent(_, event, ...)
     if isSecret(name) or name ~= "Passwise" then return end
     P.Init()
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, P.PREFIX) end
-    SLASH_PASSWISE1 = "/pw"; SLASH_PASSWISE2 = "/passwise"
+    -- /passwise always; the short /pw only when no other addon (or the game) uses it
+    SLASH_PASSWISE1 = "/passwise"
+    if P.SlashFree("/pw") then SLASH_PASSWISE2 = "/pw"; P.CMD = "/pw" else SLASH_PASSWISE2 = nil; P.CMD = "/passwise" end
     SlashCmdList.PASSWISE = P.Slash
     return
   end

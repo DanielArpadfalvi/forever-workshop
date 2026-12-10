@@ -2,7 +2,7 @@
 ## Title: Benchwise
 ## Notes: Who sits tonight? A fair, explained bench rotation for Forever's fixed 10/20/40 raids: whoever sat last time plays first, tank and healer spots first, save checks, whispers and invites on a click.
 ## Author: Forever Workshop
-## Version: 0.1.1
+## Version: 0.1.2
 ## SavedVariables: BenchwiseDB
 ## SavedVariablesPerCharacter: BenchwiseCharDB
 ## X-License: MIT

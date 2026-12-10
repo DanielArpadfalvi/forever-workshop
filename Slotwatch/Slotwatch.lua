@@ -11,7 +11,7 @@ end
 
 local S = {}
 _G.Slotwatch = S
-S.VERSION = "0.1.4"
+S.VERSION = "0.1.5"
 S.PREFIX = "SLOTW"
 S.HOUR = 3600
 S.DAY = 24 * 3600
@@ -39,7 +39,11 @@ local inside = nil      -- key of the instance we are in right now
 
 local function now() return GetTime() end
 local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
-local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffd9b45aSlotwatch:|r " .. msg) end
+local function say(msg)
+  -- without the short command (taken by something else), point to the long one
+  if SLASH_SLOTWATCH1 and SLASH_SLOTWATCH2 ~= "/sw" then msg = msg:gsub("/sw%f[%W]", "/slotwatch") end
+  DEFAULT_CHAT_FRAME:AddMessage("|cffd9b45aSlotwatch:|r " .. msg)
+end
 S.say = say
 
 -- Paused on this character (/sw off): instances are still counted quietly (alts share the count), but nothing is
@@ -71,7 +75,12 @@ local function prune()
   local keep, cut = {}, time() - S.DAY
   for _, e in ipairs(db.entries) do if e.t > cut then keep[#keep + 1] = e end end
   db.entries = keep
+  -- same-instance memory older than a day can never match again (SAME_INSTANCE is 30 minutes): drop it
+  for k, l in pairs(db.last) do
+    if type(l) ~= "table" or type(l.seen or l.t) ~= "number" or (l.seen or l.t) <= cut then db.last[k] = nil end
+  end
 end
+S.Prune = prune
 
 -- Returns used this hour, seconds until the next slot frees (0 if one is free now), used today.
 function S.Status(at)
@@ -208,10 +217,47 @@ function S.OnSystemText(msg)
 end
 
 -- Group board (addon messages) -------------------------------------------------------------------
+-- Instance groups (battlegrounds, finder groups) talk on INSTANCE_CHAT; PARTY and RAID fail there.
 local function channel()
+  if IsInGroup(LE_PARTY_CATEGORY_INSTANCE or 2) then return "INSTANCE_CHAT" end
   if IsInRaid() then return "RAID" end
   if IsInGroup() then return "PARTY" end
 end
+S.Channel = channel
+
+local function chatLocked()
+  local f = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  if not f then return false end
+  local ok, locked = pcall(f)
+  return ok and not secret(locked) and locked == true
+end
+S.ChatLocked = chatLocked
+
+local function sendAddon(msg, ch)
+  if not C_ChatInfo or not C_ChatInfo.SendAddonMessage or chatLocked() then return false end
+  return (pcall(C_ChatInfo.SendAddonMessage, S.PREFIX, msg, ch))
+end
+
+-- Is this sender (as CHAT_MSG_ADDON names them) in our group right now?
+local function isMember(sender)
+  if not IsInGroup() then return false end
+  local prefix = IsInRaid() and "raid" or "party"
+  local n = IsInRaid() and GetNumGroupMembers() or GetNumSubgroupMembers()
+  local short = sender:match("^([^%-]+)") or sender
+  for i = 1, n do
+    local nm, realm = UnitName(prefix .. i)
+    if nm and not secret(nm) then
+      if secret(realm) then realm = nil end
+      if realm and realm ~= "" then
+        if nm .. "-" .. realm == sender then return true end
+      elseif nm == sender or nm == short then
+        return true
+      end
+    end
+  end
+  return false
+end
+S.IsMember = isMember
 
 function S.Encode()
   local used, wait, day, capped = S.Status()
@@ -230,25 +276,35 @@ function S.Broadcast(force, asked)
   if not ch or not C_ChatInfo or not C_ChatInfo.SendAddonMessage then return end
   if S.Paused() and not asked then pendingBroadcast = false; return end
   if not force and now() - lastBroadcast < S.BROADCAST_GAP then pendingBroadcast = true; return end
+  if chatLocked() then pendingBroadcast = true; return end -- sent once the lockdown ends
   lastBroadcast = now()
   pendingBroadcast = false
-  C_ChatInfo.SendAddonMessage(S.PREFIX, S.Encode(), ch)
+  sendAddon(S.Encode(), ch)
 end
 
 function S.Query()
   local ch = channel()
   if not ch then return false end
-  C_ChatInfo.SendAddonMessage(S.PREFIX, "Q", ch)
+  sendAddon("Q", ch)
   S.Broadcast(true, true)
   return true
 end
 
-function S.OnAddonMessage(prefix, msg, _, sender)
-  if secret(prefix) or secret(msg) or secret(sender) then return end
-  if prefix ~= S.PREFIX or type(msg) ~= "string" then return end
-  local name = Ambiguate(sender or "?", "none")
+local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
+local lastAnswer = -100
+function S.OnAddonMessage(prefix, msg, dist, sender)
+  if secret(prefix) or secret(msg) or secret(sender) or secret(dist) then return end
+  if prefix ~= S.PREFIX or type(msg) ~= "string" or type(sender) ~= "string" then return end
+  -- group channels only (no whispers), short messages, and only from someone in the group right now
+  if not GROUP_CHANNELS[dist] or #msg > 64 then return end
+  local name = Ambiguate(sender, "none")
   if name == me then return end
-  if msg == "Q" then S.Broadcast(true); return end
+  if not isMember(sender) and not isMember(name) then return end
+  if msg == "Q" then
+    -- answer at once, but at most once per BROADCAST_GAP; further questions get the throttled answer
+    if now() - lastAnswer >= S.BROADCAST_GAP then lastAnswer = now(); S.Broadcast(true) else S.Broadcast() end
+    return
+  end
   local d = S.Decode(msg)
   if d then
     d.at = time()
@@ -386,6 +442,7 @@ function S.Slash(input)
     local ch = channel()
     if not ch then say("You are not in a group.") return end
     local text = "[Slotwatch] " .. S.Summary()
+    if chatLocked() then say("Chat is locked right now (boss encounter); nothing was posted. Try again after the fight.") return end
     if #text > 255 then
       local s = text:sub(1, 252)
       local lead = s:find("[\192-\255][\128-\191]*$")
@@ -396,7 +453,7 @@ function S.Slash(input)
       end
       text = s .. "..."
     end
-    SendChatMessage(text, ch)
+    if not pcall(SendChatMessage, text, ch) then say("The post could not be sent.") end
   elseif cmd == "reset" then
     S.ResetRequest()
   elseif cmd == "cap" or cmd == "daycap" or cmd == "warn" then
@@ -430,10 +487,66 @@ function S.Slash(input)
 end
 
 -- Boot ---------------------------------------------------------------------------------------------
+-- Builds a fresh, clean saved table: wrong types fall back to the defaults, bad records are dropped.
+function S.Sanitize(src)
+  src = type(src) == "table" and src or {}
+  local out = {}
+  local function n(v, lo, hi, def)
+    if type(v) ~= "number" or v ~= v or v < lo or v > hi then return def end
+    return math.floor(v)
+  end
+  out.hourCap = n(src.hourCap, 1, 100, DEFAULTS.hourCap)
+  out.dayCap = n(src.dayCap, 0, 100, DEFAULTS.dayCap)
+  out.warnLeft = n(src.warnLeft, 0, 100, DEFAULTS.warnLeft)
+  out.resetSeq = n(src.resetSeq, 0, 2 ^ 31, 0)
+  out.quiet = src.quiet == true
+  out.window = type(src.window) == "table" and src.window or {}
+  out.entries = {}
+  if type(src.entries) == "table" then
+    for _, e in ipairs(src.entries) do
+      if type(e) == "table" and type(e.t) == "number" and #out.entries < 500 then
+        out.entries[#out.entries + 1] = { t = e.t, name = type(e.name) == "string" and e.name or "?",
+          key = type(e.key) == "string" and e.key or "?", char = type(e.char) == "string" and e.char or nil }
+      end
+    end
+  end
+  out.last = {}
+  if type(src.last) == "table" then
+    for k, l in pairs(src.last) do
+      if type(k) == "string" and type(l) == "table" and type(l.t) == "number" then
+        out.last[k] = { t = l.t, seen = type(l.seen) == "number" and l.seen or l.t,
+          seq = type(l.seq) == "number" and l.seq or 0, sig = type(l.sig) == "string" and l.sig or nil }
+      end
+    end
+  end
+  if type(src.capped) == "table" and type(src.capped.t) == "number" then
+    out.capped = { t = src.capped.t, used = type(src.capped.used) == "number" and src.capped.used or 0 }
+  end
+  return out
+end
+
+-- Is a slash command already used by the game or another addon? ("/sw" is the game's stopwatch.)
+function S.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil then return true end
+  local keys = { STOPWATCH = true } -- the stopwatch's strings exist even before its addon has loaded
+  for key in pairs(SlashCmdList or {}) do keys[key] = true end
+  for key in pairs(keys) do
+    if key ~= "SLOTWATCH" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
 function S.Init()
-  SlotwatchDB = SlotwatchDB or {}
+  SlotwatchDB = S.Sanitize(SlotwatchDB)
   db = SlotwatchDB
-  for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = copy(v) end end
   S.db = db
   SlotwatchCharDB = SlotwatchCharDB or {}
   S.char = SlotwatchCharDB
@@ -444,7 +557,9 @@ function S.Init()
   buildPatterns()
   prune()
   if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(S.PREFIX) end
-  SLASH_SLOTWATCH1, SLASH_SLOTWATCH2 = "/sw", "/slotwatch"
+  -- "/slotwatch" always; the short "/sw" only when nothing else (such as the game's stopwatch) uses it
+  SLASH_SLOTWATCH1 = "/slotwatch"
+  if SLASH_SLOTWATCH2 == nil and not S.SlashTaken("/sw") then SLASH_SLOTWATCH2 = "/sw" end
   SlashCmdList.SLOTWATCH = S.Slash
 end
 
@@ -472,6 +587,7 @@ f:SetScript("OnEvent", function(_, event, a, b, c, d)
   elseif event == "CHAT_MSG_ADDON" then
     S.OnAddonMessage(a, b, c, d)
   elseif event == "GROUP_ROSTER_UPDATE" then
+    if not IsInGroup() then group = {} end -- data from a group you left is not kept
     S.Broadcast()
     if S.Refresh then S.Refresh() end
   end

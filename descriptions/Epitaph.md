@@ -4,9 +4,9 @@
 
 ## What it does
 - **A tombstone for every death:** name, level, class, date, place and death number.
-- **Epitaphs that fit:** killed by a mob ("Hogger sends their regards."), fell ("Discovered that Thousand Needles has gravity."), drowned, or just unlucky.
-- **Another / Share:** reroll the line until it's perfect, then share it with your party in one click.
-- **Your graveyard:** `/rip list` shows your last ten graves, your favourite place to die and your nemesis.
+- **Epitaphs that fit:** killed by the mob you had targeted ("Hogger sends their regards."), fell ("Discovered that Thousand Needles has gravity."), drowned, or just unlucky.
+- **Another / Share:** reroll the line until it's perfect, then share it with your group in one click.
+- **Your graveyard:** `/rip list` shows the last ten graves on your account (all characters), your favourite place to die and your nemesis.
 
 ## Commands
 `/rip last` · `/rip list` · `/rip test` · `/rip toggle` · `/rip sound` (also `/epitaph`)

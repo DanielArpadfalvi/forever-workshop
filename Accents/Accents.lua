@@ -10,7 +10,7 @@ end
 
 local AC = {}
 _G.Accents = AC
-AC.VERSION = "0.1.4"
+AC.VERSION = "0.1.6"
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff7ee0d4Accents:|r " .. msg) end
 
@@ -163,22 +163,66 @@ end
 
 -- Channel words. Single letters that are also ordinary first words ("I", "y'all", "e") are left out,
 -- and a leading slash form ("/p", "/raid") is accepted too, so "/pirate I need a drink" stays a sentence.
+-- "/r" is the game's reply-to-whisper command, so it is not read as raid (0.1.6).
 local CHANNELS = { s = "SAY", say = "SAY", yell = "YELL", p = "PARTY", party = "PARTY",
   g = "GUILD", guild = "GUILD", raid = "RAID", instance = "INSTANCE_CHAT", emote = "EMOTE", o = "OFFICER", officer = "OFFICER",
-  ["/s"] = "SAY", ["/y"] = "YELL", ["/p"] = "PARTY", ["/g"] = "GUILD", ["/r"] = "RAID", ["/ra"] = "RAID",
-  ["/i"] = "INSTANCE_CHAT", ["/e"] = "EMOTE", ["/o"] = "OFFICER" }
+  ["/s"] = "SAY", ["/y"] = "YELL", ["/p"] = "PARTY", ["/g"] = "GUILD", ["/ra"] = "RAID",
+  ["/i"] = "INSTANCE_CHAT", ["/e"] = "EMOTE", ["/me"] = "EMOTE", ["/o"] = "OFFICER" }
 local ALLOWED = { SAY = true, YELL = true, PARTY = true, GUILD = true, RAID = true, INSTANCE_CHAT = true, EMOTE = true, OFFICER = true }
 AC.CHANNELS = CHANNELS
 
+local function channelWord(word)
+  word = word:lower()
+  if CHANNELS[word] then return CHANNELS[word] end
+  -- "/raid", "/party", "/guild": the slash form of a full channel word (never a single letter: "/r" is reply)
+  if word:sub(1, 1) == "/" and #word > 2 then return CHANNELS[word:sub(2)] end
+end
+
+-- The chat box the command was typed in (12.x: ChatFrameUtil), else the one the game would send from.
+local function chatBox()
+  local U = ChatFrameUtil
+  for _, fn in ipairs({ U and U.GetActiveWindow, U and U.ChooseBoxForSend }) do
+    local ok, box = pcall(fn)
+    if ok and type(box) == "table" and box.GetAttribute then return box end
+  end
+  return DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.editBox
+end
+
 -- Returns the channel and text, or nil when the open chat type cannot carry the line
 -- (a whisper or a numbered channel): then nothing is sent rather than guessing a public channel.
+-- A first word like "/w", "/r" or "/1" is a different chat command: nothing is sent either (0.1.6).
 function AC.Channel(input)
   local first, rest = input:match("^%s*(%S+)%s+(.+)$")
-  if first and CHANNELS[first:lower()] then return CHANNELS[first:lower()], rest end
-  local current = DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.editBox and DEFAULT_CHAT_FRAME.editBox:GetAttribute("chatType")
+  local named = first and channelWord(first)
+  if named then return named, rest end
+  local slash = input:match("^%s*(/%S*)")
+  if slash then return nil, rest or input, slash end
+  local box = chatBox()
+  local current
+  if box then
+    local ok, v = pcall(box.GetAttribute, box, "chatType")
+    if ok and type(v) == "string" then current = v end
+  end
   if current == nil or current == "" then return "SAY", input end
   if ALLOWED[current] then return current, input end
   return nil, input, current
+end
+
+-- PARTY or RAID while only in an instance group (battleground, dungeon finder) must go to INSTANCE_CHAT.
+function AC.GroupFix(channel)
+  if (channel ~= "PARTY" and channel ~= "RAID") or not IsInGroup then return channel end
+  local okI, inst = pcall(IsInGroup, LE_PARTY_CATEGORY_INSTANCE or 2)
+  local okH, home = pcall(IsInGroup, LE_PARTY_CATEGORY_HOME or 1)
+  if okI and inst == true and okH and home == false then return "INSTANCE_CHAT" end
+  return channel
+end
+
+local function chatLocked()
+  local lock = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  if not lock then return false end
+  local ok, locked = pcall(lock)
+  if not ok or (issecretvalue and issecretvalue(locked)) then return false end
+  return locked == true
 end
 
 function AC.Speak(style, input)
@@ -191,12 +235,25 @@ function AC.Speak(style, input)
   if not out then return end
   out = AC.Cut(out, 255)
   if not channel then
-    say(("your chat is set to %s, which accents cannot use. Not sent - start with a channel, e.g. /%s p ..."):format(
-      tostring(current):lower(), style))
+    if tostring(current):sub(1, 1) == "/" then
+      say(("%s is not a channel accents can use. Not sent - start with a channel, e.g. /%s p ..."):format(current, style))
+    else
+      say(("your chat is set to %s, which accents cannot use. Not sent - start with a channel, e.g. /%s p ..."):format(
+        tostring(current):lower(), style))
+    end
     say("preview: " .. out)
     return out, nil
   end
-  SendChatMessage(out, channel)
+  channel = AC.GroupFix(channel)
+  if chatLocked() then
+    say("chat is locked right now (boss encounter), so nothing was sent. Try again after the fight.")
+    say("preview: " .. out)
+    return out, nil
+  end
+  if not pcall(SendChatMessage, out, channel) then
+    say("the game did not send that line.")
+    return out, nil
+  end
   return out, channel
 end
 

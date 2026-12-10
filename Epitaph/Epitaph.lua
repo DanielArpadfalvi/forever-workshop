@@ -9,7 +9,7 @@ end
 
 local EP = {}
 _G.Epitaph = EP
-EP.VERSION = "0.1.5"
+EP.VERSION = "0.1.6"
 local MAX_GRAVES = 300
 local DEFAULTS = { enabled = true, sound = true, graves = {} }
 
@@ -97,13 +97,26 @@ function EP.HostileTarget()
   return ok and hostile
 end
 
+-- This character's next death number. The graveyard is shared by the whole account and keeps only the
+-- last MAX_GRAVES, so its length is neither this character's count nor a running count (0.1.6).
+function EP.NextNumber()
+  local c = EpitaphCharDB
+  if type(c) ~= "table" then return #db.graves + 1 end
+  if type(c.deaths) ~= "number" or c.deaths ~= c.deaths or c.deaths < 0 then
+    local me, n = text(UnitName("player")), 0
+    if me then for _, g in ipairs(db.graves) do if g.name == me then n = n + 1 end end end
+    c.deaths = n
+  end
+  return math.floor(c.deaths) + 1
+end
+
 function EP.Context()
   local ctx = {
     name = text(UnitName("player")) or "Adventurer",
     level = UnitLevel("player"),
     class = (UnitClass("player")),
     zone = (GetSubZoneText and GetSubZoneText() ~= "" and GetSubZoneText()) or (GetRealZoneText and GetRealZoneText()) or "Azeroth",
-    n = #db.graves + 1,
+    n = EP.NextNumber(),
     ts = time(),
   }
   local kind = "generic"
@@ -192,14 +205,34 @@ function EP.ShareText(g)
   return ("[Epitaph] Here lies %s, level %d: \"%s\""):format(g.name, g.level or 0, g.line)
 end
 
+-- Your party, or instance chat when you are only in an instance group (a battleground); nil when alone.
+function EP.GroupChannel()
+  if not IsInGroup then return nil end
+  local okH, home = pcall(IsInGroup, LE_PARTY_CATEGORY_HOME or 1)
+  if okH and home == true then return "PARTY" end
+  local okI, inst = pcall(IsInGroup, LE_PARTY_CATEGORY_INSTANCE or 2)
+  if okI and inst == true then return "INSTANCE_CHAT" end
+  return nil
+end
+
+local function chatLocked()
+  local lock = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  if not lock then return false end
+  local ok, locked = pcall(lock)
+  if not ok or (issecretvalue and issecretvalue(locked)) then return false end
+  return locked == true
+end
+
 -- Only to your group: the epitaph can name another player, so it never goes to /say.
 function EP.Share()
   if not lastGrave then return end
-  if not (IsInGroup and IsInGroup()) then
+  local channel = EP.GroupChannel()
+  if not channel then
     say("you are not in a group, so nothing was sent. " .. EP.ShareText(lastGrave))
     return
   end
-  SendChatMessage(EP.ShareText(lastGrave), "PARTY")
+  if chatLocked() then say("chat is locked right now (boss encounter), so nothing was sent. Try again after the fight."); return end
+  if not pcall(SendChatMessage, EP.ShareText(lastGrave), channel) then say("the game did not send your epitaph.") end
 end
 
 function EP.OnDeath()
@@ -207,6 +240,8 @@ function EP.OnDeath()
   ctx.line = EP.Pick(ctx.kind, ctx)
   table.insert(db.graves, ctx)
   while #db.graves > MAX_GRAVES do table.remove(db.graves, 1) end
+  if type(EpitaphCharDB) == "table" then EpitaphCharDB.deaths = ctx.n end
+  db.total = (db.total or 0) + 1
   if EP.Paused() then return end
   EP.ShowStone(ctx)
   if db.sound and PlaySound and SOUNDKIT then PlaySound(SOUNDKIT.IG_QUEST_FAILED or 847, "Master") end
@@ -226,7 +261,7 @@ function EP.Stats()
   end
   local z, zn = top(zones)
   local k, kn = top(killers)
-  return { deaths = #db.graves, zone = z, zoneN = zn, killer = k, killerN = kn }
+  return { deaths = math.max(db.total or 0, #db.graves), zone = z, zoneN = zn, killer = k, killerN = kn }
 end
 
 -- Events ----------------------------------------------------------------------------------
@@ -241,6 +276,20 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     db = EpitaphDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = (type(v) == "table") and {} or v end end
     if type(EpitaphCharDB) ~= "table" then EpitaphCharDB = {} end
+    -- 0.1.6: a fresh, capped graveyard of well-formed graves only (a bad entry broke /rip list and /rip last)
+    local clean = {}
+    if type(db.graves) == "table" then
+      for _, g in ipairs(db.graves) do
+        if type(g) == "table" and type(g.line) == "string" and type(g.name) == "string"
+          and (g.level == nil or type(g.level) == "number") and (g.ts == nil or type(g.ts) == "number")
+          and (g.n == nil or type(g.n) == "number") then
+          clean[#clean + 1] = g
+        end
+      end
+    end
+    while #clean > MAX_GRAVES do table.remove(clean, 1) end
+    db.graves = clean
+    if type(db.total) ~= "number" or db.total ~= db.total or db.total < #clean then db.total = #clean end
   elseif event == "PLAYER_DEAD" and db and db.enabled then
     EP.OnDeath()
   end

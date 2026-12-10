@@ -6,7 +6,7 @@
 
 local HG = {}
 _G.Hearthglow = HG
-HG.VERSION = "0.1.5"
+HG.VERSION = "0.1.6"
 
 local DEFAULTS = {
   enabled = true, afkReminder = true, fadeWarning = true, welcome = true, widget = true, sound = true,
@@ -25,7 +25,11 @@ local function secret(v) return issecretvalue and issecretvalue(v) end
 local function str(v) if not secret(v) and type(v) == "string" and v ~= "" then return v end end
 local function num(v) if not secret(v) and type(v) == "number" then return v end end
 
-local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffffa860Hearthglow:|r " .. msg) end
+local function say(msg)
+  -- without the short command (taken by something else), point to the long one
+  if SLASH_HEARTHGLOW1 and SLASH_HEARTHGLOW2 ~= "/hg" then msg = msg:gsub("/hg%f[%W]", "/hearthglow") end
+  DEFAULT_CHAT_FRAME:AddMessage("|cffffa860Hearthglow:|r " .. msg)
+end
 -- Paused on this character with /hg off: nothing shows up on its own until /hg on.
 local function paused() return cdb and cdb.paused and true or false end
 HG.IsPaused = paused
@@ -52,7 +56,7 @@ end
 HG.Levelling = levelling
 local function isResting() return IsResting and IsResting() and true or false end
 local function rest() return num(GetXPExhaustion and GetXPExhaustion()) or 0 end
-local function bubble() return math.max(1, (UnitXPMax("player") or 1) / 20) end
+local function bubble() return math.max(1, (num(UnitXPMax and UnitXPMax("player")) or 1) / 20) end
 
 function HG.Bubbles(amount) return amount / bubble() end
 
@@ -249,7 +253,7 @@ function HG.OnLogin()
       cdb.lifetimeRest = (cdb.lifetimeRest or 0) + gained
       if db.welcome then
         local hours = cdb.logoutTime and math.floor((time() - cdb.logoutTime) / 3600) or 0
-        local away = hours >= 1 and (" in %d hours away"):format(hours) or ""
+        local away = hours >= 1 and (" after %d %s away"):format(hours, hours == 1 and "hour" or "hours") or ""
         HG.Toast("Welcome back, traveller. The fire kept you warm: +" .. HG.FormatRest(gained) .. away .. ".")
       end
     end
@@ -260,6 +264,47 @@ function HG.OnLogout()
   cdb.logoutRest = rest()
   cdb.logoutTime = time()
   cdb.logoutLevel = UnitLevel("player")
+end
+
+-- Saved data: fresh, clean tables (wrong types fall back to the defaults; the keyword list holds words only).
+function HG.Sanitize(src, csrc)
+  src = type(src) == "table" and src or {}
+  csrc = type(csrc) == "table" and csrc or {}
+  local out, cout = {}, {}
+  for k, v in pairs(DEFAULTS) do
+    if type(v) == "boolean" then
+      if type(src[k]) == "boolean" then out[k] = src[k] else out[k] = v end
+    elseif type(v) == "number" then out[k] = (type(src[k]) == "number" and src[k] == src[k] and src[k] > 0 and src[k] <= 3600) and src[k] or v end
+  end
+  out.keywords = {}
+  local list = type(src.keywords) == "table" and src.keywords or DEFAULTS.keywords
+  for _, w in ipairs(list) do
+    if type(w) == "string" and w ~= "" and #w <= 40 and #out.keywords < 50 then out.keywords[#out.keywords + 1] = w:lower() end
+  end
+  for _, k in ipairs({ "logoutRest", "logoutTime", "logoutLevel" }) do
+    if type(csrc[k]) == "number" and csrc[k] == csrc[k] and csrc[k] >= 0 then cout[k] = csrc[k] end
+  end
+  cout.lifetimeRest = (type(csrc.lifetimeRest) == "number" and csrc.lifetimeRest >= 0) and csrc.lifetimeRest or 0
+  cout.campfires = (type(csrc.campfires) == "number" and csrc.campfires >= 0) and math.floor(csrc.campfires) or 0
+  cout.paused = csrc.paused == true or nil
+  return out, cout
+end
+
+-- Is a slash command already used by the game or another addon?
+function HG.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "HEARTHGLOW" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
 end
 
 -- Events --------------------------------------------------------------------------------------------
@@ -273,15 +318,8 @@ ev:RegisterEvent("PLAYER_UPDATE_RESTING")
 ev:SetScript("OnEvent", function(_, event, arg1, arg2)
   if event == "ADDON_LOADED" then
     if arg1 ~= "Hearthglow" then return end
-    HearthglowDB = HearthglowDB or {}
-    HearthglowCharDB = HearthglowCharDB or {}
+    HearthglowDB, HearthglowCharDB = HG.Sanitize(HearthglowDB, HearthglowCharDB)
     db, cdb = HearthglowDB, HearthglowCharDB
-    for k, v in pairs(DEFAULTS) do
-      if db[k] == nil then
-        if type(v) == "table" then db[k] = {}; for i, x in ipairs(v) do db[k][i] = x end else db[k] = v end
-      end
-    end
-    for k, v in pairs(CHAR_DEFAULTS) do if cdb[k] == nil then cdb[k] = v end end
     buildWidget()
     -- runs even while the widget is hidden, so fade warnings keep working
     local elapsed = 0
@@ -308,8 +346,9 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2)
 end)
 
 -- Slash commands ------------------------------------------------------------------------------------
+-- "/hearthglow" always; the short "/hg" only if no other addon (or the game) already uses it
 SLASH_HEARTHGLOW1 = "/hearthglow"
-SLASH_HEARTHGLOW2 = "/hg"
+if SLASH_HEARTHGLOW2 == nil and not HG.SlashTaken("/hg") then SLASH_HEARTHGLOW2 = "/hg" end
 local toggles = { afk = "afkReminder", fade = "fadeWarning", welcome = "welcome", widget = "widget", sound = "sound", toggle = "enabled" }
 SlashCmdList.HEARTHGLOW = function(input)
   local cmd, rest_ = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")

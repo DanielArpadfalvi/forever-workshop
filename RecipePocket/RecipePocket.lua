@@ -12,10 +12,13 @@ end)
 
 local RP = {}
 _G.RecipePocket = RP
-RP.VERSION = "0.1.5"
+RP.VERSION = "0.1.6"
 local db, me
 
-local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff7ad1ffRecipe Pocket:|r " .. msg) end
+local function say(msg)
+  if SLASH_RECIPEPOCKET1 and SLASH_RECIPEPOCKET2 ~= "/rp" then msg = msg:gsub("/rp%f[%W]", "/recipepocket") end
+  DEFAULT_CHAT_FRAME:AddMessage("|cff7ad1ffRecipe Pocket:|r " .. msg)
+end
 -- Text the 12.x client hides ("secret") is skipped.
 local function text(v) if not (issecretvalue and issecretvalue(v)) and type(v) == "string" and v ~= "" then return v end end
 
@@ -28,7 +31,7 @@ local function char()
   local c = db.chars[me]
   if not c then
     local _, class = UnitClass("player")
-    c = { class = class, profs = {}, recipes = {} }
+    c = { class = class, profs = {}, recipes = {}, scanned = {} }
     db.chars[me] = c
   end
   return c
@@ -80,6 +83,7 @@ local function remember(profName, recipeName, itemID)
   if profName then db.profNames[profName] = true end
   local c = char()
   c.recipes[recipeName:lower()] = profName or "?"
+  if profName then c.scanned[profName] = true end
   if itemID then
     db.crafts[itemID] = db.crafts[itemID] or {}
     db.crafts[itemID][me] = profName or "?"
@@ -91,8 +95,25 @@ local function itemIDFromLink(link)
   return link and tonumber(link:match("item:(%d+)")) or nil
 end
 
+-- A profession window that is not your own: another player's chat link, a guild crafter list or an NPC crafter.
+-- Its recipes are theirs, never "known by" you.
+local function viewingOthers()
+  local U = type(C_TradeSkillUI) == "table" and C_TradeSkillUI or {}
+  local checks = { U.IsTradeSkillLinked or false, U.IsTradeSkillGuild or false, U.IsTradeSkillGuildMember or false,
+                   U.IsNPCCrafting or false, rawget(_G, "IsTradeSkillLinked") or false }
+  for _, f in ipairs(checks) do
+    if type(f) == "function" then
+      local ok, v = pcall(f)
+      if ok and ((issecretvalue and issecretvalue(v)) or v == true) then return true end -- unreadable: do not record
+    end
+  end
+  return false
+end
+RP.ViewingOthers = viewingOthers
+
 function RP.ScanRecipes()
   local count = 0
+  if viewingOthers() then return 0 end
   if C_TradeSkillUI and C_TradeSkillUI.GetAllRecipeIDs then
     local profName
     if C_TradeSkillUI.GetBaseProfessionInfo then
@@ -150,6 +171,54 @@ function RP.RequirePattern()
   return "^" .. p .. "$"
 end
 
+-- Has this character's window for this profession been read? (Older saves have no "scanned" list: a recipe
+-- stored under the profession proves it was read.)
+function RP.Checked(c, prof)
+  if c.scanned and c.scanned[prof] then return true end
+  for _, p in pairs(c.recipes) do if p == prof then return true end end
+  return false
+end
+
+-- A fresh, clean saved table: characters without the expected fields are repaired, junk is dropped.
+function RP.Sanitize(src)
+  src = type(src) == "table" and src or {}
+  local out = { chars = {}, crafts = {}, profNames = {} }
+  if type(src.chars) == "table" then
+    for k, c in pairs(src.chars) do
+      if type(k) == "string" and type(c) == "table" then
+        local n = { class = type(c.class) == "string" and c.class or nil, profs = {}, recipes = {}, scanned = {} }
+        if type(c.profs) == "table" then
+          for p, s in pairs(c.profs) do
+            if type(p) == "string" and type(s) == "table" then
+              n.profs[p] = { rank = type(s.rank) == "number" and s.rank or nil, max = type(s.max) == "number" and s.max or nil }
+            end
+          end
+        end
+        if type(c.recipes) == "table" then
+          for r, p in pairs(c.recipes) do if type(r) == "string" and type(p) == "string" then n.recipes[r] = p end end
+        end
+        if type(c.scanned) == "table" then
+          for p, v in pairs(c.scanned) do if type(p) == "string" and v == true then n.scanned[p] = true end end
+        end
+        out.chars[k] = n
+      end
+    end
+  end
+  if type(src.crafts) == "table" then
+    for id, who in pairs(src.crafts) do
+      if type(id) == "number" and type(who) == "table" then
+        local w = {}
+        for k, p in pairs(who) do if type(k) == "string" and type(p) == "string" and out.chars[k] then w[k] = p end end
+        if next(w) then out.crafts[id] = w end
+      end
+    end
+  end
+  if type(src.profNames) == "table" then
+    for p, v in pairs(src.profNames) do if type(p) == "string" and v == true then out.profNames[p] = true end end
+  end
+  return out
+end
+
 -- lines: tooltip text lines. Returns list of strings to add.
 function RP.RecipeLines(itemName, lines)
   local recipe = RP.RecipeName(itemName)
@@ -163,7 +232,8 @@ function RP.RecipeLines(itemName, lines)
     if p and RP.IsProfession(p) then prof, need = p, tonumber(n) end
   end
   if not prof then return {} end
-  local known, can, later = {}, {}, {}
+  need = need or 0
+  local known, can, later, unchecked = {}, {}, {}, {}
   local keys = {}
   for k in pairs(db.chars) do keys[#keys + 1] = k end
   table.sort(keys)
@@ -171,16 +241,28 @@ function RP.RecipeLines(itemName, lines)
     local c = db.chars[k]
     if c.recipes[recipe] then known[#known + 1] = short(k)
     elseif c.profs[prof] then
-      local rank = c.profs[prof].rank or 0
-      if rank >= need then can[#can + 1] = short(k)
-      else later[#later + 1] = ("%s (%d/%d)"):format(short(k), rank, need) end
+      local rank = c.profs[prof].rank
+      if type(rank) ~= "number" then
+        unchecked[#unchecked + 1] = short(k) -- skill not read: unknown, not 0
+      elseif rank < need then
+        later[#later + 1] = ("%s (%d/%d)"):format(short(k), rank, need)
+      elseif RP.Checked(c, prof) then
+        can[#can + 1] = short(k)
+      else
+        -- this profession's window was never opened on that character: they may already know it
+        unchecked[#unchecked + 1] = short(k)
+      end
     end
   end
   local out = {}
   if #known > 0 then out[#out + 1] = "|cff7ad1ffKnown by:|r " .. table.concat(known, ", ") end
   if #can > 0 then out[#out + 1] = "|cff66ff66Can learn now:|r " .. table.concat(can, ", ") end
   if #later > 0 then out[#out + 1] = "|cffffd100Can learn later:|r " .. table.concat(later, ", ") end
-  if #out == 0 then out[1] = "|cff999999None of your characters has " .. prof .. ".|r" end
+  if #unchecked > 0 then
+    out[#out + 1] = "|cffaaaaaaNot checked yet:|r " .. table.concat(unchecked, ", ") .. " |cff999999(open their " .. prof .. " window once)|r"
+  end
+  -- only what Recipe Pocket has seen: a character it never read is not proof of "nobody"
+  if #out == 0 then out[1] = "|cff999999Recipe Pocket has not seen " .. prof .. " on your characters.|r" end
   return out
 end
 
@@ -246,11 +328,8 @@ local pending = false
 ev:SetScript("OnEvent", function(_, event, arg1)
   if event == "ADDON_LOADED" then
     if arg1 ~= "RecipePocket" then return end
-    RecipePocketDB = RecipePocketDB or {}
+    RecipePocketDB = RP.Sanitize(RecipePocketDB)
     db = RecipePocketDB
-    db.chars = db.chars or {}
-    db.crafts = db.crafts or {}
-    db.profNames = db.profNames or {}
     me = charKey()
     if type(RecipePocketCharDB) ~= "table" then RecipePocketCharDB = {} end
     if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
@@ -268,8 +347,24 @@ ev:SetScript("OnEvent", function(_, event, arg1)
   end
 end)
 
-SLASH_RECIPEPOCKET1 = "/rp"
-SLASH_RECIPEPOCKET2 = "/recipepocket"
+-- "/recipepocket" always; the short "/rp" only if no other addon (or the game) already uses it.
+function RP.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "RECIPEPOCKET" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+SLASH_RECIPEPOCKET1 = "/recipepocket"
+if SLASH_RECIPEPOCKET2 == nil and not RP.SlashTaken("/rp") then SLASH_RECIPEPOCKET2 = "/rp" end
 SlashCmdList.RECIPEPOCKET = function(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = cmd:lower()
@@ -289,7 +384,7 @@ SlashCmdList.RECIPEPOCKET = function(input)
     for _, k in ipairs(keys) do
       local c = db.chars[k]
       local p = {}
-      for name, s in pairs(c.profs) do p[#p + 1] = ("%s %d"):format(name, s.rank or 0) end
+      for name, s in pairs(c.profs) do p[#p + 1] = ("%s %s"):format(name, type(s.rank) == "number" and tostring(s.rank) or "?") end
       table.sort(p)
       local n = 0
       for _ in pairs(c.recipes) do n = n + 1 end

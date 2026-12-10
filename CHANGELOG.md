@@ -2,6 +2,30 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Accents 0.1.6 (2026-12-10)
+- /r (reply) and other chat commands like /w or /1 at the start of a line are no longer sent to your open channel; /raid and /party work, and battlegrounds use instance chat.
+- During boss-fight chat lockdown, or when the game refuses a line, you get a short note instead of an error.
+
+## Update: ClownSuit 0.1.7 (2026-12-10)
+- If some of your gear has not loaded yet, the window says the score is incomplete instead of calling you Runway Ready, and Share waits.
+- Sharing during a boss-fight chat lockdown gives a short note instead of an error, and broken saved scores are cleaned up on login.
+
+## Update: Epitaph 0.1.6 (2026-12-10)
+- Death numbers on the tombstone count this character's deaths and keep counting past 300; sharing from a battleground uses instance chat.
+- Sharing during a boss-fight chat lockdown gives a note instead of an error, and broken saved graves are cleaned up on login.
+
+## Update: Hearthglow 0.1.6 (2026-12-10)
+- The welcome-back toast says "after 1 hour away" correctly, and damaged settings are repaired on load.
+- /hearthglow always works; the short /hg is only used if no other addon has it.
+
+## Update: Slotwatch 0.1.5 (2026-12-10)
+- Group counts work in battlegrounds and instance groups (instance chat), and only members of your group can update the board or ask for your count.
+- Posting is skipped with a note during boss-encounter chat locks; /slotwatch always works, and the short /sw is left to the game's stopwatch when it has it.
+
+## Update: RecipePocket 0.1.6 (2026-12-10)
+- Opening another player's or an NPC's profession window no longer records their recipes as yours.
+- Characters whose profession window you have not opened yet show as "not checked yet" instead of "can learn now"; /recipepocket always works.
+
 ## Update: Weekwise 0.1.7 (2026-12-10)
 - Raid lockouts you have extended now show as saved instead of "free".
 - The In Demand reset warning no longer prints on the login or /reload loading screen; it comes with the login summary a few seconds later.

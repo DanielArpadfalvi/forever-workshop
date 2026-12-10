@@ -10,7 +10,7 @@ end
 
 local CS = {}
 _G.ClownSuit = CS
-CS.VERSION = "0.1.6"
+CS.VERSION = "0.1.7"
 local DEFAULTS = { autoCheck = true }
 local db
 
@@ -174,8 +174,7 @@ end
 local frame
 function CS.Show()
   if InCombatLockdown and InCombatLockdown() then say("not in combat. Fashion can wait."); return end
-  local score, title, issues = CS.Evaluate()
-  db.lastScore = score
+  local score, title, issues, missing = CS.Evaluate()
   if not frame then
     frame = CreateFrame("Frame", "ClownSuitFrame", UIParent, "BasicFrameTemplateWithInset")
     frame:SetSize(420, 360)
@@ -207,7 +206,11 @@ function CS.Show()
   for i = 1, math.min(8, #issues) do
     lines[#lines + 1] = "|cffffd100" .. issues[i].text .. "|r\n   " .. issues[i].fix
   end
-  if #lines == 0 then lines[1] = "Nothing to fix. Go and be beautiful." end
+  -- 0.1.7: an item the client has not loaded yet is unknown, not "nothing to fix"
+  if missing and missing > 0 then
+    table.insert(lines, 1, ("|cff999999%d item%s still loading, so this score is not complete yet. Open it again in a moment.|r")
+      :format(missing, missing > 1 and "s are" or " is"))
+  elseif #lines == 0 then lines[1] = "Nothing to fix. Go and be beautiful." end
   frame.body:SetText(table.concat(lines, "\n"))
   frame:Show()
 end
@@ -220,12 +223,25 @@ function CS.GroupChannel()
   return nil
 end
 
+local function chatLocked()
+  local lock = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  if not lock then return false end
+  local ok, locked = pcall(lock)
+  if not ok or (issecretvalue and issecretvalue(locked)) then return false end
+  return locked == true
+end
+
 function CS.Share()
-  local score, title = CS.Evaluate()
+  local score, title, _, missing = CS.Evaluate()
+  if missing and missing > 0 then
+    say("some of your gear is still loading, so the score is not complete. Nothing was sent; try again in a moment.")
+    return
+  end
   local line = ("[Clown Suit] My outfit scores %d/100 on the clown scale: %s."):format(score, title)
   local channel = CS.GroupChannel()
-  if channel then SendChatMessage(line, channel)
-  else say("you are not in a group, so nothing was sent. Your line: " .. line) end
+  if not channel then say("you are not in a group, so nothing was sent. Your line: " .. line); return end
+  if chatLocked() then say("chat is locked right now (boss encounter), so nothing was sent. Try again after the fight."); return end
+  if not pcall(SendChatMessage, line, channel) then say("the game did not send your score.") end
 end
 
 -- the last score per character (the saved data is shared by the whole account)
@@ -273,6 +289,14 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     db = ClownSuitDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = v end end
     db.lastScore = nil   -- 0.1.4 kept one score for the whole account
+    -- 0.1.7: keep only valid "Name-Realm" = score pairs (a bad value broke every later recheck)
+    local clean = {}
+    if type(db.lastScores) == "table" then
+      for k, v in pairs(db.lastScores) do
+        if type(k) == "string" and type(v) == "number" and v == v and v >= 0 and v <= 100 then clean[k] = v end
+      end
+    end
+    db.lastScores = clean
   elseif event == "PLAYER_EQUIPMENT_CHANGED" and db and not pending then
     pending = true
     C_Timer.After(1, recheck)

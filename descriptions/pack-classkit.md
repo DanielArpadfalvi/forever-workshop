@@ -29,6 +29,7 @@ Every module is its own addon folder inside this one download, so you choose wha
 - **Oomwise**
 - **Relicwise**
 - **Aimward**
+- **Fitwise**
 
 ## Coatwise: is my poison, oil or sharpening stone about to wear off?
 
@@ -197,6 +198,12 @@ Commands: - `/relic` (or `/relicwise`): the window, with Yours, All relics and C
 Commands: `/aim` window · `/aim check` · `/aim list` · `/aim changes` · `/aim misfires` · `/aim fix friend|interact|mouse|enemy|selfcast|clickmove` · `/aim mine` · `/aim putback` · `/aim keep on|off` · `/aim notes on|off` · `/aim copy` · `/aim clear` (asks to confirm) · `/aim status` · `/aim test` · `/aim off` / `/aim on` · `/aim help`
 
 `/aimward` always works. Aimward only takes `/aim` if no other addon is using it.
+
+## Fitwise: does your conditional gear fit this fight?
+
+**Before a pull, Fitwise tells you which piece in your bags works against your target (creature type, player race or zone, read from the item itself) and which worn piece does nothing here. It also logs what you actually fight and shows which conditional pieces never fit, so they can go to the bank, and which bank pieces you keep needing.**
+
+Commands: `/fitwise` window · `/fitwise check` (the notice in chat) · `/fitwise audit` (the verdicts in chat) · `/fitwise ignore <item link>` · `/fitwise unignore <item link>` · `/fitwise ignore clear` · `/fitwise notice on|off` · `/fitwise bar on|off` · `/fitwise chat on|off` · `/fitwise tooltip on|off` · `/fitwise scan` · `/fitwise forget` (asks first) · `/fitwise status` · `/fitwise off` / `/fitwise on` · `/fitwise help` (also `/fit` when no other addon uses it)
 
 ## Good to know
 - Built for WoW: Forever. Everything stays on your own computer.

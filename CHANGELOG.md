@@ -2,6 +2,9 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## New: Fitwise 0.1.0 (2026-12-10)
+- **Fitwise** (`/fitwise`): finds conditional effects on your worn, bag and bank items (a creature type, a race or a place), shows out of combat which pieces fit your target and which worn pieces do nothing, adds tooltip lines, logs what you fight, and after 14 days says what to bank and what to carry. Seasons and other conditions are shown as not checked. Never equips or moves anything. Joins the Class Kit (2.10.0).
+
 ## New: Pullwise 0.1.0 (2026-12-10)
 - **Pullwise** (`/pull`): learns from your own clean solo fights how much health and mana each creature costs your character, and gives a Ready / Usually fine / Rest first verdict for your target out of combat, on a card, a tooltip line and in a window. Not enough data below three fights; a creature that has killed you is never plain Ready. Read only. Joins the Wayfarer pack (1.12.0).
 

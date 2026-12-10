@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#22381c"/><stop offset="1" stop-color="#0a1208"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5d27a"/><stop offset="1" stop-color="#b9831d"/></linearGradient>
+    <radialGradient id="gem" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#9fe0ff"/><stop offset="1" stop-color="#1f5f8a"/></radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <!-- the sight: four arcs around the target -->
+  <g fill="none" stroke="#8fc96a" stroke-width="12" stroke-linecap="round">
+    <path d="M200 52 A148 148 0 0 1 336 152"/>
+    <path d="M348 200 A148 148 0 0 1 248 340"/>
+    <path d="M200 348 A148 148 0 0 1 64 248"/>
+    <path d="M52 200 A148 148 0 0 1 152 60"/>
+  </g>
+  <g stroke="#8fc96a" stroke-width="12" stroke-linecap="round">
+    <line x1="200" y1="24" x2="200" y2="70"/><line x1="200" y1="330" x2="200" y2="376"/>
+    <line x1="24" y1="200" x2="70" y2="200"/><line x1="330" y1="200" x2="376" y2="200"/>
+  </g>
+  <!-- the conditional piece: a trinket on its chain -->
+  <path d="M168 96 Q200 70 232 96" fill="none" stroke="url(#gold)" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="200" cy="205" r="92" fill="#3a2a10" stroke="url(#gold)" stroke-width="14"/>
+  <circle cx="200" cy="205" r="56" fill="url(#gem)" stroke="#f5d27a" stroke-width="6"/>
+  <!-- it fits -->
+  <circle cx="290" cy="292" r="46" fill="#1d6b3c" stroke="#a8f07c" stroke-width="7"/>
+  <path d="M268 293 L284 310 L314 274" fill="none" stroke="#eaffef" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

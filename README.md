@@ -73,6 +73,7 @@ Website: https://forever-workshop.pages.dev
 | **Aimward** | Why your buff landed on an NPC: targeting settings checked, who changed them, misfires logged, your values back on a click. | `/aim` |
 | **Snagwise** | The known WoW: Forever bugs that concern you, with sources, and a quiet heads-up before you walk into one. | `/snag` |
 | **Pullwise** | Pull or rest first? Learns what each creature costs you from your own solo fights and gives a verdict before the next pull. | `/pull` |
+| **Fitwise** | Conditional gear (vs Undead, a race, one zone): what fits your target, tooltip lines, and what to bank or carry. | `/fitwise` |
 | **Recipe Pocket** | Recipe tooltips say which of your characters knows it, can learn it now, or needs more skill. | `/rp` |
 | **Mailroom** | Empties the mailbox in one click, rides out "Internal mail error", and gives you a receipt. | `/mr` |
 | **Haul** | Live nodes per hour and gold per hour while gathering, priced by Auctionator if you have it. | `/haul` |

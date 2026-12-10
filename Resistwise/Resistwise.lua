@@ -10,7 +10,7 @@
 -- clicked or automated, and no combat data is read.
 Resistwise = {}
 local R = Resistwise
-R.VERSION = "0.1.0"
+R.VERSION = "0.1.1"
 R.PREFIX = "RESISTWISE"
 R.MAX_BANK = 300         -- bank items kept in saved variables
 R.MAX_LINK = 300         -- longest item link kept
@@ -352,7 +352,7 @@ R.WEAPON_OK = {  -- weapon subclass -> classes that can learn it (classic)
   [0] = set("WARRIOR", "PALADIN", "HUNTER", "SHAMAN"), [1] = set("WARRIOR", "PALADIN", "HUNTER", "SHAMAN"),
   [2] = set("WARRIOR", "HUNTER", "ROGUE"), [3] = set("WARRIOR", "HUNTER", "ROGUE"),
   [4] = set("WARRIOR", "PALADIN", "ROGUE", "PRIEST", "SHAMAN", "DRUID"), [5] = set("WARRIOR", "PALADIN", "SHAMAN", "DRUID"),
-  [6] = set("WARRIOR", "PALADIN", "HUNTER", "DRUID"),
+  [6] = set("WARRIOR", "PALADIN", "HUNTER"),   -- polearms: druids only learn them in later expansions
   [7] = set("WARRIOR", "PALADIN", "HUNTER", "ROGUE", "MAGE", "WARLOCK"), [8] = set("WARRIOR", "PALADIN", "HUNTER"),
   [10] = set("WARRIOR", "HUNTER", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID"),
   [13] = set("WARRIOR", "HUNTER", "ROGUE", "SHAMAN", "DRUID"),
@@ -1388,6 +1388,29 @@ function R.Slash(input)
   end
 end
 
+-- /resist is claimed only at login and only if no other addon uses it; /resistwise always.
+function R.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= R.Slash then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "RESISTWISE" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
+function R.RegisterSlash(claim)
+  SLASH_RESISTWISE1 = "/resistwise"
+  if claim and SLASH_RESISTWISE2 == nil and not R.SlashTaken("/resist") then SLASH_RESISTWISE2 = "/resist" end
+  SlashCmdList.RESISTWISE = R.Slash
+end
+
 -- Event frame ------------------------------------------------------------------------------------------------------------
 local f = CreateFrame("Frame")
 R.eventFrame = f
@@ -1402,8 +1425,7 @@ function R.OnEvent(_, event, ...)
     local name = ...
     if isSecret(name) or name ~= "Resistwise" then return end
     R.Init()
-    SLASH_RESISTWISE1 = "/resist"; SLASH_RESISTWISE2 = "/resistwise"
-    SlashCmdList.RESISTWISE = R.Slash
+    R.RegisterSlash(false)
     local reg = api(C_ChatInfo, "RegisterAddonMessagePrefix")
     if reg then call(reg, R.PREFIX) end
     if R.InitUI then R.InitUI() end
@@ -1415,6 +1437,7 @@ function R.OnEvent(_, event, ...)
   if event == "PLAYER_REGEN_ENABLED" then R.OnCombat(false); return end
   if event == "PLAYER_LOGIN" then
     session.combat = (InCombatLockdown and InCombatLockdown()) and true or false
+    R.RegisterSlash(true)
     R.UpdateListening()
     return
   end

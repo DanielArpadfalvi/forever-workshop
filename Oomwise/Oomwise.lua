@@ -11,10 +11,11 @@
 -- * Fight log: the mana you actually had when each fight started and ended (both read outside combat), so the
 --   plan can be compared with what really happened. Fewer than 3 fights give "not enough data".
 -- Read-only: it casts nothing, sends no chat or addon messages, makes no protected calls and reads nothing that
--- the client hides in combat. Nothing is read in combat except your own mana at the moment a fight starts.
+-- the client hides in combat. In combat it reads only your own mana when a fight starts and, right after you cast
+-- a plan spell, that spell's cooldown (a hidden value is simply skipped).
 Oomwise = {}
 local O = Oomwise
-O.VERSION = "0.1.0"
+O.VERSION = "0.1.1"
 O.CAP = 60                  -- Forever's level cap, even when the client says more
 O.GCD = 1.5                 -- global cooldown when the client does not say
 O.FIVE = 5                  -- the five-second rule: no spirit regen for 5 s after a mana spell
@@ -408,6 +409,8 @@ function O.Compute(rows, ctx)
   local fight = num(ctx.fight) or O.DEFAULT_FIGHT
   r.fight = fight
   r.fits = r.sustain == true or (r.lasts ~= nil and r.lasts >= fight)
+  -- spells in the plan, but none of them could be calculated: regen alone is no verdict on the plan
+  r.none = r.used == 0 and (#r.unknown > 0 or #r.missing > 0)
   return r
 end
 
@@ -778,6 +781,7 @@ function O.StatusLine()
   local rows = O.Rows()
   local r = O.Compute(rows, O.Context(snap))
   if r.noMana then return "mana could not be read" end
+  if r.none then return "none of your plan's spells could be calculated (see /oom)" end
   local s = "full mana lasts " .. (r.sustain and "the whole fight (regen keeps up)" or (O.ClockDown(r.lasts) or "?"))
   s = s .. " for a " .. O.Clock(r.fight) .. " fight: " .. (r.fits and "fits" or "does not fit")
   if #r.unknown > 0 or #r.missing > 0 or r.regen == nil then s = s .. " (incomplete, see /oom)" end
@@ -821,17 +825,23 @@ function O.PlanText()
   if r.noMana then add("Your mana could not be read. Try again out of combat."); return table.concat(L, "\n") end
   if r.scale < 1 then add(O.WARN .. "More casts than the global cooldown allows: all rates scaled to " .. math.floor(r.scale * 100) .. "%.|r") end
   add("Spend " .. O.Rate(r.spend) .. "/s, regen " .. (r.regen and (O.Rate(r.regen) .. "/s") or "unknown") .. ", net " .. O.Rate(r.net) .. "/s.")
-  if r.sustain then
-    add(O.GOOD .. "Your regen keeps up: this plan does not run you dry.|r")
+  local partial = #r.unknown > 0   -- spells left out: a "lasts" verdict may be too kind
+  if r.none then
+    add(O.WARN .. "None of your plan's spells could be calculated, so there is no verdict yet.|r")
+  elseif r.sustain then
+    if partial then add(O.WARN .. "Regen keeps up with the spells that could be read; the ones left out are not counted.|r")
+    else add(O.GOOD .. "Your regen keeps up: this plan does not run you dry.|r") end
   else
     add("Full mana lasts " .. lastsText(r) .. (r.lastsNow and (", your mana now " .. O.ClockDown(r.lastsNow)) or "") .. ".")
-    if r.fits then add(O.GOOD .. "It lasts your " .. O.Clock(r.fight) .. " fight.|r")
+    if r.fits and partial then add(O.WARN .. "It would last your " .. O.Clock(r.fight) .. " fight, but the spells left out are not counted.|r")
+    elseif r.fits then add(O.GOOD .. "It lasts your " .. O.Clock(r.fight) .. " fight.|r")
+    elseif r.regen == nil then add(O.WARN .. "Without regen it does not last your " .. O.Clock(r.fight) .. " fight; your regen could not be read.|r")
     else add(O.BAD .. "It does not last your " .. O.Clock(r.fight) .. " fight.|r") end
   end
   if #r.missing > 0 then add(O.WARN .. "Left out (not in your spellbook): " .. O.Plain(table.concat(r.missing, ", ")) .. ".|r") end
   if #r.unknown > 0 then add(O.WARN .. "Left out (cost or cooldown could not be read): " .. O.Plain(table.concat(r.unknown, ", ")) .. ". The times above are too long.|r") end
   if r.regen == nil then add(O.WARN .. "Regen could not be read, so it is not counted. The times above are too short.|r") end
-  if not r.fits then
+  if not r.fits and not r.none then
     local sug = O.Suggest(rows, ctx)
     if sug then
       add("")
@@ -881,7 +891,7 @@ function O.FightsText()
     end
     add(s)
   end
-  if (me.unread or 0) > 0 then add(O.GREY .. plural(me.unread, "fight") .. " could not be read (mana unknown at the start or end) and are not counted.|r") end
+  if (me.unread or 0) > 0 then add(O.GREY .. plural(me.unread, "fight") .. " could not be read (mana unknown at the start or end) and " .. (me.unread == 1 and "is" or "are") .. " not counted.|r") end
   add("")
   if #list == 0 then add("No fights logged yet.") return table.concat(L, "\n") end
   add("Last fights (newest first):")

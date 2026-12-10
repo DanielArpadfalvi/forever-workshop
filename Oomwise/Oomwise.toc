@@ -2,7 +2,7 @@
 ## Title: Oomwise
 ## Notes: How long does your mana last? Plans your mana spells (cost, cooldown, regen) against your fight length and shows what to drop so it lasts; druid shift round trips; a log of the mana you really spent per fight. Read-only.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: OomwiseDB
 ## SavedVariablesPerCharacter: OomwiseCharDB
 ## X-License: MIT

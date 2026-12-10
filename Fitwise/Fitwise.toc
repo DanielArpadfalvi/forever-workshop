@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: Fitwise
-## Notes: Conditional gear, sorted out: tells you before a pull which bag piece fits this target (creature type, race or zone, read from the item itself), which worn piece does nothing here, and which piece never fits your fights so it can go to the bank.
+## Notes: Conditional gear, sorted out: tells you before a pull which bag piece fits this target (creature type, race or zone, read from the item itself), which worn piece's bonus does nothing here, and which piece never fits your fights so it can go to the bank.
 ## Author: Forever Workshop
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: FitwiseDB
 ## SavedVariablesPerCharacter: FitwiseCharDB
 ## X-License: MIT

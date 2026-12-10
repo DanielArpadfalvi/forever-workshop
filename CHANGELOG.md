@@ -2,6 +2,21 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Resistwise 0.1.1 (2026-12-10)
+- Druids are no longer offered polearms.
+- /resist is only claimed when no other addon uses it (/resistwise always works).
+
+## Update: Oomwise 0.1.1 (2026-12-10)
+- Oomwise no longer gives a "lasts" or "regen keeps up" verdict when spells or regen could not be read; it says what is missing instead.
+- Small wording fix in the fight log.
+
+## Update: Fitwise 0.1.1 (2026-12-10)
+- The pre-pull notice now says a worn piece's bonus does nothing against this target, not the whole piece, so enchanted weapons keep their stats in the wording.
+- Saved bank data is checked more strictly on load.
+
+## Update: Class Kit 2.10.4 (2026-12-10)
+- Includes Resistwise 0.1.1, Oomwise 0.1.1, Fitwise 0.1.1: see their notes above. Scrollwise, Relicwise and Aimward were reviewed and needed no changes.
+
 ## Update: Pactbook 0.1.2 (2026-12-10)
 - Group sync now only listens to your current group (no whispers) and works in battleground and dungeon-finder groups. The "Post plan" button respects chat lockdown and never fails silently.
 - /pactbook always works and /pact is taken only if free. Saved data is cleaned on load, Alt+Z no longer stops the window opening at an NPC, and the help line shows correctly.

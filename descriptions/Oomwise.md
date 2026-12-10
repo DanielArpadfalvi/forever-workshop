@@ -31,9 +31,9 @@
 ## Good to know
 
 - Oomwise is read-only. It casts nothing, sends no chat or addon messages, and makes no protected calls.
-- It does not use the combat log, nameplates or any value the client hides in combat. Costs, cooldowns and regen are read outside combat. During a fight it reads only your own mana at the moment the fight starts. If that value is hidden, it uses a reading from the last 3 seconds before the fight, or the fight is counted as "could not be read".
+- It does not use the combat log, nameplates or any value the client hides in combat. Costs, cooldowns and regen are read outside combat. During a fight it reads only your own mana at the moment the fight starts and, right after you cast a spell from your plan, that spell's own cooldown (so talents that shorten it are learned). If that value is hidden, it uses a reading from the last 3 seconds before the fight, or the fight is counted as "could not be read".
 - The plan does not count potions, Innervate, procs or talents that give mana back, or mana spells you left out. The window says so. The fight log is net: whatever you drank or got back is already in it.
-- When a cost, a cooldown or your regen cannot be read, Oomwise says so and tells you whether the result is too long or too short. A cost given as a percent of base mana is treated as unknown, not as free.
+- When a cost, a cooldown or your regen cannot be read, Oomwise says so and tells you whether the result is too long or too short, and it does not show a plain "lasts" or "does not last" verdict that the missing value could change. A cost given as a percent of base mana is treated as unknown, not as free.
 - Nothing opens in combat, and the window hides when a fight starts. Esc closes it. Login and `/reload` are silent.
 - Spells are found by name in your spellbook (highest rank). The starting plans use English spell names, so on other client languages add your spells with `/oom add`.
 - `/oom` is only claimed if no other addon uses it. `/oomwise` always works.

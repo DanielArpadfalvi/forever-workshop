@@ -4,13 +4,13 @@
 -- nobody can keep track of it or spare the bag space.
 -- * Reads the item's own tooltip: a green effect line that names a creature type or a race (names from the game's own
 --   C_CreatureInfo, so it works in any locale), or a zone / dungeon (names from C_Map), is a condition.
--- * Out of combat, when you target something: which bag pieces fit it now, and which worn piece does nothing here.
+-- * Out of combat, when you target something: which bag pieces fit it now, and which worn piece's bonus does nothing here.
 -- * Remembers what you actually fight (target type, race and place at the start of each fight) and tells you which
 --   conditional piece has not fitted a single fight in 14 days (bank it) and which bank piece you keep needing.
 -- Read-only: it never equips, moves or sells anything, sends nothing, and does nothing in combat.
 Fitwise = {}
 local F = Fitwise
-F.VERSION = "0.1.0"
+F.VERSION = "0.1.1"
 F.WINDOW_DAYS = 14         -- history window for verdicts
 F.KEEP_DAYS = 28           -- fights older than this are dropped
 F.MAX_FIGHTS = 1500        -- cap of the fight log
@@ -899,7 +899,7 @@ function F.Collection(ctx)
 end
 
 -- The pre-pull notice ------------------------------------------------------------------------------------------------
--- { key, title, fits = { pieces in bags that fit }, wasted = { worn pieces that do nothing against this target } } or nil.
+-- { key, title, fits = { pieces in bags that fit }, wasted = { worn pieces whose bonus does nothing against this target } } or nil.
 function F.Notice(ctx)
   ctx = ctx or F.Context()
   local t = ctx.target
@@ -938,7 +938,7 @@ function F.NoticeLine(n)
   local parts = {}
   if #n.fits > 0 then parts[#parts + 1] = "in your bags and fits now: " .. names(n.fits) end
   if #n.wasted > 0 then
-    parts[#parts + 1] = (#n.wasted == 1 and "worn but does nothing here: " or "worn but do nothing here: ") .. names(n.wasted)
+    parts[#parts + 1] = "worn, its bonus does nothing here: " .. names(n.wasted)
   end
   return n.title .. " - " .. table.concat(parts, "; ") .. "."
 end
@@ -1076,7 +1076,9 @@ function F.Init()
   me.ignore = ignore
   local bank = {}
   for _, b in ipairs(type(me.bank) == "table" and me.bank or {}) do
-    if type(b) == "table" and type(b.link) == "string" and #bank < F.MAX_BANK then bank[#bank + 1] = { link = b.link } end
+    if type(b) == "table" and type(b.link) == "string" and #b.link <= 1024 and b.link:find("item:%d") and #bank < F.MAX_BANK then
+      bank[#bank + 1] = { link = b.link }
+    end
   end
   me.bank = bank
   me.bankAt = type(me.bankAt) == "number" and me.bankAt or nil

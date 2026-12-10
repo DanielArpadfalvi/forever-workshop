@@ -47,7 +47,7 @@ function F.NoticeText(n)
     for _, p in ipairs(n.fits) do out[#out + 1] = "  " .. (p.link or "?") .. GREY .. " - " .. F.CondText(p.parse) .. "|r" end
   end
   if #n.wasted > 0 then
-    out[#out + 1] = ORANGE .. "Worn, does nothing against this target:|r"
+    out[#out + 1] = ORANGE .. "Worn, its bonus does nothing against this target:|r"
     for _, p in ipairs(n.wasted) do out[#out + 1] = "  " .. (p.link or "?") .. GREY .. " - " .. F.CondText(p.parse) .. "|r" end
   end
   return table.concat(out, "\n")

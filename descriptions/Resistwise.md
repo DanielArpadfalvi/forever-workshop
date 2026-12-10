@@ -24,4 +24,5 @@ Onyxia's Lair opened on December 9. Blizzard's raid overview tells players to bu
 - Sharing is off by default. When it is on, the only thing sent is ten numbers to your own group, and only when someone in that group asks. Answers from players outside your group, and whispers, are ignored. Nothing is posted to chat.
 - Quiet: nothing in chat at login. The window opens only when you ask, has a close X and closes with Esc. It is not opened in combat and not redrawn there. `/resist off` pauses it on this character.
 - It reads no combat data, so it works under Forever's addon limits.
+- `/resist` is only claimed if no other addon uses it. `/resistwise` always works.
 - Tested with 260+ automated checks. Free and open source (MIT).

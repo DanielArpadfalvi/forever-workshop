@@ -2,6 +2,33 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Friendwise 0.1.4 (2026-12-10)
+- Friends who levelled while you were offline no longer trigger a line at login, and a briefly unreadable friend list no longer erases a friend's history.
+- /fw is only taken when no other addon uses it (/friendwise always works), and damaged saved data is repaired on load.
+
+## Update: Guildwise 0.1.4 (2026-12-10)
+- The login summary no longer repeats guild changes that happened while you were online last time.
+- /gnews is only taken when free (/guildwise always works), and damaged saved data is repaired on load.
+
+## Update: Rollbook 0.1.5 (2026-12-10)
+- /won share now posts to instance chat in instance groups, waits out chat lockdown with a note, and can no longer throw an error.
+- Fixed "1 items" wording; damaged saved runs are repaired and capped on load, and /won is only taken when free (/rollbook always works).
+
+## Update: Runlog 0.1.5 (2026-12-10)
+- A damaged or old saved file no longer breaks /runs or /runs stats.
+- /runlog always works; the short /runs is used only if no other addon has it.
+
+## Update: Rezwise 0.1.4 (2026-12-10)
+- /rez no longer says nobody is dead when the game hides someone's state; it tells you to try again after combat.
+- /rezwise always works; /rez is used only if free.
+
+## Update: Lootward 0.1.2 (2026-12-10)
+- Items the game had not loaded yet (12.x quality codes) are now logged, and reports no longer contain colour codes.
+- Pledges now work in dungeon-finder groups and are only accepted from group members in group chat; /lootward always works, /lw only if free.
+
+## Update: Party Pack 1.12.2 (2026-12-10)
+- Includes Friendwise 0.1.4, Guildwise 0.1.4, Rollbook 0.1.5, Runlog 0.1.5, Rezwise 0.1.4, Lootward 0.1.2: see their notes above.
+
 ## Update: Skillcap 0.1.6 (2026-12-10)
 - A damaged saved-variables file no longer stops the addon from loading.
 - The description now lists /skillcap off|on and /skillcap help.

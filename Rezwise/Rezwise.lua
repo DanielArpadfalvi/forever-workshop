@@ -4,7 +4,7 @@
 -- running back) after. /rez lists it any time. Nothing is cast or sent for you.
 Rezwise = {}
 local R = Rezwise
-R.VERSION = "0.1.3"
+R.VERSION = "0.1.4"
 R.CLASSES = { PRIEST = true, PALADIN = true, SHAMAN = true, DRUID = true }
 -- the level each class learns its resurrection (druids only have Rebirth)
 R.MIN_LEVEL = { PRIEST = 10, PALADIN = 12, SHAMAN = 12, DRUID = 20 }
@@ -27,12 +27,13 @@ end
 
 local function secret(v) return issecretvalue ~= nil and issecretvalue(v) end
 -- Unit-state booleans can be secret in instances: test them inside the pcall and treat secret as unknown.
+local hidden = 0
 local function test(f, want, ...)
   if not f then return false end
   local args = { ... }
   local ok, v = pcall(function()
     local r = f(unpack(args))
-    if secret(r) then return false end
+    if secret(r) then hidden = hidden + 1; return false end
     return r == want
   end)
   return ok and v == true
@@ -43,19 +44,26 @@ local function no(f, ...) return test(f, false, ...) end
 -- lying (resurrectable here), released, far away (out of sight), rez on the way; each sorted
 function R.Dead()
   local lying, released, far, coming = {}, {}, {}, {}
+  local unknown = 0
   for _, u in ipairs(R.Units()) do
     if UnitExists(u) then
       local name = UnitName(u)
-      if type(name) == "string" and not secret(name) and name ~= UnitName("player") and not yes(UnitIsUnit, u, "player")
-        and yes(UnitIsDeadOrGhost, u) and not no(UnitIsConnected, u) and not yes(UnitIsFeignDeath, u) then
-        if yes(UnitIsGhost, u) then released[#released + 1] = name
-        elseif yes(UnitHasIncomingResurrection, u) then coming[#coming + 1] = name
-        elseif no(UnitIsVisible, u) then far[#far + 1] = name
-        else lying[#lying + 1] = name end
+      if type(name) ~= "string" or secret(name) then unknown = unknown + 1
+      elseif name ~= UnitName("player") and not yes(UnitIsUnit, u, "player") then
+        hidden = 0
+        local dead = yes(UnitIsDeadOrGhost, u)
+        if hidden > 0 then unknown = unknown + 1 end
+        if dead and not no(UnitIsConnected, u) and not yes(UnitIsFeignDeath, u) then
+          if yes(UnitIsGhost, u) then released[#released + 1] = name
+          elseif yes(UnitHasIncomingResurrection, u) then coming[#coming + 1] = name
+          elseif no(UnitIsVisible, u) then far[#far + 1] = name
+          else lying[#lying + 1] = name end
+        end
       end
     end
   end
   table.sort(lying); table.sort(released); table.sort(far); table.sort(coming)
+  R.unknown = unknown
   return lying, released, far, coming
 end
 
@@ -99,7 +107,12 @@ function R.Slash(msg)
   elseif cmd == "on" or cmd == "resume" then R.char.paused = nil; lastKey = nil; print_("on again for this character.")
   elseif cmd == "" and R.Paused() then print_("paused – /rez on to resume")
   elseif cmd == "notify" then R.db.notify = arg ~= "off"; print_("After-fight line " .. (R.db.notify and "on" or "off"))
-  elseif cmd == "" then print_(R.Text() or "Nobody in your group is dead.")
+  elseif cmd == "" then
+    local text = R.Text()
+    if not text and (R.unknown or 0) > 0 then
+      text = string.format("The game hides the state of %d group member%s right now: try again out of combat.", R.unknown, R.unknown == 1 and "" or "s")
+    end
+    print_(text or "Nobody in your group is dead.")
   else help() end
 end
 
@@ -109,9 +122,26 @@ function R.OnEvent(_, e)
   end
 end
 
+-- Is a slash command free (not used by the game or another addon)?
+function R.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= R.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "REZWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or secret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function R.Init()
-  RezwiseDB = RezwiseDB or {}
-  for k, v in pairs(defaults) do if RezwiseDB[k] == nil then RezwiseDB[k] = v end end
+  if type(RezwiseDB) ~= "table" then RezwiseDB = {} end
+  for k, v in pairs(defaults) do if type(RezwiseDB[k]) ~= type(v) then RezwiseDB[k] = v end end
   R.db = RezwiseDB
   if type(RezwiseCharDB) ~= "table" then RezwiseCharDB = {} end
   R.char = RezwiseCharDB
@@ -119,7 +149,9 @@ function R.Init()
   R.class = class
   R.healer = R.CLASSES[class] or false
   R.frame:RegisterEvent("PLAYER_REGEN_ENABLED")
-  SLASH_REZWISE1 = "/rez"; SLASH_REZWISE2 = "/rezwise"
+  -- /rezwise always; the short /rez only when nothing else uses it
+  SLASH_REZWISE1 = "/rezwise"
+  if R.SlashFree("/rez") then SLASH_REZWISE2 = "/rez" else SLASH_REZWISE2 = nil end
   SlashCmdList.REZWISE = R.Slash
 end
 

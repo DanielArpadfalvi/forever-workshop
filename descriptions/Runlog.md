@@ -8,7 +8,7 @@
 - **Compare dungeons:** `/runs` lists your recent runs; `/runs stats` shows per dungeon the average time, XP per hour and money per run.
 
 ## Commands
-`/runs` · `/runs stats` · `/runs announce on|off` · `/runs reset` (also `/runlog`)
+`/runs` · `/runs stats` · `/runs announce on|off` · `/runs off|on` · `/runs reset`. `/runlog` always works; `/runs` is used only if no other addon has it.
 
 ## Notes
 - Works for dungeons and raids. Very short runs with no experience are not kept.

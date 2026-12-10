@@ -5,10 +5,10 @@
 ## What it does
 - **After a fight** (priest, paladin, shaman, druid): one line, "2 to resurrect: Rogue, Tank; released: Mage". The same list is not repeated.
 - **Any time, any class:** `/rez` shows who is dead.
-- Offline players are skipped. Nothing is cast or sent for you.
+- Offline players are skipped. If the game hides someone's state, `/rez` says so instead of "nobody is dead". Nothing is cast or sent for you.
 
 ## Commands
-`/rez` · `/rez notify on|off` (also `/rezwise`)
+`/rez` · `/rez notify on|off` · `/rez off|on`. `/rezwise` always works; `/rez` is used only if no other addon has it.
 
 ## Notes
 - Free and open source (MIT).

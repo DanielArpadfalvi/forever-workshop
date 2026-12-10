@@ -15,11 +15,10 @@ local function hasSecret(...)
 end
 Rollbook = {}
 local R = Rollbook
-R.VERSION = "0.1.4"
+R.VERSION = "0.1.5"
 R.MAX_RUNS = 30
 R.MIN_QUALITY = 2   -- uncommon and better
 
-local defaults = { runs = {} }
 
 local function print_(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffd0a0ffRollbook|r " .. msg) end
 R.print = print_
@@ -206,16 +205,25 @@ function R.Slash(msg)
   elseif cmd == "share" then
     if not IsInGroup() then print_("You are not in a group."); return end
     if not last or #last.wins == 0 then print_("Nothing won in this run yet."); return end
-    local channel = (IsInRaid and IsInRaid()) and "RAID" or "PARTY"
-    SendChatMessage(R.ShareText(last), channel)
+    if C_ChatInfo and C_ChatInfo.InChatMessagingLockdown then
+      local okL, locked = pcall(C_ChatInfo.InChatMessagingLockdown)
+      if okL and locked == true then print_("Chat is locked right now (an encounter or a match is running); nothing was sent."); return end
+    end
+    local channel = "PARTY"
+    if IsInGroup(LE_PARTY_CATEGORY_INSTANCE or 2) then channel = "INSTANCE_CHAT"
+    elseif IsInRaid and IsInRaid() then channel = "RAID" end
+    local okS = pcall(SendChatMessage, R.ShareText(last), channel)
+    if not okS then print_("The game did not let the summary be sent.") end
   elseif cmd == "" then
     if not last or #last.wins == 0 then
       print_("Nothing won by roll in this run yet (uncommon and better).")
-      if previous and #previous.wins > 0 then print_(("Last run: %s, %d items. /won runs lists them."):format(previous.zone, #previous.wins)) end
+      if previous and #previous.wins > 0 then
+        print_(("Last run: %s, %d item%s. /won runs lists them."):format(previous.zone, #previous.wins, #previous.wins == 1 and "" or "s"))
+      end
       return
     end
     local order, by = R.ByPlayer(last)
-    print_(string.format("%s, %d items:", last.zone, #last.wins))
+    print_(string.format("%s, %d item%s:", last.zone, #last.wins, #last.wins == 1 and "" or "s"))
     for _, who in ipairs(order) do
       local names = {}
       for _, l in ipairs(by[who]) do names[#names + 1] = l end
@@ -239,11 +247,54 @@ function R.OnEvent(_, e, msg)
   end
 end
 
+-- SavedVariables can be old or hand-edited: keep only well-formed runs and wins, in fresh tables, capped.
+R.MAX_WINS = 500
+function R.Clean(db)
+  local out = { runs = {} }
+  if type(db) ~= "table" or type(db.runs) ~= "table" then return out end
+  local function n(v) if type(v) == "number" and v == v and v >= 0 and v < 1e10 then return v end end
+  for _, run in ipairs(db.runs) do
+    if type(run) == "table" and type(run.zone) == "string" and run.zone ~= "" then
+      local start, last = n(run.start), n(run.last)
+      local r = { zone = run.zone, start = start or last or 0, last = last or start or 0, wins = {} }
+      if type(run.wins) == "table" then
+        for _, w in ipairs(run.wins) do
+          if #r.wins >= R.MAX_WINS then break end
+          if type(w) == "table" and type(w.who) == "string" and w.who ~= "" and type(w.link) == "string" and w.link ~= "" then
+            r.wins[#r.wins + 1] = { who = w.who, link = w.link, t = n(w.t) or r.last }
+          end
+        end
+      end
+      out.runs[#out.runs + 1] = r
+    end
+  end
+  while #out.runs > R.MAX_RUNS do table.remove(out.runs, 1) end
+  return out
+end
+
+-- Is a slash command free (not used by the game or another addon)?
+function R.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= R.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "ROLLBOOK" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function R.Init()
-  RollbookDB = RollbookDB or {}
-  for k, v in pairs(defaults) do if RollbookDB[k] == nil then RollbookDB[k] = (type(v) == "table") and {} or v end end
+  RollbookDB = R.Clean(RollbookDB)
   R.db = RollbookDB
-  SLASH_ROLLBOOK1 = "/won"; SLASH_ROLLBOOK2 = "/rollbook"
+  -- /rollbook always; the short /won only when nothing else uses it
+  SLASH_ROLLBOOK1 = "/rollbook"
+  if SLASH_ROLLBOOK2 == "/won" or R.SlashFree("/won") then SLASH_ROLLBOOK2 = "/won" else SLASH_ROLLBOOK2 = nil end
   SlashCmdList.ROLLBOOK = R.Slash
 end
 

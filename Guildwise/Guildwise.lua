@@ -4,9 +4,8 @@
 -- Reads the roster only; nothing is sent, nothing is changed.
 Guildwise = {}
 local G = Guildwise
-G.VERSION = "0.1.3"
+G.VERSION = "0.1.4"
 
-local defaults = { notify = true, rosters = {}, news = {} }
 local done = false       -- compared once this session
 local queue = {}
 
@@ -152,20 +151,95 @@ function G.Slash(msg)
   else help() end
 end
 
+-- At logout the roster you saw this session becomes the one the next login compares with, so changes you
+-- were online for are not reported again as "since your last visit". A failed or partial read keeps the old one.
+function G.SaveOnLogout()
+  if not done or not G.db then return false end
+  local key = G.Key()
+  if not key then return false end
+  local roster = G.Read()
+  if not roster then return false end
+  G.db.rosters[key] = roster
+  return true
+end
+
 function G.OnEvent(_, e)
   if e == "PLAYER_LOGIN" then G.Init()
   elseif e == "GUILD_ROSTER_UPDATE" then G.Update()
   elseif e == "PLAYER_REGEN_ENABLED" then G.Flush()
+  elseif e == "PLAYER_LOGOUT" then pcall(G.SaveOnLogout)
   end
 end
 
+-- SavedVariables can be old or hand-edited: keep only well-formed entries, in fresh tables.
+local function cleanNames(list, isEntry)
+  local out = {}
+  if type(list) ~= "table" then return out end
+  for _, v in ipairs(list) do
+    if #out >= 2000 then break end
+    if isEntry then
+      if type(v) == "table" and type(v.name) == "string" then
+        out[#out + 1] = { name = v.name, rank = type(v.rank) == "string" and v.rank or nil,
+          from = type(v.from) == "number" and v.from or nil, to = type(v.to) == "number" and v.to or nil }
+      end
+    elseif type(v) == "string" then out[#out + 1] = v end
+  end
+  return out
+end
+function G.Clean(db)
+  local out = { notify = true, rosters = {}, news = {} }
+  if type(db) ~= "table" then return out end
+  out.notify = db.notify ~= false
+  if type(db.rosters) == "table" then
+    for key, r in pairs(db.rosters) do
+      if type(key) == "string" and type(r) == "table" then
+        local roster = {}
+        for name, m in pairs(r) do
+          if type(name) == "string" and type(m) == "table" then
+            roster[name] = { r = type(m.r) == "string" and m.r or nil, ri = type(m.ri) == "number" and m.ri or nil,
+              l = type(m.l) == "number" and m.l or nil }
+          end
+        end
+        out.rosters[key] = roster
+      end
+    end
+  end
+  if type(db.news) == "table" then
+    for key, d in pairs(db.news) do
+      if type(key) == "string" and type(d) == "table" then
+        out.news[key] = { joined = cleanNames(d.joined), left = cleanNames(d.left), up = cleanNames(d.up, true),
+          down = cleanNames(d.down, true), levels = cleanNames(d.levels, true), t = type(d.t) == "number" and d.t or nil }
+      end
+    end
+  end
+  return out
+end
+
+-- Is a slash command free (not used by the game or another addon)?
+function G.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= G.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "GUILDWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function G.Init()
-  GuildwiseDB = GuildwiseDB or {}
-  for k, v in pairs(defaults) do if GuildwiseDB[k] == nil then GuildwiseDB[k] = (type(v) == "table") and {} or v end end
+  GuildwiseDB = G.Clean(GuildwiseDB)
   G.db = GuildwiseDB
   GuildwiseCharDB = type(GuildwiseCharDB) == "table" and GuildwiseCharDB or {}
-  G.frame:RegisterEvent("GUILD_ROSTER_UPDATE"); G.frame:RegisterEvent("PLAYER_REGEN_ENABLED")
-  SLASH_GUILDWISE1 = "/gnews"; SLASH_GUILDWISE2 = "/guildwise"
+  G.frame:RegisterEvent("GUILD_ROSTER_UPDATE"); G.frame:RegisterEvent("PLAYER_REGEN_ENABLED"); G.frame:RegisterEvent("PLAYER_LOGOUT")
+  -- /guildwise always; the short /gnews only when nothing else uses it
+  SLASH_GUILDWISE1 = "/guildwise"
+  if SLASH_GUILDWISE2 == "/gnews" or G.SlashFree("/gnews") then SLASH_GUILDWISE2 = "/gnews" else SLASH_GUILDWISE2 = nil end
   SlashCmdList.GUILDWISE = G.Slash
   if IsInGuild and IsInGuild() then
     if C_GuildInfo and C_GuildInfo.GuildRoster then C_GuildInfo.GuildRoster() elseif GuildRoster then GuildRoster() end

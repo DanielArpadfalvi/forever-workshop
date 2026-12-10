@@ -8,7 +8,7 @@
 -- Built only on group, loot-method, encounter and chat events: no combat log.
 Lootward = {}
 local L = Lootward
-L.VERSION = "0.1.1"
+L.VERSION = "0.1.2"
 L.PREFIX = "LOOTWARD"
 L.PROTO = 1
 L.MAX_RUNS = 30
@@ -595,6 +595,9 @@ function L.ItemQuality(link)
     local ok, name, _, quality, _, _, _, _, _, _, _, _, classID = safeCall(getInfo, link)
     if ok and str(name) and num(quality) then return quality, num(classID) end
   end
+  -- the 12.x client colours links by quality code ("|cnIQ4:"); older ones by hex colour
+  local iq = tonumber(link:match("|cnIQ(%d):") or "")
+  if iq and L.QUALITY_NAMES[iq] then return iq end
   local color = link:match("|c%x%x(%x%x%x%x%x%x)")
   return color and QUALITY_BY_COLOR[color:lower()] or nil
 end
@@ -644,9 +647,11 @@ function L.IsLeader()
   return ok and is == true
 end
 
-local function sendAddon(msg, kind, target)
+-- `kind` only says "the group": the channel is INSTANCE_CHAT in an instance group, else PARTY or RAID.
+local function sendAddon(msg, kind)
   local f = (C_ChatInfo and C_ChatInfo.SendAddonMessage) or _G.SendAddonMessage
-  if f and kind then pcall(f, L.PREFIX, msg, kind, target) end
+  local channel = kind and L.ChatChannel()
+  if f and channel then pcall(f, L.PREFIX, msg, channel) end
 end
 
 function L.PledgeMessage(p)
@@ -702,8 +707,11 @@ end
 function L.OnAddonMessage(prefix, msg, channel, sender)
   if prefix ~= L.PREFIX or not me then return end
   if hasSecret(prefix, msg, channel, sender) or type(msg) ~= "string" then return end
+  if channel ~= "PARTY" and channel ~= "RAID" and channel ~= "INSTANCE_CHAT" then return end
   local who = shortName(sender)
   if not who or who == unitName("player") then return end
+  if not session.roster[who] then L.ScanRoster() end
+  if not session.roster[who] then return end
   if msg == "Q" then
     if L.Paused() or not session.pledge or not session.mine or not L.IsLeader() then return end
     local t = GetTime and GetTime() or stamp()
@@ -714,7 +722,6 @@ function L.OnAddonMessage(prefix, msg, channel, sender)
   end
   local p = L.ParsePledge(msg)
   if p == nil then return end
-  if not session.roster[who] then L.ScanRoster() end
   if session.leader ~= who then return end
   if not session.run then L.StartRun(L.ReadState()) end
   if p == false then
@@ -820,7 +827,12 @@ function L.TellLine(run, rec)
     items = #L.ItemsAfter(run, rec.t)
     if items > 0 then line = line .. string.format(" %d item%s handed out since.", items, items == 1 and " was" or "s were") end
   end
-  if #line > 250 then line = line:sub(1, 247) .. "..." end
+  if #line > 250 then
+    local cut = 247
+    -- never cut inside a multi-byte character (boss and zone names in other languages)
+    while cut > 0 and (line:byte(cut + 1) or 0) >= 128 and (line:byte(cut + 1) or 0) < 192 do cut = cut - 1 end
+    line = line:sub(1, cut) .. "..."
+  end
   return line
 end
 
@@ -893,7 +905,7 @@ end
 function L.Report(run)
   run = run or session.run or me.runs[1]
   if not run then return "Lootward: no group run recorded yet." end
-  local plainLink = function(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H.-|h", ""):gsub("|h", "")) end
+  local plainLink = function(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:|]*:", ""):gsub("|r", ""):gsub("|H.-|h", ""):gsub("|h", "")) end
   local out = {}
   out[#out + 1] = string.format("Lootward report - %s, %s %s%s", run.zone or "?", (date and date("%Y-%m-%d", run.start)) or "", clockShort(run.start),
     run.ended and (" to " .. clockShort(run.ended)) or "")
@@ -951,6 +963,33 @@ L.CharKey = charKey
 
 L.DEFAULTS = { auto = true, sound = true, join = true }
 
+-- Saved entries need a time to be sorted and compared: keep well-formed ones (a fresh table, newest `cap`).
+function L.CleanList(list, cap)
+  local out = {}
+  if type(list) ~= "table" then return out end
+  for _, e in ipairs(list) do
+    if type(e) == "table" and type(e.t) == "number" and e.t == e.t then out[#out + 1] = e end
+  end
+  while #out > cap do table.remove(out, 1) end
+  return out
+end
+
+function L.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= L.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "LOOTWARD" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or isSecret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function L.Init()
   LootwardDB = type(LootwardDB) == "table" and LootwardDB or {}
   db = LootwardDB
@@ -963,7 +1002,12 @@ function L.Init()
   for i = #me.runs, 1, -1 do
     local r = me.runs[i]
     if type(r) ~= "table" or type(r.changes) ~= "table" or type(r.items) ~= "table" then table.remove(me.runs, i)
-    else r.kills = type(r.kills) == "table" and r.kills or {} end
+    else
+      if type(r.start) ~= "number" then r.start = 0 end
+      r.changes = L.CleanList(r.changes, L.MAX_CHANGES)
+      r.items = L.CleanList(r.items, L.MAX_ITEMS)
+      r.kills = L.CleanList(r.kills, L.MAX_CHANGES)
+    end
   end
   while #me.runs > L.MAX_RUNS do table.remove(me.runs) end
   L.db, L.me = db, me
@@ -1052,7 +1096,9 @@ function L.OnEvent(_, event, ...)
     if isSecret(name) or name ~= "Lootward" then return end
     L.Init()
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, L.PREFIX) end
-    SLASH_LOOTWARD1 = "/lw"; SLASH_LOOTWARD2 = "/lootward"
+    -- /lootward always; the short /lw only when nothing else uses it
+    SLASH_LOOTWARD1 = "/lootward"
+    if L.SlashFree("/lw") then SLASH_LOOTWARD2 = "/lw" else SLASH_LOOTWARD2 = nil end
     SlashCmdList.LOOTWARD = L.Slash
     return
   end

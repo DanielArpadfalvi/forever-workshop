@@ -4,11 +4,10 @@
 -- sums it up. /runs lists your recent runs and, per dungeon, the average time and experience per hour. Per character.
 Runlog = {}
 local R = Runlog
-R.VERSION = "0.1.4"
+R.VERSION = "0.1.5"
 R.RESUME = 30 * 60
 R.MAX_RUNS = 60
 
-local defaults = { chars = {}, announce = true }
 local lastXP, lastMax, lastLevel, lastMoney
 local inside = false
 
@@ -235,15 +234,60 @@ function R.OnEvent(_, e, a1)
   end
 end
 
+-- Saved data from older versions or a damaged file: keep only well-formed runs (a fresh table, capped).
+local function n0(v) if type(v) == "number" and v == v and v > -1e12 and v < 1e12 then return v end end
+local function cleanRun(r)
+  if type(r) ~= "table" or type(r.name) ~= "string" or not n0(r.start) then return nil end
+  return { name = r.name:sub(1, 80), start = r.start, last = n0(r.last), secs = n0(r.secs) and math.max(0, r.secs) or nil,
+    xp = math.max(0, n0(r.xp) or 0), money = n0(r.money) or 0, deaths = math.max(0, math.floor(n0(r.deaths) or 0)),
+    level = n0(r.level), copy = type(r.copy) == "string" and r.copy:sub(1, 20) or nil }
+end
+function R.Clean(db)
+  local out = { chars = {}, announce = not (type(db) == "table" and db.announce == false) }
+  if type(db) ~= "table" or type(db.chars) ~= "table" then return out end
+  for key, c in pairs(db.chars) do
+    if type(key) == "string" and type(c) == "table" then
+      local runs = {}
+      if type(c.runs) == "table" then
+        for _, r in ipairs(c.runs) do
+          local cr = cleanRun(r)
+          if cr and cr.secs then runs[#runs + 1] = cr end
+          if #runs >= R.MAX_RUNS then break end
+        end
+      end
+      out.chars[key] = { runs = runs, run = cleanRun(c.run), paused = (c.paused == true) or nil }
+    end
+  end
+  return out
+end
+
+-- Is a slash command free (not used by the game or another addon)?
+function R.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= R.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "RUNLOG" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function R.Init()
-  RunlogDB = RunlogDB or {}
-  for k, v in pairs(defaults) do if RunlogDB[k] == nil then RunlogDB[k] = (type(v) == "table") and {} or v end end
+  RunlogDB = R.Clean(RunlogDB)
   R.db = RunlogDB
   local key = (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
   R.db.chars[key] = R.db.chars[key] or { runs = {} }
   R.char = R.db.chars[key]
   lastXP, lastMax, lastLevel, lastMoney = UnitXP("player"), UnitXPMax("player"), UnitLevel("player"), GetMoney()
-  SLASH_RUNLOG1 = "/runs"; SLASH_RUNLOG2 = "/runlog"
+  -- /runlog always; the short /runs only when nothing else uses it
+  SLASH_RUNLOG1 = "/runlog"
+  if R.SlashFree("/runs") then SLASH_RUNLOG2 = "/runs" else SLASH_RUNLOG2 = nil end
   -- While inside, keep the run's "last seen" time fresh. A raid at level 60 gives no experience, so without this
   -- a /reload or disconnect after 30 quiet minutes would split one run in two.
   if C_Timer and C_Timer.NewTicker and not R.ticker then R.ticker = C_Timer.NewTicker(30, R.Keepalive) end

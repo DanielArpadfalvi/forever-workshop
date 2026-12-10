@@ -15,7 +15,7 @@ On WoW: Forever a leader can switch the group to Master Loot mid-fight, take the
 - **Run history:** the last 30 runs per character in a log window, with flagged changes in red.
 
 ## Commands
-`/lw` log window · `/lw status` · `/lw report` · `/lw tell` · `/lw pledge` / `/lw pledge off` · `/lw auto on|off` · `/lw sound on|off` · `/lw join on|off` · `/lw off` / `/lw on` · `/lw clear` · `/lw help`
+`/lw` log window · `/lw status` · `/lw report` · `/lw tell` · `/lw pledge` / `/lw pledge off` · `/lw auto on|off` · `/lw sound on|off` · `/lw join on|off` · `/lw off` / `/lw on` · `/lw clear` · `/lw help`. `/lootward` always works; `/lw` is used only if no other addon has it.
 
 ## Good to know
 - Lootward never changes the loot setting, never rolls and never posts by itself. Group chat only on your click, and that line carries no names.

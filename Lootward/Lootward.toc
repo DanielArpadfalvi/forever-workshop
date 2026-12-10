@@ -2,7 +2,7 @@
 ## Title: Lootward
 ## Notes: A witness for your group's loot settings: flags a switch to Master Loot or Free for All mid-fight or right after a kill, logs who received what and what the looter kept, and gives you a report to copy. Posts nothing unless you click.
 ## Author: Forever Workshop
-## Version: 0.1.1
+## Version: 0.1.2
 ## SavedVariables: LootwardDB
 ## SavedVariablesPerCharacter: LootwardCharDB
 ## X-License: MIT

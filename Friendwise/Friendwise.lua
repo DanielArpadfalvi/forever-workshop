@@ -4,10 +4,9 @@
 -- level, one line tells you, out of combat. Per character (friend lists are per character); nothing is sent.
 Friendwise = {}
 local F = Friendwise
-F.VERSION = "0.1.3"
+F.VERSION = "0.1.4"
 F.GONE_AFTER = 2   -- updates in a row without a friend before it is forgotten (one can be a partial list)
 
-local defaults = { chars = {}, levels = true }
 local queue = {}
 local seenOnline = {}   -- friends seen online in this session: only for them is "went offline" a real moment
 local listLoaded = false -- a non-empty friend list arrived this session
@@ -21,26 +20,29 @@ F.print = print_
 
 -- { name, level, class, area, connected } for each friend.
 function F.List()
-  local out = {}
+  local out, partial = {}, false
   if C_FriendList and C_FriendList.GetNumFriends then
     for i = 1, C_FriendList.GetNumFriends() or 0 do
       local f = C_FriendList.GetFriendInfoByIndex(i)
-      if f and f.name then out[#out + 1] = { name = f.name, level = f.level, class = f.className, area = f.area, connected = f.connected } end
+      if type(f) == "table" and type(f.name) == "string" and f.name ~= "" then
+        out[#out + 1] = { name = f.name, level = f.level, class = f.className, area = f.area, connected = f.connected }
+      else partial = true end
     end
   elseif GetNumFriends then
     for i = 1, GetNumFriends() or 0 do
       local name, level, class, area, connected = GetFriendInfo(i)
-      if name then out[#out + 1] = { name = name, level = level, class = class, area = area, connected = connected } end
+      if type(name) == "string" and name ~= "" then out[#out + 1] = { name = name, level = level, class = class, area = area, connected = connected }
+      else partial = true end
     end
   end
-  return out
+  return out, partial
 end
 
 function F.Update(now)
   if not F.char then return 0 end
   now = now or time()
   local seen = {}
-  local list = F.List()
+  local list, partial = F.List()
   -- right after login the list can arrive empty before the server has sent it: keep what we know
   if #list == 0 and not listLoaded then return F.Flush() end
   listLoaded = true
@@ -49,13 +51,15 @@ function F.Update(now)
     local e = F.char.friends[f.name] or {}
     F.char.friends[f.name] = e
     if f.connected then
-      if e.level and f.level and f.level > e.level and F.db.levels and not F.IsPaused() then
+      -- only a level gained while you watched: at login a friend's level from an earlier session is not a new line
+      if seenOnline[f.name] and type(e.level) == "number" and type(f.level) == "number" and f.level > e.level
+        and F.db.levels and not F.IsPaused() then
         queue[#queue + 1] = string.format("%s reached level %d.", f.name, f.level)
       end
       e.last = now
-      if f.level and f.level > 0 then e.level = f.level end
-      if f.class and f.class ~= "" then e.class = f.class end
-      if f.area and f.area ~= "" then e.area = f.area end
+      if type(f.level) == "number" and f.level > 0 then e.level = f.level end
+      if type(f.class) == "string" and f.class ~= "" then e.class = f.class end
+      if type(f.area) == "string" and f.area ~= "" then e.area = f.area end
       e.online = true
       seenOnline[f.name] = true
     else
@@ -65,7 +69,9 @@ function F.Update(now)
       e.online = false
     end
   end
-  -- a friend you removed is gone from every later list; one that is missing only once was a partial list
+  -- a friend you removed is gone from every later list; one that is missing only once was a partial list.
+  -- An entry that could not be read makes the whole list partial: nobody is counted as missing then.
+  if partial then return F.Flush() end
   for name in pairs(F.char.friends) do
     if seen[name] then missing[name] = nil
     else
@@ -110,7 +116,8 @@ function F.Slash(msg)
     local now = time()
     local on, off = {}, {}
     for name, e in pairs(F.char.friends) do
-      if e.online then on[#on + 1] = name else off[#off + 1] = { name = name, e = e } end
+      -- "online" saved in an earlier session is only trusted once this session's list confirms it
+      if e.online and seenOnline[name] then on[#on + 1] = name else off[#off + 1] = { name = name, e = e } end
     end
     table.sort(on)
     table.sort(off, function(a, b)
@@ -137,18 +144,66 @@ function F.OnEvent(_, e)
   elseif e == "PLAYER_REGEN_ENABLED" then F.Flush()
   elseif e == "PLAYER_LOGOUT" then
     -- friends still online were seen until now
-    if F.char then for name, f in pairs(F.char.friends) do if f.online then f.last = time() end end end
+    -- (only those this session saw online: a flag left from an earlier session says nothing about now)
+    if F.char then for name, f in pairs(F.char.friends) do if f.online and seenOnline[name] then f.last = time() end end end
   end
 end
 
+-- SavedVariables can be old or hand-edited: keep only well-formed entries, in fresh tables.
+F.MAX_FRIENDS = 200
+local function cleanFriend(e)
+  if type(e) ~= "table" then return nil end
+  local function n(v) if type(v) == "number" and v == v and v > 0 and v < 1e10 then return v end end
+  local function s(v) if type(v) == "string" and v ~= "" and #v <= 80 then return v end end
+  return { last = n(e.last), level = n(e.level), class = s(e.class), area = s(e.area), online = e.online == true }
+end
+function F.Clean(db)
+  local out = { levels = true, chars = {} }
+  if type(db) ~= "table" then return out end
+  out.levels = db.levels ~= false
+  if type(db.chars) == "table" then
+    for key, c in pairs(db.chars) do
+      if type(key) == "string" and type(c) == "table" then
+        local friends, n = {}, 0
+        if type(c.friends) == "table" then
+          for name, e in pairs(c.friends) do
+            local ce = type(name) == "string" and name ~= "" and #name <= 80 and cleanFriend(e)
+            if ce and n < F.MAX_FRIENDS then friends[name] = ce; n = n + 1 end
+          end
+        end
+        out.chars[key] = { friends = friends, paused = c.paused == true or nil }
+      end
+    end
+  end
+  return out
+end
+
+-- Is a slash command free (not used by the game or another addon)?
+function F.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= F.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "FRIENDWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function F.Init()
-  FriendwiseDB = FriendwiseDB or {}
-  for k, v in pairs(defaults) do if FriendwiseDB[k] == nil then FriendwiseDB[k] = (type(v) == "table") and {} or v end end
+  FriendwiseDB = F.Clean(FriendwiseDB)
   F.db = FriendwiseDB
   local key = (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
   F.db.chars[key] = F.db.chars[key] or { friends = {} }
   F.char = F.db.chars[key]
-  SLASH_FRIENDWISE1 = "/fw"; SLASH_FRIENDWISE2 = "/friendwise"
+  -- /friendwise always; the short /fw only when nothing else uses it
+  SLASH_FRIENDWISE1 = "/friendwise"
+  if SLASH_FRIENDWISE2 == "/fw" or F.SlashFree("/fw") then SLASH_FRIENDWISE2 = "/fw" else SLASH_FRIENDWISE2 = nil end
   SlashCmdList.FRIENDWISE = F.Slash
   if C_FriendList and C_FriendList.ShowFriends then C_FriendList.ShowFriends() elseif ShowFriends then ShowFriends() end
 end

@@ -16,7 +16,7 @@ local function skillApi()
 end
 Skillcap = {}
 local S = Skillcap
-S.VERSION = "0.1.5"
+S.VERSION = "0.1.6"
 S.NEAR = 5
 
 S.PROFESSIONS = { Alchemy = true, Blacksmithing = true, Enchanting = true, Engineering = true, Herbalism = true,
@@ -165,14 +165,27 @@ function S.OnEvent(_, e)
 end
 
 function S.Init()
-  SkillcapDB = SkillcapDB or {}
-  for k, v in pairs(defaults) do if SkillcapDB[k] == nil then SkillcapDB[k] = (type(v) == "table") and {} or v end end
+  -- Saved data is checked on load: a damaged or hand-edited file must not break the addon.
+  if type(SkillcapDB) ~= "table" then SkillcapDB = {} end
+  if type(SkillcapDB.warn) ~= "boolean" then SkillcapDB.warn = defaults.warn end
+  if type(SkillcapDB.chars) ~= "table" then SkillcapDB.chars = {} end
+  for k, c in pairs(SkillcapDB.chars) do
+    if type(k) ~= "string" or type(c) ~= "table" then SkillcapDB.chars[k] = nil end
+  end
   S.db = SkillcapDB
   local key = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
   S.db.chars[key] = S.db.chars[key] or {}
   S.char = S.db.chars[key]
-  S.char.warned = S.char.warned or {}
-  S.char.seen = S.char.seen or {}
+  if S.char.paused ~= true then S.char.paused = nil end
+  for _, field in ipairs({ "warned", "seen" }) do
+    local old, new = S.char[field], {}
+    if type(old) == "table" then
+      for k, v in pairs(old) do
+        if type(k) == "string" and #k <= 64 and (v == true or v == "near" or v == "cap") then new[k] = v end
+      end
+    end
+    S.char[field] = new
+  end
   -- Known state at login is not news: only changes during play are announced.
   for _, p in ipairs(S.Skills()) do
     if not S.char.seen[p.name] then S.char.seen[p.name] = true; seed(p, S.char.warned) end

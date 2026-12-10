@@ -124,8 +124,10 @@ function S.BuildPanel()
   close:SetScript("OnClick", function() S.session.panelClosed = true; panel:Hide() end)
   panel.body = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   panel.body:SetPoint("TOPLEFT", 10, -24); panel.body:SetWidth(280); panel.body:SetJustifyH("LEFT"); panel.body:SetJustifyV("TOP")
-  panel:SetScript("OnHide", function()
-    -- Esc counts as closing it by hand, while the mailbox or bank is still open
+  panel:SetScript("OnHide", function(self)
+    -- Esc counts as closing it by hand, while the mailbox or bank is still open. Alt+Z (the whole UI hidden) also fires
+    -- OnHide, but the panel itself is still shown then: that is not a close.
+    if self:IsShown() then return end
     if S.session.mailOpen or S.session.bankOpen then S.session.panelClosed = true end
   end)
   return panel

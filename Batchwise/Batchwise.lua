@@ -12,7 +12,7 @@
 -- Out-of-combat profession, spellcast and bag APIs only: no combat log, nothing sent, nothing crafted for you.
 Batchwise = {}
 local B = Batchwise
-B.VERSION = "0.1.1"
+B.VERSION = "0.1.2"
 B.MAX_LOG = 80            -- receipts kept per character
 B.START_WAIT = 4          -- seconds for the first cast to start after "Create"; no cast -> nothing is logged
 B.GAP = 3                 -- seconds without a new cast after a craft before the batch counts as stopped
@@ -42,7 +42,15 @@ B.session = session
 
 local function now() return (time and time()) or 0 end
 local function clockNow() return (GetTime and num(GetTime())) or 0 end
-local function say(msg) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff80c0ffBatchwise:|r " .. msg) end end
+-- The short /bw is claimed only when no other addon uses it; messages then name the command that works.
+B.CMD = "/batchwise"
+local function cmdText(msg)
+  msg = tostring(msg)
+  if B.CMD ~= "/bw" then msg = msg:gsub("/bw%f[^%w]", B.CMD) end
+  return msg
+end
+B.CmdText = cmdText
+local function say(msg) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff80c0ffBatchwise:|r " .. cmdText(msg)) end end
 B.say = say
 function B.Paused() return me ~= nil and me.paused == true end
 local function inCombat()
@@ -51,7 +59,7 @@ local function inCombat()
 end
 B.InCombat = inCombat
 local function after(sec, fn) if C_Timer and C_Timer.After then C_Timer.After(sec, fn) end end
-local function plural(n, word) return n .. " " .. word .. (n == 1 and "" or "s") end
+local function plural(n, word, many) return n .. " " .. (n == 1 and word or (many or (word .. "s"))) end
 B.plural = plural
 
 -- Formatting ------------------------------------------------------------------------------------------------------------
@@ -858,7 +866,7 @@ function B.StatusLine()
   if b then parts[#parts + 1] = "crafting " .. b.recipe.name .. " " .. b.done .. "/" .. b.want end
   local problems = 0
   for _, rc in ipairs(me.log) do if rc.problem then problems = problems + 1 end end
-  parts[#parts + 1] = plural(#me.log, "batch") .. " logged" .. (problems > 0 and (", " .. problems .. " with a problem") or "")
+  parts[#parts + 1] = plural(#me.log, "batch", "batches") .. " logged" .. (problems > 0 and (", " .. problems .. " with a problem") or "")
   if me.today.day == ((date and date("%Y-%m-%d")) or "?") and me.today.crafts > 0 then
     parts[#parts + 1] = "today " .. plural(me.today.crafts, "craft") .. " in " .. B.Duration(me.today.secs)
   end
@@ -1061,11 +1069,34 @@ function B.Slash(input)
   elseif cmd == "clear" then
     local n = #me.log
     for i = n, 1, -1 do me.log[i] = nil end
-    say("deleted " .. plural(n, "batch") .. " from the log.")
+    say("deleted " .. plural(n, "batch", "batches") .. " from the log.")
     B.Changed("clear")
   else
     B.Help()
   end
+end
+
+-- "/batchwise" always; "/bw" only when no other addon (or the game) uses it.
+function B.SlashTaken(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= B.Slash then return true end
+  for key in pairs(SlashCmdList or {}) do
+    if key ~= "BATCHWISE" and type(key) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. key .. i)
+        if type(v) ~= "string" or isSecret(v) then break end
+        if v:lower() == cmd then return true end
+      end
+    end
+  end
+  return false
+end
+
+function B.RegisterSlash(claim)
+  SLASH_BATCHWISE1 = "/batchwise"
+  if claim and (SLASH_BATCHWISE2 == "/bw" or not B.SlashTaken("/bw")) then SLASH_BATCHWISE2 = "/bw"; B.CMD = "/bw" end
+  SlashCmdList.BATCHWISE = B.Slash
 end
 
 -- Event frame -----------------------------------------------------------------------------------------------------------
@@ -1097,13 +1128,13 @@ function B.OnEvent(_, event, ...)
     local name = ...
     if isSecret(name) or name ~= "Batchwise" then return end
     B.Init()
-    SLASH_BATCHWISE1 = "/bw"; SLASH_BATCHWISE2 = "/batchwise"
-    SlashCmdList.BATCHWISE = B.Slash
+    B.RegisterSlash(false)
     return
   end
   if not me then return end
   if event == "PLAYER_LOGIN" then
     session.combat = InCombatLockdown and InCombatLockdown() and true or false
+    B.RegisterSlash(true)   -- every addon is loaded now: claim /bw only if it is still free
     B.InstallHooks()
     return
   elseif event == "PLAYER_REGEN_DISABLED" then B.OnCombat(true); return

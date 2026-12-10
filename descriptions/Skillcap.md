@@ -9,7 +9,7 @@
 - **Overview:** `/skillcap` lists all your professions with how far each is from its cap.
 
 ## Commands
-`/skillcap` · `/skillcap warn on|off`
+`/skillcap` · `/skillcap warn on|off` · `/skillcap off|on` (pause on this character) · `/skillcap help`
 
 ## Notes
 - What you already know at login is not repeated; only changes while you play are announced.

@@ -12,7 +12,7 @@
 -- protected calls. Its hooks are post-hooks that only note what you did.
 Craftward = {}
 local C = Craftward
-C.VERSION = "0.1.0"
+C.VERSION = "0.1.1"
 C.LOGIN_QUIET = 10          -- seconds after login or /reload: no chat lines, no "learned" notes
 C.SETTLE = 2                -- seconds after login before the first profession read
 C.SCAN_WAIT = 0.5           -- recipe-list updates come in bursts: one read after they stop
@@ -214,12 +214,11 @@ function C.ReadProfessions()
   end
   -- 12.x: GetProfessions gives up to six indexes (some may be nil)
   local get, info = glob("GetProfessions"), glob("GetProfessionInfo")
-  local fromProfs = false
+  local fromProfs = false   -- GetProfessions answered with at least one profession
   if get and info then
     local okk, a, b, c, d, e, f6 = pcall(get)
     -- a failed call is an unreadable list, not an empty one (an empty one would count every profession as unlearned)
     if not okk then return nil end
-    fromProfs = true
     do
       for _, v in ipairs({ { a }, { b }, { c }, { d }, { e }, { f6 } }) do
         local idx = v[1]
@@ -230,6 +229,7 @@ function C.ReadProfessions()
           -- skillLevel is the base rank; the bonus from gear and buffs comes separately (skillModifier)
           add(name, num(rank), num(max), num(line))
           any = true
+          fromProfs = true
         end
       end
     end
@@ -247,7 +247,10 @@ function C.ReadProfessions()
       if not okr then return nil end
       if type(name) == "table" and not isSecret(name) then
         local row = name
-        name, isHeader, isExpanded, rank, max = row.name or row.skillName, row.isHeader, row.isExpanded, row.rank or row.skillRank, row.maxRank or row.skillMaxRank
+        name, isHeader, rank, max = row.name or row.skillName, row.isHeader, row.rank or row.skillRank, row.maxRank or row.skillMaxRank
+        -- 12.x rows say isCollapsed; a row without either field is taken as open
+        if isSecret(row.isCollapsed) or isSecret(row.isExpanded) then return nil end
+        if row.isCollapsed ~= nil then isExpanded = not row.isCollapsed else isExpanded = row.isExpanded ~= false end
       end
       if isSecret(name) or isSecret(isHeader) then return nil end
       name = str(name)
@@ -263,7 +266,12 @@ function C.ReadProfessions()
         end
       end
     end
-    if collapsed and not fromProfs then return nil end
+    -- a collapsed header hides its rows: with no GetProfessions answer the read is unusable; with one, a profession
+    -- under the closed header (First Aid, or anything GetProfessions does not list) may still be missing
+    if collapsed then
+      if not fromProfs then return nil end
+      out.incomplete = true
+    end
   end
   if not any and not (get and info) and not (nlines and lineInfo) then return nil end
   table.sort(out, function(x, y) return x.key < y.key end)
@@ -514,6 +522,8 @@ function C.CheckProfessions()
     session.missing[p.key] = nil
   end
   char.profAt = now()
+  -- a list with a closed header proves nothing about what is missing
+  if list.incomplete then return end
   -- only a profession this list once showed can go missing from it (a window read alone proves nothing here)
   local missing = {}
   for key, rec in pairs(char.profs) do if not have[key] and rec.listed then missing[#missing + 1] = key end end
@@ -530,7 +540,7 @@ end
 function C.ConfirmDropped()
   if not char then return end
   local list = C.ReadProfessions()
-  if not list then return end
+  if not list or list.incomplete then return end
   local have = {}
   for _, p in ipairs(list) do have[p.key] = true end
   for key, since in pairs(session.missing) do

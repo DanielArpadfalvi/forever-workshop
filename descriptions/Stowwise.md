@@ -6,7 +6,7 @@ Forever's bags are a puzzle: general bags, a reagent bag that only takes items m
 
 ## What it does
 - **Room you can make:** partial stacks you can merge (including topping up the same item's stack in a special bag), and items in your general bags that fit an emptier reagent bag, herb pouch or soul bag. Each is counted in slots, and no slot is counted twice.
-- **Quest items:** each one is sorted as still needed (with the quest name), collected and waiting for the turn-in, a quest starter you have not taken, a quest tool with a Use: effect, or not named by any quest in your log. Nothing is called a leftover until your quest log has loaded.
+- **Quest items:** each one is sorted as still needed (with the quest name), collected and waiting for the turn-in, a quest starter you have not taken, a quest tool with a Use: effect, or not named by any quest objective in your log (a letter you carry for a delivery quest can be one of these, so check before you throw one away). Nothing is called a leftover until your quest log has loaded.
 - **Gray items:** slots and vendor value.
 - **Trade goods you do not use:** herbs, ore, cloth, leather, meat and enchanting materials that none of this character's professions uses, and which of your other characters (same realm and faction) does: "Peacebloom x40 - used by Ann (Alchemy)". Made for gatherers who do not craft.
 - **At the mailbox:** a small panel says whether the inbox fits your bags after filling your stacks: "Inbox: 14 attachments need 9 general slots. You have 6 free: 3 stacks will stay in the mail." COD mail is left out, and attachments that are still loading count as unknown, not zero.

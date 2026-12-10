@@ -12,7 +12,7 @@
 -- clicked or sent to chat, and no combat data is read.
 Skinwise = {}
 local S = Skinwise
-S.VERSION = "0.1.0"
+S.VERSION = "0.1.1"
 S.PREFIX = "SKINWISE"
 S.SKILL_LINE = 393          -- Skinning
 S.SKIN_SPELL = 8613         -- Skinning (Apprentice): its name is the profession's name in your language
@@ -732,6 +732,8 @@ function S.Verdict(plan, req)
   v.state = "short"
   v.short = req - plan.possible
   v.steps = {}
+  -- an item still loading or unreadable may hold the missing points: the shortfall is an upper bound, not a verdict
+  if (plan.loading or 0) > 0 or plan.incomplete then v.uncertain = true end
   return v
 end
 
@@ -893,6 +895,7 @@ function S.VerdictLine(v, plan, level, assumed, ifSkinnable)
   if v.state == "swap" then
     return head .. "; " .. you .. ". Equip " .. S.SwapText(v.steps) .. " for " .. v.reach .. "."
   end
+  if v.uncertain then return head .. "; " .. you .. ", up to " .. v.short .. " short (some of your items could not be read yet)." end
   return head .. "; " .. you .. ", " .. v.short .. " short even with what you own."
 end
 
@@ -946,6 +949,8 @@ function S.OnTarget()
   local plan = S.Compute()
   local v = S.Verdict(plan, S.Required(level))
   if v.state ~= "swap" and v.state ~= "short" then return end
+  -- not reminded on a guess: an item still loading may close the gap (the next target change tries again)
+  if v.uncertain then return end
   session.reminded[name] = true
   local line = S.VerdictLine(v, plan, level, assumed, true):gsub("^Skinwise: ", "")
   say(name .. " " .. line .. (v.state == "swap" and " Forever players report the bonus counts only while worn." or "")
@@ -1103,7 +1108,7 @@ end
 
 function S.Reply(asker)
   local channel = S.GroupChannel()
-  if not channel then return false end
+  if not channel or chatLocked() then return false end
   local text = S.AnswerText()
   if not text then return false end
   if S.SendAddon(text, channel) then
@@ -1230,6 +1235,7 @@ function S.LevelLine(plan, level)
   local head = string.format("Level %d%s needs %d: ", level, level == S.BossLevel() and " (raid boss, e.g. Onyxia)" or "", req)
   if v.state == "ready" then return head .. "yes.", v end
   if v.state == "swap" then return head .. "with " .. S.SwapText(v.steps) .. ".", v end
+  if v.state == "short" and v.uncertain then return head .. "up to " .. v.short .. " short (some of your items could not be read yet).", v end
   if v.state == "short" then return head .. v.short .. " short even with what you own.", v end
   return head .. "unknown.", v
 end
@@ -1535,9 +1541,11 @@ for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_REGEN_DISABLED", "P
   pcall(f.RegisterEvent, f, e)
 end
 
-local SLASH_TAKEN = false
 function S.ClaimSlash()
-  -- claim /skin only if no other addon has it
+  -- claim /skin only if no other addon has it (checked at PLAYER_LOGIN, when every addon has registered its own)
+  local SLASH_TAKEN = false
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash["/SKIN"] ~= nil and hash["/SKIN"] ~= S.Slash then SLASH_TAKEN = true end
   pcall(function()
     for k, v in pairs(_G) do
       if type(k) == "string" and k:sub(1, 6) == "SLASH_" and k:sub(1, 14) ~= "SLASH_SKINWISE" and type(v) == "string"
@@ -1557,7 +1565,8 @@ function S.OnEvent(_, event, ...)
     local name = ...
     if isSecret(name) or name ~= "Skinwise" then return end
     S.Init()
-    S.ClaimSlash()
+    SLASH_SKINWISE1 = "/skinwise"
+    SlashCmdList.SKINWISE = S.Slash
     local reg = api(C_ChatInfo, "RegisterAddonMessagePrefix")
     if reg then call(reg, S.PREFIX) end
     if S.InitUI then S.InitUI() end
@@ -1569,6 +1578,7 @@ function S.OnEvent(_, event, ...)
   if event == "PLAYER_REGEN_ENABLED" then S.OnCombat(false); return end
   if event == "PLAYER_LOGIN" then
     session.combat = (InCombatLockdown and InCombatLockdown()) and true or false
+    if SLASH_SKINWISE2 == nil then S.ClaimSlash() end
     S.UpdateListening()
     return
   end

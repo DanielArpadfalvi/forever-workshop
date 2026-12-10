@@ -12,7 +12,7 @@
 -- messages, no combat log. Nothing opens or scans in combat.
 Stowwise = {}
 local S = Stowwise
-S.VERSION = "0.1.0"
+S.VERSION = "0.1.1"
 S.MAX_CHARS = 60          -- characters kept in saved variables
 S.MAX_BANK_ITEMS = 400    -- distinct items kept from a bank visit
 S.MAX_NAME = 60
@@ -40,8 +40,8 @@ for id, name in pairs(S.PROF) do S.PROF_BY_NAME[name:lower()] = id end
 S.TRADE_CLASS = 7
 S.TRADE_USERS = {
   [1] = { 202 },                 -- Parts: Engineering
-  [5] = { 197, 129 },            -- Cloth: Tailoring, First Aid
-  [6] = { 165 },                 -- Leather: Leatherworking
+  [5] = { 197, 129, 202 },       -- Cloth: Tailoring, First Aid, Engineering (Linen Cloth in Rough Dynamite)
+  [6] = { 165, 202, 197 },       -- Leather: Leatherworking, Engineering (Flying Tiger Goggles), Tailoring (Small Silk Pack)
   [7] = { 164, 202, 186 },       -- Metal & Stone: Blacksmithing, Engineering, Mining (smelting)
   [8] = { 185 },                 -- Meat: Cooking
   [9] = { 171 },                 -- Herb: Alchemy
@@ -1169,7 +1169,7 @@ function S.DetailSections(r)
   for _, e in ipairs(q.done) do l[#l + 1] = e.name .. ": collected for " .. (e.title or "a quest") .. ", keep it until you turn in" end
   for _, e in ipairs(q.starts) do l[#l + 1] = e.name .. ": starts a quest you have not taken" end
   for _, e in ipairs(q.tool) do l[#l + 1] = e.name .. ": a quest item you use (Use: effect)" end
-  for _, e in ipairs(q.unnamed) do l[#l + 1] = e.name .. ": no quest in your log names it (it may be for a quest you have not taken yet)" end
+  for _, e in ipairs(q.unnamed) do l[#l + 1] = e.name .. ": no quest objective in your log names it (it may be a delivery for a quest you have, or for one you have not taken yet)" end
   for _, e in ipairs(q.unknown) do l[#l + 1] = e.name .. ": quest log not read yet" end
   sec("Quest items", l)
   l = {}
@@ -1217,7 +1217,7 @@ function S.ItemTooltipLines(id)
     local kind, title = S.QuestKind({ quest = qitem and qitem.quest }, info, S.Quests())
     local text = ({ needed = "quest item: still needed for " .. (title or "a quest"), done = "quest item: collected for " .. (title or "a quest") .. ", keep until you turn in",
       starts = "starts a quest you have not taken", tool = "quest item you use (Use: effect)",
-      unnamed = inBags and "quest item: no quest in your log names it" or nil })[kind]
+      unnamed = inBags and "quest item: no quest objective in your log names it" or nil })[kind]
     if text then out[#out + 1] = text end
   end
   local users = S.TradeUsers(info)
@@ -1247,7 +1247,7 @@ function S.SampleLines()
     "General bags: 3 of 64 free. Herb Pouch (special): 5 of 12 free. Reagent bag (crafting reagents): 9 of 16 free.",
     "You can make 7 slots now: 3 slots by merging stacks, 4 slots by moving items into special bags.",
     "Merge: Linen Cloth 3 stacks -> frees 2 slots. Move: Peacebloom -> Herb Pouch: 2 slots.",
-    "Quest items: 5 slots (Crocolisk Meat still needed for Crocolisk Hunting; Torn Note: no quest in your log names it).",
+    "Quest items: 5 slots (Crocolisk Meat still needed for Crocolisk Hunting; Torn Note: no quest objective in your log names it).",
     "Trade goods none of your professions uses: Copper Ore x40 (2 slots) - used by Smithy (Blacksmithing).",
     "Inbox: 14 attachments need 9 general slots, after filling your stacks. You have 3 free: 6 stacks will stay in the mail.",
     "Fill pace: 11 slots in 15 minutes; full in about 4 minutes at this pace.",

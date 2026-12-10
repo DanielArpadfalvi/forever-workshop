@@ -14,6 +14,8 @@ On WoW: Forever many crafts take 30 seconds or more, and a lot of recipes need a
 ## Commands
 `/bw` window (batch log) · `/bw plan` · `/bw log [n]` · `/bw ticket [n]` · `/bw test` · `/bw status` · `/bw auto on|off` (progress panel) · `/bw strip on|off` (plan line) · `/bw sound on|off` · `/bw flash on|off` · `/bw done on|off` (also alert on a clean finish) · `/bw min <n>` · `/bw off` / `/bw on` · `/bw clear` · `/bw help`
 
+`/batchwise` always works. Batchwise only takes `/bw` if no other addon is using it.
+
 ## Good to know
 - Batchwise never crafts, clicks or stops anything for you. It only watches the Create button you pressed (a post-hook), your own spell casts and your bags.
 - It only reports a missing item when the bags prove it: the materials of that craft are gone, the item is not there, and nothing else touched your bags (loot, mail, vendor, trade, bank, auction house, a deleted item). An item that is still loading never counts as missing, and a single quiet craft stays quiet.

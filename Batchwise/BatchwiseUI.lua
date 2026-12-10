@@ -72,7 +72,7 @@ function B.ResultText(rc)
     closed = "Closing the profession window stops the batch.",
     interrupted = "Something interrupted the cast (moving, a key, a spell).",
   }
-  if tips[rc.reason] then out[#out + 1] = GREY .. tips[rc.reason] .. "|r" end
+  if tips[rc.reason] then out[#out + 1] = GREY .. B.CmdText(tips[rc.reason]) .. "|r" end
   return table.concat(out, "\n")
 end
 
@@ -90,7 +90,9 @@ function B.BuildPanel()
   local close = CreateFrame("Button", nil, panel, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT", 0, 0)
   close:SetScript("OnClick", function() B.ClosePanel() end)
   panel:SetScript("OnHide", function(self)
-    -- Esc or the close button: the panel stays closed for the rest of this batch.
+    -- Esc or the close button: the panel stays closed for the rest of this batch. Alt+Z (the whole UI hidden) also
+    -- fires OnHide, but the panel itself is still shown then: that is not a close.
+    if self:IsShown() then return end
     if self.b and not self.b.sample and not self.b.final then closedFor[self.b.id] = true end
   end)
   panel.bar = panel:CreateTexture(nil, "ARTWORK")
@@ -291,7 +293,7 @@ function B.BuildUI()
   ui.copy:SetPoint("BOTTOMLEFT", 12, 12)
   local help = ui:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   help:SetPoint("LEFT", ui.copy, "RIGHT", 10, 0); help:SetWidth(520); help:SetJustifyH("LEFT")
-  help:SetText(GREY .. "! = a craft gave no item or materials vanished, ~ = stopped early. /bw help for options. Batchwise never crafts for you.|r")
+  help:SetText(GREY .. B.CmdText("! = a craft gave no item or materials vanished, ~ = stopped early. /bw help for options. Batchwise never crafts for you.") .. "|r")
   ui:SetScript("OnShow", B.Refresh)
   return ui
 end

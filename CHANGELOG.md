@@ -2,6 +2,29 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Skillcap 0.1.6 (2026-12-10)
+- A damaged saved-variables file no longer stops the addon from loading.
+- The description now lists /skillcap off|on and /skillcap help.
+
+## Update: Batchwise 0.1.2 (2026-12-10)
+- Hiding the interface with Alt+Z during a batch no longer leaves the panel stuck on "Checking your bags..."; the status line says "batches".
+- /batchwise always works, and the short /bw is only taken when no other addon uses it.
+
+## Update: Stowwise 0.1.1 (2026-12-10)
+- Engineers and tailors are no longer told their cloth or leather is unused.
+- Quest items with no objective are no longer implied to be junk, since they may be delivery items. Alt+Z at the mailbox no longer closes the panel for the visit.
+
+## Update: Craftward 0.1.1 (2026-12-10)
+- A closed "Secondary Skills" or "Professions" header in the skill list could make Craftward think you had unlearned a profession, such as First Aid, and drop its saved recipes; fixed.
+- Skill lists on the 12.x client are now read correctly.
+
+## Update: Skinwise 0.1.1 (2026-12-10)
+- While one of your +Skinning items is still loading, Skinwise no longer says you are "short even with what you own" or uses up the boss reminder; it says the number may still change.
+- /skin no longer takes the command from an addon that loads after Skinwise, and Skinwise sends no group answer during chat lockdown.
+
+## Update: Crafter Pack 1.4.2 (2026-12-10)
+- Includes Skillcap 0.1.6, Batchwise 0.1.2, Stowwise 0.1.1, Craftward 0.1.1, Skinwise 0.1.1: see their notes above.
+
 ## Update: Carrybook 0.1.1 (2026-12-10)
 - "Add group" no longer adds a group member whose name has not loaded yet as a customer called "Unknown"; it asks you to try again in a moment.
 - The crew split now says "1 share" correctly, and the description explains that a payment settles the current run before older debts.

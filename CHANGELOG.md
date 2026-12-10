@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Trainwise 0.2.1 (2026-12-10)
+- Trainwise no longer takes /tw when another addon already uses it; /trainwise always works.
+- Help and messages always name the command that works on your setup.
+
+## Update: Wayfarer Pack 1.14.2 (2026-12-10)
+- Trainwise 0.2.1. All five packs were also loaded together in one simulated client (95 addons) in four test modes: no errors, no chat messages and no clashing commands, saved data or addon-message channels.
+
 ## Update: Rollbook 0.2.0 (2026-12-10)
 - New live roll panel: one card per item being rolled on, with who picked Need, Greed, Disenchant or Pass, their roll numbers, who is still choosing, a countdown and the winner. It reads your client's own loot wording and shows "?" instead of guessing.
 - The panel shows by default in dungeons and raids (/won live on|off|auto), never opens in combat and remembers where you put it. It only reads: it never rolls for you or posts anything.

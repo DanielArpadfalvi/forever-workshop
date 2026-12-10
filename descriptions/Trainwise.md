@@ -17,7 +17,7 @@ Some players have reported on the Forever forums that a class trainer took their
 - **Spellbook watch (optional, off by default):** `/tw watch on` compares your trained class spells at their highest rank with your last logout and names any that went missing. A talent reset, a dual spec switch or a talent-tied rank never counts as missing. It is off by default because the game does not always say clearly when talents changed.
 
 ## Commands
-`/tw` window · `/tw list` · `/tw next` · `/tw save 30` (cost of everything through level 30) · `/tw alts` · `/tw notify on|off` · `/tw check on|off` (purchase check on this character) · `/tw watch on|off` (spellbook watch) · `/tw ticket` (text for a ticket) · `/tw off|on` (pause on this character) · `/tw help` (also `/trainwise`)
+`/tw` window · `/tw list` · `/tw next` · `/tw save 30` (cost of everything through level 30) · `/tw alts` · `/tw notify on|off` · `/tw check on|off` (purchase check on this character) · `/tw watch on|off` (spellbook watch) · `/tw ticket` (text for a ticket) · `/tw off|on` (pause on this character) · `/tw help` (`/trainwise` always works; `/tw` is used only when no other addon has it)
 
 ## Notes
 - Profession trainers are ignored; this is for class spells.

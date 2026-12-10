@@ -523,8 +523,8 @@ function P.Flush()
       end
     end
   end
-  local one = " Relog first; if it is still missing, /tw ticket gives you text for a ticket."
-  local many = " Relog first; if they are still missing, /tw ticket gives you text for a ticket."
+  local one = " Relog first; if it is still missing, " .. W.CMD .. " ticket gives you text for a ticket."
+  local many = " Relog first; if they are still missing, " .. W.CMD .. " ticket gives you text for a ticket."
   if #buys == 1 then
     W.print(string.format("You paid %s for %s%s, but it is not in your spellbook.%s", W.Money(paid), buys[1],
       where and (" at " .. safe(where)) or "", one))
@@ -735,7 +735,7 @@ function P.Slash(cmd, arg)
   if cmd == "check" then
     if arg == "off" then c.checkOff = true; P.pending = {}; W.print("Purchase check off on this character.")
     elseif arg == "on" then c.checkOff = nil; W.print("Purchase check on.")
-    else W.print("Purchase check " .. (c.checkOff and "off" or "on") .. ". " .. (P.Open() == 1 and "1 open problem." or P.Open() .. " open problems.") .. " /tw check on|off") end
+    else W.print("Purchase check " .. (c.checkOff and "off" or "on") .. ". " .. (P.Open() == 1 and "1 open problem." or P.Open() .. " open problems.") .. " " .. W.CMD .. " check on|off") end
     return true
   elseif cmd == "watch" then
     if arg == "on" and c.watchOn then W.print("Spellbook watch is already on.")
@@ -746,7 +746,7 @@ function P.Slash(cmd, arg)
       W.print("Spellbook watch on. Trainwise compares your trained class spells with the last logout" ..
         (okSnap and "." or " (the list is taken at logout)."))
     elseif arg == "off" then c.watchOn = nil; c.book = nil; W.print("Spellbook watch off.")
-    else W.print("Spellbook watch " .. (c.watchOn and "on" or "off") .. ". /tw watch on|off") end
+    else W.print("Spellbook watch " .. (c.watchOn and "on" or "off") .. ". " .. W.CMD .. " watch on|off") end
     return true
   elseif cmd == "ticket" then
     if arg == "clear" then c.issues = {}; c.watchSeen = {}; W.print("Problem list cleared."); return true end

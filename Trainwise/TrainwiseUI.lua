@@ -34,7 +34,7 @@ function W.Lines()
   local open = W.Check and W.Check.Open() or 0
   if open > 0 then
     lines[#lines + 1] = " "
-    lines[#lines + 1] = string.format("|cffff7060%s|r  /tw ticket", open == 1 and "1 trainer or spellbook problem recorded." or (open .. " trainer or spellbook problems recorded."))
+    lines[#lines + 1] = string.format("|cffff7060%s|r  " .. W.CMD .. " ticket", open == 1 and "1 trainer or spellbook problem recorded." or (open .. " trainer or spellbook problems recorded."))
   end
   lines[#lines + 1] = " "
   lines[#lines + 1] = "|cff9fd36bYour characters|r"

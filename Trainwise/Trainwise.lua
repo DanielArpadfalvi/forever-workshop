@@ -9,7 +9,8 @@ local function hasSecret(...)
 end
 Trainwise = {}
 local W = Trainwise
-W.VERSION = "0.2.0"
+W.VERSION = "0.2.1"
+W.CMD = "/tw"   -- the command shown in help; /trainwise when another addon already owns /tw
 
 local defaults = { notify = true, chars = {} }
 
@@ -278,9 +279,9 @@ function W.AltLines()
 end
 
 local function help()
-  print_("/tw  window  ·  /tw list  ·  /tw next  ·  /tw save 30 (cost through level 30)  ·  /tw alts  ·  /tw notify on|off")
-  print_("/tw check on|off  purchase check on this character  ·  /tw watch on|off  spellbook watch (off by default)  ·  /tw ticket  text for a ticket")
-  print_("/tw off  pauses Trainwise messages on this character (trainer lists are still read quietly)  ·  /tw on  resumes")
+  print_(W.CMD .. "  window  ·  " .. W.CMD .. " list  ·  " .. W.CMD .. " next  ·  " .. W.CMD .. " save 30 (cost through level 30)  ·  " .. W.CMD .. " alts  ·  " .. W.CMD .. " notify on|off")
+  print_(W.CMD .. " check on|off  purchase check on this character  ·  " .. W.CMD .. " watch on|off  spellbook watch (off by default)  ·  " .. W.CMD .. " ticket  text for a ticket")
+  print_(W.CMD .. " off  pauses Trainwise messages on this character (trainer lists are still read quietly)  ·  " .. W.CMD .. " on  resumes")
 end
 
 -- Paused per character: no level-up or login messages; trainer visits are still read silently.
@@ -293,10 +294,10 @@ function W.Slash(msg)
     W.Me().paused = true
     local f = W.Frame and W.Frame()
     if f and f:IsShown() then f:Hide() end
-    print_("Paused on this character. /tw on to resume.")
+    print_("Paused on this character. " .. W.CMD .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then W.Me().paused = nil; print_("Resumed.")
   elseif cmd == "" then
-    if W.Paused() then print_("paused – /tw on to resume") end
+    if W.Paused() then print_("paused – " .. W.CMD .. " on to resume") end
     if W.Toggle then W.Toggle() end
   elseif cmd == "list" or cmd == "status" then print_(W.PendingLine())
   elseif cmd == "next" then
@@ -305,7 +306,7 @@ function W.Slash(msg)
     for _, u in ipairs(up) do print_(string.format("Level %d: %s (%s)", u.level, names(u.spells, 4), W.Money(u.total))) end
   elseif cmd == "save" then
     local lvl = tonumber(arg)
-    if not lvl then print_("Usage: /tw save 30"); return end
+    if not lvl then print_("Usage: " .. W.CMD .. " save 30"); return end
     print_(string.format("Everything through level %d: %s.", lvl, W.Money(W.CostThrough(lvl))))
   elseif cmd == "alts" then for _, l in ipairs(W.AltLines()) do print_(l) end
   elseif cmd == "notify" then
@@ -343,12 +344,31 @@ function W.OnEvent(_, e, ...)
   end
 end
 
+-- Is a slash command free (not used by the game or another addon)?
+function W.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= W.Slash then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "TRAINWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or hasSecret(v) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
 function W.Init()
   TrainwiseDB = TrainwiseDB or {}
   for k, v in pairs(defaults) do if TrainwiseDB[k] == nil then TrainwiseDB[k] = (type(v) == "table") and {} or v end end
   W.db = TrainwiseDB
   W.Me()
-  SLASH_TRAINWISE1 = "/tw"; SLASH_TRAINWISE2 = "/trainwise"
+  -- /trainwise always; the short /tw only when nothing else uses it
+  SLASH_TRAINWISE1 = "/trainwise"
+  if W.SlashFree("/tw") then SLASH_TRAINWISE2 = "/tw"; W.CMD = "/tw" else SLASH_TRAINWISE2 = nil; W.CMD = "/trainwise" end
   SlashCmdList.TRAINWISE = W.Slash
   if W.Check then pcall(W.Check.Init) end
 end

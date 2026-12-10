@@ -637,6 +637,7 @@ const ADDONS = [
     lead: "Third blue for the same rogue, or does it just feel that way? Rollbook writes down every item won by roll in your group, run by run, so you can check instead of guess.",
     why: "This client keeps no loot history, and in pick-up groups memories differ. Rollbook reads the game's own roll messages, so it works in every client language and needs nobody else to install it.",
     features: [
+      ["Live roll panel", "New in 0.2: one card per item being rolled on, with who picked Need, Greed or Pass, their rolls, who is still choosing, a countdown and the winner. Shown in dungeons and raids; it never rolls or posts."],
       ["Every roll win", "Uncommon and better items won by roll, with the winner, kept per run."],
       ["This run", "/won lists the current run by player, most items first."],
       ["Player history", "/won healz: everything that player won while you were in the group."],

@@ -41,9 +41,9 @@ Commands: `/gnews` · `/gnews notify on|off` (also `/guildwise`)
 
 ## Rollbook: who won what in this run?
 
-**Third blue for the same rogue, or does it just feel that way?** Rollbook writes down every item won by roll in your group, run by run, so you can check instead of guess.
+**Third blue for the same rogue, or does it just feel that way?** Rollbook writes down every item won by roll in your group, run by run, so you can check instead of guess. New in 0.2: a live roll panel shows, while a roll is open, who picked Need, Greed or Pass on each item, their rolls, who is still choosing and the winner. It never rolls for you or posts anything.
 
-Commands: `/won` · `/won <name>` · `/won runs` · `/won share` · `/won clear` · `/won help` (also `/rollbook`)
+Commands: `/won` · `/won <name>` · `/won runs` · `/won share` · `/won clear` · `/won live on|off|auto` · `/won help` (also `/rollbook`)
 
 ## Runlog: how long did that dungeon take, and was it worth it?
 

@@ -2,6 +2,14 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Rollbook 0.2.0 (2026-12-10)
+- New live roll panel: one card per item being rolled on, with who picked Need, Greed, Disenchant or Pass, their roll numbers, who is still choosing, a countdown and the winner. It reads your client's own loot wording and shows "?" instead of guessing.
+- The panel shows by default in dungeons and raids (/won live on|off|auto), never opens in combat and remembers where you put it. It only reads: it never rolls for you or posts anything.
+- Roll wins are now also recorded on clients whose loot messages put the item before the winner's name.
+
+## Update: Party Pack 1.14.0 (2026-12-10)
+- Rollbook 0.2.0 with a live roll panel.
+
 ## Update: Feastwise 0.1.1 (2026-12-10)
 - An old Winter Veil quest in your log before the event no longer marks the event as started.
 - Presents taken out of the bank, mailbox or a trade no longer count as collected.

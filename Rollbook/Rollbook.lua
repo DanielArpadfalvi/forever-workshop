@@ -3,6 +3,7 @@
 -- instance visit, or per group outdoors. /won shows the current run by player; /won <name> shows everything a player
 -- won while you were there. Nothing is posted; /won share prints a summary only when you ask, to your group.
 -- The Forever client hides some event payloads ("secret" values); events carrying one are skipped.
+-- The live roll panel (RollbookLive.lua) shows rolls as they happen; it does not change what is recorded here.
 -- SendChatMessage lives in C_ChatInfo on the 12.x engine; looked up at call time.
 local function SendChatMessage(...)
   local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
@@ -15,7 +16,7 @@ local function hasSecret(...)
 end
 Rollbook = {}
 local R = Rollbook
-R.VERSION = "0.1.5"
+R.VERSION = "0.2.0"
 R.MAX_RUNS = 30
 R.MIN_QUALITY = 2   -- uncommon and better
 
@@ -57,8 +58,18 @@ function R.Parse(msg)
   local you = LOOT_ROLL_YOU_WON or "You won: %s"
   local link = msg:match(pattern(you))
   if link then return UnitName("player"), link end
+  -- A client whose strings use positions ("%2$s ... %1$s") is not read by the plain patterns: the captures are
+  -- told apart afterwards instead (the link has |H, the name does not). Plain "%s" strings never take this path.
+  if type(LOOT_ROLL_YOU_WON) == "string" and LOOT_ROLL_YOU_WON:find("%%%d+%$") then
+    local l = pick(msg:match(anyPattern(LOOT_ROLL_YOU_WON)))
+    if l then return UnitName("player"), l end
+  end
   local who, item = msg:match(pattern(LOOT_ROLL_WON or "%s won: %s"))
   if who then return who, item end
+  if type(LOOT_ROLL_WON) == "string" and LOOT_ROLL_WON:find("%%%d+%$") then
+    local l, w = pick(msg:match(anyPattern(LOOT_ROLL_WON)))
+    if l and w then return w, l end
+  end
   for _, key in ipairs({ "LOOT_ROLL_YOU_WON_NO_SPAM_NEED", "LOOT_ROLL_YOU_WON_NO_SPAM_GREED", "LOOT_ROLL_YOU_WON_NO_SPAM_DE" }) do
     local fmt = _G[key]
     if type(fmt) == "string" then
@@ -188,7 +199,7 @@ function R.ShareText(run)
   return text
 end
 
-local function help() print_("/won  this run by player  ·  /won <name>  what they won with you  ·  /won runs  ·  /won share  post this run to your group  ·  /won clear") end
+local function help() print_("/won  this run by player  ·  /won <name>  what they won with you  ·  /won runs  ·  /won share  post this run to your group  ·  /won clear  ·  /won live on|off|auto  the live roll panel") end
 
 function R.Slash(msg)
   local text = (msg or ""):match("^%s*(.-)%s*$")
@@ -202,6 +213,8 @@ function R.Slash(msg)
       local r = R.db.runs[i]
       print_(string.format("   %s, %s: %d item%s", r.zone, date("%m-%d %H:%M", r.start), #r.wins, #r.wins == 1 and "" or "s"))
     end
+  elseif cmd == "live" or cmd:match("^live%s") then
+    if R.Live then R.Live.Slash(text:sub(5)) end
   elseif cmd == "share" then
     if not IsInGroup() then print_("You are not in a group."); return end
     if not last or #last.wins == 0 then print_("Nothing won in this run yet."); return end

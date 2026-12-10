@@ -1,10 +1,12 @@
 ## Interface: 16001
 ## Title: Rollbook
-## Notes: Who won what in this run? Keeps the group's loot rolls per run and per player, from the game's own messages.
+## Notes: Who won what in this run? Keeps the group's loot rolls per run and per player, from the game's own messages, plus a live panel of who rolled what on the items being rolled right now.
 ## Author: Forever Workshop
-## Version: 0.1.5
+## Version: 0.2.0
 ## SavedVariables: RollbookDB
+## SavedVariablesPerCharacter: RollbookCharDB
 ## X-License: MIT
 ## X-Website: https://forever-workshop.pages.dev/rollbook
 
 Rollbook.lua
+RollbookLive.lua

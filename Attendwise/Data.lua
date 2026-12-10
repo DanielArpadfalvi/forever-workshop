@@ -16,7 +16,7 @@ A.DEFAULTS = {
   late = 15,          -- minutes after the start: arriving later is "late"
   early = 15,         -- minutes before the end: leaving earlier is "left early"
   benchCounts = true, -- the bench counts as attended
-  whisper = true,     -- answer "bench" whispers while recording
+  whisper = false,    -- answer "bench" whispers while recording (opt-in: /attend whisper on)
   auto = true,        -- start recording when you enter a raid instance in a raid group
   weeks = 8,          -- stats cover this many weeks
 }

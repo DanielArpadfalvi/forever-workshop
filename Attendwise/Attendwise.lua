@@ -17,7 +17,7 @@ local function hasSecret(...)
   return false
 end
 local A = _G.Attendwise
-A.VERSION = "0.1.5"
+A.VERSION = "0.1.6"
 
 local db
 local state = { current = nil, outsideSince = nil, gen = 0, lastBoss = {} }
@@ -461,6 +461,13 @@ function A.Sanitize(src)
     end
   end
   if type(o.quiet) == "boolean" then out.opts.quiet = o.quiet end
+  -- Settings revision 2: bench whisper answers became opt-in. Saved settings from before that carry the old
+  -- default (on), so they are turned off once; whoever wants them turns them back on with /attend whisper on.
+  out.optsRev = 2
+  if not (isNum(src.optsRev) and src.optsRev >= 2) then
+    if out.opts.whisper == true and type(src.opts) == "table" then A.whisperReset = true end
+    out.opts.whisper = false
+  end
   local seq = isNum(src.seq) and math.floor(src.seq) or 0
   if type(src.raids) == "table" then
     for _, r in ipairs(src.raids) do
@@ -602,6 +609,10 @@ f:SetScript("OnEvent", function(_, event, ...)
       SLASH_ATTENDWISE1 = "/attendwise"
       if A.SlashFree("/attend") then SLASH_ATTENDWISE2 = "/attend" end
       SlashCmdList.ATTENDWISE = A.Slash
+      if A.whisperReset then
+        A.whisperReset = nil
+        say("answers to 'bench' whispers are now off unless you turn them on: " .. (SLASH_ATTENDWISE2 or SLASH_ATTENDWISE1) .. " whisper on")
+      end
     end
   elseif not db then
     return

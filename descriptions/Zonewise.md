@@ -10,6 +10,8 @@
 ## Commands
 `/zones` · `/zones <level>` · `/zones notify on|off` (also `/zonewise`)
 
+`/zonewise` always works. The short `/zones` is used only if no other addon has it.
+
 ## Notes
 - Uses the classic level ranges of the outdoor zones; if Forever changed a zone, treat it as a guide.
 - No note at level 60 for low zones. Nothing is printed in combat and nothing is sent. Free and open source (MIT).

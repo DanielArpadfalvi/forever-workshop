@@ -51,7 +51,7 @@ local function favorText()
   end
   out[#out + 1] = ""
   local g = C.GoalLine()
-  out[#out + 1] = g or "No goal set. /crate goal kodo (or mule, license, cert, tabard, a number)."
+  out[#out + 1] = g or "No goal set. " .. Cratewise.CMD .. " goal kodo (or mule, license, cert, tabard, a number)."
   out[#out + 1] = ""
   out[#out + 1] = GOLD .. "What Favor buys|r"
   for _, goal in ipairs(C.GOALS) do

@@ -12,7 +12,31 @@ local function hasSecret(...)
   return false
 end
 local H = _G.Halftier
-H.VERSION = "0.1.8"
+H.VERSION = "0.1.9"
+H.CMD = "/half"   -- the command shown in help; /halftier when another addon already owns /half
+
+-- Is a slash command free (not used by the game or another addon)?
+function H.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.HALFTIER then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "HALFTIER" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+-- /halftier always; the short /half only when nothing else uses it
+function H.RegisterSlash()
+  SLASH_HALFTIER1 = "/halftier"
+  if H.SlashFree("/half") then SLASH_HALFTIER2 = "/half"; H.CMD = "/half" else SLASH_HALFTIER2 = nil; H.CMD = "/halftier" end
+end
 H.PREFIX = "HALFTIER"
 H.PROTO = 1
 H.SEND_GAP = 5      -- seconds between our party broadcasts
@@ -788,20 +812,20 @@ function H.Flush()
 end
 
 -- Slash commands ------------------------------------------------------------------------------------
-local HELP = {
-  "/half - open the window",
-  "/half status - where you are in the chain",
-  "/half step <n> - details of a step (1-29)",
-  "/half list - materials still needed",
-  "/half check - keys, reputation, Tier 0 pieces and gold",
-  "/half party - which dungeons help your group the most",
-  "/half alts - all your characters",
-  "/half done <n> - mark steps up to n done (if you did them before installing)",
-  "/half undo - step back one",
-  "/half reset yes - forget this character's progress",
-  "/half tooltip | greet | sync - toggle tooltip lines, login line, party sync",
-  "/half off - pause Halftier on this character (progress is still tracked quietly), /half on - resume",
-}
+local function HELP() return {   -- built on use, so it names the command that works
+  H.CMD .. " - open the window",
+  H.CMD .. " status - where you are in the chain",
+  H.CMD .. " step <n> - details of a step (1-29)",
+  H.CMD .. " list - materials still needed",
+  H.CMD .. " check - keys, reputation, Tier 0 pieces and gold",
+  H.CMD .. " party - which dungeons help your group the most",
+  H.CMD .. " alts - all your characters",
+  H.CMD .. " done <n> - mark steps up to n done (if you did them before installing)",
+  H.CMD .. " undo - step back one",
+  H.CMD .. " reset yes - forget this character's progress",
+  H.CMD .. " tooltip | greet | sync - toggle tooltip lines, login line, party sync",
+  H.CMD .. " off - pause Halftier on this character (progress is still tracked quietly), " .. H.CMD .. " on - resume",
+} end
 
 function H.Slash(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
@@ -809,12 +833,12 @@ function H.Slash(input)
   if cmd == "off" or cmd == "pause" then
     me.paused = true
     if H.Hide then H.Hide() end
-    say("paused on this character (no login line, tooltip lines or party sync). /half on to resume.")
+    say("paused on this character (no login line, tooltip lines or party sync). " .. H.CMD .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then
     me.paused = nil
     say("on again for this character.")
   elseif cmd == "" and H.IsPaused() then
-    say("paused – /half on to resume")
+    say("paused – " .. H.CMD .. " on to resume")
   elseif cmd == "" or cmd == "show" then
     if H.Toggle then H.Toggle() else say(H.StatusLine()) end
   elseif cmd == "status" then
@@ -855,8 +879,8 @@ function H.Slash(input)
     end
   elseif cmd == "done" then
     local n = tonumber(rest)
-    if not n or n < 0 or n > #H.STEPS then say("Usage: /half done <0-29>") return end
-    if n < (me.done or 0) then say("That would go backwards. Use /half undo or /half reset yes.") return end
+    if not n or n < 0 or n > #H.STEPS then say("Usage: " .. H.CMD .. " done <0-29>") return end
+    if n < (me.done or 0) then say("That would go backwards. Use " .. H.CMD .. " undo or " .. H.CMD .. " reset yes.") return end
     H.MarkDone(n, "manual")
     say(H.StatusLine())
   elseif cmd == "undo" then
@@ -864,7 +888,7 @@ function H.Slash(input)
     H.Changed("progress")
     say(H.StatusLine())
   elseif cmd == "reset" then
-    if rest ~= "yes" then say("This forgets this character's progress. Type /half reset yes") return end
+    if rest ~= "yes" then say("This forgets this character's progress. Type " .. H.CMD .. " reset yes") return end
     local paused = me.paused
     db.chars[charKey()] = newChar(); me = db.chars[charKey()]; H.me = me
     me.paused = paused
@@ -876,7 +900,7 @@ function H.Slash(input)
     db.opts[key] = not db.opts[key]
     say(cmd .. " " .. (db.opts[key] and "on" or "off") .. ".")
   else
-    for _, l in ipairs(HELP) do say(l) end
+    for _, l in ipairs(HELP()) do say(l) end
   end
 end
 
@@ -897,9 +921,9 @@ function H.Greet()
   local done = me.done or 0
   if done >= #H.STEPS then return end
   if done > 0 or me.active then
-    say(H.StatusLine() .. " /half for details.")
+    say(H.StatusLine() .. " " .. H.CMD .. " for details.")
   elseif (UnitLevel("player") or 0) >= H.MIN_LEVEL and next(me.t0) then
-    say("You have Tier 0 pieces: the Tier 0.5 chain starts with " .. H.START_NPC[me.faction or "Alliance"] .. ". /half for the plan.")
+    say("You have Tier 0 pieces: the Tier 0.5 chain starts with " .. H.START_NPC[me.faction or "Alliance"] .. ". " .. H.CMD .. " for the plan.")
   end
 end
 
@@ -909,8 +933,7 @@ f:SetScript("OnEvent", function(_, event, ...)
     if ... == "Halftier" then
       H.Init()
       if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(H.PREFIX) end
-      SLASH_HALFTIER1 = "/half"
-      SLASH_HALFTIER2 = "/halftier"
+      H.RegisterSlash()
       SlashCmdList.HALFTIER = H.Slash
       if H.HookTooltip then H.HookTooltip() end
     end

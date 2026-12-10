@@ -2,6 +2,58 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Lfgwise 0.1.2 (2026-12-10)
+- The short /lfw command is used only when no other addon has it; /lfgwise always works.
+
+## Update: ClownSuit 0.1.8 (2026-12-10)
+- The short /clown command is used only when no other addon has it; /clownsuit always works, and help names the command that works for you.
+
+## Update: Cratewise 0.1.5 (2026-12-10)
+- The short /crate command is used only when no other addon has it; /cratewise always works, and help names the command that works for you.
+
+## Update: Epitaph 0.1.7 (2026-12-10)
+- The short /rip command is used only when no other addon has it; /epitaph always works, and help names the command that works for you.
+
+## Update: EscortCheck 0.1.7 (2026-12-10)
+- The short /ec command is used only when no other addon has it; /escortcheck always works, and help names the command that works for you.
+
+## Update: Fairroll 0.1.7 (2026-12-10)
+- The short /fr command is used only when no other addon has it; /fairroll always works, and help names the command that works for you.
+
+## Update: Halftier 0.1.9 (2026-12-10)
+- The short /half command is used only when no other addon has it; /halftier always works, and help names the command that works for you.
+
+## Update: Keyward 0.1.7 (2026-12-10)
+- The short /kw command is used only when no other addon has it; /keyward always works, and help names the command that works for you.
+
+## Update: Pacekeeper 0.1.6 (2026-12-10)
+- The short /pace command is used only when no other addon has it; /pacekeeper always works, and help names the command that works for you.
+
+## Update: Pointwise 0.2.6 (2026-12-10)
+- The short /points command is used only when no other addon has it; /pointwise always works, and help names the command that works for you.
+
+## Update: Postcards 0.1.6 (2026-12-10)
+- The short /postcard command is used only when no other addon has it; /postcards always works, and help names the command that works for you.
+
+## Update: Pugbook 0.1.4 (2026-12-10)
+- The short /pbook command is used only when no other addon has it; /pugbook always works, and help names the command that works for you.
+
+## Update: Rankwise 0.1.7 (2026-12-10)
+- The short /ranks command is used only when no other addon has it; /rankwise always works, and help names the command that works for you.
+
+## Update: Voicebox 0.2.6 (2026-12-10)
+- The short /vb command is used only when no other addon has it; /voicebox always works, and help names the command that works for you.
+
+## Update: Weekwise 0.1.8 (2026-12-10)
+- The short /week command is used only when no other addon has it; /weekwise always works, and help names the command that works for you.
+
+## Update: Zonewise 0.1.4 (2026-12-10)
+- The short /zones command is used only when no other addon has it; /zonewise always works, and help names the command that works for you.
+
+## Update: Accents 0.1.7 (2026-12-10)
+- /pirate, /dwarf, /goblin, /murloc, /bard and /gnome are used only when no other addon has them; /accents speak <style> <message> always works.
+- /pirate help (and the other accents) now shows the usage instead of saying "help" in chat.
+
 ## Update: Trainwise 0.2.1 (2026-12-10)
 - Trainwise no longer takes /tw when another addon already uses it; /trainwise always works.
 - Help and messages always name the command that works on your setup.

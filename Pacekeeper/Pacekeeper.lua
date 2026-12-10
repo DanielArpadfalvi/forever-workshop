@@ -11,7 +11,31 @@ end
 
 local P = {}
 _G.Pacekeeper = P
-P.VERSION = "0.1.5"
+P.VERSION = "0.1.6"
+P.CMD = "/pace"   -- the command shown in help; /pacekeeper when another addon already owns /pace
+
+-- Is a slash command free (not used by the game or another addon)?
+function P.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.PACEKEEPER then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "PACEKEEPER" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+-- /pacekeeper always; the short /pace only when nothing else uses it
+function P.RegisterSlash()
+  SLASH_PACEKEEPER1 = "/pacekeeper"
+  if P.SlashFree("/pace") then SLASH_PACEKEEPER2 = "/pace"; P.CMD = "/pace" else SLASH_PACEKEEPER2 = nil; P.CMD = "/pacekeeper" end
+end
 P.PREFIX = "PACEK"
 P.IDLE_END = 20 * 60        -- a night ends after this long outside the raid
 P.HISTORY_MAX = 20
@@ -335,7 +359,7 @@ function P.OnArrive()
     local raid = P.InstanceName()
     if not raid and db.night then return end -- name hidden: keep the night as it is
     if not db.night then
-      note(string.format("%s: planned end %s. /pace end 23:30 to change it, /pace for the window.", raid or "Raid", db.endAt))
+      note(string.format("%s: planned end %s. " .. P.CMD .. " end 23:30 to change it, " .. P.CMD .. " for the window.", raid or "Raid", db.endAt))
     elseif db.night.raid ~= raid and #db.night.kills > 0 then
       P.Stop(db.quiet)
     end
@@ -344,17 +368,17 @@ function P.OnArrive()
 end
 
 -- Slash ----------------------------------------------------------------------------------------------
-local HELP = {
-  "/pace - show or hide the window",
-  "/pace status - kills, wipes and the projected finish",
-  "/pace end 23:30 - planned end of the raid (local time)",
-  "/pace bosses 8 - number of bosses, if the game does not know it",
-  "/pace break 5 - start a 5-minute break for everyone with Pacekeeper",
-  "/pace post - post the pace line to raid chat",
-  "/pace start | stop - start or end the night by hand",
-  "/pace history - the last raid nights",
-  "/pace quiet - no automatic chat lines (raid entry, kills)  ·  /pace off | on - pause or resume Pacekeeper on this character",
-}
+local function HELP() return {   -- built on use, so it names the command that works
+  P.CMD .. " - show or hide the window",
+  P.CMD .. " status - kills, wipes and the projected finish",
+  P.CMD .. " end 23:30 - planned end of the raid (local time)",
+  P.CMD .. " bosses 8 - number of bosses, if the game does not know it",
+  P.CMD .. " break 5 - start a 5-minute break for everyone with Pacekeeper",
+  P.CMD .. " post - post the pace line to raid chat",
+  P.CMD .. " start | stop - start or end the night by hand",
+  P.CMD .. " history - the last raid nights",
+  P.CMD .. " quiet - no automatic chat lines (raid entry, kills)  ·  " .. P.CMD .. " off | on - pause or resume Pacekeeper on this character",
+} end
 
 function P.Slash(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
@@ -362,15 +386,15 @@ function P.Slash(input)
   if cmd == "off" or cmd == "pause" then
     PacekeeperCharDB.paused = true
     if P.Frame and P.Frame() then P.Frame():Hide() end
-    say("Paused on this character. /pace on to resume.")
+    say("Paused on this character. " .. P.CMD .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then
     PacekeeperCharDB.paused = false
     say("Resumed.")
   elseif cmd == "quiet" then
     db.quiet = not db.quiet
-    say(db.quiet and "Quiet: no automatic chat lines. /pace quiet again to undo." or "Automatic chat lines on.")
+    say(db.quiet and "Quiet: no automatic chat lines. " .. P.CMD .. " quiet again to undo." or "Automatic chat lines on.")
   elseif cmd == "" and P.Paused() then
-    say("paused – /pace on to resume")
+    say("paused – " .. P.CMD .. " on to resume")
   elseif cmd == "" then
     if P.Toggle then P.Toggle() else P.Slash("status") end
   elseif cmd == "status" then
@@ -384,7 +408,7 @@ function P.Slash(input)
       say("Planned end: " .. db.endAt .. ".")
       if P.Refresh then P.Refresh() end
     else
-      say("Usage: /pace end 23:30")
+      say("Usage: " .. P.CMD .. " end 23:30")
     end
   elseif cmd == "bosses" then
     local n = tonumber(rest)
@@ -394,12 +418,12 @@ function P.Slash(input)
       say(string.format("%s: %d bosses.", raid, db.bosses[raid]))
       if P.Refresh then P.Refresh() end
     else
-      say("Usage (in a raid or during a night): /pace bosses 8")
+      say("Usage (in a raid or during a night): " .. P.CMD .. " bosses 8")
     end
   elseif cmd == "break" then
     if InCombatLockdown() then say("Not in combat.") return end
     local m = tonumber(rest) or db.breakLen
-    if rest ~= "" and not tonumber(rest) then say("Usage: /pace break 5") return end
+    if rest ~= "" and not tonumber(rest) then say("Usage: " .. P.CMD .. " break 5") return end
     P.AnnounceBreak(m)
   elseif cmd == "post" then
     P.SendChat("[Pacekeeper] " .. P.PaceLine())
@@ -414,7 +438,7 @@ function P.Slash(input)
       say(string.format("%s %s: %d/%s bosses, %s, %s (%s-%s)", date("%m-%d", h.start), h.raid, h.kills, h.total or "?", plural(h.wipes, "wipe"), span(h.stop - h.start), clock(h.start), clock(h.stop)))
     end
   else
-    for _, line in ipairs(HELP) do say(line) end
+    for _, line in ipairs(HELP()) do say(line) end
   end
 end
 
@@ -472,7 +496,7 @@ function P.Init()
   if type(PacekeeperCharDB) ~= "table" then PacekeeperCharDB = {} end
   me = UnitName("player")
   if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(P.PREFIX) end
-  SLASH_PACEKEEPER1, SLASH_PACEKEEPER2 = "/pace", "/pacekeeper"
+  P.RegisterSlash()
   SlashCmdList.PACEKEEPER = P.Slash
   -- a night left running from yesterday is closed
   if db.night and now() - db.night.start > 12 * 3600 then P.Stop(true) end

@@ -12,6 +12,8 @@
 ## Commands
 `/clown` · `/clown share` · `/clown auto` · `/clown help`
 
+`/clownsuit` always works. The short `/clown` is used only if no other addon has it.
+
 ## Notes
 - Out of combat only. Fashion can wait.
 - It is meant to be funny and helpful, not a gear optimiser.

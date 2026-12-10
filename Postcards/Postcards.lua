@@ -4,7 +4,31 @@
 
 local PC = {}
 _G.Postcards = PC
-PC.VERSION = "0.1.5"
+PC.VERSION = "0.1.6"
+PC.CMD = "/postcard"   -- the command shown in help; /postcards when another addon already owns /postcard
+
+-- Is a slash command free (not used by the game or another addon)?
+function PC.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.POSTCARDS then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "POSTCARDS" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+-- /postcards always; the short /postcard only when nothing else uses it
+function PC.RegisterSlash()
+  SLASH_POSTCARDS1 = "/postcards"
+  if PC.SlashFree("/postcard") then SLASH_POSTCARDS2 = "/postcard"; PC.CMD = "/postcard" else SLASH_POSTCARDS2 = nil; PC.CMD = "/postcards" end
+end
 local MAX_ALBUM = 200
 PC.ALBUM_ROWS = 20   -- text rows that fit in the album window
 
@@ -289,7 +313,7 @@ function PC.ShowAlbum()
       c.caption ~= "" and ("\n      \"" .. c.caption .. "\"") or "")
   end
   if #db.album > shown then lines[#lines + 1] = ("|cff999999and %d older postcards|r"):format(#db.album - shown) end
-  if #lines == 0 then lines[1] = "No postcards yet. Type /postcard somewhere beautiful." end
+  if #lines == 0 then lines[1] = "No postcards yet. Type " .. PC.CMD .. " somewhere beautiful." end
   album.body:SetText(table.concat(lines, "\n"))
   album:Show()
 end
@@ -332,8 +356,7 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2)
 end)
 
 -- Slash commands ----------------------------------------------------------------------------------------
-SLASH_POSTCARDS1 = "/postcard"
-SLASH_POSTCARDS2 = "/postcards"
+PC.RegisterSlash()
 SlashCmdList.POSTCARDS = function(input)
   input = input or ""
   local cmd, rest = input:match("^%s*(%S*)%s*(.-)%s*$")
@@ -349,11 +372,11 @@ SlashCmdList.POSTCARDS = function(input)
     PostcardsCharDB.paused = true
     if prompt then prompt:Hide() end
     if album then album:Hide() end
-    say("paused on this character (no new-place prompts). /postcard on to resume.")
+    say("paused on this character (no new-place prompts). " .. PC.CMD .. " on to resume.")
   elseif lower == "on" or lower == "resume" then
     PostcardsCharDB.paused = false
     say("resumed.")
-  elseif input:match("^%s*$") and PC.Paused() then say("paused – /postcard on to resume")
+  elseif input:match("^%s*$") and PC.Paused() then say("paused – " .. PC.CMD .. " on to resume")
   elseif lower == "album" then PC.ShowAlbum()
   elseif lower == "style" then
     local s = rest:lower()
@@ -363,8 +386,8 @@ SlashCmdList.POSTCARDS = function(input)
   elseif lower == "sound" then
     db.sound = flag(db.sound); say("sound " .. (db.sound and "on" or "off"))
   elseif lower == "help" then
-    say("v" .. PC.VERSION .. ": /postcard [caption] takes one; /postcard album | style <parchment|dusk|snow> | prompt on|off | sound on|off")
-    say("/postcard off  pause Postcards on this character (no new-place prompts)  ·  /postcard on  resume")
+    say("v" .. PC.VERSION .. ": " .. PC.CMD .. " [caption] takes one; " .. PC.CMD .. " album | style <parchment|dusk|snow> | prompt on|off | sound on|off")
+    say(PC.CMD .. " off  pause Postcards on this character (no new-place prompts)  ·  " .. PC.CMD .. " on  resume")
   else
     PC.Take(input:match("^%s*(.-)%s*$"))
   end

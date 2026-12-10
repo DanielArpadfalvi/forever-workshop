@@ -9,7 +9,31 @@ end
 
 local EP = {}
 _G.Epitaph = EP
-EP.VERSION = "0.1.6"
+EP.VERSION = "0.1.7"
+EP.CMD = "/rip"   -- the command shown in help; /epitaph when another addon already owns /rip
+
+-- Is a slash command free (not used by the game or another addon)?
+function EP.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.EPITAPH then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "EPITAPH" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+-- /epitaph always; the short /rip only when nothing else uses it
+function EP.RegisterSlash()
+  SLASH_EPITAPH1 = "/epitaph"
+  if EP.SlashFree("/rip") then SLASH_EPITAPH2 = "/rip"; EP.CMD = "/rip" else SLASH_EPITAPH2 = nil; EP.CMD = "/epitaph" end
+end
 local MAX_GRAVES = 300
 local DEFAULTS = { enabled = true, sound = true, graves = {} }
 
@@ -295,19 +319,18 @@ ev:SetScript("OnEvent", function(_, event, arg1)
   end
 end)
 
-SLASH_EPITAPH1 = "/epitaph"
-SLASH_EPITAPH2 = "/rip"
+EP.RegisterSlash()
 SlashCmdList.EPITAPH = function(input)
   local cmd = (input or ""):lower():match("^%s*(%S*)")
   if cmd == "off" or cmd == "pause" then
     EpitaphCharDB.paused = true
     if stone then stone:Hide() end
-    say("paused on this character. /rip on to resume.")
+    say("paused on this character. " .. EP.CMD .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then
     EpitaphCharDB.paused = nil
     say("on.")
   elseif cmd == "" and EP.Paused() then
-    say("paused – /rip on to resume")
+    say("paused – " .. EP.CMD .. " on to resume")
   elseif cmd == "last" then
     if db.graves[#db.graves] then EP.ShowStone(db.graves[#db.graves]) else say("no graves yet. Keep it that way!") end
   elseif cmd == "list" or cmd == "graveyard" then
@@ -327,7 +350,7 @@ SlashCmdList.EPITAPH = function(input)
   elseif cmd == "sound" then
     db.sound = not db.sound; say("sound " .. (db.sound and "on" or "off"))
   else
-    say("v" .. EP.VERSION .. ": /rip last | list | test | toggle | sound")
-    say("/rip off | on - pause or resume tombstones and sound on this character (deaths are still noted quietly)")
+    say("v" .. EP.VERSION .. ": " .. EP.CMD .. " last | list | test | toggle | sound")
+    say(EP.CMD .. " off | on - pause or resume tombstones and sound on this character (deaths are still noted quietly)")
   end
 end

@@ -10,6 +10,8 @@
 ## Commands
 `/ranks` · `/ranks fix` · `/ranks keep <spell>` · `/ranks unkeep <spell>` · `/ranks notify on|off` · `/ranks off|on` (pause on this character) (also `/rankwise`)
 
+`/rankwise` always works. The short `/ranks` is used only if no other addon has it.
+
 ## Notes
 - Looks at all 180 action slots; macros and items are not touched.
 - Nothing is printed in combat and nothing is sent. Per character. Free and open source (MIT).

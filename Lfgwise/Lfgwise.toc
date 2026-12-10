@@ -2,7 +2,7 @@
 ## Title: Lfgwise
 ## Notes: Tells you when someone in a public channel looks for a group for your dungeons (/lfw add sm). Click the name to whisper.
 ## Author: Forever Workshop
-## Version: 0.1.1
+## Version: 0.1.2
 ## SavedVariables: LfgwiseDB
 ## SavedVariablesPerCharacter: LfgwiseCharDB
 ## X-License: MIT

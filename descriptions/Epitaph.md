@@ -11,6 +11,8 @@
 ## Commands
 `/rip last` · `/rip list` · `/rip test` · `/rip toggle` · `/rip sound` (also `/epitaph`)
 
+`/epitaph` always works. The short `/rip` is used only if no other addon has it.
+
 ## Notes
 - It reads only what is on screen when you die (zone, level, your target, falling or swimming), so it works with Forever's combat restrictions.
 - Nothing is sent unless you click Share.

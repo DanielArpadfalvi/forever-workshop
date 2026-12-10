@@ -16,6 +16,8 @@ Every Waylaid Crate takes ONE of several material bundles, there are 30 crate ty
 ## Commands
 `/crate` window · `/crate list` · `/crate apprentice herbs` · `/crate find thorium bar` · `/crate goal kodo` (mule, license, cert, tabard, a number, off) · `/crate alts` · `/crate tooltip` · `/crate loot` · `/crate help`
 
+`/cratewise` always works. The short `/crate` is used only if no other addon has it.
+
 ## Notes
 - Cratewise only reads your bags, bank and currency. It never moves, buys or mails anything.
 - Works well next to WaylaidMaster: that one plans Craftsman's Writs, this one fills crates.

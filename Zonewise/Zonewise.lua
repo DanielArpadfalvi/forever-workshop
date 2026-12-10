@@ -4,7 +4,31 @@
 -- zones for your level, without the other faction's home zones. If Forever changed a range, /zones still gives a guide.
 Zonewise = {}
 local Z = Zonewise
-Z.VERSION = "0.1.3"
+Z.VERSION = "0.1.4"
+Z.CMD = "/zones"   -- the command shown in help; /zonewise when another addon already owns /zones
+
+-- Is a slash command free (not used by the game or another addon)?
+function Z.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.ZONEWISE then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "ZONEWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+-- /zonewise always; the short /zones only when nothing else uses it
+function Z.RegisterSlash()
+  SLASH_ZONEWISE1 = "/zonewise"
+  if Z.SlashFree("/zones") then SLASH_ZONEWISE2 = "/zones"; Z.CMD = "/zones" else SLASH_ZONEWISE2 = nil; Z.CMD = "/zonewise" end
+end
 Z.MARGIN = 3
 Z.AGAIN = 2 * 3600   -- the same zone is mentioned again after this long (also across /reload and relog)
 
@@ -58,8 +82,8 @@ function Z.Enter()
   if InCombatLockdown and InCombatLockdown() then pending = true; return nil end
   told[name] = time()
   local z = Z.ZONES[name]
-  if fit == "high" then print_(string.format("|cffff8040%s (%s)|r is dangerous at level %d. /zones lists better places.", name, range(z), level))
-  else print_(string.format("%s (%s) gives little experience at level %d. /zones lists better places.", name, range(z), level)) end
+  if fit == "high" then print_(string.format("|cffff8040%s (%s)|r is dangerous at level %d. " .. Z.CMD .. " lists better places.", name, range(z), level))
+  else print_(string.format("%s (%s) gives little experience at level %d. " .. Z.CMD .. " lists better places.", name, range(z), level)) end
   return fit
 end
 
@@ -78,20 +102,20 @@ function Z.For(level, faction)
 end
 
 local function help()
-  print_("/zones  zones for your level  ·  /zones <level>  ·  /zones notify on|off")
-  print_("/zones off  pauses zone notes on this character  ·  /zones on  resumes")
+  print_(Z.CMD .. "  zones for your level  ·  " .. Z.CMD .. " <level>  ·  " .. Z.CMD .. " notify on|off")
+  print_(Z.CMD .. " off  pauses zone notes on this character  ·  " .. Z.CMD .. " on  resumes")
 end
 
 function Z.Slash(msg)
   local cmd, arg = ((msg or ""):match("^%s*(.-)%s*$")):lower():match("^(%S*)%s*(.-)$")
   if cmd == "help" then help()
-  elseif cmd == "off" or cmd == "pause" then Z.char.paused = true; pending = nil; print_("Paused on this character. /zones on to resume.")
+  elseif cmd == "off" or cmd == "pause" then Z.char.paused = true; pending = nil; print_("Paused on this character. " .. Z.CMD .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then Z.char.paused = nil; print_("Resumed.")
   elseif cmd == "notify" then Z.db.notify = arg ~= "off"; print_("Zone notes " .. (Z.db.notify and "on" or "off"))
   elseif cmd == "" or tonumber(cmd) then
-    if cmd == "" and Z.Paused() then print_("paused – /zones on to resume") end
+    if cmd == "" and Z.Paused() then print_("paused – " .. Z.CMD .. " on to resume") end
     local level = tonumber(cmd) or UnitLevel("player")
-    if type(level) ~= "number" or level ~= level then print_("Your level is not known yet; try /zones <level>."); return end
+    if type(level) ~= "number" or level ~= level then print_("Your level is not known yet; try " .. Z.CMD .. " <level>."); return end
     level = math.max(1, math.min(60, math.floor(level)))
     local list = Z.For(level, UnitFactionGroup and UnitFactionGroup("player"))
     if #list == 0 then print_("No outdoor zone listed for level " .. level .. "."); return end
@@ -136,7 +160,7 @@ function Z.Init()
   end
   Z.db.told[key] = Z.db.told[key] or {}
   told = Z.db.told[key]
-  SLASH_ZONEWISE1 = "/zones"; SLASH_ZONEWISE2 = "/zonewise"
+  Z.RegisterSlash()
   SlashCmdList.ZONEWISE = Z.Slash
 end
 

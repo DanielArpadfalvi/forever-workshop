@@ -10,7 +10,31 @@ end
 
 local CS = {}
 _G.ClownSuit = CS
-CS.VERSION = "0.1.7"
+CS.VERSION = "0.1.8"
+CS.CMD = "/clown"   -- the command shown in help; /clownsuit when another addon already owns /clown
+
+-- Is a slash command free (not used by the game or another addon)?
+function CS.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.CLOWNSUIT then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "CLOWNSUIT" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+-- /clownsuit always; the short /clown only when nothing else uses it
+function CS.RegisterSlash()
+  SLASH_CLOWNSUIT1 = "/clownsuit"
+  if CS.SlashFree("/clown") then SLASH_CLOWNSUIT2 = "/clown"; CS.CMD = "/clown" else SLASH_CLOWNSUIT2 = nil; CS.CMD = "/clownsuit" end
+end
 local DEFAULTS = { autoCheck = true }
 local db
 
@@ -264,7 +288,7 @@ local function recheck()
   db.lastScores = type(db.lastScores) == "table" and db.lastScores or {}
   local last = db.lastScores[key]
   if last and score >= last + 15 then
-    say(("that last swap took you to %d/100 (%s). Type /clown to see why."):format(score, title))
+    say(("that last swap took you to %d/100 (%s). Type " .. CS.CMD .. " to see why."):format(score, title))
   end
   db.lastScores[key] = score
 end
@@ -275,7 +299,7 @@ function CS.SetPaused(p)
   ClownSuitCharDB = ClownSuitCharDB or {}
   ClownSuitCharDB.paused = p and true or nil
   if p and frame then frame:Hide() end
-  say(p and "paused on this character; /clown on to resume." or "on: swap nudges are back.")
+  say(p and "paused on this character; " .. CS.CMD .. " on to resume." or "on: swap nudges are back.")
 end
 
 local ev = CreateFrame("Frame")
@@ -303,8 +327,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
   end
 end)
 
-SLASH_CLOWNSUIT1 = "/clown"
-SLASH_CLOWNSUIT2 = "/clownsuit"
+CS.RegisterSlash()
 SlashCmdList.CLOWNSUIT = function(input)
   local cmd = (input or ""):lower():match("^%s*(%S*)")
   if cmd == "share" then CS.Share()
@@ -315,10 +338,10 @@ SlashCmdList.CLOWNSUIT = function(input)
   elseif cmd == "off" or cmd == "pause" then CS.SetPaused(true)
   elseif cmd == "on" or cmd == "resume" then CS.SetPaused(false)
   elseif cmd == "help" then
-    say("v" .. CS.VERSION .. ": /clown (your score) | share | auto on|off (nudge after a bad swap)")
-    say("/clown off|on pauses or resumes Clown Suit on this character")
+    say("v" .. CS.VERSION .. ": " .. CS.CMD .. " (your score) | share | auto on|off (nudge after a bad swap)")
+    say(CS.CMD .. " off|on pauses or resumes Clown Suit on this character")
   else
-    if CS.IsPaused() and cmd == "" then say("paused – /clown on to resume") end
+    if CS.IsPaused() and cmd == "" then say("paused – " .. CS.CMD .. " on to resume") end
     CS.Show()
   end
 end

@@ -11,6 +11,8 @@
 ## Commands
 `/postcard [caption]` · `/postcard album` · `/postcard style <parchment|dusk|snow>` · `/postcard prompt` · `/postcard sound` · `/postcard help`
 
+`/postcards` always works. The short `/postcard` is used only if no other addon has it.
+
 ## Notes
 - Only out of combat; entering combat cancels the postcard and restores your UI at once.
 - Pictures are saved by the game in `World of Warcraft\_forever_\Screenshots`.

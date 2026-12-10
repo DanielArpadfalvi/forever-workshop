@@ -10,7 +10,7 @@ end
 
 local AC = {}
 _G.Accents = AC
-AC.VERSION = "0.1.6"
+AC.VERSION = "0.1.7"
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff7ee0d4Accents:|r " .. msg) end
 
@@ -225,9 +225,14 @@ local function chatLocked()
   return locked == true
 end
 
+-- The command that speaks a style: /pirate, or /accents speak pirate when another addon owns /pirate.
+AC.SHORT = {}
+function AC.Cmd(style) return AC.SHORT[style] and ("/" .. style) or ("/accents speak " .. style) end
+
 function AC.Speak(style, input)
-  if not input or input:match("^%s*$") then
-    say(("usage: /%s [s|p|g|raid|instance|yell|emote] your message. Try: /%s p Hello friend!"):format(style, style))
+  -- "help" shows the usage instead of saying the word "help" out loud
+  if not input or input:match("^%s*$") or input:lower():match("^%s*help%s*$") then
+    say(("usage: %s [s|p|g|raid|instance|yell|emote] your message. Try: %s p Hello friend!"):format(AC.Cmd(style), AC.Cmd(style)))
     return
   end
   local channel, text, current = AC.Channel(input)
@@ -236,10 +241,10 @@ function AC.Speak(style, input)
   out = AC.Cut(out, 255)
   if not channel then
     if tostring(current):sub(1, 1) == "/" then
-      say(("%s is not a channel accents can use. Not sent - start with a channel, e.g. /%s p ..."):format(current, style))
+      say(("%s is not a channel accents can use. Not sent - start with a channel, e.g. %s p ..."):format(current, AC.Cmd(style)))
     else
-      say(("your chat is set to %s, which accents cannot use. Not sent - start with a channel, e.g. /%s p ..."):format(
-        tostring(current):lower(), style))
+      say(("your chat is set to %s, which accents cannot use. Not sent - start with a channel, e.g. %s p ..."):format(
+        tostring(current):lower(), AC.Cmd(style)))
     end
     say("preview: " .. out)
     return out, nil
@@ -257,18 +262,59 @@ function AC.Speak(style, input)
   return out, channel
 end
 
-for _, style in ipairs({ "pirate", "dwarf", "goblin", "murloc", "bard", "gnome" }) do
-  local key = "ACCENTS_" .. style:upper()
-  _G["SLASH_" .. key .. "1"] = "/" .. style
-  SlashCmdList[key] = function(input) AC.Speak(style, input) end
+-- Is a slash command free (not used by the game or another addon)? own: the SlashCmdList key that may already hold it.
+function AC.SlashFree(cmd, own)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList[own] then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= own and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
 end
+
+-- /accents always; each /pirate, /dwarf ... only when nothing else uses it (otherwise /accents speak <style>).
+AC.ORDER = { "pirate", "dwarf", "goblin", "murloc", "bard", "gnome" }
+function AC.RegisterSlash()
+  for _, style in ipairs(AC.ORDER) do
+    local key = "ACCENTS_" .. style:upper()
+    if AC.SlashFree("/" .. style, key) then
+      _G["SLASH_" .. key .. "1"] = "/" .. style
+      SlashCmdList[key] = function(input) AC.Speak(style, input) end
+      AC.SHORT[style] = true
+    else
+      _G["SLASH_" .. key .. "1"] = nil
+      SlashCmdList[key] = nil
+      AC.SHORT[style] = nil
+    end
+  end
+end
+AC.RegisterSlash()
 
 SLASH_ACCENTS1 = "/accents"
 SlashCmdList.ACCENTS = function(input)
   local style, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
+  if style == "speak" then
+    local which, text = rest:match("^(%S*)%s*(.-)$")
+    which = (which or ""):lower()
+    if AC.STYLES[which] or which == "murloc" then AC.Speak(which, text); return end
+    say("usage: /accents speak <pirate|dwarf|goblin|murloc|bard|gnome> [channel] your message")
+    return
+  end
   if style ~= "" and (AC.STYLES[style] or style == "murloc") and rest ~= "" then
     say("preview: " .. AC.Transform(style, rest))
   else
-    say("v" .. AC.VERSION .. ": /pirate /dwarf /goblin /murloc /bard /gnome <message>. Preview without sending: /accents pirate Hello!")
+    local cmds = {}
+    for _, st in ipairs(AC.ORDER) do cmds[#cmds + 1] = AC.Cmd(st) end
+    say("v" .. AC.VERSION .. ": " .. table.concat(cmds, " ") .. " <message>. Preview without sending: /accents pirate Hello!")
+    if not (AC.SHORT.pirate and AC.SHORT.dwarf and AC.SHORT.goblin and AC.SHORT.murloc and AC.SHORT.bard and AC.SHORT.gnome) then
+      say("some short commands belong to another addon; use /accents speak <style> for those.")
+    end
   end
 end

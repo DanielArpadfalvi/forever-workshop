@@ -12,7 +12,31 @@ local function hasSecret(...)
   return false
 end
 local C = _G.Cratewise
-C.VERSION = "0.1.4"
+C.VERSION = "0.1.5"
+C.CMD = "/crate"   -- the command shown in help; /cratewise when another addon already owns /crate
+
+-- Is a slash command free (not used by the game or another addon)?
+function C.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.CRATEWISE then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "CRATEWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+-- /cratewise always; the short /crate only when nothing else uses it
+function C.RegisterSlash()
+  SLASH_CRATEWISE1 = "/cratewise"
+  if C.SlashFree("/crate") then SLASH_CRATEWISE2 = "/crate"; C.CMD = "/crate" else SLASH_CRATEWISE2 = nil; C.CMD = "/cratewise" end
+end
 local db, me
 local session = { dirty = {}, scanned = false }
 C.session = session
@@ -425,20 +449,20 @@ function C.LoginLine()
     parts[#parts + 1] = string.format("%d sealed for %s, %s", sealed + notarized, t.npc, t.where)
   end
   if #parts == 0 then return nil end
-  return table.concat(parts, "; ") .. ". /crate for details."
+  return table.concat(parts, "; ") .. ". " .. C.CMD .. " for details."
 end
 
 -- Slash ----------------------------------------------------------------------------------------------------
-local HELP = {
-  "/crate - open the window",
-  "/crate list - your crates and the best bundle for each",
-  "/crate <name> - every bundle of one crate, e.g. /crate apprentice herbs",
-  "/crate find <item> - which crates take an item",
-  "/crate goal kodo | mule | license | cert | tabard | <number> | off - Merchant's Favor goal",
-  "/crate alts - crates and sealed crates on all characters",
-  "/crate tooltip | loot | login - toggle tooltip lines, the new-crate message and the login summary",
-  "/crate off | on - pause or resume Cratewise on this character (it keeps counting crates silently)",
-}
+local function HELP() return {   -- built on use, so it names the command that works
+  C.CMD .. " - open the window",
+  C.CMD .. " list - your crates and the best bundle for each",
+  C.CMD .. " <name> - every bundle of one crate, e.g. " .. C.CMD .. " apprentice herbs",
+  C.CMD .. " find <item> - which crates take an item",
+  C.CMD .. " goal kodo | mule | license | cert | tabard | <number> | off - Merchant's Favor goal",
+  C.CMD .. " alts - crates and sealed crates on all characters",
+  C.CMD .. " tooltip | loot | login - toggle tooltip lines, the new-crate message and the login summary",
+  C.CMD .. " off | on - pause or resume Cratewise on this character (it keeps counting crates silently)",
+} end
 
 function C.Slash(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
@@ -446,12 +470,12 @@ function C.Slash(input)
   if cmd == "off" or cmd == "pause" then
     me.paused = true
     if C.Hide then C.Hide() end
-    say("paused on this character. /crate on to resume.")
+    say("paused on this character. " .. C.CMD .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then
     me.paused = nil
     say("on.")
   elseif cmd == "" and C.Paused() then
-    say("paused – /crate on to resume")
+    say("paused – " .. C.CMD .. " on to resume")
   elseif cmd == "" or cmd == "show" then
     if C.Toggle then C.Toggle() else C.Slash("list") end
   elseif cmd == "list" then
@@ -510,7 +534,7 @@ function C.Slash(input)
       say(string.format("%s (%s, level %d) - one bundle:", def.name, def.tier, C.TIERS[def.tier].level))
       for _, o in ipairs(C.Options(def)) do say("  " .. C.OptionText(o)) end
     else
-      for _, l in ipairs(HELP) do say(l) end
+      for _, l in ipairs(HELP()) do say(l) end
     end
   end
 end
@@ -526,7 +550,7 @@ f:SetScript("OnEvent", function(_, event, ...)
   if event == "ADDON_LOADED" then
     if ... == "Cratewise" then
       C.Init()
-      SLASH_CRATEWISE1 = "/crate"; SLASH_CRATEWISE2 = "/cratewise"
+      C.RegisterSlash()
       SlashCmdList.CRATEWISE = C.Slash
       if C.HookTooltip then C.HookTooltip() end
     end

@@ -16,7 +16,31 @@ local function hasSecret(...)
   return false
 end
 local K = _G.Keyward
-K.VERSION = "0.1.6"
+K.VERSION = "0.1.7"
+K.CMD = "/kw"   -- the command shown in help; /keyward when another addon already owns /kw
+
+-- Is a slash command free (not used by the game or another addon)?
+function K.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.KEYWARD then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "KEYWARD" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+-- /keyward always; the short /kw only when nothing else uses it
+function K.RegisterSlash()
+  SLASH_KEYWARD1 = "/keyward"
+  if K.SlashFree("/kw") then SLASH_KEYWARD2 = "/kw"; K.CMD = "/kw" else SLASH_KEYWARD2 = nil; K.CMD = "/keyward" end
+end
 K.PREFIX = "KEYWARD"
 K.PROTO = 1
 K.SEND_GAP = 5
@@ -594,16 +618,16 @@ function K.Flush()
 end
 
 -- Slash ----------------------------------------------------------------------------------------------------
-local HELP = {
-  "/kw - open the window",
-  "/kw status - your keys and attunements",
-  "/kw group - what your group has for every dungeon",
-  "/kw <dungeon> - details, e.g. /kw scholo, /kw ubrs, /kw dm",
-  "/kw tell <dungeon> - post the group line in party or raid chat",
-  "/kw alts - every character's keys",
-  "/kw tooltip | enter | sync | abandon - toggle tooltip lines, entry line, group sync, abandon warning",
-  "/kw off | on - pause or resume Keyward on this character (keys are still noted quietly)",
-}
+local function HELP() return {   -- built on use, so it names the command that works
+  K.CMD .. " - open the window",
+  K.CMD .. " status - your keys and attunements",
+  K.CMD .. " group - what your group has for every dungeon",
+  K.CMD .. " <dungeon> - details, e.g. " .. K.CMD .. " scholo, " .. K.CMD .. " ubrs, " .. K.CMD .. " dm",
+  K.CMD .. " tell <dungeon> - post the group line in party or raid chat",
+  K.CMD .. " alts - every character's keys",
+  K.CMD .. " tooltip | enter | sync | abandon - toggle tooltip lines, entry line, group sync, abandon warning",
+  K.CMD .. " off | on - pause or resume Keyward on this character (keys are still noted quietly)",
+} end
 
 function K.DetailLines(inst, rec)
   rec = rec or me
@@ -641,12 +665,12 @@ function K.Slash(input)
   if cmd == "off" or cmd == "pause" then
     me.paused = true
     if K.Hide then K.Hide() end
-    say("paused on this character. /kw on to resume.")
+    say("paused on this character. " .. K.CMD .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then
     me.paused = nil
     say("on again.")
   elseif cmd == "" and K.IsPaused() then
-    say("paused \226\128\147 /kw on to resume")
+    say("paused \226\128\147 " .. K.CMD .. " on to resume")
   elseif cmd == "" or cmd == "show" then
     if K.Toggle then K.Toggle() else K.Slash("status") end
   elseif cmd == "status" then
@@ -665,7 +689,7 @@ function K.Slash(input)
     end
   elseif cmd == "tell" then
     local inst = K.Find(rest)
-    if not inst then say("Which dungeon? e.g. /kw tell scholo") return end
+    if not inst then say("Which dungeon? e.g. " .. K.CMD .. " tell scholo") return end
     local kind = groupKind()
     if not kind then say("You are not in a group.") return end
     local line = K.GroupLine(inst):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:|]*:", ""):gsub("|r", "")
@@ -673,7 +697,7 @@ function K.Slash(input)
     local lock = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
     if lock then
       local okL, locked = pcall(lock)
-      if okL and locked == true then say("chat is locked right now; try /kw tell again in a moment.") return end
+      if okL and locked == true then say("chat is locked right now; try " .. K.CMD .. " tell again in a moment.") return end
     end
     for _, part in ipairs(K.Chunks("[Keyward] " .. line:gsub("|", "||"), 250)) do
       if not pcall(SendChatMessage, part, kind) then say("the game did not send the line.") break end
@@ -691,13 +715,13 @@ function K.Slash(input)
     db.opts[cmd] = not db.opts[cmd]
     say(cmd .. " " .. (db.opts[cmd] and "on" or "off") .. ".")
   elseif cmd == "help" then
-    for _, l in ipairs(HELP) do say(l) end
+    for _, l in ipairs(HELP()) do say(l) end
   else
     local inst = K.Find(input)
     if inst then
       for _, l in ipairs(K.DetailLines(inst)) do say(l) end
     else
-      for _, l in ipairs(HELP) do say(l) end
+      for _, l in ipairs(HELP()) do say(l) end
     end
   end
 end
@@ -715,7 +739,7 @@ f:SetScript("OnEvent", function(_, event, ...)
     if ... == "Keyward" then
       K.Init()
       if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(K.PREFIX) end
-      SLASH_KEYWARD1 = "/kw"; SLASH_KEYWARD2 = "/keyward"
+      K.RegisterSlash()
       SlashCmdList.KEYWARD = K.Slash
       if hooksecurefunc and SetAbandonQuest then hooksecurefunc("SetAbandonQuest", K.OnAbandon)
       elseif hooksecurefunc and C_QuestLog and C_QuestLog.SetAbandonQuest then hooksecurefunc(C_QuestLog, "SetAbandonQuest", K.OnAbandon) end

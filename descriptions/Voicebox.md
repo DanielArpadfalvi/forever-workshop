@@ -12,6 +12,8 @@
 ## Commands
 `/vb test [race] [male|female] [line]` · `/vb try <text>` · `/vb words` · `/vb channel <say|yell|party|raid|guild|whisper|emote|instance>` · `/vb me` · `/vb mute <name>` · `/vb unmute <name>` · `/vb combat` · `/vb sound dialog|master|sfx` · `/vb stop` · `/vb toggle`
 
+`/voicebox` always works. The short `/vb` is used only if no other addon has it.
+
 ## Notes
 - Plays on the Dialog volume slider; `/vb sound master` if you have dialog turned down.
 - Off during combat by default, and it skips anything Forever hides from addons.

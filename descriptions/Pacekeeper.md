@@ -14,6 +14,8 @@
 ## Commands
 `/pace` window · `/pace status` · `/pace end 23:30` · `/pace bosses 8` · `/pace break 5` · `/pace post` · `/pace start` · `/pace stop` · `/pace history` · `/pace help` (also `/pacekeeper`)
 
+`/pacekeeper` always works. The short `/pace` is used only if no other addon has it.
+
 ## Notes
 - Only the Break button, `/pace break` and `/pace post` write to raid chat. Breaks travel to other Pacekeeper users as hidden addon messages.
 - The projection assumes the remaining bosses take as long as the ones you killed. Early bosses are often faster, so treat it as a guide.

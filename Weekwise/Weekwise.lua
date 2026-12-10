@@ -13,7 +13,31 @@ local function hasSecret(...)
   return false
 end
 local W = _G.Weekwise
-W.VERSION = "0.1.7"
+W.VERSION = "0.1.8"
+W.CMD = "/week"   -- the command shown in help; /weekwise when another addon already owns /week
+
+-- Is a slash command free (not used by the game or another addon)?
+function W.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.WEEKWISE then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "WEEKWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+-- /weekwise always; the short /week only when nothing else uses it
+function W.RegisterSlash()
+  SLASH_WEEKWISE1 = "/weekwise"
+  if W.SlashFree("/week") then SLASH_WEEKWISE2 = "/week"; W.CMD = "/week" else SLASH_WEEKWISE2 = nil; W.CMD = "/weekwise" end
+end
 W.WARN_BEFORE = 12 * 3600   -- warn about losing In Demand this long before the weekly reset
 W.WARN_EVERY = 3 * 3600
 W.DAY, W.WEEK = 86400, 7 * 86400
@@ -563,16 +587,16 @@ function W.Flush()
 end
 
 -- Slash ---------------------------------------------------------------------------------------------------------------
-local HELP = {
-  "/week - open the board",
-  "/week status - what is still open on every character",
-  "/week this - this week's In Demand dungeons, raids and events",
-  "/week skip <chore> - skip a chore on this character (again to undo)",
-  "/week remove <chore> - stop tracking a learned chore, or hide a built-in one",
-  "/week hide <character> - hide a character from the board (again to show)",
-  "/week login | warn - toggle the login summary and the reset warning",
-  "/week off | on - pause or resume Weekwise's messages on this character (it keeps reading quietly)",
-}
+local function HELP() return {   -- built on use, so it names the command that works
+  W.CMD .. " - open the board",
+  W.CMD .. " status - what is still open on every character",
+  W.CMD .. " this - this week's In Demand dungeons, raids and events",
+  W.CMD .. " skip <chore> - skip a chore on this character (again to undo)",
+  W.CMD .. " remove <chore> - stop tracking a learned chore, or hide a built-in one",
+  W.CMD .. " hide <character> - hide a character from the board (again to show)",
+  W.CMD .. " login | warn - toggle the login summary and the reset warning",
+  W.CMD .. " off | on - pause or resume Weekwise's messages on this character (it keeps reading quietly)",
+} end
 
 function W.Slash(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
@@ -581,11 +605,11 @@ function W.Slash(input)
     me.paused = true
     local w = _G.WeekwiseFrame
     if w and w:IsShown() then w:Hide() end
-    say("paused on this character. /week on to resume.")
+    say("paused on this character. " .. W.CMD .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then
     me.paused = nil; say("resumed.")
   elseif cmd == "" or cmd == "show" then
-    if cmd == "" and W.Paused() then say("paused – /week on to resume") end
+    if cmd == "" and W.Paused() then say("paused – " .. W.CMD .. " on to resume") end
     if W.Toggle then W.Toggle() else W.Slash("status") end
   elseif cmd == "status" then
     for _, l in ipairs(W.SummaryLines()) do say(l) end
@@ -602,14 +626,14 @@ function W.Slash(input)
   elseif cmd == "skip" then
     local c = W.Find(rest)
     if not c and W.Norm(rest):find("writ", 1, true) then say(W.WRIT.note) return end
-    if not c then say("Which chore? e.g. /week skip honor") return end
+    if not c then say("Which chore? e.g. " .. W.CMD .. " skip honor") return end
     me.skip[c.key] = not me.skip[c.key] or nil
     say(string.format("%s %s on this character.", c.name, me.skip[c.key] and "skipped" or "tracked again"))
     W.Changed("skip")
   elseif cmd == "remove" then
     local c, what = W.Remove(rest)
     if not c and W.Norm(rest):find("writ", 1, true) then say(W.WRIT.note) return end
-    if not c then say("Which chore? /week status lists them.") return end
+    if not c then say("Which chore? " .. W.CMD .. " status lists them.") return end
     say(c.name .. " " .. what .. ".")
     W.Changed("chores")
   elseif cmd == "hide" then
@@ -622,7 +646,7 @@ function W.Slash(input)
     if not hit and #matches == 1 then hit = matches[1] end
     if not hit and #matches > 1 then
       table.sort(matches)
-      say("More than one character is called " .. rest .. ": " .. table.concat(matches, ", ") .. ". Use /week hide Name-Realm.")
+      say("More than one character is called " .. rest .. ": " .. table.concat(matches, ", ") .. ". Use " .. W.CMD .. " hide Name-Realm.")
       return
     end
     if not hit then say("No character called " .. rest .. ".") return end
@@ -633,7 +657,7 @@ function W.Slash(input)
     db.opts[cmd] = not db.opts[cmd]
     say(cmd .. " " .. (db.opts[cmd] and "on" or "off") .. ".")
   else
-    for _, l in ipairs(HELP) do say(l) end
+    for _, l in ipairs(HELP()) do say(l) end
   end
 end
 
@@ -648,7 +672,7 @@ f:SetScript("OnEvent", function(_, event, ...)
   if event == "ADDON_LOADED" then
     if ... == "Weekwise" then
       W.Init()
-      SLASH_WEEKWISE1 = "/week"; SLASH_WEEKWISE2 = "/weekwise"
+      W.RegisterSlash()
       SlashCmdList.WEEKWISE = W.Slash
     end
   elseif not me then

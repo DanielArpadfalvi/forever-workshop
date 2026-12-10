@@ -16,6 +16,8 @@
 ## Commands
 `/fr` window · `/fr rule main` (use, main, boe, ffa) · `/fr tell` · `/fr last` · `/fr player <name>` · `/fr forget <name>` · `/fr watch` · `/fr hint` · `/fr tooltip` · `/fr sync` · `/fr help`
 
+`/fairroll` always works. The short `/fr` is used only if no other addon has it.
+
 ## Notes
 - Fairroll never rolls, never blocks a roll and never posts unless you type `/fr tell` (the rule only).
 - Proficiencies follow the classic rules Forever is built on; if the game lets a class use something new, open an issue and it gets fixed.

@@ -2,7 +2,7 @@
 ## Title: Pacekeeper
 ## Notes: Raid night pace for raid leaders: projected finish against your planned end, average time per boss, wipes and a shared break timer.
 ## Author: Forever Workshop
-## Version: 0.1.5
+## Version: 0.1.6
 ## SavedVariables: PacekeeperDB
 ## SavedVariablesPerCharacter: PacekeeperCharDB
 ## X-License: MIT

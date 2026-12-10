@@ -17,6 +17,8 @@ Forever has more repeatable things to do every week than you can keep in your he
 ## Commands
 `/week` board · `/week status` · `/week this` · `/week skip honor` · `/week remove <chore>` · `/week hide <character>` · `/week login` · `/week warn` · `/week help`
 
+`/weekwise` always works. The short `/week` is used only if no other addon has it.
+
 ## Notes
 - Reset times come from the game itself. Weekwise only reads the quest log and saved instances; it never accepts, turns in or posts anything.
 - Quest and event details come from public Forever guides and the December 8, 2026 hotfix notes; the quest giver in game always wins. The writ count only includes writs turned in while Weekwise 0.1.5 or later was running; Special Deliveries uses the game's own count. Profession cooldowns are covered by our Cooldowner addon.

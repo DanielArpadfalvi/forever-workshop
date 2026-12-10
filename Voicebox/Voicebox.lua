@@ -4,7 +4,31 @@
 
 local VB = {}
 _G.Voicebox = VB
-VB.VERSION = "0.2.5"
+VB.VERSION = "0.2.6"
+VB.CMD = "/vb"   -- the command shown in help; /voicebox when another addon already owns /vb
+
+-- Is a slash command free (not used by the game or another addon)?
+function VB.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.VOICEBOX then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "VOICEBOX" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+-- /voicebox always; the short /vb only when nothing else uses it
+function VB.RegisterSlash()
+  SLASH_VOICEBOX1 = "/voicebox"
+  if VB.SlashFree("/vb") then SLASH_VOICEBOX2 = "/vb"; VB.CMD = "/vb" else SLASH_VOICEBOX2 = nil; VB.CMD = "/voicebox" end
+end
 
 local DEFAULTS = {
   enabled = true, self = true, combat = false, sound = "Dialog",
@@ -323,8 +347,7 @@ local function normRace(r)
   return nil
 end
 
-SLASH_VOICEBOX1 = "/vb"
-SLASH_VOICEBOX2 = "/voicebox"
+VB.RegisterSlash()
 SlashCmdList.VOICEBOX = function(input)
   input = input or ""
   local cmd, rest = input:match("^%s*(%S*)%s*(.-)%s*$")
@@ -334,11 +357,11 @@ SlashCmdList.VOICEBOX = function(input)
     cdb.paused = true
     for i = #queue, 1, -1 do queue[i] = nil end
     if lastHandle and StopSound then StopSound(lastHandle) end
-    say("paused on this character. /vb on to resume.")
+    say("paused on this character. " .. VB.CMD .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then
     cdb.paused = nil; say("resumed.")
   elseif cmd == "" and VB.Paused() then
-    say("paused – /vb on to resume")
+    say("paused – " .. VB.CMD .. " on to resume")
   elseif cmd == "toggle" then
     db.enabled = not db.enabled; say("voice lines " .. (db.enabled and "on" or "off"))
   elseif cmd == "me" then
@@ -357,14 +380,14 @@ SlashCmdList.VOICEBOX = function(input)
     db.combat = not db.combat; say("voice lines in combat " .. (db.combat and "on" or "off"))
   elseif cmd == "sound" then
     local ch = ({ dialog = "Dialog", master = "Master", sfx = "SFX" })[a:lower()]
-    if not ch then say("usage: /vb sound dialog|master|sfx (which volume slider controls it)"); return end
+    if not ch then say("usage: " .. VB.CMD .. " sound dialog|master|sfx (which volume slider controls it)"); return end
     db.sound = ch; say("plays on the " .. ch .. " channel")
   elseif cmd == "stop" then
     for i = #queue, 1, -1 do queue[i] = nil end
     if lastHandle and StopSound then StopSound(lastHandle) end
   elseif cmd == "try" and rest ~= "" then
     local line = VB.Match(rest)
-    if not line then say(("\"%s\" has no voice line. /vb words lists them."):format(rest)); return end
+    if not line then say(("\"%s\" has no voice line. " .. VB.CMD .. " words lists them."):format(rest)); return end
     local _, race = UnitRace("player")
     local gender = (UnitSex and UnitSex("player") == 3) and "female" or "male"
     say(("\"%s\" -> %s"):format(rest, line)); VB.Play(VB.KitFor(line, race, gender), line, gender)
@@ -379,7 +402,7 @@ SlashCmdList.VOICEBOX = function(input)
     say(("%s %s: %s"):format(race == "Scourge" and "Undead" or race, gender, line:lower()))
     VB.Play(VB.KitFor(line, race, gender), line, gender)
   else
-    say("v" .. VB.VERSION .. ": chat gets WoW voice lines (hi, ty, lol, gg, oom, help...). /vb test [race] [male|female] [line] | try <text> | words | channel <name> | me | mute <name> | unmute <name> | combat | sound dialog|master|sfx | stop | toggle")
-    say("/vb off pauses voice lines on this character, /vb on resumes.")
+    say("v" .. VB.VERSION .. ": chat gets WoW voice lines (hi, ty, lol, gg, oom, help...). " .. VB.CMD .. " test [race] [male|female] [line] | try <text> | words | channel <name> | me | mute <name> | unmute <name> | combat | sound dialog|master|sfx | stop | toggle")
+    say(VB.CMD .. " off pauses voice lines on this character, " .. VB.CMD .. " on resumes.")
   end
 end

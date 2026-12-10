@@ -4,7 +4,31 @@
 -- combat, and their tooltip shows the history. Nothing is sent to anyone. Account-wide.
 Pugbook = {}
 local B = Pugbook
-B.VERSION = "0.1.3"
+B.VERSION = "0.1.4"
+B.CMD = "/pbook"   -- the command shown in help; /pugbook when another addon already owns /pbook
+
+-- Is a slash command free (not used by the game or another addon)?
+function B.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.PUGBOOK then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "PUGBOOK" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+-- /pugbook always; the short /pbook only when nothing else uses it
+function B.RegisterSlash()
+  SLASH_PUGBOOK1 = "/pugbook"
+  if B.SlashFree("/pbook") then SLASH_PUGBOOK2 = "/pbook"; B.CMD = "/pbook" else SLASH_PUGBOOK2 = nil; B.CMD = "/pugbook" end
+end
 B.MAX_PLACES = 6
 B.SESSION_GAP = 900   -- a /reload or a short relog in the same group keeps the group session (no double count, no repeat greeting)
 
@@ -273,7 +297,7 @@ function B.Init()
   elseif GameTooltip and GameTooltip.HookScript then
     pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetUnit", B.TooltipUnit)
   end
-  SLASH_PUGBOOK1 = "/pugbook"; SLASH_PUGBOOK2 = "/pbook"
+  B.RegisterSlash()
   SlashCmdList.PUGBOOK = B.Slash
 end
 

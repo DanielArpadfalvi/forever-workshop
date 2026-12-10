@@ -16,7 +16,31 @@ local function hasSecret(...)
   return false
 end
 local F = _G.Fairroll
-F.VERSION = "0.1.6"
+F.VERSION = "0.1.7"
+F.CMD = "/fr"   -- the command shown in help; /fairroll when another addon already owns /fr
+
+-- Is a slash command free (not used by the game or another addon)?
+function F.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.FAIRROLL then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "FAIRROLL" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+-- /fairroll always; the short /fr only when nothing else uses it
+function F.RegisterSlash()
+  SLASH_FAIRROLL1 = "/fairroll"
+  if F.SlashFree("/fr") then SLASH_FAIRROLL2 = "/fr"; F.CMD = "/fr" else SLASH_FAIRROLL2 = nil; F.CMD = "/fairroll" end
+end
 F.PREFIX = "FAIRROLL"
 F.PROTO = 1
 F.SEND_GAP = 5
@@ -687,16 +711,16 @@ function F.Init()
 end
 
 -- Slash ---------------------------------------------------------------------------------------------------------------
-local HELP = {
-  "/fr - open the window",
-  "/fr rule [use|main|boe|ffa] - show or set the loot rule (the leader's rule is shared with the group)",
-  "/fr tell - post the rule in party or raid chat",
-  "/fr last - the last rolls of this run",
-  "/fr player <name> - what you have seen from a player",
-  "/fr forget <name> - delete a player's record",
-  "/fr watch | hint | tooltip | sync - toggle Need alerts, roll hints, unit tooltips, group sharing",
-  "/fr off | on - pause or resume Fairroll on this character (rolls are still logged quietly); /fr quiet - no chat lines",
-}
+local function HELP() return {   -- built on use, so it names the command that works
+  F.CMD .. " - open the window",
+  F.CMD .. " rule [use|main|boe|ffa] - show or set the loot rule (the leader's rule is shared with the group)",
+  F.CMD .. " tell - post the rule in party or raid chat",
+  F.CMD .. " last - the last rolls of this run",
+  F.CMD .. " player <name> - what you have seen from a player",
+  F.CMD .. " forget <name> - delete a player's record",
+  F.CMD .. " watch | hint | tooltip | sync - toggle Need alerts, roll hints, unit tooltips, group sharing",
+  F.CMD .. " off | on - pause or resume Fairroll on this character (rolls are still logged quietly); " .. F.CMD .. " quiet - no chat lines",
+} end
 
 function F.FindRule(text)
   text = (text or ""):lower()
@@ -713,12 +737,12 @@ function F.Slash(input)
     me.paused = true
     F.HideHints()
     if F.Hide then F.Hide() end
-    say("paused on this character. /fr on to resume.")
+    say("paused on this character. " .. F.CMD .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then
     me.paused = nil
     say("on.")
   elseif cmd == "" and F.Paused() then
-    say("paused – /fr on to resume")
+    say("paused – " .. F.CMD .. " on to resume")
   elseif cmd == "" or cmd == "show" then
     if F.Toggle then F.Toggle() else F.Slash("rule") end
   elseif cmd == "rule" then
@@ -732,7 +756,7 @@ function F.Slash(input)
     if groupKind() and isLeader(UnitName("player")) then
       session.groupRule = nil
       F.Broadcast(true)
-      say("Group rule set: " .. F.RULES[r].name .. ". Members with Fairroll see it; /fr tell posts it in chat.")
+      say("Group rule set: " .. F.RULES[r].name .. ". Members with Fairroll see it; " .. F.CMD .. " tell posts it in chat.")
     elseif session.groupRule then
       say("Your own rule is now " .. F.RULES[r].name .. ", but the leader's rule (" .. F.RULES[session.groupRule.rule].name .. ") applies in this group.")
     else
@@ -762,7 +786,7 @@ function F.Slash(input)
     say(cmd .. " " .. (db.opts[cmd] and "on" or "off") .. ".")
     if cmd == "sync" and not db.opts.sync then session.groupRule = nil; F.Changed("rule") end
   else
-    for _, l in ipairs(HELP) do say(l) end
+    for _, l in ipairs(HELP()) do say(l) end
   end
 end
 
@@ -780,7 +804,7 @@ f:SetScript("OnEvent", function(_, event, ...)
     if ... == "Fairroll" then
       F.Init()
       if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(F.PREFIX) end
-      SLASH_FAIRROLL1 = "/fr"; SLASH_FAIRROLL2 = "/fairroll"
+      F.RegisterSlash()
       SlashCmdList.FAIRROLL = F.Slash
       if F.HookTooltip then F.HookTooltip() end
     end

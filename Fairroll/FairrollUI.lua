@@ -59,7 +59,7 @@ local function playersText()
     end
   end
   out[#out + 1] = ""
-  out[#out + 1] = GREY .. "/fr forget <name> deletes a record.|r"
+  out[#out + 1] = GREY .. Fairroll.CMD .. " forget <name> deletes a record.|r"
   return table.concat(out, "\n")
 end
 
@@ -73,12 +73,12 @@ local function ruleText()
   elseif F.groupKind() then out[#out + 1] = GREY .. "Your own rule. The leader's rule replaces it when the leader runs Fairroll.|r"
   end
   out[#out + 1] = ""
-  out[#out + 1] = GOLD .. "Pick one|r (/fr rule <name>)"
+  out[#out + 1] = GOLD .. "Pick one|r (" .. Fairroll.CMD .. " rule <name>)"
   for _, k in ipairs(F.RULE_ORDER) do
     out[#out + 1] = string.format("%s%s|r: %s", k == rule and GREEN or WHITE, k, F.RULES[k].text)
   end
   out[#out + 1] = ""
-  out[#out + 1] = "/fr tell posts the rule in group chat. Only the rule: Fairroll never posts names."
+  out[#out + 1] = Fairroll.CMD .. " tell posts the rule in group chat. Only the rule: Fairroll never posts names."
   out[#out + 1] = ""
   out[#out + 1] = GOLD .. "Gear by class|r"
   local order = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }

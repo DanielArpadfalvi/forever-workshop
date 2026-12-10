@@ -5,7 +5,31 @@
 -- still missing from it, top tier first. Nothing is learned for you. Per character.
 Pointwise = {}
 local P = Pointwise
-P.VERSION = "0.2.5"
+P.VERSION = "0.2.6"
+P.CMD = "/points"   -- the command shown in help; /pointwise when another addon already owns /points
+
+-- Is a slash command free (not used by the game or another addon)?
+function P.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.POINTWISE then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "POINTWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+-- /pointwise always; the short /points only when nothing else uses it
+function P.RegisterSlash()
+  SLASH_POINTWISE1 = "/pointwise"
+  if P.SlashFree("/points") then SLASH_POINTWISE2 = "/points"; P.CMD = "/points" else SLASH_POINTWISE2 = nil; P.CMD = "/pointwise" end
+end
 P.MIN_LEVEL = 10
 
 local pending
@@ -204,8 +228,8 @@ function P.Remind()
 end
 
 local function help()
-  print_("/points  trees  ·  /points save <name>  ·  /points next <name>  ·  /points builds  ·  /points remind on|off")
-  print_("/points off  pause Pointwise on this character (no reminders)  ·  /points on  resume")
+  print_(P.CMD .. "  trees  ·  " .. P.CMD .. " save <name>  ·  " .. P.CMD .. " next <name>  ·  " .. P.CMD .. " builds  ·  " .. P.CMD .. " remind on|off")
+  print_(P.CMD .. " off  pause Pointwise on this character (no reminders)  ·  " .. P.CMD .. " on  resume")
 end
 
 function P.Slash(msg)
@@ -215,11 +239,11 @@ function P.Slash(msg)
   local bname = rest ~= "" and rest:lower() or "default"
   if cmd == "off" or cmd == "pause" then
     P.char.paused = true; pending = nil
-    print_("Paused on this character. /points on to resume.")
+    print_("Paused on this character. " .. P.CMD .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then
     P.char.paused = false
     print_("Resumed.")
-  elseif cmd == "" and P.Paused() then print_("paused – /points on to resume")
+  elseif cmd == "" and P.Paused() then print_("paused – " .. P.CMD .. " on to resume")
   elseif cmd == "help" then help()
   elseif (cmd == "" or cmd == "save" or cmd == "next") and not P.HasTrees() then
     -- No talent data yet (for example before the talent window was ever opened); the reminder still works.
@@ -238,12 +262,12 @@ function P.Slash(msg)
     for n in pairs(P.char.builds) do names[#names + 1] = n end
     table.sort(names)
     for _, n in ipairs(names) do print_(string.format("   %s: %d points", n, P.char.builds[n].total)) end
-    if #names == 0 then print_("No saved builds. /points save <name> stores the current one.") end
+    if #names == 0 then print_("No saved builds. " .. P.CMD .. " save <name> stores the current one.") end
   elseif cmd == "forget" then
     if P.char.builds[bname] then P.char.builds[bname] = nil; print_("Forgot \"" .. bname .. "\".") else print_("No build \"" .. bname .. "\".") end
   elseif cmd == "next" then
     local list, missing = P.Next(bname)
-    if not list then print_("No build \"" .. bname .. "\". /points builds lists them."); return end
+    if not list then print_("No build \"" .. bname .. "\". " .. P.CMD .. " builds lists them."); return end
     local note = missing > 0 and string.format(" |cffff8040%d saved talent%s not found in your trees now|r: save the build again after spending.", missing, missing == 1 and " was" or "s were") or ""
     if #list == 0 then
       if missing > 0 then print_("Cannot tell if your talents match \"" .. bname .. "\":" .. note) else print_("Your talents match \"" .. bname .. "\".") end
@@ -307,7 +331,7 @@ function P.Init()
   local key = (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
   P.db.chars[key] = P.db.chars[key] or { builds = {} }
   P.char = P.db.chars[key]
-  SLASH_POINTWISE1 = "/points"; SLASH_POINTWISE2 = "/pointwise"
+  P.RegisterSlash()
   SlashCmdList.POINTWISE = P.Slash
   -- the reminder is for a real login, not every /reload
   local function remind() if not P.reloaded then P.Remind() end end

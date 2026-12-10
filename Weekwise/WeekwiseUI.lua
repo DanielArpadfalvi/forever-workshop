@@ -109,7 +109,7 @@ local function choresText()
   out[#out + 1] = WHITE .. "Craftsman's Writs|r " .. GREY .. "(one-time, counted)|r"
   out[#out + 1] = GREY .. "   " .. W.WRIT.note .. "|r"
   out[#out + 1] = ""
-  out[#out + 1] = GREY .. "Any quest the game marks daily or weekly is added after you turn it in once. /week remove <chore> drops a learned one or hides a built-in one; /week skip <chore> skips it on one character.|r"
+  out[#out + 1] = GREY .. "Any quest the game marks daily or weekly is added after you turn it in once. " .. Weekwise.CMD .. " remove <chore> drops a learned one or hides a built-in one; " .. Weekwise.CMD .. " skip <chore> skips it on one character.|r"
   return table.concat(out, "\n")
 end
 

@@ -19,7 +19,31 @@ end)
 local GetSpellSubtext = GetSpellSubtext or (C_Spell and C_Spell.GetSpellSubtext)
 Rankwise = {}
 local R = Rankwise
-R.VERSION = "0.1.6"
+R.VERSION = "0.1.7"
+R.CMD = "/ranks"   -- the command shown in help; /rankwise when another addon already owns /ranks
+
+-- Is a slash command free (not used by the game or another addon)?
+function R.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.RANKWISE then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "RANKWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+-- /rankwise always; the short /ranks only when nothing else uses it
+function R.RegisterSlash()
+  SLASH_RANKWISE1 = "/rankwise"
+  if R.SlashFree("/ranks") then SLASH_RANKWISE2 = "/ranks"; R.CMD = "/ranks" else SLASH_RANKWISE2 = nil; R.CMD = "/rankwise" end
+end
 R.SLOTS = 180   -- the 12.x client has up to 180 action slots (extra bars)
 
 local defaults = { chars = {}, notify = true }
@@ -97,7 +121,7 @@ function R.Notify()
   local text = describe(list)
   if #list == 0 or text == R.char.lastNote then R.char.lastNote = (#list == 0) and nil or R.char.lastNote; return 0 end
   R.char.lastNote = text
-  print_(string.format("|cffffd060%d button%s use an old rank|r: %s. Type /ranks fix to update.", #list, #list == 1 and "" or "s", text))
+  print_(string.format("|cffffd060%d button%s use an old rank|r: %s. Type " .. R.CMD .. " fix to update.", #list, #list == 1 and "" or "s", text))
   return #list
 end
 
@@ -116,8 +140,8 @@ function R.Fix()
 end
 
 local function help()
-  print_("/ranks  old ranks on your bars  ·  /ranks fix  ·  /ranks keep <spell>  ·  /ranks unkeep <spell>  ·  /ranks notify on|off")
-  print_("/ranks off  pause Rankwise on this character (no notes)  ·  /ranks on  resume")
+  print_(R.CMD .. "  old ranks on your bars  ·  " .. R.CMD .. " fix  ·  " .. R.CMD .. " keep <spell>  ·  " .. R.CMD .. " unkeep <spell>  ·  " .. R.CMD .. " notify on|off")
+  print_(R.CMD .. " off  pause Rankwise on this character (no notes)  ·  " .. R.CMD .. " on  resume")
 end
 
 function R.Slash(msg)
@@ -127,11 +151,11 @@ function R.Slash(msg)
   if cmd == "help" then help()
   elseif cmd == "off" or cmd == "pause" then
     R.char.paused = true; pending = nil
-    print_("paused on this character. /ranks on to resume.")
+    print_("paused on this character. " .. R.CMD .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then
     R.char.paused = nil
     print_("on again for this character.")
-  elseif cmd == "" and R.char.paused then print_("paused – /ranks on to resume")
+  elseif cmd == "" and R.char.paused then print_("paused – " .. R.CMD .. " on to resume")
   elseif cmd == "fix" then R.Fix()
   elseif cmd == "notify" then R.db.notify = rest:lower() ~= "off"; print_("Notes " .. (R.db.notify and "on" or "off"))
   elseif cmd == "keep" and rest ~= "" then R.char.keep[rest:lower()] = true; print_("Leaving " .. rest .. " at its rank.")
@@ -141,7 +165,7 @@ function R.Slash(msg)
     if #list == 0 then print_("All buttons use your highest ranks.")
     else
       for _, e in ipairs(list) do print_(string.format("   slot %d: %s rank %d (you know %d)", e.slot, e.name, e.rank, e.best)) end
-      print_("Type /ranks fix to update them.")
+      print_("Type " .. R.CMD .. " fix to update them.")
     end
     local kept = {}
     for n in pairs(R.char.keep) do kept[#kept + 1] = n end
@@ -176,7 +200,7 @@ function R.Init()
   for name, v in pairs(R.char.keep) do if type(name) ~= "string" or v ~= true then R.char.keep[name] = nil end end
   if type(R.char.lastNote) ~= "string" then R.char.lastNote = nil end
   if R.char.paused ~= true then R.char.paused = nil end
-  SLASH_RANKWISE1 = "/ranks"; SLASH_RANKWISE2 = "/rankwise"
+  R.RegisterSlash()
   SlashCmdList.RANKWISE = R.Slash
 end
 

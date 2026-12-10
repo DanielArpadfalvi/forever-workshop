@@ -12,9 +12,9 @@ function P.Lines()
   local lines = {}
   local p = P.Pace()
   if not p then
-    lines[#lines + 1] = "|cff808080No raid night running. It starts when you enter a raid or pull a boss, or with /pace start.|r"
+    lines[#lines + 1] = "|cff808080No raid night running. It starts when you enter a raid or pull a boss, or with " .. Pacekeeper.CMD .. " start.|r"
     lines[#lines + 1] = " "
-    lines[#lines + 1] = "Planned end: |cffffffff" .. P.db.endAt .. "|r  (/pace end 23:30)"
+    lines[#lines + 1] = "Planned end: |cffffffff" .. P.db.endAt .. "|r  (" .. Pacekeeper.CMD .. " end 23:30)"
   else
     lines[#lines + 1] = string.format("|cffffffff%s|r  started %s, planned end %s", p.raid, P.clock(p.start), p.endAt and P.clock(p.endAt) or "?")
     local bar = {}
@@ -28,7 +28,7 @@ function P.Lines()
       if p.over then tail = p.over > 60 and (" (" .. P.span(p.over) .. " over)") or " (on pace)" end
       lines[#lines + 1] = string.format("Projected finish %s%s%s|r", color, P.clock(p.finish), tail)
     elseif not p.total then
-      lines[#lines + 1] = "|cffffd060Boss count unknown: /pace bosses 8|r"
+      lines[#lines + 1] = "|cffffd060Boss count unknown: " .. Pacekeeper.CMD .. " bosses 8|r"
     else
       lines[#lines + 1] = "|cff808080Projection after the first kill.|r"
     end

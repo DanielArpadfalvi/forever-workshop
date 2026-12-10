@@ -22,3 +22,5 @@
 
 ## More from Forever Workshop
 Small, free addons for the fun side of Forever: EscortCheck · Good Company · Hearthglow · Postcards · Wanderlust · Epitaph · Clown Suit · RollCall · Accents · Real-Life Buffs · Voicebox
+
+Each accent command (`/pirate`, `/dwarf`, `/goblin`, `/murloc`, `/bard`, `/gnome`) is used only if no other addon has it; `/accents speak <style> <message>` always works, and `/accents` lists the commands that work for you.

@@ -12,6 +12,8 @@
 ## Commands
 `/pugbook` · `/pugbook <name>` · `/pugbook note <name> <text>` · `/pugbook greet on|off` · `/pugbook forget <name>` · `/pugbook help` (also `/pbook`)
 
+`/pugbook` always works. The short `/pbook` is used only if no other addon has it.
+
 ## Notes
 - Players from other realms are stored with their realm name.
 - Nothing is sent to anyone: notes and history stay in your own saved variables. Free and open source (MIT).

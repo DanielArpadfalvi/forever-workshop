@@ -12,7 +12,31 @@ local function hasSecret(...)
 end
 Lfgwise = {}
 local L = Lfgwise
-L.VERSION = "0.1.1"
+L.VERSION = "0.1.2"
+L.CMD = "/lfw"   -- the command shown in help; /lfgwise when another addon already owns /lfw
+
+-- Is a slash command free (not used by the game or another addon)?
+function L.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.LFGWISE then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "LFGWISE" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+-- /lfgwise always; the short /lfw only when nothing else uses it
+function L.RegisterSlash()
+  SLASH_LFGWISE1 = "/lfgwise"
+  if L.SlashFree("/lfw") then SLASH_LFGWISE2 = "/lfw"; L.CMD = "/lfw" else SLASH_LFGWISE2 = nil; L.CMD = "/lfgwise" end
+end
 L.QUIET = 120
 
 -- key = { display name, aliases (lower case) }
@@ -113,8 +137,8 @@ local function watching()
 end
 
 local function help()
-  print_("/lfw add <dungeon>  ·  /lfw remove <dungeon>  ·  /lfw (list)  ·  /lfw clear  ·  /lfw dungeons")
-  print_("/lfw off | on  pause or resume on this character  ·  /lfw sound on|off  the alert sound")
+  print_(L.CMD .. " add <dungeon>  ·  " .. L.CMD .. " remove <dungeon>  ·  " .. L.CMD .. " (list)  ·  " .. L.CMD .. " clear  ·  " .. L.CMD .. " dungeons")
+  print_(L.CMD .. " off | on  pause or resume on this character  ·  " .. L.CMD .. " sound on|off  the alert sound")
 end
 
 function L.Slash(msg)
@@ -122,20 +146,20 @@ function L.Slash(msg)
   if cmd == "help" then help()
   elseif cmd == "add" or cmd == "remove" then
     local key = L.Find(arg)
-    if not key then print_("Unknown dungeon \"" .. arg .. "\". /lfw dungeons lists them."); return end
+    if not key then print_("Unknown dungeon \"" .. arg .. "\". " .. L.CMD .. " dungeons lists them."); return end
     L.db.watch[key] = cmd == "add" or nil
     print_((cmd == "add" and "Watching " or "No longer watching ") .. L.DUNGEONS[key][1] .. ".")
   elseif cmd == "clear" then L.db.watch = {}; print_("Watching nothing.")
   elseif cmd == "off" or cmd == "pause" then
     LfgwiseCharDB.paused = true; queue = {}
-    print_("paused on this character. /lfw on to resume.")
+    print_("paused on this character. " .. L.CMD .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then
     LfgwiseCharDB.paused = nil; L.db.on = true
     print_("on again.")
   elseif cmd == "sound" then
     if arg == "on" or arg == "off" then L.db.sound = arg == "on" else L.db.sound = not L.db.sound end
     print_("Alert sound " .. (L.db.sound and "on." or "off."))
-  elseif cmd == "" and paused() then print_("paused – /lfw on to resume")
+  elseif cmd == "" and paused() then print_("paused – " .. L.CMD .. " on to resume")
   elseif cmd == "dungeons" then
     local keys = {}
     for k in pairs(L.DUNGEONS) do keys[#keys + 1] = k end
@@ -143,7 +167,7 @@ function L.Slash(msg)
     print_("Dungeons: " .. table.concat(keys, ", "))
   elseif cmd == "" or cmd == "list" then
     local w = watching()
-    print_(#w == 0 and "Watching nothing. Try /lfw add sm." or ("Watching: " .. table.concat(w, ", ") .. (paused() and " (paused)" or "")))
+    print_(#w == 0 and "Watching nothing. Try " .. L.CMD .. " add sm." or ("Watching: " .. table.concat(w, ", ") .. (paused() and " (paused)" or "")))
   else help() end
 end
 
@@ -161,7 +185,7 @@ function L.Init()
   L.db = LfgwiseDB
   LfgwiseCharDB = LfgwiseCharDB or {}
   L.frame:RegisterEvent("CHAT_MSG_CHANNEL"); L.frame:RegisterEvent("PLAYER_REGEN_ENABLED")
-  SLASH_LFGWISE1 = "/lfgwise"; SLASH_LFGWISE2 = "/lfw"
+  L.RegisterSlash()
   SlashCmdList.LFGWISE = L.Slash
 end
 

@@ -197,7 +197,7 @@ function H.BuildUI()
     ui.tabs[name] = b
   end
   local foot = ui:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  foot:SetPoint("BOTTOMRIGHT", -14, 18); foot:SetText("/half help")
+  foot:SetPoint("BOTTOMRIGHT", -14, 18); foot:SetText(Halftier.CMD .. " help")
 
   ui:SetScript("OnShow", H.Refresh)
 end

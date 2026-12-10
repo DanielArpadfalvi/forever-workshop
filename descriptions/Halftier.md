@@ -18,6 +18,8 @@ The Dungeon Set 2 questline is long: four stages, 29 quests, about 220 gold in f
 ## Commands
 `/half` window · `/half status` · `/half step 19` · `/half list` · `/half check` · `/half party` · `/half alts` · `/half done 8` (if you finished steps before installing) · `/half undo` · `/half tooltip` · `/half greet` · `/half sync` · `/half help`
 
+`/halftier` always works. The short `/half` is used only if no other addon has it.
+
 ## Notes
 - It never clicks, buys, posts or accepts anything for you. Party sync uses silent addon messages only, and can be turned off with `/half sync`.
 - Scanning pauses in combat and catches up afterwards.

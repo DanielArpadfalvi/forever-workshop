@@ -10,6 +10,8 @@
 ## Commands
 `/points` · `/points save <name>` · `/points next <name>` · `/points builds` · `/points forget <name>` · `/points remind on|off`
 
+`/pointwise` always works. The short `/points` is used only if no other addon has it.
+
 ## Notes
 - **Forever client:** since 0.2.0 Pointwise reads trees, builds and unspent points through C_Traits, the Forever talent system. If it finds nothing, open the talent window (N) once. Builds saved on another client do not carry over.
 - Nothing is learned for you; open your talents (N) and spend the points yourself.

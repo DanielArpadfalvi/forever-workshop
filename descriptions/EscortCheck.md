@@ -13,6 +13,8 @@ You reach Willix in Razorfen Kraul, and someone starts the escort before half th
 ## Commands
 `/ec show`: party status for the last quest you opened · `/ec mark` / `/ec unmark` · `/ec toggle` · `/ec sound` · `/ec test`
 
+`/escortcheck` always works. The short `/ec` is used only if no other addon has it.
+
 ## Notes
 - Uses the standard quest and group API. Nothing opens by itself in combat: a party member's Ready prompt waits until the fight ends (the start alert still shows).
 - Party members without the addon still see the party chat note.

@@ -16,6 +16,8 @@ In Forever every key and attunement is per character, a new Dalaran sewer key jo
 ## Commands
 `/kw` window · `/kw status` · `/kw group` · `/kw scholo` (or ubrs, dm, brd, mara, sm, dalaran, ony...) · `/kw tell scholo` (posts the group line in party chat) · `/kw alts` · `/kw tooltip` · `/kw enter` · `/kw sync` · `/kw abandon` · `/kw help`
 
+`/keyward` always works. The short `/kw` is used only if no other addon has it.
+
 ## Notes
 - It never posts to chat unless you type `/kw tell`. Group sharing uses silent addon messages and can be turned off with `/kw sync`.
 - Scanning pauses in combat.

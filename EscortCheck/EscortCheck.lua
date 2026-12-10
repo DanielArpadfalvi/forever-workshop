@@ -10,7 +10,31 @@ end
 
 local EC = {}
 _G.EscortCheck = EC
-EC.VERSION = "0.1.6"
+EC.VERSION = "0.1.7"
+EC.CMD = "/ec"   -- the command shown in help; /escortcheck when another addon already owns /ec
+
+-- Is a slash command free (not used by the game or another addon)?
+function EC.SlashFree(cmd)
+  cmd = cmd:lower()
+  local hash = rawget(_G, "hash_SlashCmdList")
+  if type(hash) == "table" and hash[cmd:upper()] ~= nil and hash[cmd:upper()] ~= SlashCmdList.ESCORTCHECK then return false end
+  for k in pairs(SlashCmdList or {}) do
+    if k ~= "ESCORTCHECK" and type(k) == "string" then
+      for i = 1, 20 do
+        local v = rawget(_G, "SLASH_" .. k .. i)
+        if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) then break end
+        if v:lower() == cmd then return false end
+      end
+    end
+  end
+  return true
+end
+
+-- /escortcheck always; the short /ec only when nothing else uses it
+function EC.RegisterSlash()
+  SLASH_ESCORTCHECK1 = "/escortcheck"
+  if EC.SlashFree("/ec") then SLASH_ESCORTCHECK2 = "/ec"; EC.CMD = "/ec" else SLASH_ESCORTCHECK2 = nil; EC.CMD = "/escortcheck" end
+end
 
 local PREFIX = "EscortCheck"
 -- auto: open the party window by itself on an escort quest; quiet: no chat lines after group events.
@@ -428,19 +452,18 @@ ev:SetScript("OnEvent", function(_, event, ...)
 end)
 
 -- Slash commands -------------------------------------------------------------------------------
-SLASH_ESCORTCHECK1 = "/escortcheck"
-SLASH_ESCORTCHECK2 = "/ec"
+EC.RegisterSlash()
 SlashCmdList.ESCORTCHECK = function(input)
   local cmd, arg = (input or ""):lower():match("^%s*(%S*)%s*(%S*)")
   if cmd == "off" or cmd == "pause" then
     EscortCheckCharDB.paused = true
     EC.HideAll()
-    say("paused on this character. /ec on to resume.")
+    say("paused on this character. " .. EC.CMD .. " on to resume.")
   elseif cmd == "on" or cmd == "resume" then
     EscortCheckCharDB.paused = nil
     say("on.")
   elseif cmd == "" and EC.Paused() then
-    say("paused – /ec on to resume")
+    say("paused – " .. EC.CMD .. " on to resume")
   elseif cmd == "auto" or cmd == "quiet" then
     local key = cmd
     if arg == "on" then db[key] = true elseif arg == "off" then db[key] = false else db[key] = not db[key] end
@@ -462,9 +485,9 @@ SlashCmdList.ESCORTCHECK = function(input)
     EC.Alert("Test: Someone started the escort: Test Escort")
   else
     say("v" .. EC.VERSION .. " commands:")
-    say("/ec show: party status for the last quest you opened")
-    say("/ec mark | unmark: flag the last quest as escort / never flag it")
-    say("/ec toggle | sound | test")
-    say("/ec off | on: pause on this character  ·  /ec auto: open the window by itself  ·  /ec quiet: no chat lines")
+    say(EC.CMD .. " show: party status for the last quest you opened")
+    say(EC.CMD .. " mark | unmark: flag the last quest as escort / never flag it")
+    say(EC.CMD .. " toggle | sound | test")
+    say(EC.CMD .. " off | on: pause on this character  ·  " .. EC.CMD .. " auto: open the window by itself  ·  " .. EC.CMD .. " quiet: no chat lines")
   end
 end

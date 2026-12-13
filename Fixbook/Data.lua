@@ -1,5 +1,5 @@
--- Fixbook data: the WoW: Forever hotfix notes of December 1-9, 2026, as short dated entries.
--- Source: Blizzard's "WoW: Forever Hotfixes" thread, https://us.forums.blizzard.com/en/wow/t/2403040 (read 2026-12-09).
+-- Fixbook data: the WoW: Forever hotfix notes of December 1-11, 2026, as short dated entries.
+-- Source: Blizzard's "WoW: Forever Hotfixes" thread, https://us.forums.blizzard.com/en/wow/t/2403040 (read 2026-12-13).
 -- Entries marked src = "report" come from players (forum threads), not from Blizzard, and say so wherever shown.
 --
 -- Fields
@@ -15,8 +15,8 @@
 Fixbook = Fixbook or {}
 local F = Fixbook
 
-F.DATA_DATE = "2026-12-09"
-F.DATA_AT = 1796774400          -- 2026-12-09 00:00 UTC
+F.DATA_DATE = "2026-12-11"
+F.DATA_AT = 1796947200          -- 2026-12-11 00:00 UTC
 F.SOURCE = "https://us.forums.blizzard.com/en/wow/t/2403040"
 
 F.CATS = { "Classes", "Items", "Professions", "Quests", "Dungeons and world", "General" }
@@ -27,6 +27,90 @@ local absorb25 = "absorb +25% since the Dec 8 hotfix"
 local manaSame = "healing +25%, mana unchanged, since the Dec 8 hotfix"
 
 F.ENTRIES = {
+  -- December 11 ------------------------------------------------------------------------------------------------------
+  { id = "absorb11", date = "2026-12-11", cat = "Classes", src = "blizzard",
+    who = { class = { "MAGE", "PRIEST", "WARLOCK" } },
+    title = "Lower ranks of absorbs and Drain Life are stronger",
+    text = "To fit the new Health values while leveling (Blizzard: no change at level 60). Mage: Ice Barrier Ranks 1-2 +20% and Rank 3 +10%; Mana Shield Ranks 1-4 +20% and Rank 5 +8%; Fire Ward and Frost Ward Ranks 1-3 +30% and Rank 4 +15%. Priest: Power Word: Shield Ranks 1-6 +30%, Rank 7 +20%, Rank 8 +15%, Rank 9 +7%. Warlock: Drain Life Ranks 1-4 +20% and Rank 5 +9%. The top rank of each is unchanged.",
+    tips = { spells = {
+      ["Ice Barrier"] = "Ranks 1-3 absorb more since Dec 11 (Rank 4 unchanged)",
+      ["Mana Shield"] = "Ranks 1-5 absorb more since Dec 11 (Rank 6 unchanged)",
+      ["Fire Ward"] = "Ranks 1-4 absorb more since Dec 11 (Rank 5 unchanged)",
+      ["Frost Ward"] = "Ranks 1-4 absorb more since Dec 11 (Rank 5 unchanged)",
+      ["Power Word: Shield"] = "Ranks 1-9 absorb more since Dec 11 (Rank 10 unchanged)",
+      ["Drain Life"] = "Ranks 1-5 drain more since Dec 11 (Rank 6 unchanged)",
+    } } },
+  { id = "anara11", date = "2026-12-11", cat = "Dungeons and world", src = "blizzard",
+    who = { zones = { "Hyjal Summit" } },
+    title = "Hyjal Summit: Anara Chillwind toned down again",
+    text = "Singularity and Starfall damage -35%, and both can now be resisted. Starfall's first cast comes 2 s later. Lunar Mark: cooldown +7 s, hits 5 targets (was 6), damage -4%. Lunar Fire cooldown -2 s. Lunar Venting damage -35%." },
+  { id = "barrowportal11", date = "2026-12-11", cat = "Dungeons and world", src = "blizzard",
+    who = { zones = { "Winterspring" } },
+    title = "Winterspring: no more enemies at the Barrow Deeps portal",
+    text = "Two enemies that spawned right outside the Barrow Deeps instance portal were removed." },
+  { id = "elixirs11", date = "2026-12-11", cat = "Professions", src = "blizzard",
+    title = "Elixirs of 30 minutes now last 1 hour; Firewater 30 minutes",
+    text = "Every stat-increase Elixir that lasted 30 minutes now lasts 1 hour. Elixirs that already lasted 1 hour and short utility or novelty potions are unchanged. Winterfall Firewater and Distilled Firewater last 30 minutes (were 20).",
+    tips = { items = {
+      ["Winterfall Firewater"] = "lasts 30 minutes since Dec 11 (was 20)",
+      ["Distilled Firewater"] = "lasts 30 minutes since Dec 11 (was 20); crafted with 1 Gromsblood (was 2)",
+    } } },
+  { id = "alchemy11", date = "2026-12-11", cat = "Professions", src = "blizzard",
+    who = { prof = { "Alchemy" } },
+    title = "Alchemy: flasks and raid elixirs need fewer herbs",
+    text = "Flasks: 20 of the main herb (was 30) and 6 of the second (was 10) for the Titans, Distilled Wisdom, Supreme Power and Chromatic Resistance. One herb fewer for most raid elixirs and potions: Greater Mageblood, Phalanx (2 Sungrass, was 4), Ferocity, Cunning, Grizzly, Whale, Sages, Owl, Shadow Power, Greater Arcane, Nature Power, Wicked Regeneration, Greater Spirit, Greater Cleric's, Greater Fortitude, Distilled Firewater, Major and Superior Mana Potion, Mighty Rage Potion and Major Mender's Potion. Elixir of Sages, Elixir of the Owl, Major Mender's, Major Frenzy and Major Spellblasting Potion now take a Crystal Vial (was Imbued Vial).",
+    tips = { items = {
+      ["Flask of the Titans"] = "crafted with 20 Gromsblood and 6 Stonescale Oil since Dec 11 (was 30 and 10)",
+      ["Flask of Distilled Wisdom"] = "crafted with 20 Dreamfoil and 6 Icecap since Dec 11 (was 30 and 10)",
+      ["Flask of Supreme Power"] = "crafted with 20 Dreamfoil and 6 Mountain Silversage since Dec 11 (was 30 and 10)",
+      ["Flask of Chromatic Resistance"] = "crafted with 20 Icecap and 6 Mountain Silversage since Dec 11 (was 30 and 10)",
+    } } },
+  { id = "malleable11", date = "2026-12-11", cat = "Professions", src = "blizzard",
+    who = { prof = { "Enchanting" } },
+    title = "Enchanting: crafted raid items no longer give Malleable Essence of Nature",
+    text = "Disenchanting crafted raid items no longer grants a Malleable Essence of Nature." },
+  { id = "crate11", date = "2026-12-11", cat = "Items", src = "blizzard",
+    who = { items = { "Damaged Undermine Supply Crate" } },
+    title = "Damaged Undermine Supply Crate: bigger yields, raid herbs, Dark Rune and Death Lotus",
+    text = "Much larger yields, weighted toward raiding herbs, and a much higher chance of a rare bonus material. It can now hold Dark Rune and Death Lotus. It no longer gives Raw Winter Squid, Stonescale Eel, Devilsaur Leather or Huge Emerald.",
+    tips = { items = { ["Damaged Undermine Supply Crate"] = "bigger yields and raid herbs since Dec 11; can hold Dark Rune and Death Lotus" } } },
+
+  -- December 10 ------------------------------------------------------------------------------------------------------
+  { id = "traps10", date = "2026-12-10", cat = "Classes", src = "blizzard",
+    who = { class = { "HUNTER" } },
+    title = "Hunters: Explosive Trap and Frost Trap fixed",
+    text = "Explosive Trap now hits its targets consistently and activates Entrapment. Several Hunters can now each have an Explosive Trap or Frost Trap on the same targets." },
+  { id = "brs10", date = "2026-12-10", cat = "Dungeons and world", src = "blizzard",
+    who = { zones = { "Blackrock Spire" } },
+    title = "Blackrock Spire: Rend, Emberseer and Valthalak are Elite",
+    text = "Rend Blackhand, Pyroguard Emberseer and Lord Valthalak are now classified as Elite. The Chromatic Elite Guards now respawn with General Drakkisath." },
+  { id = "lordaeron10", date = "2026-12-10", cat = "Dungeons and world", src = "blizzard",
+    who = { zones = { "Ruins of Lordaeron" } },
+    title = "Ruins of Lordaeron: Ghoul Plague weaker",
+    text = "Ghoul Plague has had its effect reduced." },
+  { id = "raids10", date = "2026-12-10", cat = "Dungeons and world", src = "blizzard",
+    who = { zones = { "Barrow Deeps", "Hyjal Summit" } },
+    title = "Barrow Deeps and Hyjal Summit: first round of raid nerfs",
+    text = "All enemies' melee damage -25% in both raids. Barrow Deeps: Chillhowl health -20%, Khalith the Dreadspinner and Broodweaver Arrax health -10%, Elder Tangleclaw, its totems and Crushing Waters health -20%, Well of Sorrow health -20%, plus smaller cuts to trash and boss abilities. Hyjal Summit: Bandalar and the Treants health -20%, Ancient of Decay health -20%, Anara Chillwind health -20%, Elder Minderel and Ala'ro health -10%, Mist-Forgotten Horrors health -25%; Snow Giant Frostbolt Volley hits 10 targets (was 15) and casts less often but deals 20% more. The Wild King should no longer skip Dreamfall or Convoke the Spirits." },
+  { id = "enemies10", date = "2026-12-10", cat = "Dungeons and world", src = "blizzard",
+    who = { zones = { "Felblood Scar", "Riverglades" } },
+    title = "Felblood Scar and Riverglades: two annoying enemies fixed",
+    text = "Felblood Scar: the Ashen Acolyte no longer always Shadow Bolts endlessly from max range and can use other spells. Riverglades: the Murloc Tideskimmer's Drink Healing Potion heals less and now has a 1.5 s cast time." },
+  { id = "emblem10", date = "2026-12-10", cat = "Items", src = "blizzard",
+    who = { items = { "Draconic Infused Emblem" } },
+    title = "Draconic Infused Emblem is unique-equipped",
+    text = "The Draconic Infused Emblem is now correctly unique-equipped.",
+    tips = { items = { ["Draconic Infused Emblem"] = "unique-equipped since Dec 10" } } },
+  { id = "wsg10", date = "2026-12-10", cat = "General", src = "blizzard",
+    who = { zones = { "Warsong Gulch" } },
+    title = "Warsong Gulch: a flag capture gives 180 honor",
+    text = "Capturing the flag now gives 180 honor (was 80)." },
+  { id = "suntara10", date = "2026-12-10", cat = "Quests", src = "blizzard",
+    who = { quests = { "Suntara Stones" } },
+    title = "\"Suntara Stones\" and the Singed Letter stay in step",
+    text = "Searing Gorge: the quest now abandons when the Singed Letter is deleted, and vice versa. If you escorted Dorius before, the Singed Letter near where he dies is available without escorting him again.",
+    act = "You have \"Suntara Stones\": if you lost the Singed Letter, abandon the quest and pick the letter up again near where Dorius dies; no new escort is needed if you did it before." },
+
   -- December 9 -------------------------------------------------------------------------------------------------------
   { id = "worldbuffs", date = "2026-12-09", cat = "General", src = "blizzard",
     title = "World buffs now reach all six capital cities",

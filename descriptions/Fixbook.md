@@ -4,7 +4,7 @@
 
 ## What it does
 
-Fixbook carries Blizzard's WoW: Forever hotfix notes from December 1 to 9, 2026, as short dated entries. Each entry links to its source. It reads your own character and sorts them:
+Fixbook carries Blizzard's WoW: Forever hotfix notes from December 1 to 11, 2026, as short dated entries. Each entry links to its source. It reads your own character and sorts them:
 
 - **For you.** The entries that concern this character, newest first. Each one says why it concerns you:
   - your class or race ("you are a Paladin", "you are Undead");
@@ -35,7 +35,7 @@ Fixbook carries Blizzard's WoW: Forever hotfix notes from December 1 to 9, 2026,
 
 ## Good to know
 
-- The notes cover December 1 to 9, 2026. Later hotfixes need an addon update, and after two weeks the window says so.
+- The notes cover December 1 to 11, 2026. Later hotfixes need an addon update, and after two weeks the window says so.
 - Player reports (for example, changes found by comparing client files) are marked "Player report, not confirmed" wherever they appear.
 - When something cannot be read, Fixbook says it is unknown instead of guessing. Examples: a quest log with a collapsed header, an item that is still loading, a bank you have not opened yet, a recipe list you have not opened yet. Fixbook cannot see quests you have already completed, so a check like The Bloody Missive is a note, not a task.
 - Quest, zone and most item names are matched in English. On other client languages, the Healthstones and several other items still match by item ID.

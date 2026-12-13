@@ -13,7 +13,7 @@
 -- Read-only: no chat or addon messages, no item or cursor use, no protected calls, no chat hooks. Unknown stays unknown.
 Fixbook = Fixbook or {}
 local F = Fixbook
-F.VERSION = "0.1.1"
+F.VERSION = "0.1.2"
 F.CAP = 60                   -- Forever's level cap, even when the client says more
 F.STALE_DAYS = 14            -- after this many days the notes say newer hotfixes are missing
 F.SETTLE = 3                 -- seconds after a loading screen before the zone is read

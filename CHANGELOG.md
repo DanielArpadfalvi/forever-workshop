@@ -2,6 +2,13 @@
 
 The 11 Forever Workshop addons started on shared version numbers; from 0.1.1 on, each addon gets its own updates.
 
+## Update: Fixbook 0.1.2 (2026-12-13)
+- Adds the hotfix notes of December 10 and 11: stronger lower ranks of Ice Barrier, Mana Shield, the Wards, Power Word: Shield and Drain Life; 1-hour elixirs and 30-minute Firewater; cheaper flasks and raid elixirs for alchemists; the Barrow Deeps and Hyjal Summit nerfs; Explosive and Frost Trap fixes; elite Rend, Emberseer and Valthalak; 180 honor per Warsong Gulch capture; the Damaged Undermine Supply Crate; and "Suntara Stones".
+- New tooltip lines on the changed absorb spells, the four flasks, Firewater, the supply crate and the Draconic Infused Emblem.
+
+## Update: Wayfarer Pack 1.14.3 (2026-12-13)
+- Fixbook 0.1.2: the hotfix notes of December 10 and 11.
+
 ## Update: Attendwise 0.1.6 (2026-12-10)
 - Answers to "bench" whispers are now off unless you turn them on with /attend whisper on. If you used them before, they are turned off once and Attendwise tells you how to turn them back on.
 
